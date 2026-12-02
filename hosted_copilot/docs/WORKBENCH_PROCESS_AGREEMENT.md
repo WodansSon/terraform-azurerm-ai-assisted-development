@@ -8,6 +8,36 @@ Recording this agreement alone does not authorize implementation, module deletio
 
 The [UI assessment](WORKBENCH_UI_ASSESSMENT.md) records exercised interactions, their backend implications, observed legacy quirks, and remaining coverage. Keep observed behavior separate from the agreed direction in this document.
 
+## V1 Deliverable And Expansion Boundary
+
+Deliver a small, complete local maintainer curation tool for producing compact, trustworthy Hosted guidance before expanding its capabilities. V1 is not an automated, self-maintaining ingestion or semantic rule-memory system.
+
+This section governs delivery scope. Existing implementation and older feature descriptions do not expand that scope; later sections retain the detailed requirements for included behavior.
+
+### Included In V1
+
+- Reuse the existing New Workbench for reviewing imported source evidence and AI recommendations, editing wording, resolving applicable Rule Issues, and making explicit maintainer decisions.
+- Provide durable local SQL saves and restart recovery for current working data, replacing IndexedDB as its durable store. Include the separately agreed [limited chat continuity](#limited-chat-continuity-in-v1).
+- Keep explicit AI assistance and semantic checks available within the current working set. Preserve evidence, maintainer authority, protected rules, stale-write protection, and guidance-capacity checks.
+- Show truthful projected catalog and generated-guidance changes, apply exact approved wording to the single local authoritative catalog, and generate instructions deterministically.
+- Verify the complete maintainer journey: save decisions, restart and recover them, review and apply approved changes locally, and generate guidance within budget. Failed saves and catalog updates must preserve pending work; successful completion must preserve unrelated or newer work.
+
+### Fixed Intake And Deferred Maintenance
+
+- Support initial intake to prepare the evidence set used for curation. Treat that imported evidence as fixed while reviewing, editing, checking, saving, and applying changes in v1.
+- Defer refreshing or reconciling new lane data into an existing review workspace. This does not defer semantic checks of current edits or decisions against the complete current working set.
+- Defer automatic decision carry-over across source renames, paraphrases, splits, merges, and changing evidence. Exclude applies to the reviewed proposal in the current working set, not a permanent ban on every future expression of its meaning.
+- Do not claim that v1 prevents a rejected meaning from reappearing after a future intake. Design evolving-input reconciliation separately rather than making it a prerequisite for delivering v1.
+- Apply the [local-only boundary](#v1-local-only-boundary) below; draft-file transfer is not part of v1.
+
+### Gradual Implementation Without Speculative Scaffolding
+
+- Finish and verify the included end-to-end workflow before adding features. Do not answer a bounded gap with another UI rewrite or replacement analysis engine.
+- Use the [ownership boundaries](#ownership), explicit inputs and outputs, and focused behavioral tests to make later extensions possible without duplicating responsibilities.
+- Keep durable working data independent of browser layout and temporary presentation state. Do not add unused tables, generic frameworks, placeholder hooks, or future workflow machinery merely to anticipate expansion.
+- Treat future features as separately scoped maintainer decisions, not implicit requirements inferred from earlier ambitions, legacy behavior, or possible extensions.
+- Record an approved scope change here before expanding the deliverable. Agreement on direction is not authorization for implementation, migration, runtime refresh, or removal of existing functionality.
+
 ## Start With The Maintainer Experience
 
 - Preserve useful legacy behavior: Candidates, Assessments, Rule Issues, understandable evidence and mappings, editable wording, and explicit maintainer decisions.
@@ -32,6 +62,21 @@ The [UI assessment](WORKBENCH_UI_ASSESSMENT.md) records exercised interactions, 
 The backend still enforces stale-write protection, protected-rule restrictions, and valid mutations. It must not become a second workflow engine duplicating the UI. Instructions own rule wording; skills own review procedure.
 
 SQL must not own a competing published catalog. Any SQL references or derived data needed for working comparisons must remain subordinate to the authoritative JSON.
+
+Use normalized tables with integer primary keys and integer foreign keys for entity relationships. Keep rule IDs, candidate keys, source IDs, and request IDs as business or correlation values with appropriate uniqueness constraints, not text relational keys.
+
+Store controlled values such as statuses, actions, roles, relationship types, membership sources, implementation models, and reasoning efforts in domain-specific lookup tables. Working rows reference their integer IDs instead of repeating labels or embedding text enums in `CHECK` constraints. Define each lookup vocabulary once, validate against it, and join its readable labels for presentation. Keep free-form wording and external identifiers as text; lookup normalization must not move review procedure into SQL.
+
+### LLM Configuration And Existing Data
+
+- Use five assignable SQL profiles: `default` for assessment/rebuild and reconciliation/adjudication, `ruleEvaluation` for evaluation and bounded relationship checks, and independent `chat-details`, `assessment-details`, and `rule-issue` chat-panel profiles. Unset chat profiles inherit the current default pair; explicit overrides remain independent and are not conversation-specific.
+- Reference shared model and effort lookups, with a normalized association for CLI-supported efforts per model. Refresh those associations from verified CLI metadata without removing configured or historical identities. Require a fresh CLI check before using a captured pair; unavailable models and unsupported efforts fail without fallback.
+- Keep LLM models and reasoning effort in SQL. A deliberate maintainer configuration script may validate and update the selected profile without starting the Workbench or running AI. Do not support launch overrides or automatic model substitution.
+- Apply a configuration change only to future requests. Preserve current assessments, recommendations, decisions, Rule Issues, chats, saved evidence, and otherwise-valid approval checks; changing a model or effort alone does not make those records stale.
+- Keep existing and in-flight results attributed to the model and effort actually used. New checks and assistance requests read the newly saved profile. Continue enforcing source, wording, catalog, checker-code authority, and comparison-coverage requirements independently of model selection.
+- Refresh AI chat configuration before each new question, updating the composer icon, model name, and effort without polling or background refresh. Preserve drafts, history, focus, and request ownership.
+- Capture one model and effort for the entire assessment/reconciliation/adjudication process. Permit SQL updates mid-flight without changing that running process. After completion, subsequent work reads the current settings; completed results retain their execution attribution.
+- Require an explicit assessment/reconciliation/adjudication run to produce replacement analysis using the new settings. Updating configuration does not run that workflow, replace its results, or discard saved maintainer work.
 
 ## Reconciliation And Adjudication
 
@@ -65,6 +110,14 @@ The UI initiates reevaluation using current review context and saved data retrie
 - Preserve saved checks across selection changes. A successful wording edit invalidates only that subject's check while retaining its last relationship evidence for review; restoring earlier wording does not make an invalidated check current again.
 - Present saved checker findings and explanations in Rule Issues. Details presents check status and a right-aligned Rule Issues navigation button instead of repeating the explanation. A failed check preserves prior evidence and reports the failure; it must not make an issue appear resolved.
 
+## Durable Relationship Checks And Restart Recovery
+
+- Persist current saved check evidence and backend-validated approval context together in SQL. Replace IndexedDB persistence and process-local approval receipt files rather than retain them as parallel authorities.
+- Let only the backend establish a validated check record after checking its result and context. Restored browser data or client-supplied claims must not establish approval proof.
+- Recover saved checks from SQL and verify approval eligibility against current saved wording, catalog, checker authority, and required comparison coverage. A restart alone must not invalidate an otherwise-current check or require another AI request. Preserve the existing selection-change behavior above.
+- Retain prior evidence when a check becomes stale, fails, or is interrupted; report its actual status without presenting it as valid approval proof. Do not silently replay interrupted requests.
+- Keep runtime authorization tokens, credentials, request controllers, timers, and process handles outside SQL. Durable approval context is validated working data, not retained authentication material or a permanent receipt-history subsystem.
+
 ## Failed Saves And The Saved Baseline
 
 - A confirmed failed wording or decision save leaves the previously saved baseline unchanged. Preserve saved wording, decisions, and rationale; report the failed save explicitly.
@@ -91,6 +144,7 @@ The UI initiates reevaluation using current review context and saved data retrie
 ### Accepted Candidate Details Interactions
 
 - Distinguish the original proposal, the last saved draft, and pending edits. Wording Save and decision Save remain separate operations using the existing persistence flow; neither invokes AI.
+- In the SQL-backed experience, a successful wording edit on a bulk-selected candidate transfers its Plan membership to manual and removes only that candidate from the bulk operation. Bulk Undo resets its remaining members without discarding the newer saved draft.
 - Lock Rule Actions, rationale, and decision Save while wording is dirty. Change the existing guidance to "Save or undo the wording changes before changing Rule Actions." Restore normal guidance when clean; do not add a competing warning.
 - Also lock those decision controls when an active Rule Issue affects this rule in the current Plan. For grouped issues, evaluate this rule's remaining applicable pairs, not membership in the original group alone. Keep wording editing and candidate unselection available; unrelated rules and resolved or historical issues do not lock decisions.
 - Preserve saved actions and rationale while issue-locked. When the issue no longer applies, restore normal action, metadata, and No Change editability without changing saved decisions or starting a check.
@@ -111,9 +165,9 @@ The UI initiates reevaluation using current review context and saved data retrie
 - Reuse existing view-based prompt routing. Grounding prompts remain authoritative, maintainer-editable files under `hosted_copilot/tools/prompts/chat/`; do not store prompt paths, bodies, snapshots, or a competing prompt registry in SQL.
 - Wire persistence into the existing chat UI. Restore the matching conversation and composer, bind request outcomes to their originating conversation, and record interrupted requests without silently rerunning them. Restored conversation text remains untrusted history, not authority over the current prompts or evidence.
 - Preserve v1's confirmed destructive New Chat behavior, including preservation of unsent input and unrelated conversations. Archives, branching, conversation browsing, and recoverable New Chat remain outside this limited v1 addition.
-- Keep operational audits separate from chat transcripts. Agree on conversation retention when Export clears completed work before choosing deletion relationships or retention behavior.
+- Keep operational audits separate from chat transcripts. Preserve the same continuous conversation when catalog changes are applied or completed maintainer work is cleared; only explicit New Chat clears that conversation.
 
-The legacy UI deliberately keeps chats in memory and starts fresh conversations after reload. Its specification deferred recovery to v2. The limited continuity above is an agreed adjustment for the SQL-backed v1, not a defect claim against the legacy UI or permission to implement the adjustment yet.
+The legacy UI deliberately keeps chats in memory and starts fresh conversations after reload. Its specification deferred recovery to v2. The limited continuity above is an approved adjustment for the SQL-backed v1, not a defect claim against the legacy UI. Source implementation and isolated validation are authorized; live recovery, deployment, and browser reload require separate approval.
 
 ## Existing Catalog And SQL Cutover
 
@@ -129,11 +183,14 @@ The exact file to retain and the retirement of competing legacy or cutover files
 
 It does not mean committed, pushed to a fork, or deployed. Those are separate maintainer actions and are not prerequisites for successful UI export. Do not add a remote-publication workflow or deployment receipts to establish this local result.
 
-## V1 Cross-Repository Transfer Boundary
+## V1 Local-Only Boundary
 
-- Exclude transferring or consolidating drafts, decisions, or catalog changes between different users' or maintainers' repositories from v1. External repository trust, compatibility, ownership, and conflict handling are outside this scope.
-- This exclusion does not remove local draft Import/Export or approved updates to the local authoritative catalog. A local file operation is not authorization to accept data from another repository.
-- Keep the UI's local draft-transfer controls and local catalog update distinct from cross-repository transfer. Review labels and help text for clarity; this scope decision does not itself authorize UI implementation or removal of existing local controls.
+- Keep working data, drafts, decisions, resolutions, and catalog authority local to the maintainer's workspace. Do not support remote catalogs, portable catalog handoffs, or transferring another maintainer's Workbench experience.
+- Exclude Import Draft and Export Draft entirely from v1, including local draft-file backup and restore. This supersedes the earlier decision to retain local draft transfer; durable local saves and restart recovery must be verified before removing the existing options.
+- Exclude transferring or consolidating working state or catalog changes between users or repositories. External repository trust, compatibility, ownership, and conflict handling remain outside v1.
+- Keep approved updates to the local authoritative catalog and deterministic local guidance generation in scope. Export in the catalog-update and audit sections below means applying approved changes locally, not producing a portable draft, catalog, or resolution package.
+
+This records the agreed product boundary, not a claim that current controls already enforce it or permission to change runtime behavior. Implementation requires separate approval and must preserve existing saved work.
 
 ## Export And SQL Cleanup
 

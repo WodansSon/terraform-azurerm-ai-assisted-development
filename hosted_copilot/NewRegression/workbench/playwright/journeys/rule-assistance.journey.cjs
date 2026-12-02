@@ -5,6 +5,100 @@ const expectedNormalProfile = require("../../../../NewTools/config/llm.json").de
 
 const behaviorIds = ["WB-UX-ASSISTANCE-001"];
 
+async function assertCenteredModelPickerFooter(page, assert) {
+  const layout = await page.locator(".assist-model-picker-footer").evaluate(footer => {
+    if (footer.hidden) return {
+      hidden: true, saveHidden: footer.querySelector("[data-assist-picker-save]").hidden,
+      obsoleteLabels: Boolean(footer.querySelector("[data-assist-picker-profile], [data-assist-picker-message]"))
+    };
+    const picker = footer.closest(".assist-model-picker");
+    const footerBounds = footer.getBoundingClientRect();
+    const pickerBounds = picker.getBoundingClientRect();
+    const content = [...footer.children].filter(child => !child.hasAttribute("aria-hidden") && child.getClientRects().length)
+      .map(child => child.getBoundingClientRect());
+    const top = Math.min(...content.map(bounds => bounds.top));
+    const bottom = Math.max(...content.map(bounds => bounds.bottom));
+    return {
+      topGap: top - footerBounds.top - parseFloat(getComputedStyle(footer).borderTopWidth),
+      bottomGap: pickerBounds.bottom - parseFloat(getComputedStyle(picker).borderBottomWidth) - bottom,
+      centeredControls: content.every(bounds => Math.abs((bounds.top + bounds.bottom - top - bottom) / 2) < 0.1),
+      hasStatusRow: Boolean(footer.querySelector("[data-assist-picker-message]"))
+    };
+  });
+  if (layout.hidden) {
+    assert(layout.saveHidden && !layout.obsoleteLabels, "The idle picker retained footer controls or obsolete profile labels");
+    return;
+  }
+  assert(Math.abs(layout.topGap - 10) < 0.1 && Math.abs(layout.bottomGap - 10) < 0.1
+    && layout.centeredControls && !layout.hasStatusRow,
+  "Model picker footer lost balanced 10px spacing, centered controls, or retained the obsolete status row");
+}
+
+async function assertModelPickerAnchor(page, assert) {
+  await page.waitForFunction(() => {
+    const picker = document.getElementById("assist-model-picker")?.getBoundingClientRect();
+    const anchor = document.querySelector("[data-assist-model]")?.getBoundingClientRect();
+    return picker && anchor && Math.abs(picker.bottom - anchor.top) < 0.1;
+  });
+  assert(await page.locator("#assist-model-picker").evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    return bounds.left >= 12 && bounds.right <= innerWidth - 12 && bounds.top >= 12;
+  }), "Flush model picker escaped its viewport insets");
+}
+
+async function assertModelPickerRows(page, assert) {
+  const picker = page.locator("#assist-model-picker");
+  await page.mouse.move(0, 0);
+  const [success, accent, muted, warning] = await Promise.all(
+    ["--success", "--accent", "--muted", "--warning-foreground"].map(token => getCssTokenColor(page, token)));
+  const idle = await picker.evaluate(node => {
+    const selected = node.querySelector(".assist-model-row.is-selected");
+    const retiring = node.querySelector(".llm-status-retiring");
+    const retired = node.querySelector('[data-retirement-status="2"]');
+    return {
+      selectedBackground: getComputedStyle(selected).backgroundColor,
+      selectedOutline: getComputedStyle(selected).outlineStyle,
+      check: getComputedStyle(selected.querySelector(".assist-model-check")).color,
+      configured: getComputedStyle(selected.querySelector(".assist-model-detail")).color,
+      hidden: [...node.querySelectorAll(".assist-model-detail, [data-assist-picker-configure]")]
+        .every(item => getComputedStyle(item).visibility === "hidden"),
+      names: [...node.querySelectorAll(".assist-model-name")].every(item => getComputedStyle(item).fontSize === "13px"),
+      warning: getComputedStyle(retiring.querySelector(".llm-retirement-warning")).color,
+      name: getComputedStyle(retiring.querySelector(".assist-model-name")).color,
+      pill: getComputedStyle(retiring.querySelector(".llm-retirement-status")).color,
+      chevron: getComputedStyle(retiring.querySelector("[data-assist-picker-configure]")).color,
+      ordinaryChevron: getComputedStyle(selected.querySelector("[data-assist-picker-configure]")).color,
+      retiringHeight: retiring.getBoundingClientRect().height,
+      nameGap: retiring.querySelector(".llm-retirement-status").getBoundingClientRect().left
+        - retiring.querySelector(".assist-model-name").getBoundingClientRect().right,
+      pillSize: getComputedStyle(retiring.querySelector(".llm-retirement-status")).fontSize,
+      retiredSelectable: retired.querySelector("[data-assist-picker-model]").getAttribute("aria-disabled") === "false"
+        && retired.querySelector(".llm-retirement-status").textContent === "Retired"
+    };
+  });
+  assert(idle.selectedBackground === "rgba(0, 0, 0, 0)" && idle.selectedOutline === "none" && idle.check === success
+    && idle.configured === accent && idle.hidden, "Selection styling is not independent of hover and keyboard focus");
+  assert(idle.names && Math.abs(idle.retiringHeight - 28) < 0.1 && Math.abs(idle.nameGap - 4) < 0.1
+    && idle.pillSize === "11px", `Retirement rows lost compact typography or name-adjacent pill spacing: ${JSON.stringify(idle)}`);
+  assert(idle.warning === warning && idle.name === warning && idle.pill === warning
+    && idle.chevron === idle.ordinaryChevron && idle.chevron === muted && idle.retiredSelectable,
+    "Retirement styling changed ordinary chevrons or model availability");
+  const retiring = picker.locator(".llm-status-retiring");
+  await retiring.scrollIntoViewIfNeeded();
+  const bounds = await retiring.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width - 8, bounds.y + bounds.height / 2);
+  const hover = await retiring.evaluate(node => ({
+    effort: getComputedStyle(node.querySelector(".assist-model-detail")).visibility,
+    chevron: getComputedStyle(node.querySelector("[data-assist-picker-configure]")).visibility,
+    color: getComputedStyle(node.querySelector(".assist-model-detail")).color,
+    label: node.querySelector(".assist-model-detail").textContent,
+    source: node.querySelector(".assist-model-detail").dataset.effortSource
+  }));
+  assert(hover.effort === "visible" && hover.chevron === "visible" && hover.color === muted
+    && hover.label === "Low" && hover.source === "fallback", "Whole-row hover lost the supported fallback effort or its independent muted color");
+  await page.mouse.move(0, 0);
+}
+
 async function assertReadOnlyComposer(page, assert) {
   const context = page.locator(".assist-chat-context");
   await page.evaluate(() => syncTruncationTooltips());
@@ -133,9 +227,397 @@ async function assertContextChipTruncation(page, assert) {
     "Context-title changes left a stale tooltip or changed saved decisions");
 }
 
+async function exerciseModelPicker(page, assert) {
+  const base = { model: "gpt-fixture-default", reasoningEffort: "high" };
+  const models = [
+    ...Array.from({ length: 12 }, (_, index) => ({ model: `claude-fixture-${index}`, reasoningEfforts: ["medium"], retirementStatusId: 0 })),
+    { model: base.model, reasoningEfforts: ["low", "medium", "high", "xhigh"], retirementStatusId: 0 },
+    { model: "grok-fixture-model", reasoningEfforts: ["low"], retirementStatusId: 1 },
+    { model: "claude-fixture-retired", reasoningEfforts: ["high"], retirementStatusId: 2 }
+  ];
+  const configuration = {
+    revision: 0, profiles: { default: base, ruleEvaluation: base },
+    effectiveProfiles: Object.fromEntries(["default", "ruleEvaluation", "chat-details", "assessment-details", "rule-issue"].map(name => [name, { ...base }])),
+    chatProfiles: Object.fromEntries([["candidate-sources", "chat-details"], ["assessment-results", "assessment-details"], ["rule-issues", "rule-issue"]]
+      .map(([view, profile]) => [view, { ...base, profile, inherited: true }]))
+  };
+  let failSave = false;
+  let holdSave = false;
+  let releaseSave;
+  let announceSave;
+  const saveStarted = new Promise(resolve => { announceSave = resolve; });
+  let saves = 0;
+  let cacheReads = 0;
+  let refreshes = 0;
+  let holdRefresh = false;
+  let releaseRefresh;
+  let announceRefresh;
+  const refreshStarted = new Promise(resolve => { announceRefresh = resolve; });
+  const runtimeHandler = async route => {
+    const response = await route.fetch();
+    const runtime = await response.json();
+    return route.fulfill({ response, json: {
+      ...runtime, ruleAssistance: { ...runtime.ruleAssistance, ...base,
+        profiles: Object.fromEntries(Object.entries(configuration.chatProfiles).map(([view, profile]) =>
+          [view, { ...runtime.ruleAssistance.profiles[view], ...profile }])) }
+    } });
+  };
+  const modelHandler = async route => {
+    const request = JSON.parse(Buffer.from(route.request().postDataJSON().payloadBase64, "base64").toString("utf8"));
+    if (["cached-model-options", "model-options"].includes(request.operation)) {
+      if (request.operation === "cached-model-options") cacheReads++;
+      else {
+        refreshes++;
+        if (holdRefresh) await new Promise(resolve => { releaseRefresh = resolve; announceRefresh(); });
+      }
+      return route.fulfill({ json: { value: { configuration, models } } });
+    }
+    if (request.operation !== "save-model-profile") return route.continue();
+    assert(request.args.expectedRevision === configuration.revision
+      && request.args.profile === "chat-details", "Picker saved an unexpected operation, revision, or chat panel");
+    saves++;
+    if (holdSave) await new Promise(resolve => { releaseSave = resolve; announceSave(); });
+    if (failSave) return route.fulfill({ status: 409, json: { error: { message: "Synthetic stale model configuration" } } });
+    const settings = request.args.settings || base;
+    configuration.revision++;
+    configuration.effectiveProfiles["chat-details"] = settings;
+    if (request.args.settings) configuration.profiles["chat-details"] = settings;
+    else delete configuration.profiles["chat-details"];
+    configuration.chatProfiles["candidate-sources"] = { ...settings, profile: "chat-details", inherited: request.args.settings === null };
+    return route.fulfill({ json: { value: configuration } });
+  };
+  await page.evaluate(({ base, configuration }) => {
+    globalThis.__composerFixture = {
+      runtime: globalThis.__HOSTED_RULE_WORKBENCH__, options: assistanceModelOptions,
+      configuration: assistanceModelConfiguration, optionsError: assistanceModelOptionsError,
+      input: ruleAssistance.input, draft: ruleAssistance.modelSelectionDraft, error: ruleAssistance.modelSelectionError
+    };
+    const runtime = globalThis.__HOSTED_RULE_WORKBENCH__;
+    globalThis.__HOSTED_RULE_WORKBENCH__ = { ...runtime, ruleAssistance: { ...runtime.ruleAssistance, ...base,
+      profiles: Object.fromEntries(Object.entries(configuration.chatProfiles).map(([view, profile]) =>
+        [view, { ...runtime.ruleAssistance.profiles[view], ...profile }])) } };
+    assistanceModelOptions = null;
+    assistanceModelConfiguration = null;
+    assistanceModelOptionsError = "";
+    delete ruleAssistance.modelSelectionDraft;
+    delete ruleAssistance.modelSelectionError;
+    syncAssistanceModelProfile();
+  }, { base, configuration });
+  await page.route("**/runtime-config", runtimeHandler);
+  await page.route("**/working-data", modelHandler);
+  try {
+    const input = page.locator(".assist-goal");
+    await input.fill("Pending composer question");
+    const model = page.locator("[data-assist-model]");
+    const effort = page.locator("[data-assist-effort]");
+    await model.hover();
+    await waitForWorkbenchTooltip(page);
+    assert(await page.locator("#status-surface-tooltip").textContent() === "GPT-Fixture Default"
+      && !await model.locator("[title]").count(), "The model tooltip exposed an internal model ID instead of the display name");
+    assert(await model.evaluate(node => getComputedStyle(node.parentElement).backgroundColor === "rgb(37, 38, 39)"
+      && getComputedStyle(node).backgroundColor === "rgb(54, 55, 56)"
+      && !node.querySelector('use[href$="#codicon-chevron-down"]')), "Model hover lost the shared highlight or added a model-name chevron");
+    await effort.hover();
+    await waitForWorkbenchTooltip(page);
+    assert(await page.locator("#status-surface-tooltip").evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return node.textContent === "GPT-Fixture Default details, Effort Level: High, Chat LLM Settings: Default"
+        && getComputedStyle(node).textTransform === "none" && range.getClientRects().length === 1;
+    }), "The effort tooltip lost its comma-separated details, settings status, casing, or single-line layout");
+    await effort.locator("[data-assist-settings-label]").hover();
+    assert(await effort.evaluate(node => workbenchTooltip.owner === node), "The settings label does not share the effort tooltip");
+    assert(await effort.evaluate(node => getComputedStyle(node.parentElement).backgroundColor === "rgb(37, 38, 39)"
+      && getComputedStyle(node).backgroundColor === "rgb(54, 55, 56)"), "Effort hover does not highlight both segments");
+    const pageScroll = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
+    await model.click();
+    const picker = page.locator("#assist-model-picker");
+    await picker.locator("[data-assist-picker-model]").first().waitFor();
+    await page.waitForFunction(() => !assistanceModelOptionsLoading);
+    assert(cacheReads === 1 && refreshes === 0 && saves === 0, "Opening model choices rediscovered models or changed saved settings");
+    assert(await picker.evaluate((node, before) => {
+      const list = node.querySelector(".assist-model-list");
+      const selected = list.querySelector('[aria-checked="true"]');
+      const bounds = list.getBoundingClientRect();
+      const row = selected.getBoundingClientRect();
+      return list.scrollTop > 0 && row.top >= bounds.top && row.bottom <= bounds.bottom
+        && document.activeElement === selected && scrollX === before.x && scrollY === before.y;
+    }, pageScroll), "Opening did not reveal the selected model within its list without moving the page or changing native selected-row focus");
+    await assertModelPickerRows(page, assert);
+    await assertCenteredModelPickerFooter(page, assert);
+    await assertModelPickerAnchor(page, assert);
+    assert(await page.locator(".assist-model-controls").evaluate(node =>
+      ["[data-assist-model-label]", "[data-assist-effort-label]", "[data-assist-settings-label]"].every(selector => {
+        const style = getComputedStyle(node.querySelector(selector));
+        return style.fontSize === "12px" && style.lineHeight === "16px";
+      }) && node.querySelector("[data-assist-settings-label]").textContent === "Default"),
+    "Composer model, effort, or settings labels lost their compact typography or default status");
+    const searchToggle = picker.locator("[data-assist-picker-search-toggle]");
+    const refresh = picker.locator("[data-assist-picker-refresh]");
+    assert(await searchToggle.getAttribute("data-workbench-tooltip") === "Search models"
+      && await refresh.getAttribute("data-workbench-tooltip") === "Refresh supported model choices",
+    "Picker icon tooltips lost their shared owners");
+    assert(await refresh.evaluate(node => node.querySelector('use[href$="#custom-restore"]')
+      && getComputedStyle(node.querySelector("svg")).animationName === "none"
+      && Math.abs(node.querySelector("svg").getBoundingClientRect().top
+        - node.parentElement.querySelector("[data-assist-picker-search-toggle] svg").getBoundingClientRect().top + 2) < 0.1),
+    "Refresh lost its stationary Restore glyph or 2px optical alignment");
+    await searchToggle.hover();
+    await waitForWorkbenchTooltip(page);
+    assert(await page.locator("#status-surface-tooltip").textContent() === "Search models", "Search tooltip did not render");
+    await refresh.hover();
+    await waitForWorkbenchTooltip(page);
+    assert(await page.locator("#status-surface-tooltip").textContent() === "Refresh supported model choices", "Refresh tooltip did not render");
+    await picker.locator(".assist-model-list").evaluate(node => { node.scrollTop = 0; });
+    await page.evaluate(() => syncAssistanceModelPicker());
+    assert(await picker.locator(".assist-model-list").evaluate(node => node.scrollTop === 0),
+      "An ordinary render reset the user's list scroll position");
+    await page.evaluate(() => {
+      __composerFixture.refreshFrames = [];
+      __composerFixture.progressObserver = new MutationObserver(() => {
+        const progress = document.querySelector(".assist-model-picker-progress");
+        if (!progress) return;
+        __composerFixture.progressObserver.disconnect();
+        const sample = () => {
+          const style = getComputedStyle(progress);
+          const border = progress.querySelector(".waiting-panel-border");
+          __composerFixture.refreshFrames.push({
+            offset: parseFloat(getComputedStyle(border, "::before").maskPosition),
+            length: parseFloat(style.getPropertyValue("--waiting-panel-length")),
+            width: progress.getBoundingClientRect().width
+          });
+          if (__composerFixture.refreshFrames.length < 3) requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      });
+      __composerFixture.progressObserver.observe(document.getElementById("assist-model-picker"), { childList: true, subtree: true });
+    });
+    holdRefresh = true;
+    await refresh.click();
+    await refreshStarted;
+    await page.waitForFunction(() => document.querySelector(".assist-model-picker-progress")?.hasAttribute("data-waiting-panel-ready"));
+    const progress = picker.locator(".assist-model-picker-progress");
+    const motion = await progress.evaluate(node => ({
+      height: node.getBoundingClientRect().height,
+      top: node.getBoundingClientRect().top,
+      dividerTop: node.parentElement.getBoundingClientRect().bottom - parseFloat(getComputedStyle(node.parentElement).borderBottomWidth),
+      animation: getComputedStyle(node).animationName,
+      palette: getComputedStyle(node).getPropertyValue("--waiting-panel-palette"),
+      progress: getComputedStyle(node).getPropertyValue("--waiting-panel-progress")
+    }));
+    assert(Math.abs(motion.height - 1) < 0.1 && Math.abs(motion.top - motion.dividerTop) < 0.1
+      && motion.animation === "waiting-panel-chase" && motion.palette.startsWith("linear-gradient"),
+    "Refresh did not reuse the shared chase as a one-pixel divider below the header");
+    await page.waitForFunction(() => __composerFixture.refreshFrames.length === 3);
+    assert(await page.evaluate(() => {
+      const [first, , last] = __composerFixture.refreshFrames;
+      return first.offset < 0 && first.offset + first.length * 3 / 7 < first.width * 0.1 && last.offset > first.offset;
+    }), "The refresh trail did not enter progressively from offscreen left under normal motion");
+    await page.waitForFunction(previous => getComputedStyle(document.querySelector(".assist-model-picker-progress"))
+      .getPropertyValue("--waiting-panel-progress") !== previous, motion.progress);
+    assert(await picker.evaluate(node => node.getAttribute("aria-busy") === "true"
+      && [...node.querySelectorAll("button")].every(button => button.getAttribute("aria-disabled") === "true")),
+    "Refresh did not gate picker actions for its actual pending request");
+    await assertCenteredModelPickerFooter(page, assert);
+    await picker.locator('[data-assist-picker-model="gpt-fixture-default"]').press("Escape");
+    assert(!await picker.count() && await model.isDisabled() && await input.evaluate(node => document.activeElement === node),
+      "Dismissed refresh did not retain busy controls and return focus to the composer");
+    releaseRefresh();
+    holdRefresh = false;
+    await page.waitForFunction(() => !assistanceModelOptionsLoading && !document.querySelector(".assist-model-picker-progress"));
+    assert(await page.locator("#toast.visible #toast-message").textContent() === "Supported model choices refreshed and saved.",
+      "Refresh completion lost its confirmed toaster feedback");
+    await model.click();
+    assert(cacheReads === 1 && refreshes === 1 && saves === 0 && !await picker.locator(".assist-model-picker-progress").count(),
+      "Reopening after refresh repeated discovery, changed a profile or retained a stale progress divider");
+    await assertModelPickerAnchor(page, assert);
+    await picker.locator(".assist-model-picker-leading").click();
+    assert(await picker.evaluate(node => document.activeElement === node && node.tabIndex === -1),
+      "Clicking the picker header did not retain keyboard focus without adding a Tab stop");
+    await page.keyboard.press("Escape");
+    assert(!await picker.count() && await input.evaluate(node => document.activeElement === node),
+      "Escape from the picker background did not dismiss to the composer");
+    await model.click();
+    const searchLayout = await picker.evaluate(node => ({
+      height: node.getBoundingClientRect().height,
+      searchX: node.querySelector("[data-assist-picker-search-toggle]").getBoundingClientRect().x,
+      refreshX: node.querySelector("[data-assist-picker-refresh]").getBoundingClientRect().x
+    }));
+    await searchToggle.click();
+    const search = picker.locator("[data-assist-picker-search]");
+    assert(await picker.evaluate((node, before) => {
+      const input = node.querySelector("[data-assist-picker-search]");
+      return node.querySelector(".assist-model-picker-provider").hidden && !input.hidden && document.activeElement === input
+        && node.querySelector(".assist-model-picker-leading").contains(input)
+        && node.getBoundingClientRect().height === before.height
+        && node.querySelector("[data-assist-picker-search-toggle]").getBoundingClientRect().x === before.searchX
+        && node.querySelector("[data-assist-picker-refresh]").getBoundingClientRect().x === before.refreshX;
+    }, searchLayout), "Search did not replace Copilot in a fixed header slot without shifting the picker or its actions");
+    await search.pressSequentially("grok");
+    await search.press("Control+z");
+    const undoneQuery = await search.inputValue();
+    const undoMatches = await picker.locator("[data-assist-picker-model]").count();
+    assert(undoneQuery !== "grok" && undoMatches === models.filter(model => model.model.includes(undoneQuery)).length
+      && await input.inputValue() === "Pending composer question" && saves === 0,
+    `Native Search undo did not update only the query and its filter: ${JSON.stringify({ undoneQuery, undoMatches })}`);
+    await search.press("Control+Shift+z");
+    assert(await search.inputValue() === "grok" && await picker.locator("[data-assist-picker-model]").count() === 1,
+      "Native Search redo did not restore the filter");
+    await searchToggle.click();
+    assert(await search.isHidden() && await search.inputValue() === ""
+      && await picker.locator("[data-assist-picker-model]").count() === models.length,
+    "Hiding Search left an invisible query filter");
+    await searchToggle.click();
+    assert(await search.inputValue() === "" && await search.evaluate(node => document.activeElement === node),
+      "Reopening Search did not start empty and focused");
+    await search.fill("grok");
+    await search.press("Escape");
+    assert(await search.isHidden() && await search.inputValue() === ""
+      && await picker.locator("[data-assist-picker-model]").count() === models.length
+      && await picker.evaluate(node => document.activeElement === node.querySelector('[data-assist-picker-model][aria-checked="true"]')),
+    "First Escape did not clear and hide Search while retaining focus in the full model list");
+    await page.keyboard.press("Escape");
+    assert(!await picker.count() && await input.evaluate(node => document.activeElement === node),
+      "Second Escape did not close the picker and focus the composer");
+    await model.click();
+    await page.locator("#search-input").click();
+    assert(!await picker.count() && await page.locator("#search-input").evaluate(node => document.activeElement === node),
+      "Outside-click dismissal stole focus from the clicked field");
+    await model.click();
+    await picker.locator('[data-assist-picker-model="gpt-fixture-default"]').press("ArrowRight");
+    await picker.locator('[data-assist-picker-effort="medium"]').waitFor();
+    assert(await picker.locator('[data-assist-picker-effort="high"]').evaluate(node => document.activeElement === node)
+      && saves === 0, "Keyboard configuration did not use the shared action or changed the saved model");
+    await page.evaluate(() => {
+      const picker = document.getElementById("assist-model-picker");
+      __composerFixture.controls = [...document.querySelectorAll("[data-assist-model], [data-assist-effort], #assist-model-picker button")];
+      __composerFixture.popup = picker;
+      __composerFixture.bounds = picker.getBoundingClientRect().toJSON();
+      __composerFixture.removedControls = 0;
+      __composerFixture.observer = new MutationObserver(records => {
+        for (const record of records) for (const removed of record.removedNodes) {
+          if (__composerFixture.controls.some(control => removed === control || removed.contains?.(control))) __composerFixture.removedControls++;
+        }
+      });
+      __composerFixture.observer.observe(document.querySelector(".assist-chat-composer"), { childList: true, subtree: true });
+      __composerFixture.observer.observe(picker, { childList: true, subtree: true });
+    });
+    await page.evaluate(() => {
+      dismissNotification();
+      setSaveIndicator("Previous confirmed save", { icon: "check-compact" });
+    });
+    holdSave = true;
+    const medium = picker.locator('[data-assist-picker-effort="medium"]');
+    await medium.click();
+    await saveStarted;
+    await page.waitForFunction(() => ruleAssistance.modelSelectionSaving);
+    assert(await medium.evaluate(node => document.activeElement === node && node.getAttribute("aria-disabled") === "true"),
+      "Pending effort save discarded focus or failed to gate repeated selection");
+    assert(await picker.evaluate(node => Math.abs(node.getBoundingClientRect().top - __composerFixture.bounds.top) < 0.1
+      && Math.abs(node.getBoundingClientRect().height - __composerFixture.bounds.height) < 0.1), "Saving an effort shifted the picker");
+    assert(!await page.locator("#toast.visible").count()
+      && !await page.locator("[data-assist-model-status]:visible").count()
+      && await effort.locator("[data-assist-effort-label]").textContent() === "Medium"
+      && await page.locator("#save-indicator").textContent() === "Previous confirmed save",
+    "Pending cached selection showed save ceremony, delayed its UI update, or claimed an unconfirmed save");
+    assert(typeof releaseSave === "function", "The fixture did not capture the effort save");
+    releaseSave();
+    holdSave = false;
+    await page.waitForFunction(() => !ruleAssistance.modelSelectionSaving);
+    assert(await medium.getAttribute("aria-pressed") === "true"
+      && await medium.evaluate(node => document.activeElement === node), "Effort save lost its selected state or focused button");
+    assert(await effort.locator("[data-assist-settings-label]").textContent() === "User defined"
+      && await effort.getAttribute("data-workbench-tooltip") === "GPT-Fixture Default details, Effort Level: Medium, Chat LLM Settings: User Defined",
+    "An explicit effort override did not update the composer's status and details tooltip");
+    assert(!await page.locator("#toast.visible").count()
+      && (await page.locator("#save-indicator").textContent()).startsWith("Saved ")
+      && await page.locator("#save-indicator").evaluate(node => node.parentElement.dataset.workbenchTooltip === "Save Status"),
+    "Successful cached selection did not quietly confirm backend persistence in the shared statusbar");
+    await medium.click();
+    assert(saves === 1, "Selecting the current explicit effort sent another save");
+    failSave = true;
+    await picker.locator('[data-assist-picker-effort="high"]').click();
+    await page.waitForFunction(() => Boolean(ruleAssistance.modelSelectionError));
+    assert(await page.locator("#toast.visible #toast-message").textContent() === "Synthetic stale model configuration"
+      && await page.locator("#toast").getAttribute("role") === "alert"
+      && await input.inputValue() === "Pending composer question"
+      && await page.locator("[data-assist-send]").isDisabled(), "Failed effort save hid the error, discarded input, or enabled Send");
+    await assertCenteredModelPickerFooter(page, assert);
+    failSave = false;
+    await picker.locator("[data-assist-picker-save]").click();
+    await page.waitForFunction(() => !document.getElementById("assist-model-picker"));
+    assert(await page.evaluate(() => __composerFixture.removedControls === 0
+      && __composerFixture.controls.slice(0, 2).every(control => control.isConnected)), "Effort updates replaced mounted composer or picker buttons");
+    assert(!await page.locator("#toast.visible").count()
+      && (await page.locator("#save-indicator").textContent()).startsWith("Saved ")
+      && configuration.chatProfiles["candidate-sources"].inherited && !configuration.profiles["chat-details"]
+      && await effort.locator("[data-assist-settings-label]").textContent() === "Default",
+    "Selecting the default effort did not remove the override and quietly confirm persistence");
+    await page.evaluate(() => __composerFixture.observer.disconnect());
+    await model.click();
+    await assertCenteredModelPickerFooter(page, assert);
+    await picker.locator("[data-assist-picker-search-toggle]").click();
+    await assertModelPickerAnchor(page, assert);
+    await picker.locator("[data-assist-picker-search]").fill("no-fixture-model");
+    assert(await picker.locator(".assist-model-list-empty").textContent() === "No models match your search."
+      && await picker.locator("[data-assist-picker-model]").count() === 0, "Empty model search lost its list-owned explanation");
+    await assertCenteredModelPickerFooter(page, assert);
+    await assertModelPickerAnchor(page, assert);
+    await picker.locator("[data-assist-picker-search]").fill("grok");
+    assert(await picker.locator("[data-assist-picker-model]").count() === 1, "Model search did not filter supported choices");
+    await assertModelPickerAnchor(page, assert);
+    await picker.locator("[data-assist-picker-model]").press("ArrowRight");
+    assert(await picker.locator('[data-assist-picker-effort="low"]').getAttribute("aria-pressed") === "true"
+      && saves === 3, "Unselected model configuration disagreed with its fallback label or saved prematurely");
+    await picker.locator('[data-assist-picker-effort="low"]').press("Escape");
+    assert(!await picker.count() && await input.evaluate(node => document.activeElement === node), "Effort Escape did not focus the composer input");
+    await model.click();
+    await picker.locator("[data-assist-picker-search-toggle]").click();
+    await picker.locator("[data-assist-picker-search]").fill("grok");
+    await picker.locator("[data-assist-picker-model]").click();
+    await page.waitForFunction(() => !ruleAssistance.modelSelectionSaving && !ruleAssistance.modelSelectionDraft);
+    assert(configuration.chatProfiles["candidate-sources"].model === "grok-fixture-model"
+      && configuration.chatProfiles["candidate-sources"].reasoningEffort === "low" && saves === 4
+      && configuration.chatProfiles["assessment-results"].model === base.model
+      && configuration.chatProfiles["rule-issues"].model === base.model, "Model selection changed another panel");
+    await model.click();
+    assert(await picker.locator('.is-selected .assist-model-check').evaluate(node => getComputedStyle(node).color) === await getCssTokenColor(page, "--success"),
+      "A selected retiring model lost its independent green check");
+    await picker.locator('[data-assist-picker-model="grok-fixture-model"]').press("ArrowRight");
+    await picker.locator("[data-assist-picker-default]").click();
+    await page.waitForFunction(() => getAssistanceModelProfile().inherited && !ruleAssistance.modelSelectionSaving);
+    await picker.locator('[data-assist-picker-effort="high"]').press("Escape");
+    assert(!await picker.count() && await input.evaluate(node => document.activeElement === node), "Escape did not return to the originating chat input");
+    assert(await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches), "Picker checks disabled motion");
+  } finally {
+    releaseSave?.();
+    releaseRefresh?.();
+    await page.evaluate(() => ruleAssistance.persistence);
+    await page.unroute("**/working-data", modelHandler);
+    await page.unroute("**/runtime-config", runtimeHandler);
+    await page.evaluate(async () => {
+      closeAssistanceModelPicker(false);
+      __composerFixture.observer?.disconnect();
+      __composerFixture.progressObserver?.disconnect();
+      globalThis.__HOSTED_RULE_WORKBENCH__ = __composerFixture.runtime;
+      assistanceModelOptions = __composerFixture.options;
+      assistanceModelConfiguration = __composerFixture.configuration;
+      assistanceModelOptionsError = __composerFixture.optionsError;
+      ruleAssistance.input = __composerFixture.input;
+      ruleAssistance.modelSelectionDraft = __composerFixture.draft;
+      ruleAssistance.modelSelectionError = __composerFixture.error;
+      delete globalThis.__composerFixture;
+      await persistChatComposer(ruleAssistance);
+      syncRuleAssistance();
+    });
+  }
+}
+
 async function run({ page, baseUrl, assert }) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openWorkbench(page, baseUrl);
+  assert(await page.evaluate(() => assistanceModelOptions?.length > 0 && assistanceModelConfiguration?.revision >= 0),
+    "UI initialization did not load SQL-cached startup choices");
   assert(await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches),
     "Assistance journey requires normal motion");
   const startup = await page.evaluate(() => {
@@ -291,6 +773,13 @@ async function run({ page, baseUrl, assert }) {
   const clear = root.locator("[data-assist-clear]");
   const newChatDialog = page.locator("[data-assist-new-chat-dialog]");
   async function confirmNewChat(beforeConfirm) {
+    await page.waitForFunction(() => !ruleAssistance.active && !ruleAssistance.clearing);
+    const readiness = await page.evaluate(() => ({
+      turns: ruleAssistance.turns.length, error: ruleAssistance.persistenceError?.message || null,
+      enabled: !document.querySelector("[data-assist-clear]").disabled, contextKey: ruleAssistance.contextKey
+    }));
+    assert(readiness.enabled && readiness.turns > 0 && !readiness.error,
+      `New Chat requires completed, saved conversation state: ${JSON.stringify(readiness)}`);
     const viewLabel = await page.evaluate(() => ruleAssistance.viewKind === "assessment-results" ? "Assessment" : "Candidate");
     const before = await page.evaluate(() => JSON.stringify(ruleAssistance.turns));
     await clear.click();
@@ -308,6 +797,11 @@ async function run({ page, baseUrl, assert }) {
     if (beforeConfirm) await beforeConfirm();
     await newChatDialog.locator("[data-assist-new-chat-confirm]").click();
     await newChatDialog.waitFor({ state: "detached" });
+    await page.waitForFunction(key => !ruleAssistanceChats.get(key).clearing, readiness.contextKey);
+    assert(await page.evaluate(key => {
+      const chat = ruleAssistanceChats.get(key);
+      return chat.turns.length === 0 && !chat.persistenceError;
+    }, readiness.contextKey), "New Chat did not confirm the originating conversation was cleared in SQL");
   }
   const editor = page.locator('[data-decision-field="proposedText"]');
   const editorSizing = await editor.evaluate((node) => {
@@ -370,6 +864,7 @@ async function run({ page, baseUrl, assert }) {
   assert(modelIcon.reference === expectedModelIconReference && modelIcon.width === 12 && modelIcon.height === 12
     && modelIcon.color === modelIcon.profileColor && modelIcon.decorative && !await root.locator(".assist-chat-profile img").count(),
   `Configured model branding did not paint from its local sprite: ${JSON.stringify(modelIcon)}`);
+  await exerciseModelPicker(page, assert);
   const presentation = await root.evaluate((node) => {
     const heading = node.querySelector(".assist-header");
     const guidance = heading.nextElementSibling.querySelector(":scope > .information-panel");
@@ -451,7 +946,12 @@ async function run({ page, baseUrl, assert }) {
         && getComputedStyle(node.querySelector(".assist-chat-context-label")).fontSize === "12px"
         && getComputedStyle(node.querySelector(".assist-chat-context-label")).fontStyle === "italic",
       placeholder: getComputedStyle(goal, "::placeholder").color === "rgb(115, 115, 115)",
-      profile: node.querySelector(".assist-chat-profile").textContent,
+      profileModel: node.querySelector("[data-assist-model-brand]").dataset.model,
+      profileLabel: node.querySelector("[data-assist-model-label]").textContent,
+      profileTooltip: node.querySelector("[data-assist-model]").getAttribute("data-workbench-tooltip"),
+      profileEffort: node.querySelector("[data-assist-effort-label]").textContent,
+      profileControls: node.querySelector(".assist-model-controls").querySelectorAll("button").length === 2
+        && !node.querySelector(".assist-chat-profile select"),
       runtimeModel: globalThis.__HOSTED_RULE_WORKBENCH__.ruleAssistance.model,
       runtimeEffort: globalThis.__HOSTED_RULE_WORKBENCH__.ruleAssistance.reasoningEffort
     };
@@ -460,7 +960,9 @@ async function run({ page, baseUrl, assert }) {
   const expectedEffortLabel = expectedNormalProfile.reasoningEffort[0].toUpperCase() + expectedNormalProfile.reasoningEffort.slice(1);
   assert(geometry.sized && geometry.scrolling && geometry.metadata && geometry.placeholder
     && geometry.runtimeModel === expectedNormalProfile.model && geometry.runtimeEffort === expectedNormalProfile.reasoningEffort
-    && geometry.profile.trim() === `${expectedModelLabel} · ${expectedEffortLabel}`, `Accepted assistance layout or runtime readout changed: ${JSON.stringify(geometry)}`);
+    && geometry.profileModel === expectedNormalProfile.model && geometry.profileLabel === expectedModelLabel
+    && geometry.profileTooltip === expectedModelLabel
+    && geometry.profileEffort === expectedEffortLabel && geometry.profileControls, `Accepted assistance layout or runtime readout changed: ${JSON.stringify(geometry)}`);
   const sidebar = page.locator("#rule-assistance-panel");
   const resizer = page.locator("#assist-sidebar-resizer");
   assert(await resizer.getAttribute("aria-orientation") === "vertical"
@@ -568,28 +1070,28 @@ async function run({ page, baseUrl, assert }) {
     const envelope = route.request().postDataJSON();
     const request = JSON.parse(Buffer.from(envelope.payloadBase64, "base64").toString("utf8"));
     requests.push(request);
-    const json = await page.evaluate(async (request) => {
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(request.proposedText))), (byte) => byte.toString(16).padStart(2, "0")).join("");
-      const profile = globalThis.__HOSTED_RULE_WORKBENCH__.ruleAssistance;
-      return {
-        schemaVersion: 1, requestId: request.requestId, candidateKey: request.candidateKey, viewKind: request.viewKind, authoritySha256: request.authoritySha256,
-        proposedTextSha256: hash, model: profile.model, reasoningEffort: profile.reasoningEffort,
-        catalogSha256: profile.catalogSha256, protectedRulesSha256: profile.protectedRulesSha256,
-        elapsedMilliseconds: 9000, catalogRuleIds: [...state.bundle.catalog.rules.filter((rule) => rule.status === "active"), ...state.bundle.catalog.protectedRules].map((rule) => rule.id),
-        message: "Catalog advice <img src=x onerror=alert(1)>.",
-        suggestedWording: `${request.proposedText} Preserve the reviewed obligations.`
-      };
-    }, request);
-    if (staleNext) { json.requestId = "stale"; staleNext = false; }
-    const response = failNext
-      ? { status: 500, json: { error: { code: "synthetic-failure", message: "Synthetic assistance failure.", diagnosticId: "d".repeat(32) } } }
-      : { json };
+    const fail = failNext;
+    const stale = staleNext;
     failNext = false;
+    staleNext = false;
+    const deliver = async () => {
+      if (fail) return route.fulfill({ status: 500, json: {
+        error: { code: "synthetic-failure", message: "Synthetic assistance failure.", diagnosticId: "d".repeat(32) }
+      } });
+      const response = await route.fetch();
+      if (!response.ok()) {
+        assert(route.request().failure()?.errorText === "net::ERR_ABORTED",
+          `The isolated assistance worker rejected a submitted request with HTTP ${response.status()}`);
+        return route.fulfill({ response });
+      }
+      const answer = await response.json();
+      return route.fulfill({ response, json: stale ? { ...answer, requestId: "stale" } : answer });
+    };
     if (holdNext) {
       holdNext = false;
-      await new Promise((resolve) => { pending = async () => { await route.fulfill(response); resolve(); }; });
+      await new Promise((resolve) => { pending = async () => { await deliver(); resolve(); }; });
       pending = null;
-    } else await route.fulfill(response);
+    } else await deliver();
   });
 
   await page.evaluate(() => {
@@ -764,7 +1266,7 @@ async function run({ page, baseUrl, assert }) {
   assert(await waiting.locator(".sr-only").textContent() === phrases.at(-1), "A new request did not consume the next unused phrase from the existing shuffle");
   await page.evaluate(() => { Math.random = globalThis.__assistanceOriginalRandom; delete globalThis.__assistanceOriginalRandom; });
   await pending();
-  await page.waitForFunction(() => ruleAssistance?.turns.filter((turn) => turn.answer).length === 2);
+  await page.waitForFunction(() => !ruleAssistance?.active && ruleAssistance?.turns.filter((turn) => turn.answer).length === 2);
   const longBubble = await root.evaluate((node) => {
     const transcript = node.querySelector(".assist-chat-response");
     const style = getComputedStyle(transcript);
@@ -820,6 +1322,7 @@ async function run({ page, baseUrl, assert }) {
     "Scroll-to-latest did not reach the bottom and restore output following");
 
   await input.fill("Keep this unsent text.");
+  await page.evaluate(() => ruleAssistance.persistence);
   for (const dismissal of ["cancel", "close", "escape"]) {
     const before = await page.evaluate(() => JSON.stringify({ chat: ruleAssistance, session: state.session }));
     await clear.click();
@@ -916,9 +1419,13 @@ async function run({ page, baseUrl, assert }) {
   await confirmNewChat();
   staleNext = true;
   await send.click();
-  await root.locator(".assist-chat-error").getByText("Rule assistance returned a stale or invalid reply.", { exact: true }).waitFor();
+  await page.waitForFunction(() => !ruleAssistance.active && Boolean(ruleAssistance.turns.at(-1)?.answer));
+  assert(!await root.locator(".assist-chat-error").count()
+    && await page.evaluate(() => ruleAssistance.turns.at(-1).answer.requestId !== "stale"),
+    "A malformed delivery hid the SQL-accepted answer instead of recovering its originating request");
 
   await confirmNewChat();
+  await input.fill("Check the suggestion handoff race.");
   await send.click();
   await page.waitForFunction(() => !ruleAssistance?.active);
   const handoffReply = await page.evaluate(() => ({
@@ -946,7 +1453,9 @@ async function run({ page, baseUrl, assert }) {
   await send.click();
   await waitForHeldReply();
   await send.click();
-  await root.getByText("Operation canceled.", { exact: true }).waitFor();
+  await page.waitForFunction(() => !ruleAssistance.active);
+  assert(await root.locator(".assist-chat-operation-message").textContent() === "Operation canceled.",
+    "Cancellation did not render its completed status");
   await pending();
   assert(!await root.locator(".assist-chat-ai-message").count() && await input.inputValue() === "Keep this unsent text.",
     "Cancellation accepted a late reply or discarded the request text");
@@ -992,6 +1501,7 @@ async function run({ page, baseUrl, assert }) {
   assert(borderMotion.normalMotion && borderMotion.name === "waiting-panel-chase" && borderMotion.advancing,
     "Sidebar activity stopped advancing the shared border animation during normal motion");
   await send.click();
+  await page.waitForFunction(() => !ruleAssistance.active);
   assert(!await root.locator(".assist-chat-animation-layer").count(), "Cancellation retained the busy border");
   await pending();
   assert(!await root.locator(".assist-chat-ai-message").count(), "Cancellation accepted a late reply");
@@ -1100,6 +1610,7 @@ async function run({ page, baseUrl, assert }) {
   const candidateIndependent = await startContext("candidate-sources", setup.key, "Candidate context independent");
   await page.evaluate(() => setWorkspaceTab("assessment-results"));
   await send.click();
+  await page.waitForFunction(() => !ruleAssistance.active);
   await assessmentCanceled.release();
   assert(await page.evaluate((key) => !ruleAssistance.active && !ruleAssistance.turns.at(-1).answer
     && ruleAssistance.turns.at(-1).status === "Operation canceled." && Boolean(ruleAssistanceChats.get(key).active), candidateIndependent.contextKey),
@@ -1168,17 +1679,48 @@ async function run({ page, baseUrl, assert }) {
     failNext = outcome === "failure";
     await startHeldRequest(submitted);
     await page.evaluate(value => { ruleAssistance.input = value; syncRuleAssistance(); }, newer);
-    if (outcome === "cancellation") await send.click();
+    if (outcome === "cancellation") {
+      await send.click();
+      await page.waitForFunction(() => !ruleAssistance.active);
+    }
     await pending();
     await page.waitForFunction(() => !ruleAssistance.active);
     assert(await input.inputValue() === newer, `${outcome} overwrote newer composer input`);
   }
-  await confirmNewChat();
-  await input.fill("Not persisted.");
+  await input.fill("Restore this conversation from SQL.");
+  await send.click();
+  await page.waitForFunction(() => !ruleAssistance.active && Boolean(ruleAssistance.turns.at(-1)?.answer));
+  await input.fill("Restore this unsent input.");
+  const persistedChats = await page.evaluate(async () => {
+    await Promise.all([...ruleAssistanceChats.values()].map(chat => chat.persistence));
+    const working = await requestWorkingData("load-workbench");
+    return working.conversations;
+  });
+  const requestsBeforeReload = requests.length;
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#workspace")?.classList.contains("icon-paint-pending") === false);
   await page.evaluate((key) => { selectCandidate(key); showCandidatePane("details"); }, setup.key);
-  assert(await input.inputValue() === "" && await clear.isDisabled(), "Reload persisted a conversation");
+  assert(await input.inputValue() === "Restore this unsent input." && !await clear.isDisabled()
+    && requests.length === requestsBeforeReload, "Reload lost saved conversation input or replayed an AI request");
+  const restoredChats = await page.evaluate(() => [...ruleAssistanceChats.values()].map(chat => ({
+    id: chat.conversationId, viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
+    input: chat.input, messages: chat.turns.flatMap(turn => [
+      { role: "user", requestId: turn.requestId || turn.answer?.requestId, content: turn.question },
+      ...(turn.answer ? [{ role: "assistant", requestId: turn.answer.requestId, content: turn.answer.message,
+        suggestedWording: turn.answer.suggestedWording, model: turn.answer.model,
+        reasoningEffort: turn.answer.reasoningEffort, elapsedMilliseconds: turn.answer.elapsedMilliseconds }] : [])
+    ])
+  })));
+  assert(persistedChats.every(saved => {
+    const restored = restoredChats.find(chat => chat.id === saved.id);
+    return restored && restored.viewKind === saved.viewKind && restored.targetKey === saved.targetKey
+      && restored.input === saved.input && restored.messages.length === saved.messages.length
+      && restored.messages.every((message, index) => Object.entries(message)
+        .every(([key, value]) => saved.messages[index][key] === value));
+  }), "Reload did not restore SQL-owned histories, accepted answers, or independent chat contexts");
+  await confirmNewChat();
+  assert(await clear.isDisabled() && await input.inputValue() === "Restore this unsent input.",
+    "Only explicit New Chat should clear the restored history while preserving its composer");
   await page.unroute("**/assist-rule");
   for (const response of [
     { status: 404, body: "Missing catalog" },
@@ -1313,19 +1855,13 @@ async function assertRuleIssueChat(page, assert, candidateKey) {
   let request = null;
   const handler = async route => {
     request = JSON.parse(Buffer.from(route.request().postDataJSON().payloadBase64, "base64").toString("utf8"));
-    const answer = await page.evaluate(request => {
-      const profile = globalThis.__HOSTED_RULE_WORKBENCH__.ruleAssistance;
-      return {
-        schemaVersion: 1, requestId: request.requestId, authoritySha256: request.authoritySha256,
-        viewKind: request.viewKind, ruleIssueId: request.ruleIssueId, ruleIssuesSha256: request.ruleIssuesSha256,
-        model: profile.model, reasoningEffort: profile.reasoningEffort,
-        catalogSha256: profile.catalogSha256, protectedRulesSha256: profile.protectedRulesSha256,
-        catalogRuleIds: [...state.bundle.catalog.rules.filter(rule => rule.status === "active"), ...state.bundle.catalog.protectedRules].map(rule => rule.id),
-        message: "Issue advice remains advisory and preserves protected rules.", suggestedWording: null
-      };
-    }, request);
     await new Promise(resolve => {
-      releaseReply = async () => { await route.fulfill({ json: answer }); resolve(); };
+      releaseReply = async () => {
+        const response = await route.fetch();
+        assert(response.ok(), `The isolated Rule Issue worker failed with HTTP ${response.status()}`);
+        await route.fulfill({ response });
+        resolve();
+      };
     });
   };
   await page.route("**/assist-rule", handler);
@@ -1355,7 +1891,7 @@ async function assertRuleIssueChat(page, assert, candidateKey) {
     assert(await input.inputValue() === "Preserve this separate candidate question." && !await root.locator(".assist-chat-ai-message").count(),
       "An inactive issue reply overwrote the selected candidate chat");
     await page.getByRole("tab", { name: /^Rule Issues/ }).click();
-    assert(await root.locator(".assist-chat-ai-message").textContent().then(text => text.includes("Issue advice remains advisory"))
+    assert(await root.locator(".assist-chat-ai-message").textContent().then(text => text.includes("Catalog advice <img src=x onerror=alert(1)>."))
       && !await root.locator(".assist-chat-inline-wording").count(), "Returning to the issue lost its reply or exposed a targeted replacement");
     await input.fill("Retain this unsent issue question.");
     await page.getByRole("tab", { name: "Candidate Sources", exact: true }).click();

@@ -4,30 +4,39 @@ $ErrorActionPreference = 'Stop'
 function Resolve-HostedLlmProfile {
     [CmdletBinding(DefaultParameterSetName = 'Single')]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Single')][ValidateSet('default', 'ruleEvaluation')][string]$Profile,
+        [Parameter(Mandatory = $true, ParameterSetName = 'Single')][ValidateSet('default', 'ruleEvaluation', 'chat-details', 'assessment-details', 'rule-issue')][string]$Profile,
         [Parameter(Mandatory = $true, ParameterSetName = 'All')][switch]$All,
         [Parameter(ParameterSetName = 'Single')]
         [string]$Model,
         [Parameter(ParameterSetName = 'Single')]
         [string]$ReasoningEffort,
+        [Collections.IDictionary]$Profiles,
         [string]$ConfigurationPath = (Join-Path $PSScriptRoot '../../config/llm.json')
     )
 
-    if (-not (Test-Path -LiteralPath $ConfigurationPath -PathType Leaf)) {
-        throw "Hosted LLM configuration was not found: $ConfigurationPath"
+    if ($null -ne $Profiles) {
+        $configuration = $Profiles | ConvertTo-Json -Depth 5 | ConvertFrom-Json -DateKind String
     }
-    try {
-        if ((Get-Item -LiteralPath $ConfigurationPath).Length -gt 16384) { throw 'Configuration exceeds its size bound' }
-        $configuration = Get-Content -LiteralPath $ConfigurationPath -Raw | ConvertFrom-Json -DateKind String -ErrorAction Stop
+    else {
+        if (-not (Test-Path -LiteralPath $ConfigurationPath -PathType Leaf)) {
+            throw "Hosted LLM configuration was not found: $ConfigurationPath"
+        }
+        try {
+            if ((Get-Item -LiteralPath $ConfigurationPath).Length -gt 16384) { throw 'Configuration exceeds its size bound' }
+            $configuration = Get-Content -LiteralPath $ConfigurationPath -Raw | ConvertFrom-Json -DateKind String -ErrorAction Stop
+        }
+        catch { throw 'Hosted LLM configuration must contain a bounded valid JSON object' }
     }
-    catch { throw 'Hosted LLM configuration must contain a bounded valid JSON object' }
 
-    $profiles = @('default', 'ruleEvaluation')
-    if ($null -eq $configuration -or (@($configuration.PSObject.Properties.Name | Sort-Object -CaseSensitive) -join "`0") -cne ($profiles -join "`0")) {
-        throw 'Hosted LLM configuration must define exactly the default and ruleEvaluation profiles'
+    $profileNames = @('default', 'ruleEvaluation')
+    $chatProfileNames = @('chat-details', 'assessment-details', 'rule-issue')
+    if ($null -eq $configuration -or $null -eq $configuration.PSObject.Properties['default'] -or
+        $null -eq $configuration.PSObject.Properties['ruleEvaluation'] -or
+        @($configuration.PSObject.Properties.Name | Where-Object { $_ -cnotin ($profileNames + $chatProfileNames) }).Count) {
+        throw 'Hosted LLM configuration requires default and ruleEvaluation; only the three named chat profiles may be added'
     }
     $efforts = @('low', 'medium', 'high', 'xhigh')
-    foreach ($name in $profiles) {
+    foreach ($name in $configuration.PSObject.Properties.Name) {
         $settings = $configuration.$name
         if ($null -eq $settings -or (@($settings.PSObject.Properties.Name | Sort-Object -CaseSensitive) -join "`0") -cne "model`0reasoningEffort") {
             throw "Hosted LLM profile $name must define exactly model and reasoningEffort"
@@ -52,9 +61,10 @@ function Resolve-HostedLlmProfile {
         }
         return $configuredProfiles
     }
+    $selected = if ($null -ne $configuration.PSObject.Properties[$Profile]) { $configuration.$Profile } else { $configuration.default }
     return [pscustomobject][ordered]@{
-        model = $(if ([string]::IsNullOrEmpty($Model)) { $configuration.$Profile.model } else { $Model })
-        reasoningEffort = $(if ([string]::IsNullOrEmpty($ReasoningEffort)) { $configuration.$Profile.reasoningEffort } else { $ReasoningEffort })
+        model = $(if ([string]::IsNullOrEmpty($Model)) { $selected.model } else { $Model })
+        reasoningEffort = $(if ([string]::IsNullOrEmpty($ReasoningEffort)) { $selected.reasoningEffort } else { $ReasoningEffort })
     }
 }
 

@@ -1,4 +1,4 @@
-const { mockRelationshipReviews, openWorkbench, getCandidateHierarchy, getCssTokenColor, revealCandidate, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
+const { mockRelationshipReviews, openWorkbench, getCandidateHierarchy, getCssTokenColor, restoreFixtureDecisions, revealCandidate, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-OWNERSHIP-001",
@@ -179,7 +179,17 @@ async function run({ page, baseUrl, assert, playback }) {
     assert(mixedGood.leaf.color === addedColor && mixedGood.leaf.iconColor === addedColor
       && hierarchyMatches(mixedPending, "needs-input", needsInputColor)
       && mixedGood.category.color === needsInputColor && mixedGood.source.color === needsInputColor
-      && mixedGood.category.description === "2 selected, 1 needs input", "One pending sibling did not leave the checked child green and both ancestors amber");
+      && mixedGood.category.description === "2 selected, 1 needs input",
+      `One pending sibling did not leave the checked child green and both ancestors amber: ${JSON.stringify({
+        expected: { addedColor, needsInputColor },
+        checked: mixedGood,
+        pending: mixedPending,
+        reviews: await page.evaluate(keys => keys.map(key => {
+          const candidate = state.candidates.find(item => item.key === key);
+          const review = getRelationshipReviewState(candidate);
+          return { key, status: review.status, required: review.required, ready: getPlanReadiness(candidate).ready };
+        }), [siblings.good, siblings.pending])
+      })}`);
     await pendingRow.locator("[data-decision-key]").uncheck();
     const withoutPending = await inspectCandidate(page, siblings.good);
     assert(hierarchyMatches(withoutPending, "ready", addedColor)
@@ -260,12 +270,11 @@ async function run({ page, baseUrl, assert, playback }) {
       "The completed production recheck did not restore the older wording's green leaf while preserving the pending sibling");
   } finally {
     await reviews.dispose();
-    await page.evaluate(async (snapshot) => {
-      state.session = snapshot;
-      await persistSession();
+    await restoreFixtureDecisions(page, sessionSnapshot);
+    await page.evaluate(() => {
       renderCandidateList();
       renderBulkSelectionOutputs();
-    }, sessionSnapshot);
+    });
   }
 }
 

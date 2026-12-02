@@ -1,4 +1,4 @@
-const { openWorkbench } = require("../helpers/workbench.cjs");
+const { getCssTokenColor, openWorkbench } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-PROTECTED-001",
@@ -30,22 +30,31 @@ async function run({ page, baseUrl, assert, playback }) {
     renderCandidateList();
     const protectedRule = state.protectedRules[0];
     const leaf = candidateHierarchicalView.model.nodesById.get(`candidate:protected-leaf:${protectedRule.id}`);
+    const path = [];
+    for (let node = leaf; node; node = node.parent) {
+      path.unshift({ id: node.id, depth: node.depth, kind: node.kind });
+    }
     return {
       combinedCount: document.querySelector('.hierarchical-view-row[data-node-id="candidate:source:overrides"] .count-badge')?.textContent.trim(),
       planCount: getPlanCandidates().length,
       protectedOnlyCount,
       protectedRule,
-      path: [leaf.parent.parent.parent, leaf.parent.parent, leaf.parent, leaf].map((node) => ({ id: node.id, depth: node.depth, kind: node.kind }))
+      path,
+      firstGroupId: leaf.parent.parent.parent.parent.children[0].id
     };
   });
 
   assert(setup.protectedRule.id === "IMPL-WF-000" && setup.protectedRule.status === "protected", "protected catalog projection is missing or mutable");
   assert(setup.protectedOnlyCount === "1 Override" && setup.combinedCount === "2 Overrides", "Overrides count does not include protected rules with correct singular and plural labels");
-  assert(setup.path.map((node) => node.depth).join("|") === "0|1|2|3", "protected rule does not use the existing four-level candidate hierarchy");
-  assert(setup.path[0].id === "candidate:source:overrides" && setup.path[1].id === "candidate:protected-folder:implementation", "protected rule is not a category child of Overrides");
+  assert(setup.path.map((node) => node.depth).join("|") === "0|1|2|3|4", "protected rule does not preserve Overrides, Protected, category, header, and rule nesting");
+  assert(setup.path[0].id === "candidate:source:overrides"
+    && setup.path[1].id === "candidate:override-source:protected"
+    && setup.path[2].id === "candidate:protected-folder:implementation"
+    && setup.firstGroupId === setup.path[1].id, "Protected is not the first group under Overrides with its category beneath it");
 
-  await page.locator(`#candidate-list [data-node-id="${setup.path[0].id}"]`).click();
-  await page.locator(`#candidate-list [data-node-id="${setup.path[1].id}"]`).click();
+  for (const node of setup.path.slice(0, -2)) {
+    await page.locator(`#candidate-list [data-node-id="${node.id}"]`).click();
+  }
   const row = page.locator('[data-protected-rule-id="IMPL-WF-000"]');
   await row.waitFor({ state: "visible" });
 
@@ -64,16 +73,39 @@ async function run({ page, baseUrl, assert, playback }) {
   assert(rowState.impact === "100" && Number(rowState.tokens) === setup.protectedRule.guardedTokens, "protected rule impact or computed token usage is incorrect");
   assert(new Set(rowState.colors).size === 3, "protected rule semantic pills do not use distinct colors");
 
+  const protectedColor = await getCssTokenColor(page, "--added-resource");
+  const hierarchyState = await page.evaluate(path => {
+    const rows = path.map(node => document.querySelector(`#candidate-list [data-node-id="${node.id}"]`));
+    const label = row => row.querySelector(".candidate-parent-label > strong, .source-summary-label > strong");
+    const regularRoot = document.querySelector('#candidate-list [data-node-id="candidate:source:interactive"]');
+    return {
+      padding: rows.map(row => parseFloat(getComputedStyle(row).paddingLeft)),
+      rootAlignment: label(rows[0]).getBoundingClientRect().left - label(regularRoot).getBoundingClientRect().left,
+      protectedHeaders: rows.slice(1, 3).map(row => ({
+        icon: row.querySelector("use").getAttribute("href"),
+        iconColor: getComputedStyle(row.querySelector(".codicon")).color,
+        labelColor: getComputedStyle(label(row)).color
+      }))
+    };
+  }, setup.path);
+  assert(hierarchyState.padding.join("|") === "12|36|60|84|84" && Math.abs(hierarchyState.rootAlignment) < 0.1,
+    `Candidate nesting does not advance by 24px and return to root alignment (${JSON.stringify(hierarchyState)})`);
+  assert(hierarchyState.protectedHeaders.every(header => header.icon.endsWith("#codicon-lock")
+    && header.iconColor === protectedColor && header.labelColor === protectedColor),
+    "Protected and category headers do not share immutable green lock styling");
+
   const stickyState = await page.evaluate(async (path) => {
     const scroller = document.querySelector("#candidate-list");
-    const leaf = candidateHierarchicalView.model.nodesById.get(path[3].id);
-    scroller.scrollTop = Math.max(0, leaf.layoutTop - 120);
+    const leaf = candidateHierarchicalView.model.nodesById.get(path.at(-1).id);
+    const parentHeight = path.slice(0, -1).reduce((height, node) => height + candidateHierarchicalView.model.nodesById.get(node.id).rowHeight, 0);
+    scroller.scrollTop = Math.max(1, leaf.layoutTop - parentHeight);
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return [...document.querySelectorAll("#candidate-sticky-stack [data-node-id]")]
       .filter((row) => !row.hidden)
       .map((row) => row.dataset.nodeId);
   }, setup.path);
-  assert(stickyState.join("|") === setup.path.slice(0, 3).map((node) => node.id).join("|"), "protected rule does not preserve Overrides category and header sticky context");
+  assert(stickyState.join("|") === setup.path.slice(0, -1).map((node) => node.id).join("|"),
+    `Protected rule does not preserve Overrides, Protected, category, and header sticky context (${stickyState.join("|")})`);
 
   await row.click();
   await settle(page);
@@ -91,6 +123,43 @@ async function run({ page, baseUrl, assert, playback }) {
 
   const finalPlanCount = await page.evaluate(() => getPlanCandidates().length);
   assert(finalPlanCount === setup.planCount, "opening a protected rule changes Promotion Plan membership");
+
+  const groupedRules = await page.evaluate(() => {
+    const originalRules = state.protectedRules;
+    try {
+      state.protectedRules = [];
+      const emptyProtectedGroup = buildCandidateTreeNodes().find(node => node.id === "candidate:source:overrides")
+        ?.children.some(node => node.id === "candidate:override-source:protected") || false;
+      state.protectedRules = [
+        ...originalRules,
+        ...["documentation", "implementation", "testing"].flatMap(surfaceId => [1, 2].map(index => ({
+          ...originalRules[0],
+          id: `FIXTURE-${surfaceId.toUpperCase()}-${index}`,
+          surfaceId,
+          title: `Synthetic protected ${surfaceId} rule ${index}`,
+          text: `Synthetic protected ${surfaceId} guidance ${index}.`
+        })))
+      ];
+      const overrides = buildCandidateTreeNodes().find(node => node.id === "candidate:source:overrides");
+      const group = overrides.children[0];
+      return {
+        emptyProtectedGroup,
+        firstGroup: group.id,
+        total: group.data.rules.length,
+        inventoryIds: state.protectedRules.map(rule => rule.id).sort(),
+        leafIds: group.children.flatMap(folder => folder.children[0].children.map(leaf => leaf.data.rule.id)).sort(),
+        lanes: group.children.map(folder => ({ label: folder.data.label, count: folder.data.rules.length }))
+      };
+    } finally {
+      state.protectedRules = originalRules;
+    }
+  });
+  assert(!groupedRules.emptyProtectedGroup, "An empty protected inventory renders a Protected folder");
+  assert(groupedRules.firstGroup === "candidate:override-source:protected" && groupedRules.total === 7
+    && JSON.stringify(groupedRules.lanes) === JSON.stringify([
+      { label: "Documentation", count: 2 }, { label: "Implementation", count: 3 }, { label: "Testing", count: 2 }
+    ]), "Multiple protected rules do not group and count by lane under the first Protected folder");
+  assert(JSON.stringify(groupedRules.leafIds) === JSON.stringify(groupedRules.inventoryIds), "Protected grouping drops or duplicates rule identities");
 }
 
 module.exports = { name: "protected rules", behaviorIds, viewport: { width: 768, height: 900 }, run };

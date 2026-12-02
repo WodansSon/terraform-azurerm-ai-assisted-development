@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot '../shared/HostedToolkit.Helpers.psm1')
 Import-Module (Join-Path $PSScriptRoot 'SavedRuleEvaluation.psm1')
+Import-Module (Join-Path $PSScriptRoot 'WorkingStore.psm1')
 
 function New-RuleAssistanceException {
     param([Parameter(Mandatory)][string]$Message, [string]$Code = 'rule-assistance-failed')
@@ -108,10 +109,13 @@ function Get-RuleAssistanceRuntime {
         [Parameter(Mandatory)][string]$DisplayPath,
         [string]$RuleIssuesPath,
         [Parameter(Mandatory)][string]$EvaluatorCommand,
-        [Parameter(Mandatory)][string]$Model,
-        [Parameter(Mandatory)][string]$ReasoningEffort
+        [Parameter(Mandatory)][string]$WorkingDatabasePath
     )
 
+    $configuration = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'model-selections'
+    $profile = $configuration.effectiveProfiles.default
+    $Model = $profile.model
+    $ReasoningEffort = $profile.reasoningEffort
     $files = @(
         'hosted_copilot/NewTools/prompts/chat/RuleAssistance.md',
         'hosted_copilot/NewTools/prompts/chat/AssessmentAssistance.md',
@@ -122,12 +126,17 @@ function Get-RuleAssistanceRuntime {
         'hosted_copilot/NewTools/modules/workbench/RuleAssistance.psm1',
         'hosted_copilot/NewTools/internal/workbench/Invoke-RuleAssistance.ps1'
         'hosted_copilot/NewTools/modules/shared/HostedCli.psm1'
+        'hosted_copilot/NewTools/modules/shared/HostedToolkit.Helpers.psm1'
+        'hosted_copilot/NewTools/modules/workbench/WorkingStore.psm1'
+        'hosted_copilot/NewTools/internal/workbench/Invoke-WorkingStore.mjs'
+        'hosted_copilot/NewTools/internal/workbench/SqliteWorkingStore.mjs'
     ) | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot $_) } }
     $display = Get-Content -LiteralPath $DisplayPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
     $ruleIssuesSha256 = if ([string]::IsNullOrWhiteSpace($RuleIssuesPath)) { $null } else { Get-Sha256 -Path $RuleIssuesPath }
     return [ordered]@{
         model = $Model
         reasoningEffort = $ReasoningEffort
+        profiles = $configuration.chatProfiles
         maximumPromptBytes = 393216
         displaySha256 = Get-Sha256 -Path $DisplayPath
         catalogSha256 = $display.catalog.contentSha256
@@ -136,7 +145,7 @@ function Get-RuleAssistanceRuntime {
         authoritySha256 = Get-JsonSnapshotSha256 -Value ([ordered]@{
             files = @($files); display = Get-Sha256 -Path $DisplayPath
             ruleIssues = $ruleIssuesSha256
-            evaluator = $EvaluatorCommand; model = $Model; effort = $ReasoningEffort
+            evaluator = $EvaluatorCommand
         })
     }
 }

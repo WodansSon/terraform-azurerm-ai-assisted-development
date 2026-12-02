@@ -310,24 +310,14 @@
       "journey": "playwright/journeys/assessment-review-lifecycle.journey.cjs"
     },
     {
-      "id": "WB-UX-DRAFT-001",
-      "title": "Draft download bytes restore UI decisions through the file input",
-      "journey": "playwright/journeys/portable-review-state.journey.cjs"
-    },
-    {
-      "id": "WB-UX-DRAFT-002",
-      "title": "Invalid and mismatched Draft imports leave browser and IndexedDB state unchanged",
-      "journey": "playwright/journeys/portable-review-state.journey.cjs"
-    },
-    {
       "id": "WB-UX-SESSION-001",
-      "title": "Version 4 Draft state persists decisions across reload",
-      "journey": "playwright/journeys/portable-review-state.journey.cjs"
+      "title": "Local saves preserve exact decisions across reload without draft-file transfer controls",
+      "journey": "playwright/journeys/local-review-state.journey.cjs"
     },
     {
       "id": "WB-UX-APPROVAL-001",
       "title": "Approval download preserves exact approved-rules bytes, attribution, timestamps, and mutations",
-      "journey": "playwright/journeys/portable-review-state.journey.cjs"
+      "journey": "playwright/journeys/local-review-state.journey.cjs"
     },
     {
       "id": "WB-UX-EDITING-001",

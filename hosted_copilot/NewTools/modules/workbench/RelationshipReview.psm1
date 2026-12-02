@@ -2,6 +2,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot '../shared/HostedToolkit.Helpers.psm1')
+Import-Module (Join-Path $PSScriptRoot 'WorkingStore.psm1')
 
 function New-RelationshipReviewException {
     param([Parameter(Mandatory)][string]$Code)
@@ -39,22 +40,28 @@ function Get-RelationshipReviewFailure {
 }
 
 function Get-RelationshipReviewRuntime {
-    param([Parameter(Mandatory)][string]$RepositoryRoot, [Parameter(Mandatory)][string]$DisplayPath)
+    param(
+        [Parameter(Mandatory)][string]$RepositoryRoot,
+        [Parameter(Mandatory)][string]$DisplayPath,
+        [Parameter(Mandatory)][string]$WorkingDatabasePath
+    )
     $paths = @(
         'hosted_copilot/NewTools/modules/workbench/RelationshipReview.psm1',
         'hosted_copilot/NewTools/modules/workbench/RuleAssistance.psm1',
         'hosted_copilot/NewTools/modules/workbench/SavedRuleEvaluation.psm1',
+        'hosted_copilot/NewTools/modules/workbench/WorkingStore.psm1',
+        'hosted_copilot/NewTools/internal/workbench/Invoke-WorkingStore.mjs',
+        'hosted_copilot/NewTools/internal/workbench/SqliteWorkingStore.mjs',
         'hosted_copilot/NewTools/modules/shared/HostedToolkit.Helpers.psm1',
         'hosted_copilot/NewTools/modules/shared/HostedCli.psm1',
         'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json',
         'hosted_copilot/NewTools/internal/workbench/Invoke-RelationshipReview.ps1',
         'hosted_copilot/NewTools/prompts/reconciliation/RelationshipReview-v1.md'
     )
-    $profile = Resolve-HostedLlmProfile -Profile ruleEvaluation
+    $profile = (Get-WorkbenchStoredProfiles -DatabasePath $WorkingDatabasePath).ruleEvaluation
     $authority = [ordered]@{
         display = Get-Sha256 -Path $DisplayPath
         files = @($paths | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot $_) } })
-        model = $profile.model; reasoningEffort = $profile.reasoningEffort
     }
     return [ordered]@{ schemaVersion = 1; authoritySha256 = Get-JsonSnapshotSha256 -Value $authority; model = $profile.model; reasoningEffort = $profile.reasoningEffort; deadlineMilliseconds = 300000 }
 }
@@ -249,11 +256,24 @@ function Test-RelationshipReviewResult {
 }
 
 function Test-RelationshipReviewApproval {
-    param([Parameter(Mandatory)][object]$Request, [Parameter(Mandatory)][string]$RepositoryRoot, [Parameter(Mandatory)][string]$DisplayPath, [Parameter(Mandatory)][string]$ReceiptDirectory)
+    param(
+        [Parameter(Mandatory)][object]$Request,
+        [Parameter(Mandatory)][string]$RepositoryRoot,
+        [Parameter(Mandatory)][string]$DisplayPath,
+        [string]$ReceiptDirectory,
+        [Parameter(Mandatory)][string]$WorkingDatabasePath
+    )
     Assert-RelationshipReviewProperties $Request @('schemaVersion', 'authoritySha256', 'sourceFiles', 'proposals', 'receipts')
-    $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $RepositoryRoot -DisplayPath $DisplayPath
+    $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $RepositoryRoot -DisplayPath $DisplayPath -WorkingDatabasePath $WorkingDatabasePath
     if ($Request.schemaVersion -ne 1 -or $Request.authoritySha256 -cne $runtime.authoritySha256) { throw (New-RelationshipReviewException 'snapshot-changed') }
     $display = Get-Content -LiteralPath $DisplayPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
+    $storeContext = Get-WorkbenchStoreContext `
+        -CatalogPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+        -ProtectedRulesPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json')
+    $working = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'load' -Context $storeContext
+    $null = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'validate-proposals' -Context $storeContext -Arguments @{
+        proposals = @(ConvertTo-RelationshipStoreProposals $Request.proposals)
+    }
     $required = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $candidateRecords = @{}
     foreach ($candidate in $display.candidates) { $candidateRecords["$($candidate.source.lane):$($candidate.source.id):$($candidate.assessment.id)"] = $candidate }
@@ -270,13 +290,24 @@ function Test-RelationshipReviewApproval {
         Assert-RelationshipReviewProperties $entry @('candidateKey', 'requestId')
         $receiptId = [guid]::Empty
         if (-not [guid]::TryParseExact([string]$entry.requestId, 'D', [ref]$receiptId) -or -not $seen.Add([string]$entry.candidateKey)) { throw (New-RelationshipReviewException 'invalid-request') }
-        $path = Join-Path $ReceiptDirectory ($receiptId.ToString() + '.json')
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw (New-RelationshipReviewException 'snapshot-changed') }
-        $receipt = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -Depth 100 -DateKind String
         $proposal = @($Request.proposals | Where-Object { $_.candidateKey -ceq $entry.candidateKey })
         if ($proposal.Count -ne 1) { throw (New-RelationshipReviewException 'invalid-request') }
-        $contextHash = Get-RelationshipReviewContextHash -SourceFiles $Request.sourceFiles -Proposal $proposal[0]
-        if ($receipt.candidateKey -cne $entry.candidateKey -or $receipt.authoritySha256 -cne $runtime.authoritySha256 -or $receipt.contextSha256 -cne $contextHash) { throw (New-RelationshipReviewException 'snapshot-changed') }
+        $check = @($working.relationshipChecks | Where-Object candidateKey -CEQ $entry.candidateKey)
+        $accepted = if ($check.Count -eq 1) { $check[0].accepted } else { $null }
+        $decision = @($working.decisions | Where-Object candidateKey -CEQ $entry.candidateKey)
+        $text = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String($proposal[0].proposedTextBase64))
+        if ($check.Count -ne 1 -or $decision.Count -ne 1 -or $check[0].status -cne 'current' -or
+            $null -eq $accepted -or $accepted.validationState -cne 'backend-validated' -or
+            $accepted.requestId -cne $entry.requestId -or $accepted.authoritySha256 -cne $runtime.authoritySha256 -or
+            $accepted.sourceHash -cne $proposal[0].sourceHash -or $accepted.proposedText -cne $text -or
+            $accepted.catalogSha256 -cne $storeContext.catalogSha256 -or
+            $accepted.protectedRulesSha256 -cne $storeContext.protectedRulesSha256) {
+            throw (New-RelationshipReviewException 'snapshot-changed')
+        }
+        $receipt = [pscustomobject]@{
+            comparisonRules = @($accepted.comparisonRules)
+            result = [pscustomobject]@{ changedRuleIds = @($decision[0].proposedHostedRuleId); findings = @($accepted.findings) }
+        }
         $receipts.Add($receipt)
         $null = $required.Remove([string]$entry.candidateKey)
     }
@@ -309,6 +340,17 @@ function Test-RelationshipReviewApproval {
     return [ordered]@{ valid = $true }
 }
 
+function ConvertTo-RelationshipStoreProposals {
+    param([Parameter(Mandatory)][object[]]$Proposals)
+    foreach ($proposal in $Proposals) {
+        [ordered]@{
+            candidateKey = $proposal.candidateKey; sourceHash = $proposal.sourceHash; action = $proposal.action
+            inPlan = $proposal.inPlan; retireHostedRuleIds = @($proposal.retireHostedRuleIds)
+            proposedText = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String($proposal.proposedTextBase64))
+        }
+    }
+}
+
 function Get-RelationshipReviewContextHash {
     param([Parameter(Mandatory)][object]$SourceFiles, [Parameter(Mandatory)][object]$Proposal)
     return Get-JsonSnapshotSha256 -Depth 100 -Value ([ordered]@{
@@ -319,4 +361,4 @@ function Get-RelationshipReviewContextHash {
     })
 }
 
-Export-ModuleMember -Function New-RelationshipReviewException, Wait-RelationshipReviewTask, Get-RelationshipReviewFailure, Get-RelationshipReviewRuntime, Start-RelationshipReviewRequest, Get-RelationshipReviewInput, Get-RelationshipReviewResponseSchema, Test-RelationshipReviewResult, Test-RelationshipReviewApproval, Get-RelationshipReviewContextHash
+Export-ModuleMember -Function New-RelationshipReviewException, Wait-RelationshipReviewTask, Get-RelationshipReviewFailure, Get-RelationshipReviewRuntime, Start-RelationshipReviewRequest, Get-RelationshipReviewInput, Get-RelationshipReviewResponseSchema, Test-RelationshipReviewResult, Test-RelationshipReviewApproval, Get-RelationshipReviewContextHash, ConvertTo-RelationshipStoreProposals

@@ -1,9 +1,7 @@
 const fs = require("node:fs");
-const { getCssTokenColor, mockRelationshipReviews, openWorkbench, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
+const { getCssTokenColor, mockRelationshipReviews, openWorkbench, restoreFixtureDecisions, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
-  "WB-UX-DRAFT-001",
-  "WB-UX-DRAFT-002",
   "WB-UX-SESSION-001",
   "WB-UX-APPROVAL-001"
 ];
@@ -12,11 +10,6 @@ async function readDownload(download) {
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error("Playwright did not expose the downloaded file path");
   return fs.readFileSync(downloadPath);
-}
-
-async function importBytes(page, bytes, name) {
-  await page.locator("#import-input").setInputFiles({ name, mimeType: "application/json", buffer: bytes });
-  await page.evaluate(() => persistencePromise);
 }
 
 async function sessionFingerprint(page) {
@@ -48,15 +41,19 @@ async function run({ page, baseUrl, assert, playback }) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const reviews = await mockRelationshipReviews(page);
   await openWorkbench(page, baseUrl);
-  assert(await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches), "Portable review journey requires normal motion");
+  assert(await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches), "Local review journey requires normal motion");
+  assert(await page.locator('#draft-menu, #export-button, #import-input, [aria-label="Draft options"]').count() === 0,
+    "New Workbench exposes retired draft-file transfer controls");
+  assert(await page.evaluate(() => typeof buildDraftExport === "undefined" && typeof deserializeDraft === "undefined"
+    && typeof exportDraft === "undefined" && typeof importDraft === "undefined"),
+    "New Workbench retains retired draft-file transfer functions");
   const sessionSnapshot = await page.evaluate(() => structuredClone(state.session));
-  const candidateId = "resource-identity-list-resource";
   const candidateSearchId = "REVIEW-REPO-001";
   const proposedId = candidateSearchId;
-  const rationale = "Capture and restore this exact Phase 0 draft decision.";
+  const rationale = "Preserve this exact local decision across restart.";
 
   try {
-    await playback.show(page, "Draft export and import · exact downloaded bytes");
+    await playback.show(page, "Local saving and recovery without draft-file transfer");
     await openCandidate(page, candidateSearchId);
     const proposedSave = page.locator("#assessment-panel [data-proposed-text-save]");
     assert(await proposedSave.isDisabled(), "Unchanged Proposed Hosted Rule save is enabled");
@@ -211,9 +208,10 @@ async function run({ page, baseUrl, assert, playback }) {
     });
     await page.locator('[data-workspace-tab="candidate-sources"]').click();
     await page.evaluate(async (setup) => {
-      delete state.session.decisions[setup.candidateKey];
-      state.session.updatedAt = toUtcTimestamp();
-      await persistSession();
+      const next = structuredClone(state.session);
+      delete next.decisions[setup.candidateKey];
+      await persistSession(next, null, { operation: "reset", candidateKey: setup.candidateKey });
+      state.session = next;
       renderAssessment();
       renderRuleIssues();
     }, proposedTextSaveSetup);
@@ -228,73 +226,16 @@ async function run({ page, baseUrl, assert, playback }) {
     await page.locator("#assessment-panel [data-rationale-save]").click();
     await page.evaluate(() => persistencePromise);
 
-    await page.locator("#draft-menu > summary").click();
-    const [draftDownload] = await Promise.all([
-      page.waitForEvent("download"),
-      page.locator("#export-button").click()
-    ]);
-    const draftBytes = await readDownload(draftDownload);
-    const draft = JSON.parse(draftBytes.toString("utf8"));
-    const decisionKey = Object.keys(draft.decisions).find((key) => key.endsWith(`:${candidateId}`) || draft.decisions[key].proposedHostedRuleId === proposedId);
-    assert(draftBytes.at(-1) === 0x0a, "Draft download does not end with the expected newline byte");
-    assert(draft.schemaVersion === 4 && draft.kind === "hosted-rule-workbench-draft", "Draft download has the wrong contract identity");
-    assert(Boolean(decisionKey), "Draft download omitted the selected decision");
-    assert(draft.decisions[decisionKey].action === "add" && draft.decisions[decisionKey].proposedHostedRuleId === proposedId, "Draft download changed the selected action or proposed ID");
-    assert(Array.isArray(draft.decisions[decisionKey].retireHostedRuleIds) && draft.decisions[decisionKey].retireHostedRuleIds.length === 0, "Draft download omitted the explicit retirement selection");
-    assert(draft.decisions[decisionKey].rationale === rationale && draft.decisions[decisionKey].selected && draft.decisions[decisionKey].selectionSource === "manual", "Draft download changed rationale or plan membership");
+    const decisionKey = await page.evaluate(() => getActiveCandidate().key);
+    const savedDecision = await page.evaluate(async key => (await readSession(state.session.id)).decisions[key], decisionKey);
+    assert(savedDecision.action === "add" && savedDecision.proposedHostedRuleId === proposedId, "Local save changed the selected action or proposed ID");
+    assert(Array.isArray(savedDecision.retireHostedRuleIds) && savedDecision.retireHostedRuleIds.length === 0, "Local save omitted the explicit retirement selection");
+    assert(savedDecision.rationale === rationale && savedDecision.inPlan && savedDecision.planMembershipSource === "manual", "Local save changed rationale or Plan membership");
 
     assert(await page.evaluate(() => getCandidateOpenRuleIssues(getActiveCandidate()).length > 0) && reviews.count === 0,
-      "The portable fixture lost its unresolved relationship or checked it automatically");
-    await reviewCandidateRelationships(page, decisionKey);
-    const neutralAction = await page.evaluate(() => {
-      const candidate = getActiveCandidate();
-      const decision = getDecision(candidate);
-      return {
-        disabled: elements["assessment-panel"].querySelector('[data-rule-action="no-change"]')?.disabled,
-        action: decision.action,
-        edited: hasMaintainerEditedRuleText(candidate),
-        wordingDirty: elements["assessment-panel"].querySelector('[data-decision-field="proposedText"]').value !== decision.proposedText,
-        allowed: getAllowedActions(candidate, decision.proposedText),
-        issues: getCandidateOpenRuleIssues(candidate).map(issue => ({ id: issue.id, status: getRuleIssueState(issue).status }))
-      };
-    });
-    assert(neutralAction.disabled === false, `Portable fixture cannot stage its neutral action: ${JSON.stringify(neutralAction)}`);
-    await page.locator('#assessment-panel [data-rule-action="no-change"]').click();
-    assert(await page.locator('#assessment-panel [data-decision-field="rationale"]').isDisabled(), "No Change did not disable Decision Rationale");
-    assert(await page.evaluate(() => getDecision(getActiveCandidate()).action === "add"), "Selecting No Change changed the saved decision before explicit Save");
-    await page.locator("#assessment-panel [data-rationale-save]").click();
-    await page.evaluate(() => persistencePromise);
-    assert(await page.evaluate(() => {
-      const decision = getDecision(getActiveCandidate());
-      return decision.action === "no-change" && !decision.inPlan && decision.rationale === "";
-    }), "Saving No Change did not persist the neutral action and clear Plan membership and rationale");
-    const reviewsBeforeImport = reviews.count;
-    await page.evaluate(async key => {
-      delete state.session.relationshipReviews[key];
-      await persistSession();
-      renderDecisionOutputs();
-    }, decisionKey);
-    await importBytes(page, draftBytes, "draft.json");
-    await openCandidate(page, proposedId);
-    assert(await page.locator('#assessment-panel [data-rule-action="add"]').isChecked(), "Draft import did not restore the selected action");
-    assert(await page.locator('#assessment-panel .rule-actions > .section-label .rule-reference').innerText() === proposedId, "Draft import did not preserve the generated Hosted ID");
-    assert(await page.locator('#assessment-panel [data-decision-field="rationale"]').inputValue() === rationale, "Draft import did not restore the rationale");
-    assert(await page.evaluate(() => getDecision(getActiveCandidate()).inPlan), "Draft import did not restore action-derived plan membership");
-
-    const beforeRejectedImports = await sessionFingerprint(page);
-    const mismatchedDraft = structuredClone(draft);
-    mismatchedDraft.sourceFiles[0].contentSha256 = "0".repeat(64);
-    await importBytes(page, Buffer.from(`${JSON.stringify(mismatchedDraft, null, 2)}\n`), "mismatched-draft.json");
-    assert((await page.locator("#toast-message").textContent()).includes("different source snapshot"), "Mismatched Draft import did not report its bundle rejection");
-    assert(JSON.stringify(await sessionFingerprint(page)) === JSON.stringify(beforeRejectedImports), "Mismatched Draft import changed browser or IndexedDB state");
-
-    const invalidDraft = structuredClone(draft);
-    invalidDraft.decisions[decisionKey].sourceContentSha256 = "0".repeat(64);
-    await importBytes(page, Buffer.from(`${JSON.stringify(invalidDraft, null, 2)}\n`), "invalid-draft.json");
-    assert((await page.locator("#toast-message").textContent()).includes("draft decision"), "Invalid Draft import did not report its decision rejection");
-    assert(JSON.stringify(await sessionFingerprint(page)) === JSON.stringify(beforeRejectedImports), "Invalid Draft import changed browser or IndexedDB state");
-
-    await playback.show(page, "Version 4 Draft persistence · import into session v7 and reload");
+      "The local fixture lost its unresolved relationship or checked it automatically");
+    const reviewsBeforeReload = reviews.count;
+    await playback.show(page, "Local session persistence and reload");
     const persistedDraft = await page.evaluate(async (key) => {
       const persisted = await readSession(state.session.id);
       return {
@@ -304,19 +245,26 @@ async function run({ page, baseUrl, assert, playback }) {
         retireHostedRuleIds: persisted.decisions[key].retireHostedRuleIds
       };
     }, decisionKey);
-    assert(persistedDraft.memoryVersion === 7 && persistedDraft.persistedVersion === 7, "Version 4 Draft did not persist as session schema version 7");
-    assert(persistedDraft.proposedHostedRuleId === proposedId, "Version 4 Draft did not retain the selected proposed ID");
-    assert(Array.isArray(persistedDraft.retireHostedRuleIds) && persistedDraft.retireHostedRuleIds.length === 0, "Version 4 Draft did not retain the explicit retirement selection");
-
+    assert(persistedDraft.memoryVersion === 7 && persistedDraft.persistedVersion === 7, "Local session schema changed during save");
+    assert(persistedDraft.proposedHostedRuleId === proposedId, "Local persistence did not retain the selected proposed ID");
+    assert(Array.isArray(persistedDraft.retireHostedRuleIds) && persistedDraft.retireHostedRuleIds.length === 0, "Local persistence did not retain the explicit retirement selection");
+    const beforeReload = await sessionFingerprint(page);
+    const memory = JSON.parse(beforeReload.memory);
+    const persisted = JSON.parse(beforeReload.persisted);
+    const mismatchedFields = [...new Set([...Object.keys(memory), ...Object.keys(persisted)])]
+      .filter(key => JSON.stringify(memory[key]) !== JSON.stringify(persisted[key]));
+    assert(beforeReload.memory === beforeReload.persisted,
+      `Local memory and persisted work disagree before reload: ${mismatchedFields.join(", ") || "property order"}`);
     await openWorkbench(page, baseUrl);
     await openCandidate(page, proposedId);
-    assert(await page.locator('#assessment-panel [data-rule-action="add"]').isChecked(), "Migrated decision action did not survive reload");
+    assert(JSON.stringify(await sessionFingerprint(page)) === JSON.stringify(beforeReload), "Reload changed saved work without a draft-file import");
+    assert(await page.locator('#assessment-panel [data-rule-action="add"]').isChecked(), "Saved decision action did not survive reload");
     assert(await page.locator('#assessment-panel .rule-actions > .section-label .rule-reference').innerText() === proposedId, "Generated Hosted ID did not survive reload");
-    assert(await page.locator('#assessment-panel [data-decision-field="rationale"]').inputValue() === rationale, "Migrated rationale did not survive reload");
-    assert(await page.evaluate(() => getDecision(getActiveCandidate()).inPlan), "Migrated action-derived plan membership did not survive reload");
+    assert(await page.locator('#assessment-panel [data-decision-field="rationale"]').inputValue() === rationale, "Saved rationale did not survive reload");
+    assert(await page.evaluate(() => getDecision(getActiveCandidate()).inPlan), "Saved action-derived Plan membership did not survive reload");
     const restoredKey = await page.evaluate(() => getActiveCandidate().key);
-    assert(await page.evaluate(() => !getPlanReadiness(getActiveCandidate()).ready) && reviews.count === reviewsBeforeImport,
-      "Draft import or reload bypassed relationship validation");
+    assert(await page.evaluate(() => !getPlanReadiness(getActiveCandidate()).ready) && reviews.count === reviewsBeforeReload,
+      "Local recovery bypassed relationship validation or started an unsolicited check");
     await reviewCandidateRelationships(page, restoredKey);
 
     await playback.show(page, "Approval export · exact payload bytes and attribution");
@@ -340,16 +288,29 @@ async function run({ page, baseUrl, assert, playback }) {
     assert(approvedMutation.action === "add" && approvedMutation.rule.id === proposedId && approvedMutation.rule.status === "active", "Approved mutation changed the selected identity or action");
     assert(approvedMutation.rationale === rationale && approvedMutation.placements.length === 1 && approvedMutation.sourceRelationships.length > 0, "Approved mutation is incomplete");
 
+    await openCandidate(page, proposedId);
+    assert(await page.locator('#assessment-panel [data-rule-action="no-change"]').isEnabled(), "Reviewed local decision cannot stage No Change");
+    await page.locator('#assessment-panel [data-rule-action="no-change"]').click();
+    assert(await page.locator('#assessment-panel [data-decision-field="rationale"]').isDisabled(), "No Change did not disable Decision Rationale");
+    assert(await page.evaluate(() => getDecision(getActiveCandidate()).action === "add"), "Selecting No Change changed the saved decision before explicit Save");
+    await page.locator("#assessment-panel [data-rationale-save]").click();
+    await page.evaluate(() => persistencePromise);
+    assert(await page.evaluate(() => {
+      const decision = getDecision(getActiveCandidate());
+      return decision.action === "no-change" && !decision.inPlan && decision.rationale === "";
+    }), "Saving No Change did not persist the neutral action and clear Plan membership and rationale");
+
     await playback.show(page, "Compound retirement · one Plan item, one retirement mutation");
-    const compoundKey = await page.evaluate(() => {
+    await restoreFixtureDecisions(page, sessionSnapshot);
+    const compoundKey = await page.evaluate(async () => {
       const candidate = state.candidates.find((item) => item.catalogMapping.state === "active");
       const retirementRuleId = state.bundle.catalog.rules.find(rule => rule.status === "active"
         && rule.id !== candidate.catalogMapping.hostedRuleId).id;
       candidate.recommendation.retireHostedRuleIds = [retirementRuleId];
       const decision = defaultDecision(candidate);
       const timestamp = toUtcTimestamp();
-      state.session.decisions = {
-        [candidate.key]: {
+      const next = structuredClone(state.session);
+      next.decisions[candidate.key] = {
           ...decision,
           action: "no-change",
           rationale: "The mapped rule is redundant with the preserved canonical guidance.",
@@ -357,10 +318,9 @@ async function run({ page, baseUrl, assert, playback }) {
           ...createPlanMembership("manual"),
           sourceHash: candidate.hash,
           updatedAt: timestamp
-        }
       };
-      state.session.updatedAt = timestamp;
-      state.session.approverName = "Phase Zero Maintainer";
+      await persistSession(next, null, { operation: "save-decisions", candidateKeys: [candidate.key] });
+      state.session = next;
       renderAll();
       return candidate.key;
     });
@@ -369,16 +329,15 @@ async function run({ page, baseUrl, assert, playback }) {
     await reviewCandidateRelationships(page, compoundKey);
     const compoundDecision = await page.evaluate(key => {
       const readiness = getPreviewReadiness();
-      const draft = buildDraftExport();
       const approved = buildApprovedRules();
       return {
         ready: readiness.ready,
-        draftRetirements: draft.decisions[key].retireHostedRuleIds,
+        savedRetirements: getDecision(state.candidates.find(candidate => candidate.key === key)).retireHostedRuleIds,
         mutations: approved.mutations.map((mutation) => ({ action: mutation.action, id: mutation.rule.id, status: mutation.rule.status }))
       };
     }, compoundKey);
     assert(compoundDecision.ready, "Compound retirement decision did not reach approval readiness");
-    assert(compoundDecision.draftRetirements.length === 1, "Strict draft did not preserve the compound retirement selection");
+    assert(compoundDecision.savedRetirements.length === 1, "Local decision did not preserve the compound retirement selection");
     assert(compoundDecision.mutations.length === 1 && compoundDecision.mutations[0].action === "retire" && compoundDecision.mutations[0].status === "retired", "Compound Plan item did not export exactly one retirement mutation");
 
     await playback.show(page, "Primary retirement · actionable issue and one retirement mutation");
@@ -438,9 +397,8 @@ async function run({ page, baseUrl, assert, playback }) {
         statusCount: elements["rule-issues-status-count"].textContent,
         statusHasIssues: status.classList.contains("warning-kind")
       };
-      stageRuleIssueRecommendation(issue);
+      await stageRuleIssueRecommendation(issue);
       await persistencePromise;
-      state.session.approverName = "Phase Zero Maintainer";
       const decision = getDecision(candidate);
       const approved = buildApprovedRules();
       const stagedUi = {
@@ -491,17 +449,16 @@ async function run({ page, baseUrl, assert, playback }) {
     assert(!primaryRetirement.restoredUi.statusHidden && primaryRetirement.restoredUi.statusCount === "1" && primaryRetirement.restoredUi.statusHasIssues && primaryRetirement.restoredUi.statusColor === "rgb(229, 186, 125)", `Restored Rule Issues status is incorrect: ${JSON.stringify(primaryRetirement.restoredUi)}`);
   } finally {
     await reviews.dispose();
-    await page.evaluate(async (snapshot) => {
-      state.session = snapshot;
+    await restoreFixtureDecisions(page, sessionSnapshot);
+    await page.evaluate(() => {
       state.activeKey = null;
       refreshEffectiveCandidates();
-      await persistSession();
       renderAll();
       switchView("catalog");
       setWorkspaceTab("candidate-sources");
       showCandidatePane("candidates");
-    }, sessionSnapshot).catch(() => {});
+    });
   }
 }
 
-module.exports = { name: "portable review state", behaviorIds, viewport: { width: 1180, height: 900 }, run };
+module.exports = { name: "local review state", behaviorIds, viewport: { width: 1180, height: 900 }, run };

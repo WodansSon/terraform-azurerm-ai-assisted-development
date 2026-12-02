@@ -198,19 +198,19 @@ async function assertRationaleSaveLayout(page, width) {
     const label = heading?.querySelector(".control-subtitle");
     const button = heading?.querySelector("[data-rationale-save]");
     const icon = button?.querySelector("svg");
-    const draftButton = document.querySelector(".title-draft-menu > summary");
-    if (!heading || !label || !button || !icon || !draftButton) return { available: false };
+    const titlebarButton = document.querySelector("#assist-panel-toggle");
+    if (!heading || !label || !button || !icon || !titlebarButton) return { available: false };
 
     const originalDisabled = button.disabled;
     button.disabled = false;
     const enabledStyle = getComputedStyle(button);
-    const draftStyle = getComputedStyle(draftButton);
+    const titlebarStyle = getComputedStyle(titlebarButton);
     const buttonRect = button.getBoundingClientRect();
     const labelRect = label.getBoundingClientRect();
     const iconRect = icon.getBoundingClientRect();
     const headingRect = heading.getBoundingClientRect();
     const toolbarVisualMatch = ["height", "padding", "color", "backgroundColor", "border", "borderRadius"]
-      .every((property) => enabledStyle[property] === draftStyle[property]);
+      .every((property) => enabledStyle[property] === titlebarStyle[property]);
     const enabledCursor = enabledStyle.cursor;
     button.disabled = true;
     const disabledCursor = getComputedStyle(button).cursor;

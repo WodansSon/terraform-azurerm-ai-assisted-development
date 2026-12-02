@@ -14,5 +14,8 @@ Copyright Microsoft Corporation. Licensed under the
 The additional `not-found.svg` is original Workbench artwork, not a Codicons derivative.
 It uses two continuous red diagonal bands, a salmon-pink background, and a red border.
 
+The additional `profile-outline.svg` is original Workbench artwork.
+It uses an outlined head and shoulders for the model picker's profile label.
+
 The adjacent `runtime.json` owns sprite membership and runtime legal notices.
 The preview includes every source SVG. The runtime sprite contains only its declared icons.

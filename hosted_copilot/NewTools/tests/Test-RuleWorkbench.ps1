@@ -41,6 +41,7 @@ $iconPreviewRendererPath = Join-Path $iconRoot 'Render-WorkbenchIconPreview.cjs'
 $launcherPath = Join-Path $PSScriptRoot '../Start-RuleWorkbench.ps1'
 $metadataEvaluatorPath = Join-Path $PSScriptRoot 'fixtures/copilot-metadata-evaluator.ps1'
 $relationshipEvaluatorPath = Join-Path $PSScriptRoot 'fixtures/relationship-review-evaluator.ps1'
+$browserEvaluatorPath = Join-Path $PSScriptRoot 'fixtures/workbench-browser-evaluator.ps1'
 $hostedGitHubHelpersPath = Join-Path $PSScriptRoot '../modules/shared/HostedGitHub.Helpers.psm1'
 $workbenchGitHubContextPath = Join-Path $PSScriptRoot '../modules/workbench/Workbench.GitHubContext.psm1'
 $loopbackServerPath = Join-Path $PSScriptRoot '../internal/workbench/Start-WorkbenchLoopbackServer.ps1'
@@ -390,7 +391,15 @@ function New-WorkbenchDisplayFixture {
         kind = 'hosted-rule-workbench-display'
         generatedAt = [string]$Fixture.generatedAt
         readOnly = $true
-        sourceFiles = @($candidates | ForEach-Object { [ordered]@{ sourceDefinitionId = [string]$_.source.lane; sourceId = [string]$_.source.id; contentSha256 = [string]$_.source.contentSha256 } } | Sort-Object -Property sourceDefinitionId, sourceId -Unique)
+        sourceFiles = @($candidates | ForEach-Object {
+            $definition = switch ($_.source.lane) {
+                'contributor' { 'contributor-guidance' }
+                'interactive' { 'interactive-toolkit' }
+                'maintainer' { 'maintainer-proposals' }
+                default { throw 'The fixture source lane is not registered' }
+            }
+            [ordered]@{ sourceDefinitionId = $definition; sourceId = [string]$_.source.id; contentSha256 = [string]$_.source.contentSha256 }
+        } | Sort-Object -Property { $_.sourceDefinitionId }, { $_.sourceId } -Unique)
         reconciliation = [ordered]@{ status = 'ready' }
         candidates = $candidates.ToArray()
         catalog = [ordered]@{
@@ -466,6 +475,9 @@ try {
     }
     else {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+    Import-Module (Join-Path $toolsRoot 'modules/workbench/WorkingStore.psm1')
+    $testWorkingDatabasePath = Join-Path $tempRoot 'working.sqlite'
+    $null = Initialize-WorkbenchModelConfiguration -DatabasePath $testWorkingDatabasePath
     $nodePackageConfig = Get-Content -LiteralPath $nodePackageManifestPath -Raw | ConvertFrom-Json
     $npmCommandName = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
     $npmCommand = Get-Command $npmCommandName -ErrorAction Stop
@@ -796,6 +808,40 @@ $dependencyOutput = @()
         Add-TestResult -Name 'npm-packages-policy' -Passed $true -Detail "$policyCaseCount production-policy cases skip current graphs, install stale graphs without lifecycle scripts or auditing, and preserve installation failures."
     }
 
+    function Save-RelationshipFixtureProposals {
+        param([object[]]$Proposals, [string]$Url, [hashtable]$Headers)
+        $invoke = {
+            param($Operation, $Arguments)
+            if ($Url) {
+                $body = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((@{
+                    operation = $Operation; args = $Arguments
+                } | ConvertTo-Json -Depth 100 -Compress))) } | ConvertTo-Json -Compress
+                $response = Invoke-WebRequest -Uri "$Url/working-data" -Method Post -Headers $Headers -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
+                if ($response.StatusCode -ne 200) { throw "Relationship fixture SQL operation $Operation returned HTTP $($response.StatusCode)" }
+                return ($response.Content | ConvertFrom-Json -Depth 100 -DateKind String).value
+            }
+            Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation $Operation -Context $fixtureStoreContext -Arguments $Arguments
+        }
+        $working = & $invoke 'load-workbench' @{}
+        $entries = @($working.decisions | ForEach-Object {
+            $saved = $_
+            $matched = @($Proposals | Where-Object candidateKey -CEQ $saved.candidateKey)
+            if ($matched.Count -ne 1) { throw 'Relationship fixtures require exactly one proposal for every saved candidate' }
+            $proposal = $matched[0]
+            @{
+                candidateKey = $saved.candidateKey; expectedRevision = $saved.revision
+                proposedText = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($proposal.proposedTextBase64))
+                decision = @{
+                    action = $proposal.action; inPlan = $proposal.inPlan; rationale = ''
+                    planMembershipSource = if ($proposal.inPlan) { 'manual' } else { 'none' }
+                    bulkOperationId = $null; retireHostedRuleIds = @($proposal.retireHostedRuleIds); implementationModels = @($saved.implementationModels)
+                }
+            }
+        })
+        $null = & $invoke 'save-resolution' @{ entries = $entries }
+    }
+
+    $relationshipFixture = {
     if ((Test-ShouldRun 'relationship-review') -or (Test-ShouldRun 'relationship-production-server')) {
         Start-TestResult -Name 'relationship-review' -RunningDetail 'Checking bounded projection, strict findings, and trusted receipts with offline evaluator'
         Import-Module (Join-Path $toolsRoot 'modules/workbench/RelationshipReview.psm1') -Force -DisableNameChecking
@@ -829,7 +875,8 @@ $dependencyOutput = @()
             [ordered]@{ candidateKey = $key; sourceHash = [string]$_.source.contentSha256; action = if ($key -ceq $subjectKey) { 'add' } else { 'no-change' };
                 inPlan = $key -ceq $subjectKey; proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)); retireHostedRuleIds = @() }
         } | Sort-Object { $_.candidateKey } -CaseSensitive)
-        $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $displayPath
+        Save-RelationshipFixtureProposals -Proposals $proposals
+        $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $displayPath -WorkingDatabasePath $testWorkingDatabasePath
         $request = [ordered]@{ schemaVersion = 1; requestId = [guid]::NewGuid().ToString(); authoritySha256 = $runtime.authoritySha256; snapshotKey = 'c' * 64;
             candidateKey = $subjectKey; sourceFiles = $display.sourceFiles; proposals = $proposals }
         $untouchedRequest = $request | ConvertTo-Json -Depth 50 | ConvertFrom-Json -Depth 50
@@ -854,7 +901,7 @@ $dependencyOutput = @()
         [IO.File]::WriteAllText($reviewRequestPath, ($request | ConvertTo-Json -Depth 50), [Text.UTF8Encoding]::new($false))
         $inputData = Get-RelationshipReviewInput -Display ($displayJson | ConvertFrom-Json -Depth 50) -Request (($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50)
         if (@($inputData.effectiveCatalog | Where-Object { $_.status -ceq 'protected' }).Count -ne @($display.catalog.protectedRules).Count) { throw 'Projection dropped protected evidence' }
-        $workerParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; RequestPath = $reviewRequestPath; OutputPath = $reviewOutputPath; ReceiptDirectory = $reviewReceipts; EvaluatorScriptPath = $reviewEvaluator }
+        $workerParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; RequestPath = $reviewRequestPath; OutputPath = $reviewOutputPath; ReceiptDirectory = $reviewReceipts; EvaluatorScriptPath = $reviewEvaluator; WorkingDatabasePath = $testWorkingDatabasePath }
         $workerOutput = @(& pwsh -NoProfile -NonInteractive -File $reviewWorker @workerParameters 2>&1)
         if ($LASTEXITCODE -ne 0) { $workerOutput | ForEach-Object { Write-Host $_ }; throw 'Offline relationship worker failed' }
         $response = Get-Content $reviewOutputPath -Raw | ConvertFrom-Json -Depth 50
@@ -864,7 +911,7 @@ $dependencyOutput = @()
         $productionReviewRequest = ($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
         $productionReviewApproval = ($approval | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
         $approvalObject = ($approval | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
-        $approvalParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; ReceiptDirectory = $reviewReceipts }
+        $approvalParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; ReceiptDirectory = $reviewReceipts; WorkingDatabasePath = $testWorkingDatabasePath }
         if (-not (Test-RelationshipReviewApproval -Request $approvalObject @approvalParameters).valid) { throw 'A valid server receipt was rejected' }
         $selectionRequest = ($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
         $selectionSubject = @($selectionRequest.proposals | Where-Object candidateKey -CEQ $subjectKey)[0]
@@ -884,16 +931,11 @@ $dependencyOutput = @()
         try { $null = Test-RelationshipReviewResult -Json (@{ findings = @($finding) } | ConvertTo-Json -Depth 10) -InputData $inputData }
         catch { $wrongTextRejected = $_.Exception.Data['RelationshipReviewCode'] -ceq 'invalid-response' }
         if (-not $wrongTextRejected) { throw 'An unreviewed related text version was accepted' }
-        $receiptPath = Join-Path $reviewReceipts ($request.requestId + '.json')
-        $receiptText = Get-Content -LiteralPath $receiptPath -Raw
-        $receipt = $receiptText | ConvertFrom-Json -Depth 100
-        $receipt.comparisonRules = @($receipt.comparisonRules | Where-Object { $_.id -cne $pairRelated.id })
-        [IO.File]::WriteAllText($receiptPath, ($receipt | ConvertTo-Json -Depth 100), [Text.UTF8Encoding]::new($false))
-        $missingPairRejected = $false
-        try { $null = Test-RelationshipReviewApproval -Request $approvalObject @approvalParameters }
-        catch { $missingPairRejected = $_.Exception.Data['RelationshipReviewCode'] -ceq 'snapshot-changed' }
-        [IO.File]::WriteAllText($receiptPath, $receiptText, [Text.UTF8Encoding]::new($false))
-        if (-not $missingPairRejected) { throw 'Approval accepted missing exact comparison evidence' }
+        $savedCheck = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'get-check' -Context $fixtureStoreContext -Arguments @{ candidateKey = $subjectKey }
+        if ($savedCheck.accepted.validationState -cne 'backend-validated' -or
+            -not @($savedCheck.accepted.comparisonRules | Where-Object { $_.id -ceq $pairRelated.id -and $_.text -ceq $pairRelated.text }).Count -or
+            (Test-Path -LiteralPath $reviewReceipts)) { throw 'Relationship proof was not retained exclusively in SQL with its exact comparisons' }
+        if (-not (Test-RelationshipReviewApproval -Request $approvalObject @approvalParameters).valid) { throw 'Reopened SQL proof was rejected' }
         $approvalObject.receipts[0].requestId = [guid]::NewGuid().ToString()
         $forgedRejected = $false
         try { $null = Test-RelationshipReviewApproval -Request $approvalObject @approvalParameters } catch { $forgedRejected = $true }
@@ -913,6 +955,7 @@ $dependencyOutput = @()
             }
         } finally { [Environment]::SetEnvironmentVariable('HOSTED_RELATIONSHIP_FIXTURE_MODE', $priorFixtureMode) }
         Add-TestResult -Name 'relationship-review' -Passed $true -Detail 'Offline bounded review preserves complete protected projection, accepts strict findings, rejects NewTools/extra fields, and requires current server-held receipts; prompt boundaries are complete.'
+    }
     }
 
     Write-PreparationStatus -Status running -Name 'rule-issues-fixture' -Detail 'Building and schema-validating the synthetic Rule Issues artifact'
@@ -958,6 +1001,26 @@ $dependencyOutput = @()
     }
     [IO.File]::WriteAllText($ruleIssuesPath, $ruleIssuesJson + "`n", [Text.UTF8Encoding]::new($false))
     Write-PreparationStatus -Status passed -Name 'rule-issues-fixture'
+    $fixtureStoreContext = Get-WorkbenchStoreContext `
+        -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+        -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
+        -DisplayPath $displayPath -RuleIssuesPath $ruleIssuesPath -DatabasePath $testWorkingDatabasePath `
+        -Identity @{ status = 'validated'; login = 'fixture-codeowner'; isCodeOwner = $true }
+    foreach ($candidate in $display.candidates) {
+        foreach ($source in @($candidate.source) + @($candidate.members | ForEach-Object source)) {
+            $definition = switch ($source.lane) {
+                'contributor' { 'contributor-guidance' }
+                'interactive' { 'interactive-toolkit' }
+                'maintainer' { 'maintainer-proposals' }
+            }
+            $binding = @($display.sourceFiles | Where-Object { $_.sourceDefinitionId -ceq $definition -and $_.sourceId -ceq $source.id })
+            if ($binding.Count -ne 1 -or $binding[0].contentSha256 -cne $source.contentSha256) {
+                throw "Fixture source binding mismatch for $($source.lane):$($source.id) (bindings: $($binding.Count); inventory: $($display.sourceFiles.Count))"
+            }
+        }
+    }
+    $null = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'initialize' -Context $fixtureStoreContext
+    . $relationshipFixture
 
     $invalidAssessmentDisplay = $displayJson | ConvertFrom-Json
     $invalidAssessmentDisplay.candidates[0].assessment.selectionFactors.severity = 6
@@ -1244,11 +1307,32 @@ $dependencyOutput = @()
     }
 
     Write-PreparationStatus -Status running -Name 'source-contract-state' -Detail 'Evaluating Workbench source-contract state without changing focused test selection'
-    $browserContractValid = $indexContent -match '<title>New Hosted Copilot Rule Manager</title>' -and $indexContent -match '<h1>HOSTED COPILOT RULE MANAGER</h1>' -and $indexContent -match 'class="title-draft-menu" id="draft-menu"[\s\S]*id="export-button"[\s\S]*for="import-input"[\s\S]*id="close-button"' -and $indexContent -match '<script src="statusbar\.js" defer></script>[\s\S]*<script src="app\.js" defer></script>' -and $indexContent -match 'class="ide-statusbar type-compact" aria-label="Workbench status"[\s\S]*class="status-cluster status-left"></div>[\s\S]*class="status-cluster status-right"></div>' -and $indexContent -notmatch 'id="status-target"|id="status-mapped"|id="status-headroom"|id="metrics-band"|Refresh candidates' -and $statusbarContent -match 'const STATUS_BAR_ENTRIES = Object\.freeze' -and $statusbarContent -match 'class WorkbenchStatusBarService' -and $statusbarContent -match 'key: "promotionApproval"[\s\S]*tooltip: "Promotion Approval Status"[\s\S]*kind: "warning"' -and $statusbarContent -match 'const workbenchStatusBar = new WorkbenchStatusBarService' -and $appContent -match 'workbenchStatusBar\.render\(\)' -and $appContent -match 'WORKBENCH_DISPLAY_SCHEMA_VERSION = 4' -and $appContent -match 'display\.schemaVersion !== WORKBENCH_DISPLAY_SCHEMA_VERSION' -and $appContent -match 'normalizeDisplayCandidates\(display\)' -and $appContent -match 'indexedDB\.open' -and $appContent -match 'localStorage\.setItem' -and $appContent -match 'hosted-rule-workbench-draft' -and $appContent -match 'async function preloadIconSprites\(\)' -and $appContent -match 'await preloadIconSprites\(\)' -and $appContent -match 'workbenchStatusBar\.update\("target"' -and $appContent -match 'workbenchStatusBar\.update\("mapped"' -and $appContent -notmatch 'elements\["metrics-band"\]\.innerHTML' -and $launcherContent -match "'statusbar\.js'"
+    $browserContractValid = $indexContent -match '<title>New Hosted Copilot Rule Manager</title>' -and
+        $indexContent -match '<h1>HOSTED COPILOT RULE MANAGER</h1>' -and
+        $indexContent -match 'id="assist-panel-toggle"[\s\S]*id="close-button"' -and
+        $indexContent -notmatch 'draft-menu|id="export-button"|id="import-input"|Draft options' -and
+        $appContent -notmatch '\b(buildDraftExport|deserializeDraft|exportDraft|importDraft)\b|WORKBENCH_DRAFT_SCHEMA_VERSION|hosted-rule-workbench-draft' -and
+        $stylesContent -notmatch 'title-draft' -and
+        -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot '../../NewContracts/workbench/workbench-draft-v4.schema.json')) -and
+        $indexContent -match '<script src="statusbar\.js" defer></script>[\s\S]*<script src="app\.js" defer></script>' -and
+        $indexContent -match 'class="ide-statusbar type-compact" aria-label="Workbench status"[\s\S]*class="status-cluster status-left"></div>[\s\S]*class="status-cluster status-right"></div>' -and
+        $indexContent -notmatch 'id="status-target"|id="status-mapped"|id="status-headroom"|id="metrics-band"|Refresh candidates' -and
+        $statusbarContent -match 'const STATUS_BAR_ENTRIES = Object\.freeze' -and
+        $statusbarContent -match 'class WorkbenchStatusBarService' -and
+        $statusbarContent -match 'key: "promotionApproval"[\s\S]*tooltip: "Promotion Approval Status"[\s\S]*kind: "warning"' -and
+        $statusbarContent -match 'const workbenchStatusBar = new WorkbenchStatusBarService' -and
+        $appContent -match 'workbenchStatusBar\.render\(\)' -and
+        $appContent -match 'WORKBENCH_DISPLAY_SCHEMA_VERSION = 4' -and
+        $appContent -match 'display\.schemaVersion !== WORKBENCH_DISPLAY_SCHEMA_VERSION' -and
+        $appContent -match 'normalizeDisplayCandidates\(display\)' -and
+        $appContent -match 'indexedDB\.open' -and $appContent -match 'localStorage\.setItem' -and
+        $appContent -match 'async function preloadIconSprites\(\)' -and $appContent -match 'await preloadIconSprites\(\)' -and
+        $appContent -match 'workbenchStatusBar\.update\("target"' -and $appContent -match 'workbenchStatusBar\.update\("mapped"' -and
+        $appContent -notmatch 'elements\["metrics-band"\]\.innerHTML' -and $launcherContent -match "'statusbar\.js'"
     $shutdownPresentationValid = $appContent -match '<div class="shutdown-brand-lockup">\s*<svg class="shutdown-brand-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="' -and $appContent -match '<p class="shutdown-product-name">HOSTED COPILOT RULE MANAGER</p>' -and $appContent -match '<h1>Workbench Closed</h1>' -and $appContent -notmatch '<span class="brand-mark" aria-hidden="true">HR</span>'
     $shutdownPresentationValid = $shutdownPresentationValid -and $stylesContent -match '\.shutdown-state\s*\{[^}]*justify-items:\s*center;[^}]*text-align:\s*center' -and $stylesContent -match '\.shutdown-brand-lockup\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center' -and $stylesContent -match '\.shutdown-brand-icon\s*\{[^}]*width:\s*28px;[^}]*height:\s*28px;[^}]*color:\s*#ffff00;[^}]*fill:\s*currentColor' -and $stylesContent -match '\.shutdown-state \.shutdown-product-name\s*\{[^}]*font-size:\s*20px !important;[^}]*font-weight:\s*600 !important' -and $stylesContent -match 'html\.theme-hosted-dark body \.shutdown-state > h1\s*\{[^}]*font-size:\s*16px !important;[^}]*font-weight:\s*600 !important'
     $browserContractValid = $browserContractValid -and $shutdownPresentationValid
-    Add-TestResult -Name 'browser-state-contract' -Passed $browserContractValid -Detail 'The IDE shell keeps draft portability in a compact title-bar menu, places shutdown at the far right, and renders the validated fork promotion target plus operational state directly into the status bar.'
+    Add-TestResult -Name 'browser-state-contract' -Passed $browserContractValid -Detail 'The New IDE shell excludes draft-file transfer and its implementation while preserving local persistence, title-bar assistance and shutdown, and the shared operational status bar.'
 
     $savedStatusTooltipLiterals = @([regex]::Matches($appContent, 'setSaveIndicator\([^\r\n]*\btooltip:\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
     $statusbarTooltipLiterals = @([regex]::Matches($statusbarContent, 'tooltip:\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) + $savedStatusTooltipLiterals
@@ -1294,11 +1378,10 @@ $dependencyOutput = @()
     $timestampNormalizationValid = $appContent -match 'function toUtcTimestamp\(value = new Date\(\)\)' -and
         $appContent -match 'return date\.toISOString\(\)\.replace\(/Z\$/, "0000Z"\)' -and
         $appContent -match 'function normalizeSessionTimestamps\(session\)' -and
-        $appContent -match 'function buildDraftExport\(\) \{\s*const session = normalizeSessionTimestamps\(state\.session\)' -and
         $appContent -match 'function persistSession\(session = state\.session, beforeWrite\) \{[\s\S]*?const snapshot = normalizeSessionTimestamps\(session\)' -and
         $appContent -match 'buildApprovedMutation\(candidate\)' -and
         $appContent -notmatch 'new Date\(\)\.toISOString\(\)'
-    Add-TestResult -Name 'browser-timestamp-normalization' -Passed $timestampNormalizationValid -Detail 'Workbench persistence and exports use one browser canonicalizer that matches the PowerShell seven-digit UTC wire format.'
+    Add-TestResult -Name 'browser-timestamp-normalization' -Passed $timestampNormalizationValid -Detail 'Workbench persistence and approved-rules output use one browser canonicalizer that matches the PowerShell seven-digit UTC wire format.'
 
     $repositoryIdentityValid = $launcherContent -match 'modules/workbench/Workbench\.GitHubContext\.psm1' -and
         $launcherContent -match 'Get-HostedWorkbenchGitHubContext -RepositoryRoot \$repositoryRoot -SkipGitHubAuthorization:\$SkipGitHubAuthorization' -and
@@ -1738,8 +1821,7 @@ $dependencyOutput = @()
         $appContent -notmatch 'updateDecision\(candidate, \{ action \}\)' -and
         $appContent -match 'createPlanMembership\(isPromotionAction\(action\) \? "manual" : "none"\)' -and
         $appContent -match 'if \(!rationale\)[\s\S]*?saveDecision\(candidate, null\)' -and
-        $appContent -match 'SESSION_SCHEMA_VERSION = 4' -and
-        $appContent -match '\$schema: "workbench-draft-v4\.schema\.json"'
+        $appContent -match 'SESSION_SCHEMA_VERSION = 4'
     $ruleActionsValid = $appContent -match 'function getCatalogStatus' -and
         $appContent -match 'function getAllowedActions' -and
         $appContent -match 'data-decision-field="proposedText"' -and
@@ -1748,13 +1830,12 @@ $dependencyOutput = @()
         $appContent -match 'function isActionableDecision\(' -and
         $appContent -match 'createPlanMembership\(isPromotionAction\(action\) \|\| retireHostedRuleIds\.length \? "manual" : "none"\)' -and
         $appContent -match 'SESSION_SCHEMA_VERSION = 7' -and
-        $appContent -match 'WORKBENCH_DRAFT_SCHEMA_VERSION = 4' -and
         $appContent -match 'Rule Actions: <strong class="rule-reference">\$\{escapeHtml\(displayId\)\}</strong>' -and
         $appContent -notmatch 'proposed-hosted-rule-id|rule-action-header|rule-actions-content subcontext-container' -and
         $appContent -notmatch 'recommendedRetirementRuleIds|relatedHostedRules|isPromotionOwner|data-decision-field="proposedHostedRuleId"'
     Add-TestResult -Name 'catalog-status-rule-actions' -Passed $ruleActionsValid -Detail 'Catalog-owned mapping controls lifecycle actions and immutable identity; Rule Actions uses one generated-ID heading and unboxed controls, and related coverage cannot infer ownership.'
 
-    $bulkActionsValid = $indexContent -match 'class="bulk-actions" id="bulk-actions"' -and $indexContent -match 'data-bulk-scope="add"' -and $indexContent -match 'data-bulk-scope="update"' -and $indexContent -match 'data-bulk-scope="actionable"' -and $indexContent -match 'data-bulk-undo' -and $appContent -match 'bulkOperations:\s*\[\]' -and $appContent -match 'function createPlanMembership\(' -and $appContent -match 'function isValidPlanMembership\(' -and $appContent -match 'function getBulkActionCandidates\(' -and $appContent -match 'return !decision\.inPlan' -and $appContent -match 'function applyBulkSelection\(' -and $appContent -match 'createPlanMembership\("bulk", operation\.id\)' -and $appContent -match 'function undoBulkOperation\(' -and $appContent -match 'decision\?\.planMembershipSource !== "bulk" \|\| decision\.bulkOperationId !== operation\.id' -and $appContent -match 'promotesManualMembership' -and $appContent -match 'removeCandidateFromBulkOperations\(candidate\.key\)' -and $appContent -match 'source:\s*decision\.planMembershipSource' -and $appContent -match 'bulkOperations:\s*state\.session\.bulkOperations' -and $appContent -match 'draft\.bulkOperations' -and $stylesContent -match '\.bulk-actions-menu\s*\{' -and $stylesContent -match '\.plan-membership-badge\s*\{'
+    $bulkActionsValid = $indexContent -match 'class="bulk-actions" id="bulk-actions"' -and $indexContent -match 'data-bulk-scope="add"' -and $indexContent -match 'data-bulk-scope="update"' -and $indexContent -match 'data-bulk-scope="actionable"' -and $indexContent -match 'data-bulk-undo' -and $appContent -match 'bulkOperations:\s*\[\]' -and $appContent -match 'function createPlanMembership\(' -and $appContent -match 'function isValidPlanMembership\(' -and $appContent -match 'function getBulkActionCandidates\(' -and $appContent -match 'return !decision\.inPlan' -and $appContent -match 'function applyBulkSelection\(' -and $appContent -match 'createPlanMembership\("bulk", operation\.id\)' -and $appContent -match 'function undoBulkOperation\(' -and $appContent -match 'decision\?\.planMembershipSource !== "bulk" \|\| decision\.bulkOperationId !== operation\.id' -and $appContent -match 'promotesManualMembership' -and $appContent -match 'removeCandidateFromBulkOperations\(candidate\.key\)' -and $appContent -match 'source:\s*decision\.planMembershipSource' -and $appContent -match 'bulkOperations:\s*state\.session\.bulkOperations' -and $stylesContent -match '\.bulk-actions-menu\s*\{' -and $stylesContent -match '\.plan-membership-badge\s*\{'
     $bulkActionsValid = $bulkActionsValid -and $appContent -match 'addEventListener\("mouseleave", handleBulkActionsMouseLeave\)' -and $appContent -match 'function renderBulkSelectionOutputs\(\) \{\s*syncCandidateTreeRows\(\);\s*renderBulkActions\(\);\s*renderAssessment\(\);\s*renderDecisionOutputs\(\);\s*\}' -and ([regex]::Matches($appContent, 'renderBulkSelectionOutputs\(\)').Count -eq 3) -and $appContent -match 'function saveDecision\(candidate, decision\)[\s\S]*?syncCandidateTreeRows\(\);\s*renderBulkActions\(\);\s*syncAssessmentPlanToggle\(candidate\);' -and $appContent -notmatch 'renderAllPreservingCandidateDisclosures' -and $appContent -match 'data-source-type="overrides"' -and $appContent -match 'data-source-type="\$\{escapeHtml\(sourceType\)\}"'
     $bulkActionsValid = $bulkActionsValid -and $indexContent -match 'id="bulk-actions-note"' -and $appContent -match 'function getValidatedCodeOwnerIdentity\(' -and $appContent -match 'button\.disabled = !identity \|\| count === 0' -and $appContent -match 'if \(state\.session\.decisions\[candidate\.key\]\) return false' -and $appContent -match 'function getBulkDecisionRationale\(' -and $appContent -match 'action: assessment\.recommendation' -and $appContent -match 'rationale: getBulkDecisionRationale\(candidate, assessment\.recommendation\)'
     $bulkActionsValid = $bulkActionsValid -and $appContent -match 'action: recommendationScope' -and $appContent -match 'candidateKeys: candidates\.map' -and $appContent -notmatch 'candidateSourceHashes: Object\.fromEntries' -and $appContent -notmatch 'operation\.recordedBy\?\.type === "github-cli"'
@@ -1772,7 +1853,7 @@ $dependencyOutput = @()
     Add-TestResult -Name 'bulk-plan-membership' -Passed $bulkActionsValid -Detail 'CODEOWNER-only Bulk Actions create complete recommendation-aligned decisions with deterministic rationale and actor/hash provenance, preserve manual decisions, promote subsequent edits to manual ownership, and undo only entries still owned by the matching operation.'
 
     $capacityProjectionValid = $appContent -match 'Plan projection' -and $appContent -match 'const GUIDANCE_CAPACITY_BUCKETS = \[' -and $appContent -match 'function getGuidanceCapacityProjection\(' -and $appContent -match 'function getActionCapacityBucketNames\(' -and $appContent -match 'projectedGuardedTokens: currentGuardedTokens \+ draftDeltaTokens' -and $appContent -match 'projectedHeadroomTokens: budgetTokens - currentGuardedTokens - draftDeltaTokens' -and $appContent -match 'data-workbench-tooltip="\$\{escapeHtml\(projectedLabel\)\}"' -and $appContent -match 'aria-label="\$\{escapeHtml\(projectedLabel\)\}"' -and $appContent -match 'function renderDecisionOutputs\(\)[\s\S]*?renderPlan\(\);[\s\S]*?renderCapacity\(\);[\s\S]*?renderPreview\(\);[\s\S]*?renderCounts\(\);' -and $appContent -match 'function resetCandidate\(' -and $appContent -match 'removeCandidateFromBulkOperations\(candidate\.key\)' -and $appContent -match 'updateOverrideLifecycle\(candidate, null, null\)' -and $appContent -match 'saveDecision\(candidate, null\)' -and $appContent -match 'clearCandidateSelection\(candidate\)' -and $appContent -match 'function showToast\(message, error = false\)' -and $appContent -match 'if \(!error\) toastTimer = setTimeout\(dismissNotification, 8000\)' -and $appContent -notmatch 'showToast\([^\n]+, false, \{' -and $indexContent -match 'id="toast-close"[^>]*aria-label="Dismiss Notification"' -and $stylesContent -match '\.toast\.visible\s*\{[^}]*pointer-events:\s*auto'
-    $capacityProjectionValid = $capacityProjectionValid -and $stylesContent -match '\.toast\s*\{[^}]*bottom:\s*26px'
+    $capacityProjectionValid = $capacityProjectionValid -and $stylesContent -match '\.toast\s*\{[^}]*bottom:\s*calc\(var\(--status-bar-height\)\s*\+\s*4px\)'
     Add-TestResult -Name 'undo-updates-capacity-projection' -Passed $capacityProjectionValid -Detail 'Explicit Undo clears decision, membership, selection, Preview, and any provisional override atomically; membership-only uncheck preserves the decision and unresolved items contribute no capacity delta.'
 
     $semanticColorsValid = $stylesContent -match '\.recommendation-badge\s*\{[^}]*background:\s*#303b60;[^}]*border:\s*1px solid #7f91c4' -and $stylesContent -match '\.recommendation-badge\.add\s*\{[^}]*background:\s*#174638' -and $stylesContent -match '\.recommendation-badge\.exclude\s*\{[^}]*background:\s*#4a252b' -and $stylesContent -match '\.recommendation-badge\.defer\s*\{[^}]*background:\s*#493812' -and $stylesContent -match '\.candidate-lifecycle,\s*\.candidate-state\s*\{[^}]*border:\s*1px solid #7f91c4' -and $stylesContent -match '\.candidate-tree-row\.in-plan:not\(\.active\)\s*\{[^}]*background:\s*rgba\(97, 226, 148, 0\.06\)' -and $stylesContent -match '\.catalog-status\.mapped' -and $stylesContent -match '\.action-option\.selected' -and $stylesContent -match '\.plan-undo:hover\s*\{[^}]*background:\s*#31506b'
@@ -1814,9 +1895,7 @@ $dependencyOutput = @()
         $appContent -match 'plan-detail-link clickable'
     Add-TestResult -Name 'clickable-cursor-affordance' -Passed $clickableAffordanceValid -Detail 'Static Workbench content retains the normal arrow, editable text controls use the text cursor, and available command, navigation, disclosure, row, and option controls use the pointer cursor.'
 
-    $buttonComponentValid = $indexContent -match '<span class="button-label">Export Draft</span>' -and
-        $indexContent -match '<span class="button-label">Import Draft</span>' -and
-        $indexContent -match 'class="button review clickable"[^>]*id="preview-review-toggle"[^>]*>Review Changes</button>' -and
+    $buttonComponentValid = $indexContent -match 'class="button review clickable"[^>]*id="preview-review-toggle"[^>]*>Review Changes</button>' -and
         $indexContent -match 'class="button primary clickable"[^>]*id="approve-export-button"' -and
         $stylesContent -match '\.button\s*\{[^}]*--button-background:[^}]*--button-hover-background:[^}]*--button-foreground:[^}]*border-radius:\s*6px' -and
         $stylesContent -match '\.button:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\.disabled\)\s*\{[^}]*background:\s*var\(--button-hover-background\)' -and
@@ -1826,9 +1905,7 @@ $dependencyOutput = @()
         $stylesContent -match '\.button:disabled,[\s\S]*?color:\s*var\(--disabled-foreground\);[\s\S]*?background:\s*var\(--disabled-background\);[\s\S]*?border-color:\s*var\(--disabled-border\);[\s\S]*?opacity:\s*1'
     $buttonComponentValid = $buttonComponentValid -and
         $stylesContent -notmatch '\.button\.secondary' -and
-        $stylesContent -notmatch '\.rule-issue-plan-action:disabled' -and
-        $stylesContent -notmatch '\.title-draft-popover \.button:hover' -and
-        $stylesContent -match '\.title-draft-popover \.button\s*\{[^}]*--button-background:\s*transparent;[^}]*--button-hover-background:\s*rgba\(255, 255, 255, 0\.06\)'
+        $stylesContent -notmatch '\.rule-issue-plan-action:disabled'
     Add-TestResult -Name 'button-component-contract' -Passed $buttonComponentValid -Detail 'Text command buttons use Title Case, shared 6px geometry, explicit base and hover palettes, inherited icon color, and hard disabled colors.'
 
     $planColumnsValid = $indexContent -match '<col class="plan-column-source">\s*<col class="plan-column-action">' -and $indexContent -match '<th>Source</th>\s*<th>Action</th>' -and $indexContent -match '<th>Controls</th>' -and $appContent -match '<td class="plan-source">' -and $appContent -match '<td class="plan-action">' -and $appContent -match '<tr class="plan-candidate-row clickable"[^>]*tabindex="0"[^>]*data-plan-row=' -and $appContent -match '<span class="candidate-link">' -and $appContent -notmatch '<button class="candidate-link' -and $appContent -match 'function handlePlanRowKeyboardNavigation\(' -and $stylesContent -match '\.plan-candidate-row:hover td,[\s\S]*?background:\s*var\(--accent-soft\)' -and $stylesContent -match '\.plan-table\s*\{[^}]*table-layout:\s*fixed' -and $stylesContent -match '\.plan-table th\s*\{[^}]*white-space:\s*nowrap' -and $stylesContent -match '@media \(max-width: 1180px\)[\s\S]*?\.plan-table\s*\{\s*min-width:\s*900px' -and $stylesContent -match '\.plan-table th:last-child\s*\{[^}]*text-align:\s*center'
@@ -1941,7 +2018,7 @@ $dependencyOutput = @()
         $appContent -match 'draftDeltaTokens: deltasByName\[bucket\.reportName\]'
     Add-TestResult -Name 'promotion-plan-token-deltas' -Passed $planTokenDeltaValid -Detail 'Token displays and Draft Item Estimate reuse signed action-aware values, including maintained proposed-text estimates for unresolved overrides, while capacity projections wait for an explicit action and Retire retains negative savings.'
 
-    $approvalBuilder = [regex]::Match($appContent, '(?s)function buildApprovedRules\(\).*?(?=\r?\nfunction exportDraft\()')
+    $approvalBuilder = [regex]::Match($appContent, '(?s)function buildApprovedRules\(\).*?(?=\r?\nasync function approveAndExport\()')
     $approvalExportValid = $indexContent -notmatch 'id="approver-name"' -and
         $indexContent -match 'id="approval-requirements"[^>]*aria-label="Approval Requirements"' -and
         $indexContent -match 'id="approve-export-button"[^>]*disabled' -and $indexContent -match 'Approve &amp; Export' -and
@@ -2061,7 +2138,7 @@ $dependencyOutput = @()
     Write-PreparationStatus -Status passed -Name 'copy-and-hash' -Parent 'launcher-fixtures'
     Write-PreparationStatus -Status running -Name 'display-reuse' -Parent 'launcher-fixtures' -Detail 'Running the launcher against the validated display and checking staged runtime files'
     $reuseStopwatch = [Diagnostics.Stopwatch]::StartNew()
-    $reuseOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $reuseOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $reuseExitCode = $LASTEXITCODE
     $reuseStopwatch.Stop()
     $reuseResult = if ($reuseExitCode -eq 0) { ($reuseOutput | Out-String) | ConvertFrom-Json } else { $null }
@@ -2083,7 +2160,7 @@ $dependencyOutput = @()
     foreach ($assetName in $sharedStaticAssetNames) {
         [IO.File]::WriteAllText((Join-Path $reuseSiteDirectory $assetName), 'Synthetic stale shared asset')
     }
-    $iconRestageOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $iconRestageOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $iconRestageExitCode = $LASTEXITCODE
     $restagedRuntimeIcons = @(Get-ChildItem -LiteralPath $stagedIconDirectory -Recurse -File | ForEach-Object {
         [IO.Path]::GetRelativePath($stagedIconDirectory, $_.FullName).Replace('\', '/')
@@ -2112,7 +2189,7 @@ $dependencyOutput = @()
     $stagedIconLink = Join-Path $stagedIconDirectory 'linked-source'
     $null = New-Item -ItemType $linkType -Path $stagedIconLink -Target $linkTargetDirectory
     try {
-        $linkedIconOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+        $linkedIconOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
         $runtimeIconStagingValid = $runtimeIconStagingValid -and $LASTEXITCODE -ne 0 -and
             ($linkedIconOutput | Out-String) -match 'must not contain links or junctions' -and
             [IO.File]::ReadAllText($linkSentinelPath) -ceq 'Synthetic protected link target'
@@ -2121,7 +2198,7 @@ $dependencyOutput = @()
     $linkedSiteDirectory = Join-Path $tempRoot 'linked-icon-site'
     $null = New-Item -ItemType $linkType -Path $linkedSiteDirectory -Target $linkTargetDirectory
     try {
-        $linkedSiteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $linkedSiteDirectory -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+        $linkedSiteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $linkedSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
         $runtimeIconStagingValid = $runtimeIconStagingValid -and $LASTEXITCODE -ne 0 -and
             ($linkedSiteOutput | Out-String) -match 'SiteDirectory must not use links or junctions' -and
             @(Get-ChildItem -LiteralPath $linkTargetDirectory -Recurse -File).Count -eq 1 -and
@@ -2131,7 +2208,7 @@ $dependencyOutput = @()
     Write-PreparationStatus -Status passed -Name 'linked-path-rejection' -Parent 'launcher-fixtures'
 
     Write-PreparationStatus -Status running -Name 'force-rejection' -Parent 'launcher-fixtures' -Detail 'Running the invalid Force-without-Rebuild scenario'
-    $invalidForceOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -SkipGitHubAuthorization -StageOnly -NoLaunch -Force -OutputFormat Json 2>&1)
+    $invalidForceOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -SkipGitHubAuthorization -StageOnly -NoLaunch -Force -OutputFormat Json 2>&1)
     $invalidForceExitCode = $LASTEXITCODE
     Write-PreparationStatus -Status passed -Name 'force-rejection' -Parent 'launcher-fixtures'
 
@@ -2142,7 +2219,7 @@ $dependencyOutput = @()
     $mismatchedRuleIssues = $ruleIssuesJson | ConvertFrom-Json
     $mismatchedRuleIssues.sourceFiles[0].contentSha256 = '0' * 64
     [IO.File]::WriteAllText((Join-Path $mismatchedSiteDirectory 'workbench-rule-issues.json'), (($mismatchedRuleIssues | ConvertTo-Json -Depth 30) + "`n"), [Text.UTF8Encoding]::new($false))
-    $mismatchOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $mismatchedSiteDirectory -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $mismatchOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $mismatchedSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $mismatchExitCode = $LASTEXITCODE
     Write-PreparationStatus -Status passed -Name 'source-mismatch' -Parent 'launcher-fixtures'
 
@@ -2150,7 +2227,7 @@ $dependencyOutput = @()
     $incompleteSiteDirectory = Join-Path $tempRoot 'display-incomplete-site'
     $null = New-Item -ItemType Directory -Path $incompleteSiteDirectory -Force
     Copy-Item -LiteralPath $displayPath -Destination (Join-Path $incompleteSiteDirectory 'workbench-display.json')
-    $incompleteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $incompleteSiteDirectory -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $incompleteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $incompleteSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $incompleteExitCode = $LASTEXITCODE
     Write-PreparationStatus -Status passed -Name 'incomplete-artifacts' -Parent 'launcher-fixtures'
 
@@ -2286,11 +2363,11 @@ $dependencyOutput = @()
         $productionRuntime = $null
         $productionMarker = Join-Path $tempRoot 'production-relationship-calls.txt'
         $productionJob = Start-Job -ScriptBlock {
-            param($Launcher, $Site, $Port, $Evaluator, $Marker)
+            param($Launcher, $Site, $Port, $Evaluator, $Marker, $Database)
             [Environment]::SetEnvironmentVariable('HOSTED_RELATIONSHIP_FIXTURE_MODE', 'by-wording')
             [Environment]::SetEnvironmentVariable('HOSTED_RELATIONSHIP_FIXTURE_MARKER', $Marker)
-            & pwsh -NoProfile -File $Launcher -SiteDirectory $Site -Port $Port -EvaluatorCommand $Evaluator -SkipGitHubAuthorization -NoLaunch
-        } -ArgumentList $launcherPath, $productionSite, $productionPort, $reviewEvaluator, $productionMarker
+            & pwsh -NoProfile -File $Launcher -SiteDirectory $Site -WorkingDatabasePath $Database -Port $Port -EvaluatorCommand $Evaluator -SkipGitHubAuthorization -NoLaunch
+        } -ArgumentList $launcherPath, $productionSite, $productionPort, $reviewEvaluator, $productionMarker, $testWorkingDatabasePath
         try {
             $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)
             while ($null -eq $productionRuntime -and [DateTimeOffset]::UtcNow -lt $deadline -and $productionJob.State -eq 'Running') {
@@ -2301,17 +2378,19 @@ $dependencyOutput = @()
             }
             if ($null -eq $productionRuntime -or $null -eq $productionRuntime.PSObject.Properties['relationshipReview']) { throw 'Production launcher did not publish relationship runtime metadata' }
             $reviewRuntime = $productionRuntime.relationshipReview
-            $expectedProductionRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath (Join-Path $productionSite 'workbench-display.json')
+            $expectedProductionRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath (Join-Path $productionSite 'workbench-display.json') -WorkingDatabasePath $testWorkingDatabasePath
             if ($reviewRuntime.authoritySha256 -cne $expectedProductionRuntime.authoritySha256 -or $reviewRuntime.model -cne $expectedProductionRuntime.model -or $reviewRuntime.reasoningEffort -cne $expectedProductionRuntime.reasoningEffort) { throw 'Production relationship runtime differs from its configured authority' }
             $headers = @{ 'X-Workbench-Operation-Token' = [string]$productionRuntime.operationToken }
             $productionReviewRequest.authoritySha256 = $reviewRuntime.authoritySha256
             $productionSubject = @($productionReviewRequest.proposals | Where-Object { $_.candidateKey -ceq $productionReviewRequest.candidateKey })[0]
             $productionSubjectBaseline = @($display.candidates | Where-Object { "$($_.source.lane):$($_.source.id):$($_.assessment.id)" -ceq $productionReviewRequest.candidateKey })[0].recommendation.ruleText
             $untouchedProductionRequest = $productionReviewRequest | ConvertTo-Json -Depth 50 | ConvertFrom-Json -Depth 50
+            $untouchedProductionRequest.requestId = [guid]::NewGuid().ToString()
             $untouchedProductionSubject = @($untouchedProductionRequest.proposals | Where-Object { $_.candidateKey -ceq $untouchedProductionRequest.candidateKey })[0]
             $untouchedProductionSubject.action = 'no-change'
             $untouchedProductionSubject.inPlan = $false
             $untouchedProductionSubject.proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($productionSubjectBaseline))
+            Save-RelationshipFixtureProposals -Proposals $untouchedProductionRequest.proposals -Url $productionUrl -Headers $headers
             $untouchedBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($untouchedProductionRequest | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             Write-PreparationStatus -Status running -Name 'production-untouched-baseline' -Detail 'Checking that an explicit off-Plan check evaluates its subject without adding it to the Plan'
             $untouchedResponse = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -Headers $headers -ContentType 'application/json' -Body $untouchedBody -SkipHttpErrorCheck
@@ -2325,6 +2404,7 @@ $dependencyOutput = @()
             }
             $productionReviewRequest.requestId = [guid]::NewGuid().ToString()
             $productionSubject.proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($productionSubjectBaseline))
+            Save-RelationshipFixtureProposals -Proposals $productionReviewRequest.proposals -Url $productionUrl -Headers $headers
             $envelope = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($productionReviewRequest | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             Write-PreparationStatus -Status running -Name 'production-authentication' -Detail 'Rejecting unauthenticated malformed envelopes before parsing'
             $unauthorized = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -ContentType 'application/json' -Body '{"payloadBase64":"e30="}' -SkipHttpErrorCheck
@@ -2355,6 +2435,7 @@ $dependencyOutput = @()
             if ($staleResponse.StatusCode -ne 409) { throw 'Production receipt verification accepted changed proposals' }
             Write-PreparationStatus -Status running -Name 'production-conflict-resolution' -Detail 'Rejecting approval with a current conflict and requiring a new clean receipt after wording changes'
             $productionSubject.proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($productionSubjectBaseline + ' SYNTHETIC_RELATIONSHIP_CONFLICT'))
+            Save-RelationshipFixtureProposals -Proposals $productionReviewRequest.proposals -Url $productionUrl -Headers $headers
             $productionReviewRequest.requestId = [guid]::NewGuid().ToString()
             $conflictBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($productionReviewRequest | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             $conflictResponse = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -Headers $headers -ContentType 'application/json' -Body $conflictBody -SkipHttpErrorCheck -TimeoutSec 30
@@ -2368,6 +2449,7 @@ $dependencyOutput = @()
             $blockedConflict = Invoke-WebRequest -Uri "$productionUrl/verify-relationship-reviews" -Method Post -Headers $headers -ContentType 'application/json' -Body $conflictApprovalBody -SkipHttpErrorCheck
             if ($blockedConflict.StatusCode -ne 409) { throw 'Production approved a receipt with unresolved relationship findings' }
             $productionSubject.proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($productionSubjectBaseline + ' Preserve explicitly resolved fixture wording.'))
+            Save-RelationshipFixtureProposals -Proposals $productionReviewRequest.proposals -Url $productionUrl -Headers $headers
             $productionReviewRequest.requestId = [guid]::NewGuid().ToString()
             $resolvedBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($productionReviewRequest | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             $resolvedResponse = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -Headers $headers -ContentType 'application/json' -Body $resolvedBody -SkipHttpErrorCheck -TimeoutSec 30
@@ -2382,7 +2464,7 @@ $dependencyOutput = @()
             $resolvedApprovalBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($conflictApproval | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             $resolvedApproval = Invoke-WebRequest -Uri "$productionUrl/verify-relationship-reviews" -Method Post -Headers $headers -ContentType 'application/json' -Body $resolvedApprovalBody -SkipHttpErrorCheck
             if ($resolvedApproval.StatusCode -ne 200 -or -not ($resolvedApproval.Content | ConvertFrom-Json).valid) { throw 'Production rejected the current clean receipt after resolution' }
-            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'The actual production launcher performs no inference for untouched baselines, checks Add, blocks conflicting/stale/forged receipts, and accepts only a current clean receipt after resolution.'
+            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'The actual production launcher checks off-Plan subjects without selecting them, checks Add, blocks conflicting/stale/forged SQL proof, and accepts only current clean proof after resolution.'
         }
         finally {
             if ($null -ne $productionRuntime) {
@@ -2991,10 +3073,33 @@ $dependencyOutput = @()
         targetRepository = [ordered]@{ status = 'unavailable'; repository = $null; branch = $null; commit = $null; upstreamRepository = $null; upstreamBranch = $null; aheadBy = $null; behindBy = $null; reason = 'Fixture target.' }
     } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText((Join-Path $shutdownSiteDirectory 'shutdown-config.js'), "globalThis.__HOSTED_RULE_WORKBENCH__ = $shutdownConfig;`n", [Text.UTF8Encoding]::new($false))
-    $serverJob = Start-Job -ScriptBlock {
-        param($ServerPath, $SiteDirectory, $Port, $ShutdownToken, $OperationToken, $RepositoryRoot, $RelationshipEvaluatorPath)
-        & pwsh -NoProfile -File $ServerPath -SiteDirectory $SiteDirectory -Port $Port -ShutdownToken $ShutdownToken -OperationToken $OperationToken -RepositoryRoot $RepositoryRoot -EvaluatorCommand $RelationshipEvaluatorPath -NoLaunch
-    } -ArgumentList $loopbackServerPath, $shutdownSiteDirectory, $shutdownPort, $shutdownToken, $operationToken, $repositoryRoot, $relationshipEvaluatorPath
+    $serverScript = {
+        param($ServerPath, $SiteDirectory, $Port, $ShutdownToken, $OperationToken, $RepositoryRoot, $RelationshipEvaluatorPath, $GitHubContextPath, $DatabasePath)
+        $env:HOSTED_BROWSER_TEST_CONTROL = Split-Path -Parent $DatabasePath
+        Import-Module $GitHubContextPath
+        & (Get-Module Workbench.GitHubContext) {
+            function script:Invoke-HostedGitHubApi {
+                param([string]$Endpoint, [string]$Jq)
+                if ($Endpoint -cne 'user' -or $Jq -cne '.login') { throw 'Unexpected fixture GitHub identity request' }
+                return 'fixture-codeowner'
+            }
+            function script:Get-HostedToolkitCodeOwners {
+                param([string]$CodeOwnersPath)
+                return @('@fixture-codeowner')
+            }
+            function script:Get-HostedGitHubForkTarget {
+                param([string]$Login)
+                if ($Login -cne 'fixture-codeowner') { throw 'Unexpected fixture fork identity' }
+                return @{
+                    repository = 'fixture-codeowner/terraform-provider-azurerm'; branch = 'main'; commit = '1' * 40
+                    upstreamRepository = 'hashicorp/terraform-provider-azurerm'; upstreamBranch = 'main'; aheadBy = 0; behindBy = 0
+                }
+            }
+        }
+        & $ServerPath -SiteDirectory $SiteDirectory -Port $Port -ShutdownToken $ShutdownToken -OperationToken $OperationToken -RepositoryRoot $RepositoryRoot -EvaluatorCommand $RelationshipEvaluatorPath -WorkingDatabasePath $DatabasePath -NoLaunch
+    }
+    $serverArguments = @($loopbackServerPath, $shutdownSiteDirectory, $shutdownPort, $shutdownToken, $operationToken, $repositoryRoot, $browserEvaluatorPath, $workbenchGitHubContextPath)
+    $serverJob = Start-Job -ScriptBlock $serverScript -ArgumentList ($serverArguments + (Join-Path $tempRoot 'working.sqlite'))
     try {
         $shutdownUrl = "http://127.0.0.1:$shutdownPort"
         $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)
@@ -3044,6 +3149,7 @@ $dependencyOutput = @()
             $unrelatedPost = Invoke-WebRequest -Uri "$shutdownUrl/" -Method Post -Headers @{ 'X-Workbench-Shutdown-Token' = $shutdownToken } -SkipHttpErrorCheck
         }
         $playwrightResult = $null
+        $lastPlaywrightResult = $null
         $layoutTestResult = $null
         if ([string]::IsNullOrWhiteSpace($Run) -or $Run -in @('browser-viewport-layout', 'browser-framework-coverage')) {
             if (Test-ShouldRun -Name 'browser-viewport-layout') { Start-TestResult -Name 'browser-viewport-layout' }
@@ -3057,34 +3163,65 @@ $dependencyOutput = @()
         }
         if ([string]::IsNullOrWhiteSpace($Run) -or $Run -in @('browser-playwright-journeys', 'browser-framework-coverage')) {
             if (Test-ShouldRun -Name 'browser-playwright-journeys') { Start-TestResult -Name 'browser-playwright-journeys' }
-            $playwrightResultPath = Join-Path $tempRoot 'playwright-result.json'
-            $playwrightArguments = @($playwrightRunnerPath, $shutdownUrl, '--result-file', $playwrightResultPath)
-            if (-not $runAllJourneys) {
-                foreach ($journeyName in $journeyNames) {
-                    $playwrightArguments += @('--journey', $journeyName)
-                }
-            }
-            if ($Headed) {
-                $playwrightArguments += @('--headed', '--transition-delay', '1000')
-            }
-            if ($SlowMo -gt 0) {
-                $playwrightArguments += @('--slow-mo', [string]$SlowMo)
-            }
-            if ($OutputFormat -eq 'Text') {
-                $playwrightArguments += @('--progress', '--progress-name-width', [string]$script:statusNameWidth)
-            }
             $selectedBehaviors = if ($runAllJourneys) {
                 @($behaviorManifest.behaviors)
             }
             else {
                 @($behaviorManifest.behaviors | Where-Object { [IO.Path]::GetFileNameWithoutExtension([IO.Path]::GetFileNameWithoutExtension([string]$_.journey)) -in $journeyNames })
             }
-            $selectedJourneyCount = @($selectedBehaviors | ForEach-Object { [string]$_.journey } | Sort-Object -Unique).Count
-            $playwrightOutput = @(& $nodeExecutable @playwrightArguments 2>&1 | ForEach-Object {
-                if ($OutputFormat -eq 'Text') { Write-Host ([string]$_) }
-                $_
-            })
-            $playwrightExitCode = $LASTEXITCODE
+            $selectedJourneyPaths = @($selectedBehaviors | ForEach-Object { [string]$_.journey } | Select-Object -Unique)
+            $selectedJourneyCount = $selectedJourneyPaths.Count
+            $journeyResults = [Collections.Generic.List[object]]::new()
+            $playwrightExitCode = 0
+            $playwrightOutput = @()
+            foreach ($journeyPath in $selectedJourneyPaths) {
+                if ($serverJob.State -ne 'Completed') {
+                    $response = Invoke-WebRequest -Uri "$shutdownUrl/shutdown" -Method Post -Headers @{ 'X-Workbench-Shutdown-Token' = $shutdownToken } -SkipHttpErrorCheck
+                    if ($response.StatusCode -ne 200 -or $null -eq (Wait-Job -Job $serverJob -Timeout 10) -or $serverJob.State -ne 'Completed') {
+                        throw 'The previous journey fixture server did not stop cleanly'
+                    }
+                }
+                Remove-Job -Job $serverJob -Force
+                $serverJob = $null
+                $journeyName = [IO.Path]::GetFileNameWithoutExtension([IO.Path]::GetFileNameWithoutExtension($journeyPath))
+                $databaseDirectory = Join-Path $tempRoot $journeyName
+                $null = New-Item -ItemType Directory -Path $databaseDirectory
+                $serverJob = Start-Job -ScriptBlock $serverScript -ArgumentList ($serverArguments + (Join-Path $databaseDirectory 'working.sqlite'))
+                $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)
+                $serverReady = $false
+                while (-not $serverReady -and [DateTimeOffset]::UtcNow -lt $deadline -and $serverJob.State -eq 'Running') {
+                    try {
+                        $serverReady = (Invoke-WebRequest -Uri "$shutdownUrl/" -Method Get -SkipHttpErrorCheck).StatusCode -eq 200
+                    }
+                    catch { }
+                }
+                if (-not $serverReady) {
+                    $serverOutput = (Receive-Job -Job $serverJob -Keep | Out-String).Trim()
+                    throw "Journey '$journeyName' fixture server did not become ready: $serverOutput"
+                }
+                $playwrightResultPath = Join-Path $databaseDirectory 'playwright-result.json'
+                $playwrightArguments = @($playwrightRunnerPath, $shutdownUrl, '--result-file', $playwrightResultPath, '--journey', $journeyName, '--fixture-control', $databaseDirectory)
+                if ($Headed) { $playwrightArguments += @('--headed', '--transition-delay', '1000') }
+                if ($SlowMo -gt 0) { $playwrightArguments += @('--slow-mo', [string]$SlowMo) }
+                if ($OutputFormat -eq 'Text') { $playwrightArguments += @('--progress', '--progress-name-width', [string]$script:statusNameWidth) }
+                $lastPlaywrightResult = $null
+                $playwrightOutput = @(& $nodeExecutable @playwrightArguments 2>&1 | ForEach-Object {
+                    if ($OutputFormat -eq 'Text') { Write-Host ([string]$_) }
+                    $_
+                })
+                $playwrightExitCode = $LASTEXITCODE
+                if ($playwrightExitCode -ne 0) { break }
+                $lastPlaywrightResult = Get-Content -LiteralPath $playwrightResultPath -Raw | ConvertFrom-Json
+                $expectedIds = @($selectedBehaviors | Where-Object journey -CEQ $journeyPath | ForEach-Object id | Sort-Object)
+                if ($lastPlaywrightResult.status -ne 'passed' -or $lastPlaywrightResult.harness -ne 'playwright' -or
+                    $lastPlaywrightResult.mode -ne $(if ($Headed) { 'headed' } else { 'headless' }) -or
+                    $lastPlaywrightResult.journeyCount -ne 1 -or $lastPlaywrightResult.behaviorCount -ne $expectedIds.Count -or
+                    (@($lastPlaywrightResult.executedBehaviorIds | Sort-Object) -join [char]0) -cne ($expectedIds -join [char]0) -or
+                    $lastPlaywrightResult.assertionCount -le 0) {
+                    throw "Journey '$journeyName' reported incomplete browser coverage"
+                }
+                $journeyResults.Add($lastPlaywrightResult)
+            }
             $playwrightFailureLine = @($playwrightOutput | ForEach-Object { [string]$_ } | Where-Object { $_ -match '^Error:\s+' } | Select-Object -Last 1)
             $playwrightFailureDetail = if ($playwrightFailureLine.Count -gt 0) {
                 $playwrightFailureLine[0] -replace '^Error:\s*', ''
@@ -3092,7 +3229,20 @@ $dependencyOutput = @()
             else {
                 "Playwright runner exited with code $playwrightExitCode; see the journey output above."
             }
-            $playwrightResult = if ($playwrightExitCode -eq 0 -and (Test-Path -LiteralPath $playwrightResultPath -PathType Leaf)) { Get-Content -LiteralPath $playwrightResultPath -Raw | ConvertFrom-Json } else { $null }
+            $playwrightResult = if ($playwrightExitCode -eq 0) {
+                [pscustomobject]@{
+                    status = 'passed'
+                    harness = 'playwright'
+                    mode = if ($Headed) { 'headed' } else { 'headless' }
+                    journeyCount = $journeyResults.Count
+                    behaviorCount = ($journeyResults | Measure-Object -Property behaviorCount -Sum).Sum
+                    executedBehaviorIds = @($journeyResults | ForEach-Object { $_.executedBehaviorIds } | Sort-Object)
+                    assertionCount = ($journeyResults | Measure-Object -Property assertionCount -Sum).Sum
+                    viewportAssertionCount = ($journeyResults | Measure-Object -Property viewportAssertionCount -Sum).Sum
+                    viewportCount = ($journeyResults | Measure-Object -Property viewportCount -Maximum).Maximum
+                    shutdownVerified = @($journeyResults | Where-Object shutdownVerified).Count -gt 0
+                }
+            } else { $null }
             $selectedBehaviorIds = @($selectedBehaviors | ForEach-Object { [string]$_.id } | Sort-Object)
             $executedBehaviorIds = if ($null -ne $playwrightResult) {
                 @($playwrightResult.executedBehaviorIds | ForEach-Object { [string]$_ } | Sort-Object)
@@ -3120,7 +3270,7 @@ $dependencyOutput = @()
             }
             Add-TestResult -Name 'browser-framework-coverage' -Passed $browserCoverageValid -Detail $browserCoverageDetail
         }
-        $uiShutdownVerified = $null -ne $playwrightResult -and $playwrightResult.shutdownVerified
+        $uiShutdownVerified = $null -ne $lastPlaywrightResult -and $lastPlaywrightResult.shutdownVerified
         if ($uiShutdownVerified) {
             $completedJob = Wait-Job -Job $serverJob -Timeout 10
             $shutdownComplete = $null -ne $completedJob -and $serverJob.State -eq 'Completed'
@@ -3139,10 +3289,12 @@ $dependencyOutput = @()
         }
     }
     finally {
-        if ($serverJob.State -notin @('Completed', 'Failed', 'Stopped')) {
-            Stop-Job -Job $serverJob
+        if ($null -ne $serverJob) {
+            if ($serverJob.State -notin @('Completed', 'Failed', 'Stopped')) {
+                Stop-Job -Job $serverJob
+            }
+            Remove-Job -Job $serverJob -Force
         }
-        Remove-Job -Job $serverJob -Force
     }
     }
 

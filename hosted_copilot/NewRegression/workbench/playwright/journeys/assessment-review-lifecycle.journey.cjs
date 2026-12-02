@@ -1,4 +1,4 @@
-const { openWorkbench, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
+const { openWorkbench, restoreFixtureDecisions, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-ASSESSMENT-001",
@@ -199,11 +199,9 @@ async function run({ page, baseUrl, assert, playback }) {
         isCodeOwner: true,
         reason: null
       };
-      autofillApproverName();
-      if (originalDecision) state.session.decisions[key] = originalDecision;
-      else delete state.session.decisions[key];
-      state.session.updatedAt = toUtcTimestamp();
-      await persistSession();
+      const candidate = state.candidates.find(item => item.key === key);
+      saveDecision(candidate, originalDecision);
+      await persistencePromise;
       refreshEffectiveCandidates();
       renderAll();
     }, contributorProbe);
@@ -360,18 +358,17 @@ async function run({ page, baseUrl, assert, playback }) {
     await page.locator('[data-view="plan"]').click();
     assert(await page.locator("#plan-table-body [data-plan-row]").count() === 0, "Removing the override left its decision in the Promotion Plan");
   } finally {
-    await page.evaluate(async (snapshot) => {
-      state.session = snapshot;
+    await restoreFixtureDecisions(page, sessionSnapshot);
+    await page.evaluate(() => {
       state.activeKey = null;
       state.assessmentActiveKey = null;
       state.assessmentOverrideEditingKey = null;
       refreshEffectiveCandidates();
-      await persistSession();
       renderAll();
       switchView("catalog");
       setWorkspaceTab("candidate-sources");
       showCandidatePane("candidates");
-    }, sessionSnapshot).catch(() => {});
+    });
   }
 }
 

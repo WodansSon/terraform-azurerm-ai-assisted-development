@@ -112,11 +112,27 @@ function New-HostedCliStartInfo {
 }
 
 function Stop-HostedCliPreflight {
-    param([string]$Message)
+    param([string]$Message, [string]$FailureKind, [string[]]$SupportedReasoningEfforts)
 
     $exception = [InvalidOperationException]::new($Message)
     $exception.Data['HostedCliSafe'] = $true
+    if ($FailureKind) { $exception.Data['HostedCliFailureKind'] = $FailureKind }
+    if ($null -ne $SupportedReasoningEfforts) { $exception.Data['HostedCliSupportedReasoningEfforts'] = $SupportedReasoningEfforts }
     throw $exception
+}
+
+function Test-HostedCliModelPolicyAllowsSelection {
+    param([Parameter(Mandatory)][object]$Model)
+
+    if ($null -eq $Model.PSObject.Properties['policy']) { return $true }
+    $policy = $Model.policy
+    if ($policy -isnot [pscustomobject] -or $null -eq $policy.PSObject.Properties['state'] -or $policy.state -isnot [string]) {
+        Stop-HostedCliPreflight 'Copilot CLI supplied a malformed model policy; availability could not be verified'
+    }
+    if ($policy.state -cnotin @('enabled', 'disabled', 'unconfigured')) {
+        Stop-HostedCliPreflight 'Copilot CLI supplied an unknown model policy state; availability could not be verified'
+    }
+    return $policy.state -cne 'disabled'
 }
 
 function Read-HostedCliRpcMessage {
@@ -177,6 +193,8 @@ function Get-HostedCliAvailability {
     param(
         [Parameter(Mandatory)][object]$Launch,
         [Parameter(Mandatory)][Collections.IDictionary]$Profiles,
+        [switch]$IncludeModels,
+        [string[]]$ModelPrefixes,
         [ValidateRange(1, 120)][int]$TimeoutSeconds = 45
     )
 
@@ -191,7 +209,7 @@ function Get-HostedCliAvailability {
     $diagnosticProtocol = 'unknown'
     $configuredEntry = 0
     try {
-        $null = New-Item -ItemType Directory -Path $directory
+        $null = New-Item -ItemType Directory -Path $directory -WhatIf:$false
         $process.StartInfo = New-HostedCliStartInfo -Launch $Launch -WorkingDirectory $directory -Arguments @(
             '--headless', '--stdio', '--no-auto-update', '--no-custom-instructions', '--disable-builtin-mcps',
             '--no-remote-export', '--disable-client-telemetry', '--log-level', 'none', '--log-dir', (Join-Path $directory 'logs')
@@ -238,41 +256,91 @@ function Get-HostedCliAvailability {
             $expected = 'result.models[].id: one exact configured-model match'
             $entries = @($catalog.models | Where-Object { $null -ne $_ -and $null -ne $_.PSObject.Properties['id'] -and $_.id -is [string] -and $_.id -ceq $profile.model })
             if ($entries.Count -eq 0) {
-                Stop-HostedCliPreflight 'The configured model is unavailable; verify the master-profile task assignment or selected LLM configuration against the installed CLI model catalog'
+                Stop-HostedCliPreflight 'The configured model is unavailable; verify the master-profile task assignment or selected LLM configuration against the installed CLI model catalog' -FailureKind 'model-unavailable'
             }
             if ($entries.Count -ne 1) { Stop-HostedCliPreflight 'Copilot CLI returned duplicate model metadata; no unique model match was accepted' }
             $entry = $entries[0]
-            $expected = 'result.models[].policy.state: enabled'
-            if ($null -eq $entry.PSObject.Properties['policy'] -or $null -eq $entry.policy -or $null -eq $entry.policy.PSObject.Properties['state'] -or
-                $entry.policy.state -isnot [string]) {
-                Stop-HostedCliPreflight 'Copilot CLI model policy is missing or malformed; availability could not be verified'
+            $expected = 'result.models[].policy: omitted or a valid policy state'
+            if (-not (Test-HostedCliModelPolicyAllowsSelection -Model $entry)) {
+                Stop-HostedCliPreflight 'The configured model is disabled; check account policy or explicitly select an enabled model' -FailureKind 'model-disabled'
             }
-            if ($entry.policy.state -ceq 'disabled') { Stop-HostedCliPreflight 'The configured model is disabled; check account policy or explicitly select an enabled model' }
-            if ($entry.policy.state -cne 'enabled') { Stop-HostedCliPreflight 'Copilot CLI model policy is not enabled; availability could not be verified' }
             $expected = 'result.models[].capabilities.supports.reasoningEffort: boolean true'
             if ($null -eq $entry.PSObject.Properties['capabilities'] -or $null -eq $entry.capabilities -or
                 $null -eq $entry.capabilities.PSObject.Properties['supports'] -or $null -eq $entry.capabilities.supports -or
                 $null -eq $entry.capabilities.supports.PSObject.Properties['reasoningEffort'] -or $entry.capabilities.supports.reasoningEffort -isnot [bool]) {
                 Stop-HostedCliPreflight 'Copilot CLI reasoning-effort capability is missing or malformed'
             }
-            if (-not $entry.capabilities.supports.reasoningEffort) { Stop-HostedCliPreflight 'The configured model does not support reasoning effort' }
+            if (-not $entry.capabilities.supports.reasoningEffort) { Stop-HostedCliPreflight 'The configured model does not support reasoning effort' -FailureKind 'reasoning-effort-unavailable' }
             $expected = 'result.models[].supportedReasoningEfforts: string array containing the configured effort'
             if ($null -eq $entry.PSObject.Properties['supportedReasoningEfforts'] -or $entry.supportedReasoningEfforts -isnot [array] -or
                 @($entry.supportedReasoningEfforts | Where-Object { $_ -isnot [string] }).Count -ne 0) {
                 Stop-HostedCliPreflight 'Copilot CLI supported reasoning-effort metadata is missing or malformed'
             }
             if ($profile.reasoningEffort -cnotin $entry.supportedReasoningEfforts) {
-                Stop-HostedCliPreflight 'The configured reasoning effort is unsupported; verify the task assignment against the installed CLI supported efforts'
+                $supportedV1Efforts = @($entry.supportedReasoningEfforts | Where-Object { $_ -cin @('low', 'medium', 'high', 'xhigh') } | Select-Object -Unique)
+                Stop-HostedCliPreflight 'The configured reasoning effort is unsupported; verify the task assignment against the installed CLI supported efforts' -FailureKind 'reasoning-effort-unsupported' -SupportedReasoningEfforts $supportedV1Efforts
             }
             $resolvedProfiles.Add([ordered]@{ name = [string]$name; model = [string]$profile.model; reasoningEffort = [string]$profile.reasoningEffort })
         }
-        return [pscustomobject]@{ version = [string]$status.version; protocolVersion = 3; commandPath = $Launch.commandPath; profiles = $resolvedProfiles.ToArray() }
+        $models = [Collections.Generic.List[object]]::new()
+        $retirementStatuses = [Collections.Generic.List[object]]::new()
+        if ($IncludeModels) {
+            if (-not $ModelPrefixes.Count) { Stop-HostedCliPreflight 'Model choices require the SQL-supported family prefixes' }
+            $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+            foreach ($entry in $catalog.models) {
+                if ($null -eq $entry -or $null -eq $entry.PSObject.Properties['id'] -or $entry.id -isnot [string]) {
+                    Stop-HostedCliPreflight 'Copilot CLI model choices contain an invalid identity'
+                }
+                if (-not @($ModelPrefixes | Where-Object { $entry.id.StartsWith($_, [StringComparison]::Ordinal) }).Count) { continue }
+                if ($entry.id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9.+_-]{1,199}$' -or -not $seen.Add($entry.id)) {
+                    Stop-HostedCliPreflight 'Copilot CLI model choices contain an invalid or duplicate identity'
+                }
+                $retirementStatusId = 0
+                $expected = 'result.models[].infoMessages/warningMessages: optional bounded notice arrays with string codes'
+                foreach ($field in @('infoMessages', 'warningMessages')) {
+                    if ($null -eq $entry.PSObject.Properties[$field]) { continue }
+                    $notices = $entry.$field
+                    if ($notices -isnot [array] -or $notices.Count -gt 64) {
+                        Stop-HostedCliPreflight 'Copilot CLI model retirement notices are malformed or oversized'
+                    }
+                    foreach ($notice in $notices) {
+                        if ($null -eq $notice -or $null -eq $notice.PSObject.Properties['code'] -or
+                            $notice.code -isnot [string] -or $notice.code -cnotmatch '^[A-Za-z0-9_-]{1,100}$') {
+                            Stop-HostedCliPreflight 'Copilot CLI model retirement notice codes are malformed'
+                        }
+                        if ($notice.code -ceq 'model_deprecated') { $retirementStatusId = 2 }
+                        elseif ($notice.code -ceq 'model_pending_deprecation' -and $retirementStatusId -ne 2) { $retirementStatusId = 1 }
+                    }
+                }
+                $retirementStatuses.Add(@{ model = $entry.id; retirementStatusId = $retirementStatusId })
+                $expected = 'result.models[].policy: omitted or a valid policy state'
+                if (-not (Test-HostedCliModelPolicyAllowsSelection -Model $entry)) { continue }
+                if ($null -eq $entry.PSObject.Properties['capabilities'] -or $null -eq $entry.capabilities -or
+                    $null -eq $entry.capabilities.PSObject.Properties['supports'] -or $null -eq $entry.capabilities.supports -or
+                    $null -eq $entry.capabilities.supports.PSObject.Properties['reasoningEffort'] -or
+                    $entry.capabilities.supports.reasoningEffort -isnot [bool]) {
+                    Stop-HostedCliPreflight 'Copilot CLI model choices contain malformed reasoning capability'
+                }
+                if (-not $entry.capabilities.supports.reasoningEffort) { continue }
+                if ($null -eq $entry.PSObject.Properties['supportedReasoningEfforts'] -or $entry.supportedReasoningEfforts -isnot [array] -or
+                    @($entry.supportedReasoningEfforts | Where-Object { $_ -isnot [string] }).Count) {
+                    Stop-HostedCliPreflight 'Copilot CLI model choices contain malformed supported efforts'
+                }
+                $efforts = @($entry.supportedReasoningEfforts | Where-Object { $_ -cin @('low', 'medium', 'high', 'xhigh') } | Select-Object -Unique)
+                if ($efforts.Count) { $models.Add(@{ model = $entry.id; reasoningEfforts = $efforts }) }
+            }
+            if (-not $models.Count) { Stop-HostedCliPreflight 'Copilot CLI has no selectable models with supported Workbench reasoning efforts' }
+        }
+        return [pscustomobject]@{
+            version = [string]$status.version; protocolVersion = 3; commandPath = $Launch.commandPath
+            profiles = $resolvedProfiles.ToArray(); models = $models.ToArray(); retirementStatuses = $retirementStatuses.ToArray()
+        }
     }
     catch {
         $detail = 'Metadata transport or format validation failed; verify installed CLI compatibility and connectivity'
         if ($_.Exception.Data.Contains('HostedCliSafe')) { $detail = $_.Exception.Message }
         elseif ($null -ne $deadline -and $deadline.IsCancellationRequested) { $detail = 'Metadata precheck timed out; verify CLI compatibility and connectivity' }
-        Stop-HostedCliPreflight "Copilot CLI preflight failed [query=$query; CLI=$diagnosticVersion; protocol=$diagnosticProtocol; configured entry=$configuredEntry; expected=$expected]: $detail; no availability conclusion was accepted; private data and raw diagnostics were omitted"
+        Stop-HostedCliPreflight "Copilot CLI preflight failed [query=$query; CLI=$diagnosticVersion; protocol=$diagnosticProtocol; configured entry=$configuredEntry; expected=$expected]: $detail; no availability conclusion was accepted; private data and raw diagnostics were omitted" -FailureKind $_.Exception.Data['HostedCliFailureKind'] -SupportedReasoningEfforts $_.Exception.Data['HostedCliSupportedReasoningEfforts']
     }
     finally {
         if ($started) {
@@ -282,7 +350,7 @@ function Get-HostedCliAvailability {
         }
         if ($null -ne $deadline) { $deadline.Dispose() }
         $process.Dispose()
-        Remove-Item -LiteralPath $directory -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $directory -Recurse -Force -ErrorAction SilentlyContinue -WhatIf:$false
     }
 }
 

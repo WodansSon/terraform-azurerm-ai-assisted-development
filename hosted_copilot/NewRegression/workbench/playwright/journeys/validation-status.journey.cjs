@@ -1,9 +1,10 @@
-const { openWorkbench } = require("../helpers/workbench.cjs");
+const { openWorkbench, restoreFixtureDecisions } = require("../helpers/workbench.cjs");
 
 const behaviorIds = ["WB-UX-VALIDATION-003", "WB-UX-VALIDATION-004"];
 
 async function run({ page, baseUrl, assert }) {
   await openWorkbench(page, baseUrl);
+  const original = await page.evaluate(() => structuredClone(state.session));
   assert(await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches),
     "Status-bar validation requires normal motion");
   const nativeIcons = await page.evaluate(() => [
@@ -65,28 +66,35 @@ async function run({ page, baseUrl, assert }) {
       }
     }
     const failed = await page.evaluate(async () => {
-      const database = await openDatabase();
-      const transactionFactory = database.transaction;
-      database.transaction = function (...args) {
-        const transaction = transactionFactory.apply(this, args);
-        if (args[1] === "readwrite") queueMicrotask(() => transaction.abort());
-        return transaction;
+      const request = requestWorkingData;
+      requestWorkingData = async (operation, args) => {
+        if (operation === "save-decisions") throw Object.assign(new Error("Synthetic persistence failure."), { code: "conflict" });
+        return request(operation, args);
       };
       let rejected = false;
-      try { await persistSession(); } catch { rejected = true; }
-      finally { database.transaction = transactionFactory; }
+      try {
+        const candidate = state.candidates.find(item => item.assessment.hostedApplicable);
+        saveDecision(candidate, { ...getDecision(candidate), rationale: "Synthetic failed SQL save." });
+        await persistencePromise;
+      } catch (error) {
+        if (error.code !== "conflict") throw error;
+        rejected = true;
+      } finally { requestWorkingData = request; }
       renderAll();
       return rejected && document.querySelector("#save-indicator").textContent === "Save failed"
         && workbenchStatusBar.getEntry("save").classList.contains("error-kind");
     });
     assert(failed, "Failed persistence was incorrectly reported as saved");
     const recovered = await page.evaluate(async () => {
-      await persistSession();
+      const candidate = state.candidates.find(item => item.assessment.hostedApplicable);
+      saveDecision(candidate, { ...getDecision(candidate), rationale: "Synthetic recovered SQL save." });
+      await persistencePromise;
       return document.querySelector("#save-indicator").textContent.startsWith("Saved ")
         && workbenchStatusBar.getEntry("save").classList.contains("success-kind");
     });
     assert(recovered, "A failed persistence transaction prevented recovery on the next save");
   } finally {
+    await restoreFixtureDecisions(page, original);
     await page.setViewportSize(viewport);
     await page.evaluate(() => { renderValidationIssues(); renderMetrics(); });
   }

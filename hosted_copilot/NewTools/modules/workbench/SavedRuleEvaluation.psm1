@@ -121,7 +121,7 @@ function Invoke-SavedRuleEvaluationProcess {
                 $exception.Data['RelationshipReviewError'] = $failure
                 throw $exception
             }
-            if ($OperationName -ceq 'Rule assistance') {
+            if ($OperationName -cin @('Rule assistance', 'Model configuration')) {
                 $failures = @(
                     foreach ($line in $output) {
                         try {
@@ -137,7 +137,11 @@ function Invoke-SavedRuleEvaluationProcess {
                     }
                 )
                 $failure = if ($failures.Count -eq 1) { $failures[0] } else {
-                    [pscustomobject]@{ code = 'rule-assistance-failed'; message = 'The AI chat request could not be completed.'; diagnosticId = $null }
+                    if ($OperationName -ceq 'Model configuration') {
+                        [pscustomobject]@{ code = 'model-configuration-failed'; message = 'Model configuration could not be confirmed. Read saved settings before retrying; no fallback was selected.'; diagnosticId = $null }
+                    } else {
+                        [pscustomobject]@{ code = 'rule-assistance-failed'; message = 'The AI chat request could not be completed.'; diagnosticId = $null }
+                    }
                 }
                 $exception = [InvalidOperationException]::new($failure.message)
                 $exception.Data['RuleAssistanceError'] = $failure
@@ -185,6 +189,8 @@ function Start-SavedRuleEvaluationRequest {
             OutputPath = $Parameters.OutputPath
             OperationName = $OperationName
             CleanupDirectory = $CleanupDirectory
+            WorkingDatabasePath = $Parameters['WorkingDatabasePath']
+            Settled = $false
         }
     }
     catch {
@@ -196,14 +202,49 @@ function Start-SavedRuleEvaluationRequest {
 function Remove-SavedRuleEvaluationRequest {
     param([Parameter(Mandatory = $true)][object]$Request)
 
-    $Request.Worker.Dispose()
-    $Request.Client.Dispose()
-    foreach ($path in @($Request.RequestPath, $Request.OutputPath)) {
-        if ([IO.File]::Exists($path)) { [IO.File]::Delete($path) }
+    try { Complete-SavedRuleEvaluationPersistence -Request $Request }
+    finally {
+        $Request.Worker.Dispose()
+        $Request.Client.Dispose()
+        foreach ($path in @($Request.RequestPath, $Request.OutputPath)) {
+            if ([IO.File]::Exists($path)) { [IO.File]::Delete($path) }
+        }
+        if ($Request.CleanupDirectory -and [IO.Directory]::Exists($Request.CleanupDirectory)) {
+            Remove-Item -LiteralPath $Request.CleanupDirectory -Recurse -Force
+        }
     }
-    if ($Request.CleanupDirectory -and [IO.Directory]::Exists($Request.CleanupDirectory)) {
-        Remove-Item -LiteralPath $Request.CleanupDirectory -Recurse -Force
+}
+
+function Complete-SavedRuleEvaluationPersistence {
+    param([Parameter(Mandatory)][object]$Request)
+    if ($Request.Settled -or $Request.OperationName -cnotin @('Rule assistance', 'Relationship review')) { return }
+    $payload = Get-Content -LiteralPath $Request.RequestPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100 -DateKind String
+    $requestId = [guid]::Empty
+    if ($payload -isnot [Collections.IDictionary] -or
+        -not [guid]::TryParseExact([string]$payload['requestId'], 'D', [ref]$requestId)) {
+        $Request.Settled = $true
+        return
     }
+    $arguments = if ($Request.OperationName -ceq 'Rule assistance') {
+        $viewKind = if ($payload.Keys -ccontains 'viewKind') { $payload['viewKind'] } else { 'candidate-sources' }
+        $targetKey = if ($viewKind -ceq 'rule-issues') { $payload['ruleIssueId'] } else { $payload['candidateKey'] }
+        if ($payload['conversationId'] -isnot [long] -and $payload['conversationId'] -isnot [int] -or
+            $payload['conversationId'] -lt 1 -or $targetKey -isnot [string] -or
+            $viewKind -cnotin @('candidate-sources', 'assessment-results', 'rule-issues')) {
+            $Request.Settled = $true
+            return
+        }
+        @{
+            kind = 'chat'; viewKind = $viewKind; conversationId = $payload['conversationId']; requestId = $payload['requestId']
+            targetKey = $targetKey
+        }
+    } else {
+        if ($payload['candidateKey'] -isnot [string]) { $Request.Settled = $true; return }
+        @{ kind = 'check'; candidateKey = $payload['candidateKey']; requestId = $payload['requestId'] }
+    }
+    Import-Module (Join-Path $PSScriptRoot 'WorkingStore.psm1')
+    $null = Invoke-WorkbenchWorkingStore -DatabasePath $Request.WorkingDatabasePath -Operation 'settle-request' -Arguments $arguments
+    $Request.Settled = $true
 }
 
 function Receive-SavedRuleEvaluationRequests {
@@ -239,10 +280,16 @@ function Receive-SavedRuleEvaluationRequests {
                         Write-Warning "Relationship review failed: $($failure.code)"
                         $failureBody = [ordered]@{ error = $failure } | ConvertTo-Json -Depth 5 -Compress
                     }
-                    elseif ($request.OperationName -ceq 'Rule assistance') {
+                    elseif ($request.OperationName -cin @('Rule assistance', 'Model configuration')) {
                         $failure = $exception.Data['RuleAssistanceError']
-                        if ($null -eq $failure) { $failure = [ordered]@{ code = 'rule-assistance-failed'; message = 'The AI chat request could not be completed.'; diagnosticId = $null } }
-                        Write-Warning "Rule assistance failed: $($failure.code). Diagnostic reference: $($failure.diagnosticId)"
+                        if ($null -eq $failure) {
+                            $failure = if ($request.OperationName -ceq 'Model configuration') {
+                                [ordered]@{ code = 'model-configuration-failed'; message = 'Model configuration could not be confirmed. Read saved settings before retrying; no fallback was selected.'; diagnosticId = $null }
+                            } else {
+                                [ordered]@{ code = 'rule-assistance-failed'; message = 'The AI chat request could not be completed.'; diagnosticId = $null }
+                            }
+                        }
+                        Write-Warning "$($request.OperationName) failed: $($failure.code). Diagnostic reference: $($failure.diagnosticId)"
                         $failureBody = [ordered]@{ error = $failure } | ConvertTo-Json -Depth 5 -Compress
                     }
                     else {
@@ -256,6 +303,7 @@ function Receive-SavedRuleEvaluationRequests {
                     }
                 }
             }
+            Complete-SavedRuleEvaluationPersistence -Request $request
             if ($null -ne $response) {
                 try {
                     & $WriteResponse -Stream $request.Client.GetStream() @response -ContentType 'application/json; charset=utf-8' -IncludeBody $true

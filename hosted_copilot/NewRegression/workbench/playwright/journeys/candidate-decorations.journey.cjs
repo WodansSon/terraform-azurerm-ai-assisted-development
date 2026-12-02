@@ -57,6 +57,24 @@ async function clickHierarchyNode(page, nodeId) {
   }, nodeId);
 }
 
+async function createExcludedOverride(page, rationale) {
+  const key = await page.evaluate(() => {
+    const candidate = state.assessedCandidates.find(item => !item.assessment.hostedApplicable);
+    if (!candidate) throw new Error("Override decoration requires an excluded assessment");
+    setWorkspaceTab("assessment-results");
+    openAssessmentOverride(candidate.key);
+    return candidate.key;
+  });
+  if (await page.locator("#toast.visible").count()) await page.locator("#toast-close").click();
+  const detail = page.locator("#assessment-results-detail");
+  await detail.locator("[data-override-open]").click();
+  await detail.locator(".override-form textarea").fill(rationale);
+  await detail.locator("[data-override-apply]").click();
+  await page.waitForFunction(key => pendingWorkingWrites === 0
+    && state.candidates.some(candidate => candidate.key === key && getApplicabilityOverride(candidate)), key);
+  return key;
+}
+
 async function assertIconSpriteValidation(page, baseUrl, assert) {
   const namespace = "http://www.w3.org/2000/svg";
   const fixtureRoot = new URL("__icon-validation/", baseUrl).href;
@@ -225,9 +243,10 @@ async function run({ page, baseUrl, assert, playback }) {
   }, hierarchy.rootId);
   assert(!rootCollapsed.expanded && !rootCollapsed.iconHidden && rootCollapsed.description === "1 selected, all ready for promotion", "collapsed source hides or misdescribes readiness status");
 
-  const overrides = await page.evaluate(async () => {
-    const sessionSnapshot = structuredClone(state.session);
-    const candidate = state.assessedCandidates.find((item) => !item.assessment.hostedApplicable) || state.candidates[0];
+  await page.locator("#search-input").fill("");
+  const overrideKey = await createExcludedOverride(page, "Playwright override decoration probe.");
+  const overrides = await page.evaluate(async key => {
+    const candidate = state.assessedCandidates.find(item => item.key === key);
     const assessment = getAssessment(candidate, getDecision(candidate));
     const resolveColor = (token) => {
       const probe = document.createElement("span");
@@ -238,32 +257,31 @@ async function run({ page, baseUrl, assert, playback }) {
       return color;
     };
     try {
-      state.session.applicabilityOverrides[candidate.key] = {
-        state: "provisional",
-        sourceContentSha256: candidate.hash,
-        originalHostedApplicable: false,
-        effectiveHostedApplicable: true,
-        rationale: "Playwright override decoration probe.",
-        recordedAt: new Date().toISOString(),
-        recordedBy: { type: "github-cli", login: "fixture-codeowner" }
-      };
-      state.session.decisions[candidate.key] = { ...defaultDecision(candidate), ...createPlanMembership("override") };
-      refreshEffectiveCandidates();
+      elements["candidate-list"].scrollTop = 0;
       renderCandidateList();
       revealCandidateInTree(candidate.key);
       const root = document.querySelector('#candidate-list [data-node-id="candidate:source:overrides"]');
       const row = document.querySelector(`[data-candidate-key="${CSS.escape(candidate.key)}"]`);
+      if (!root || !row) throw new Error("Override decoration probe did not reveal its saved candidate");
       const modified = resolveColor("--modified-resource");
       const needsInputValid = root.classList.contains("candidate-aggregate-needs-input")
         && row.classList.contains("candidate-decoration-needs-input")
         && root.querySelector(".count-badge").dataset.workbenchTooltip === "1 selected, 1 needs input"
         && [root.querySelector(".candidate-parent-label > strong"), root.querySelector(".candidate-parent-decoration-icon"), row.querySelector(".candidate-tree-copy strong"), row.querySelector(".candidate-decoration-icon")]
           .every((node) => getComputedStyle(node).color === modified);
-      state.session.decisions[candidate.key] = {
+      const needsInputDetails = {
+        root: root.className, row: row.className,
+        description: root.querySelector(".count-badge").dataset.workbenchTooltip,
+        selected: getDecision(candidate).inPlan,
+        colors: [root.querySelector(".candidate-parent-label > strong"), root.querySelector(".candidate-parent-decoration-icon"), row.querySelector(".candidate-tree-copy strong"), row.querySelector(".candidate-decoration-icon")]
+          .map(node => getComputedStyle(node).color)
+      };
+      saveDecision(candidate, {
         ...state.session.decisions[candidate.key],
         action: getDefaultPlanAction(candidate, assessment.recommendation),
         rationale: "Playwright override is ready for promotion."
-      };
+      });
+      await persistencePromise;
       await checkRuleRelationships(candidate);
       if (getRelationshipReviewState(candidate).status !== "current") {
         throw new Error(`Override readiness check failed: ${JSON.stringify(getRelationshipReviewState(candidate))}`);
@@ -289,15 +307,13 @@ async function run({ page, baseUrl, assert, playback }) {
         && Math.abs((textRect.left + textRect.width / 2) - (pillRect.left + pillRect.width / 2)) < 0.1;
       const sortHeaderValid = fixture.querySelector('[data-assessment-sort="override"] .sort-indicator svg use')?.getAttribute("href").includes("codicon-chevron");
       fixture.remove();
-      return { needsInputValid, readyValid, pillPresentationValid, sortHeaderValid };
+      return { needsInputValid, needsInputDetails, readyValid, pillPresentationValid, sortHeaderValid };
     } finally {
-      state.session = sessionSnapshot;
-      await persistSession();
-      refreshEffectiveCandidates();
+      await updateOverrideLifecycle(candidate, null, null);
       renderCandidateList();
     }
-  });
-  assert(overrides.needsInputValid, "Overrides root and leaf do not share needs-input decoration");
+  }, overrideKey);
+  assert(overrides.needsInputValid, `Overrides root and leaf do not share needs-input decoration: ${JSON.stringify(overrides.needsInputDetails)}`);
   assert(overrides.readyValid, "Overrides root and leaf do not share ready decoration");
   assert(overrides.pillPresentationValid, "Contested status pill contains non-text content or is not centered");
   assert(overrides.sortHeaderValid, "Override sort header does not retain its sort chevron");
@@ -320,29 +336,17 @@ async function run({ page, baseUrl, assert, playback }) {
   assert(categoryProbe.categoriesAreFolders && categoryProbe.categoryLabels.length > 0 && categoryProbe.categoryLabels.every((label) => ["Documentation", "Implementation", "Testing"].includes(label)), `Assessment categories are not represented as folders (${JSON.stringify(categoryProbe)})`);
   assert(categoryProbe.leafCategoryCount === 0 && categoryProbe.leafSummaryColumns === 3 && JSON.stringify(categoryProbe.headerLabels) === JSON.stringify(["Candidate", "State", "Recommendation", "Override"]), `Assessment leaf rows repeat category instead of inheriting it from their folder (${JSON.stringify(categoryProbe)})`);
 
-  const overrideWorkflow = await page.evaluate(() => {
-    const candidate = state.assessedCandidates.find((item) => !item.assessment.hostedApplicable) || state.assessedCandidates[0];
-    globalThis.__overrideWorkflowSessionSnapshot = structuredClone(state.session);
-    globalThis.__overrideWorkflowHostedApplicable = candidate.assessment.hostedApplicable;
-    candidate.assessment.hostedApplicable = false;
-    state.session.applicabilityOverrides[candidate.key] = {
-      state: "provisional",
-      sourceContentSha256: candidate.hash,
-      originalHostedApplicable: false,
-      effectiveHostedApplicable: true,
-      rationale: "Original saved override rationale.",
-      recordedAt: "2000-01-01T00:00:00.000Z",
-      recordedBy: { type: "github-cli", login: "fixture-codeowner" }
-    };
-    state.session.decisions[candidate.key] = { ...defaultDecision(candidate), ...createPlanMembership("override") };
-    refreshEffectiveCandidates();
+  const workflowKey = await createExcludedOverride(page, "Original saved override rationale.");
+  const overrideWorkflow = await page.evaluate(key => {
+    const candidate = state.assessedCandidates.find(item => item.key === key);
     setWorkspaceTab("assessment-results");
+    showAssessmentPane("assessments");
     const fixture = document.createElement("div");
     fixture.id = "assessment-override-workflow-probe";
     fixture.innerHTML = renderAssessmentResultRow(candidate);
     elements["assessment-results-list"].appendChild(fixture);
     return { key: candidate.key, originalRecordedAt: state.session.applicabilityOverrides[candidate.key].recordedAt };
-  });
+  }, workflowKey);
   await page.locator("#assessment-override-workflow-probe [data-assessment-override-detail]").click();
   await page.waitForFunction((key) => state.assessmentPane === "details" && state.assessmentActiveKey === key, overrideWorkflow.key);
   const routedOverride = await page.evaluate((key) => {
@@ -386,14 +390,10 @@ async function run({ page, baseUrl, assert, playback }) {
   assert(routedOverride.statusesContained, "Assessment Details statuses overflow the fixed header");
   await page.evaluate(async () => {
     const candidate = state.assessedCandidates.find((item) => item.key === state.assessmentActiveKey);
-    candidate.assessment.hostedApplicable = globalThis.__overrideWorkflowHostedApplicable;
-    state.session = globalThis.__overrideWorkflowSessionSnapshot;
-    delete globalThis.__overrideWorkflowSessionSnapshot;
-    delete globalThis.__overrideWorkflowHostedApplicable;
+    await updateOverrideLifecycle(candidate, null, null);
     state.assessmentOverrideEditingKey = null;
     state.assessmentActiveKey = null;
     refreshEffectiveCandidates();
-    await persistSession();
     renderAll();
     setWorkspaceTab("candidate-sources");
   });

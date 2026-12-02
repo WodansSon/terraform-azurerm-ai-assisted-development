@@ -1,4 +1,4 @@
-const { openWorkbench } = require("../helpers/workbench.cjs");
+const { openWorkbench, restoreFixtureDecisions } = require("../helpers/workbench.cjs");
 
 const behaviorIds = ["WB-UX-CONSOLIDATION-001"];
 
@@ -24,24 +24,23 @@ async function run({ page, baseUrl, assert }) {
       }) && isRuleIssueRecommendationStaged(issue) && getRuleIssueState(issue).status === "resolved";
     });
     assert(applied && relationshipRequests === 0, "Published recommendations were not staged exactly without another AI check");
-    const failed = await page.evaluate(async (session) => {
-      state.session = structuredClone(session);
-      await persistSession();
+    await restoreFixtureDecisions(page, original);
+    const failed = await page.evaluate(async () => {
       const before = JSON.stringify(state.session);
       const storedBefore = JSON.stringify(await readSession(state.session.id));
       const issue = getOpenRuleIssues().find((item) => !item.blocking && getPendingRuleIssueOperations(item).length);
-      const open = openDatabase;
-      openDatabase = async () => { throw new Error("Synthetic persistence failure."); };
+      const request = requestWorkingData;
+      requestWorkingData = async (operation, args) => {
+        if (operation === "save-resolution") throw Object.assign(new Error("Synthetic persistence failure."), { code: "conflict" });
+        return request(operation, args);
+      };
       try { await stageRuleIssueRecommendation(issue); }
-      finally { openDatabase = open; }
+      finally { requestWorkingData = request; }
       return JSON.stringify(state.session) === before && JSON.stringify(await readSession(state.session.id)) === storedBefore;
-    }, original);
+    });
     assert(failed, "Failed recommendation persistence partially changed the draft");
   } finally {
-    await page.evaluate(async (session) => {
-      state.session = session;
-      await persistSession();
-    }, original);
+    await restoreFixtureDecisions(page, original);
   }
   return { behaviorIds };
 }

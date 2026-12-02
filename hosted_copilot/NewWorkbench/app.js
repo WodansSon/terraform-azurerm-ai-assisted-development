@@ -6,7 +6,6 @@ const ACTIVE_SESSION_KEY = "hosted-rule-new-workbench.active-session";
 const WORKBENCH_DISPLAY_SCHEMA_VERSION = 4;
 const WORKBENCH_RULE_ISSUES_SCHEMA_VERSION = 4;
 const SESSION_SCHEMA_VERSION = 7;
-const WORKBENCH_DRAFT_SCHEMA_VERSION = 4;
 const APPROVED_RULES_SCHEMA_VERSION = 4;
 const DECISION_RATIONALE_MAX_LENGTH = 500;
 const OVERRIDE_RATIONALE_MAX_LENGTH = 500;
@@ -107,6 +106,9 @@ const state = {
 const elements = {};
 let databasePromise;
 let persistencePromise = Promise.resolve();
+let sqlWorkingData = null;
+let pendingWorkingWrites = 0;
+let workingSaveOutcomeUnknown = false;
 let toastTimer;
 let truncationTooltipFrame;
 let ruleIssueTabPaginationFrame;
@@ -295,7 +297,9 @@ function updateWaitingPanelGeometry(panel, record) {
   style.setProperty("--waiting-panel-translate-y", `${top - frame.top}px`);
   const paletteSize = `${width},${height}`;
   if (record.paletteSize !== paletteSize) {
-    style.setProperty("--waiting-panel-palette", buildWaitingPanelPalette(width, height));
+    style.setProperty("--waiting-panel-palette", panel.hasAttribute("data-waiting-panel-linear")
+      ? "linear-gradient(to right in srgb, var(--waiting-panel-blue), var(--waiting-panel-green), var(--waiting-panel-purple))"
+      : buildWaitingPanelPalette(width, height));
     record.paletteSize = paletteSize;
   }
   panel.setAttribute("data-waiting-panel-ready", "");
@@ -550,7 +554,7 @@ function createWorkbenchSplitter({ element, owner, edge, label, controls, getSiz
 
 function captureElements() {
   for (const id of [
-    "target-chip", "status-target", "status-surface-tooltip", "close-button", "draft-menu", "export-button", "import-input", "catalog-count", "plan-count",
+    "target-chip", "status-target", "status-surface-tooltip", "close-button", "catalog-count", "plan-count",
     "assist-panel-toggle", "relationship-review-stop", "rule-assistance-panel", "assist-sidebar-content", "assist-sidebar-resizer",
     "promotion-plan-stage", "promotion-plan-stage-icon", "plan-activity-count",
     "status-excluded", "status-mapped", "status-unmapped", "status-headroom", "preview-status", "save-indicator", "search-input",
@@ -603,14 +607,6 @@ function bindEvents() {
     formatValue: value => `Panel width ${value} pixels`
   });
   setRuleAssistanceExpanded(ruleAssistanceExpanded);
-  elements["export-button"].addEventListener("click", () => {
-    exportDraft();
-    elements["draft-menu"].removeAttribute("open");
-  });
-  elements["import-input"].addEventListener("change", async (event) => {
-    await importDraft(event);
-    elements["draft-menu"].removeAttribute("open");
-  });
   elements["search-input"].addEventListener("input", (event) => updateFilter(event.target.value));
   document.querySelector(".ide-statusbar").addEventListener("click", handleStatusNavigation);
   elements["rule-issues-filters"].addEventListener("click", (event) => {
@@ -711,6 +707,11 @@ function bindEvents() {
   elements["assist-sidebar-content"].addEventListener("input", handleRuleAssistanceInput);
   elements["assist-sidebar-content"].addEventListener("scroll", handleDetailContentScroll, true);
   elements["assist-sidebar-content"].addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" && event.target.matches("[data-assist-model], [data-assist-effort]")) {
+      event.preventDefault();
+      void openAssistanceModelPicker(event.target.matches("[data-assist-effort]") ? "effort" : "models");
+      return;
+    }
     if (!event.target.matches(".assist-goal") || event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.repeat) return;
     event.preventDefault();
     if (!ruleAssistance?.active) void sendRuleAssistance();
@@ -834,6 +835,7 @@ function showWorkbenchTooltip(item, anchorX = item.getBoundingClientRect().left 
   const tooltip = elements["status-surface-tooltip"];
   const inset = getWorkbenchPixelMetric("--tooltip-viewport-inset");
   const gap = getWorkbenchPixelMetric("--tooltip-gap");
+  tooltip.classList.toggle("preserve-case", item.dataset.workbenchTooltipCase === "preserve");
   if (!tooltip.matches(":popover-open")) tooltip.showPopover();
   tooltip.textContent = value;
   tooltip.style.left = `${inset}px`;
@@ -1067,7 +1069,7 @@ async function loadBundle() {
     if (!displayResponse.ok) throw new Error(`Display request failed with ${displayResponse.status}`);
     if (!ruleIssuesResponse.ok) throw new Error(`Rule Issues request failed with ${ruleIssuesResponse.status}`);
     if (!waitingPhrasesResponse.ok) throw new Error(`Assistance waiting phrases request failed with ${waitingPhrasesResponse.status}`);
-    const [display, ruleIssueBundle, waitingPhrases] = await Promise.all([displayResponse.json(), ruleIssuesResponse.json(), waitingPhrasesResponse.json()]);
+    let [display, ruleIssueBundle, waitingPhrases] = await Promise.all([displayResponse.json(), ruleIssuesResponse.json(), waitingPhrasesResponse.json()]);
     validateDisplay(display);
     validateRuleIssueBundle(ruleIssueBundle);
     ruleAssistanceWaitingPhrases = validateRuleAssistanceWaitingPhrases(waitingPhrases);
@@ -1075,15 +1077,21 @@ async function loadBundle() {
     if (!sourceFilesEqual(display.sourceFiles, ruleIssueBundle.sourceFiles)) {
       throw new Error("The Workbench display and Rule Issues source files do not match.");
     }
+    await loadWorkbenchRuntimeConfig();
+    const working = await requestWorkingData("load-workbench");
+    display = working.display;
+    ruleIssueBundle = working.ruleIssues;
+    validateDisplay(display);
+    validateRuleIssueBundle(ruleIssueBundle);
+    sqlWorkingData = working;
     state.bundle = display;
     state.ruleIssueBundle = ruleIssueBundle;
     state.ruleIssues = structuredClone(ruleIssueBundle.issues);
     state.protectedRules = display.catalog.protectedRules;
     const discoveredCandidates = normalizeDisplayCandidates(display);
     const sessionId = getSessionId(display);
-    const existing = await readSession(sessionId);
-    state.session = migrateSession(existing, discoveredCandidates, display) || createSession(sessionId, display);
-    autofillApproverName();
+    state.session = sessionFromSql(working);
+    restoreSqlConversations(working.conversations);
     const assessedCandidates = discoveredCandidates.map((candidate) => ({ candidate, assessment: getBaselineAssessment(candidate, getDecision(candidate)) }));
     const evaluatedCount = assessedCandidates.filter(({ assessment }) => assessment).length;
     if (evaluatedCount !== discoveredCandidates.length) {
@@ -1100,14 +1108,14 @@ async function loadBundle() {
             ? formatHostedCategory(assessment.hostedCategory)
             : formatContractCategory(candidate.sourcePath)
     }));
-    await loadWorkbenchRuntimeConfig();
+    await loadAssistanceModelOptions();
           repairNoOpPlanMembership();
           repairOverridePlanMembership();
         for (const candidate of state.assessedCandidates) state.session.ruleBaselines[candidate.key] ||= createOriginalRuleBaseline(candidate);
     state.excludedCandidateCount = assessedCandidates.filter(({ assessment }) => !assessment.hostedApplicable).length;
     refreshEffectiveCandidates();
     localStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
-    await persistSession();
+    confirmSavedChanges(state.session.updatedAt);
     state.activeKey = null;
     state.activeProtectedRuleId = null;
     state.assessmentActiveKey = null;
@@ -1118,7 +1126,7 @@ async function loadBundle() {
     showAssessmentPane("assessments");
     await validateCandidateDecorationIcons(iconSprites);
     elements.workspace.classList.remove("icon-paint-pending");
-    showToast("Workbench draft loaded");
+    showToast("Saved Workbench loaded");
   } catch (error) {
     renderFatalError(error);
   }
@@ -1786,12 +1794,9 @@ async function stageRuleIssueRecommendation(issue) {
     });
     nextSession.updatedAt = updatedAt;
     assertCurrent();
-    await persistSession(nextSession, assertCurrent);
-    try { assertCurrent(); }
-    catch (error) {
-      await persistSession();
-      throw error;
-    }
+    await persistSession(nextSession, assertCurrent, {
+      operation: "save-resolution", candidateKeys: candidateOperations.map(({ candidate }) => candidate.key)
+    });
     state.session = nextSession;
     if (isRuleIssueRecommendationStaged(issue)) {
       rememberResolvedRuleIssue(issue, resolvedIndex);
@@ -2055,9 +2060,7 @@ function openRuleIssueResolutionDialog(issue, rule, trigger) {
             updatedAt
           };
           nextSession.updatedAt = updatedAt;
-          await persistSession(nextSession, assertCurrent);
-          try { assertCurrent(); }
-          catch (error) { await persistSession(); throw error; }
+          await persistSession(nextSession, assertCurrent, { operation: "save-resolution", candidateKeys: [candidate.key] });
           if (changedOutcome && original.inPlan) prepareRuleIssueRestore([candidate.key]);
           state.session = nextSession;
           syncCandidateTreeRows();
@@ -2183,6 +2186,7 @@ function openRuleIssueResolutionDialog(issue, rule, trigger) {
     refresh();
   });
   refresh();
+  dialog.querySelector(".modal-dialog-actions button").focus();
   return dialog;
 }
 
@@ -2355,7 +2359,7 @@ function renderRuleIssues() {
       : issue.blocking || issue.classification.includes("conflict") || issue.classification === "contradiction" ? "excluded" : "warning";
     return `
     <button class="rule-issue-row clickable ${issueState.status === "resolved" ? "resolved" : ""} ${issue.id === state.activeRuleIssueKey ? "active" : ""}" type="button" data-rule-issue-key="${escapeHtml(issue.id)}" data-resolution-status="${issueState.status}" aria-pressed="${issue.id === state.activeRuleIssueKey}">
-      <span class="rule-issue-row-heading"><strong>${escapeHtml(formatRuleIssueTitle(issue.title))}</strong><span class="ui-badge status-capsule rule-issue-kind ${escapeHtml(issue.classification)} status-badge ${tone} type-compact">${escapeHtml(issueState.label)}</span></span>
+      <span class="rule-issue-row-heading"><strong>${renderRuleReferences(formatRuleIssueTitle(issue.title), issue.ruleIds, "rule-reference type-emphasis")}</strong><span class="ui-badge status-capsule rule-issue-kind ${escapeHtml(issue.classification)} status-badge ${tone} type-compact">${escapeHtml(issueState.label)}</span></span>
       <span class="rule-issue-ids">${renderRuleIssueIds(getVisibleRuleIssueRules(issue).map((rule) => rule.id))}</span>
     </button>
   `;
@@ -2431,13 +2435,6 @@ function isValidPlanMembership(decision, candidateKey, operations = state.sessio
   if (["manual", "override"].includes(decision.planMembershipSource)) return decision.bulkOperationId === null;
   if (decision.planMembershipSource !== "bulk" || typeof decision.bulkOperationId !== "string") return false;
   return operations.some((operation) => operation.id === decision.bulkOperationId && operation.candidateKeys.includes(candidateKey));
-}
-
-function autofillApproverName() {
-  const login = globalThis.__HOSTED_RULE_WORKBENCH__?.maintainerIdentity?.login;
-  if (!String(state.session.approverName || "").trim() && login) {
-    state.session.approverName = String(login).slice(0, 120);
-  }
 }
 
 function getValidatedCodeOwnerIdentity() {
@@ -2656,14 +2653,24 @@ function syncProposedRuleControls(candidate) {
   renderPreview();
 }
 
+let runtimeConfigurationRequest = 0;
+
 async function loadWorkbenchRuntimeConfig(signal) {
+  const request = ++runtimeConfigurationRequest;
   const response = await fetch("/runtime-config", { cache: "no-store", signal });
   if (!response.ok) throw new Error(`Workbench runtime configuration failed with ${response.status}`);
   const config = await response.json();
   if (!/^[0-9a-f]{64}$/.test(config?.operationToken || "")) throw new Error("Workbench runtime configuration is invalid");
-  globalThis.__HOSTED_RULE_WORKBENCH__ = config;
-  globalThis.__HOSTED_RULE_WORKBENCH__ = { ...globalThis.__HOSTED_RULE_WORKBENCH__, ...config };
+  if (request === runtimeConfigurationRequest) {
+    globalThis.__HOSTED_RULE_WORKBENCH__ = config;
+    syncAssistanceModelProfile();
+  }
   return config;
+}
+
+function isLlmProfile(profile) {
+  return [profile?.model, profile?.reasoningEffort].every(value => typeof value === "string"
+    && value.length > 0 && value.length <= 200 && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value));
 }
 
 function getRelationshipReviewProposals(candidate, proposedText = getDecision(candidate).proposedText) {
@@ -2814,7 +2821,7 @@ function isRelationshipReviewResponse(result, request, runtime) {
   return result && JSON.stringify(Object.keys(result).sort()) === JSON.stringify(keys.sort())
     && result.schemaVersion === 1 && result.requestId === request.requestId && result.candidateKey === request.candidateKey
     && result.snapshotKey === request.snapshotKey && result.authoritySha256 === runtime.authoritySha256
-    && result.model === runtime.model && result.reasoningEffort === runtime.reasoningEffort
+    && isLlmProfile(result)
     && /^[a-f0-9]{64}$/.test(result.inputSha256) && Number.isInteger(result.elapsedMilliseconds) && result.elapsedMilliseconds >= 0 && result.elapsedMilliseconds <= 300000
     && Array.isArray(result.findings) && Array.isArray(result.changedRuleIds) && Array.isArray(result.removedRuleIds) && Array.isArray(result.effectiveRuleIds)
     && Array.isArray(result.comparisonRules) && result.comparisonRules.every(rule => typeof rule.id === "string" && typeof rule.text === "string")
@@ -2842,6 +2849,8 @@ async function checkRuleRelationships(candidate) {
   const deadline = setTimeout(() => { active.reason = "deadline"; controller.abort(); }, 300000);
   const timer = setInterval(() => { if (getActiveCandidate()?.key === candidate.key) syncRelationshipReviewControls(candidate); }, 1000);
   try {
+    await persistencePromise;
+    if (hasUnconfirmedWorkingEdits()) throw new Error("Save pending working changes before checking relationships.");
     syncRelationshipReviewControls(candidate);
     if (elements["relationship-review-stop"]) elements["relationship-review-stop"].hidden = false;
     renderDecisionOutputs();
@@ -2853,6 +2862,7 @@ async function checkRuleRelationships(candidate) {
       snapshotKey: Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(active.snapshot))), byte => byte.toString(16).padStart(2, "0")).join(""),
       candidateKey: candidate.key, sourceFiles: state.bundle.sourceFiles,
       proposals: getRelationshipReviewProposals(candidate).map(({ proposedText, ...proposal }) => ({ ...proposal, proposedTextBase64: encodeBase64Utf8(proposedText) })) };
+    active.requestId = request.requestId;
     controller.signal.throwIfAborted();
     if (getRelationshipReviewSnapshot(candidate) !== active.snapshot) throw new Error("snapshot-changed");
     const response = await fetch("/check-relationships", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json", "X-Workbench-Operation-Token": config.operationToken }, body: JSON.stringify({ payloadBase64: encodeBase64Utf8(JSON.stringify(request)) }) });
@@ -2865,15 +2875,28 @@ async function checkRuleRelationships(candidate) {
     controller.signal.throwIfAborted();
     if (getRelationshipReviewSnapshot(candidate) !== active.snapshot) throw new Error("snapshot-changed");
     if (!isRelationshipReviewResponse(result, request, runtime)) throw new Error("invalid-response");
-    state.session.relationshipReviews[candidate.key] = { status: "current", snapshot: active.snapshot, result, checkedAt: toUtcTimestamp() };
-    await persistSession();
+    const saved = await requestWorkingData("get-check", { candidateKey: candidate.key });
+    controller.signal.throwIfAborted();
+    if (getRelationshipReviewSnapshot(candidate) !== active.snapshot) throw new Error("snapshot-changed");
+    if (saved?.status !== "current" || saved.accepted?.requestId !== request.requestId
+      || saved.accepted.validationState !== "backend-validated") throw new Error("invalid-response");
+    const confirmed = sessionFromSql({
+      ...sqlWorkingData, relationshipChecks: [{ candidateKey: candidate.key, ...saved }]
+    }).relationshipReviews[candidate.key];
+    state.session.relationshipReviews[candidate.key] = confirmed;
+    confirmSavedChanges(confirmed.checkedAt);
   } catch (error) {
     if (controller.signal.aborted && !active.reason) return;
     const code = active.reason || error.message;
     const failure = error.reviewFailure || getRelationshipReviewClientFailure(code);
     state.session.relationshipReviews[candidate.key] = { ...previousReview, status: "failed", snapshot: previousReview?.snapshot || active.snapshot, failure, checkedAt: toUtcTimestamp() };
-    await persistSession();
   } finally {
+    if (controller.signal.aborted && active.requestId) {
+      try { await requestWorkingData("cancel-check", { candidateKey: candidate.key, requestId: active.requestId }); }
+      catch (error) {
+        if (error.code !== "conflict") showToast(`Relationship request completion could not be confirmed: ${error.message}`, true);
+      }
+    }
     clearTimeout(deadline);
     clearInterval(timer);
     activeRelationshipReviews.delete(candidate.key);
@@ -3058,11 +3081,15 @@ function hasOriginalRuleResetChanges(candidate, proposedText = getDecision(candi
 
 async function persistProposedRuleText(candidate, proposedText, restoreOriginal = false) {
   if (!restoreOriginal && proposedText === getDecision(candidate).proposedText) return true;
-  const before = JSON.stringify(state.session);
+  const savedDecision = () => {
+    const decision = getDecision(candidate);
+    return JSON.stringify({ sourceHash: decision.sourceHash, proposedText: decision.proposedText, ...sqlDecisionFields(decision) });
+  };
+  const before = savedDecision();
   const editor = elements["assessment-panel"].querySelector('[data-decision-field="proposedText"]');
   const editorText = editor?.value;
   const assertCurrent = () => {
-    if (JSON.stringify(state.session) !== before || (editor?.isConnected && editor.value !== editorText)) {
+    if (savedDecision() !== before || (editor?.isConnected && editor.value !== editorText)) {
       throw new Error("The draft changed. Review the wording and try again.");
     }
   };
@@ -3082,12 +3109,9 @@ async function persistProposedRuleText(candidate, proposedText, restoreOriginal 
   }
   if (restoreOriginal) removeCandidateFromBulkOperations(candidate.key, nextSession);
   try {
-    await persistSession(nextSession, assertCurrent);
-    try { assertCurrent(); }
-    catch (error) {
-      await persistSession();
-      throw error;
-    }
+    await persistSession(nextSession, assertCurrent, {
+      operation: restoreOriginal ? "restore" : "save-wording", candidateKey: candidate.key, proposedText
+    });
     state.session = nextSession;
     return true;
   } catch (error) {
@@ -3283,7 +3307,9 @@ function saveDecision(candidate, decision) {
     clearCandidateDecision(candidate.key);
   }
   state.session.updatedAt = toUtcTimestamp();
-  persistSession();
+  persistSession(state.session, null, {
+    operation: decision ? "save-decisions" : "reset", candidateKey: candidate.key, candidateKeys: [candidate.key]
+  });
   renderBulkActions();
   renderDecisionOutputs();
 }
@@ -3310,7 +3336,10 @@ async function updateOverrideLifecycle(candidate, override, decision) {
   clearCandidateSelection(candidate);
   state.session.updatedAt = toUtcTimestamp();
   refreshEffectiveCandidates();
-  await persistSession();
+  await persistSession(state.session, null, {
+    operation: override ? "save-override" : "remove-override", candidateKey: candidate.key,
+    ...(override ? { rationale: override.rationale } : {})
+  });
   renderAll();
   showCandidatePane("candidates");
 }
@@ -3632,7 +3661,9 @@ function applyBulkSelection(recommendationScope) {
     };
   });
   state.session.updatedAt = operation.createdAt;
-  persistSession();
+  persistSession(state.session, null, {
+    operation: "save-bulk", operationId: operation.id, action: recommendationScope, candidateKeys: operation.candidateKeys
+  });
   elements["bulk-actions"].removeAttribute("open");
   renderBulkSelectionOutputs();
   showToast(`${formatCountLabel(candidates.length, "Candidate")} added to the promotion plan.`);
@@ -3654,7 +3685,9 @@ function undoBulkOperation(operationId) {
   });
   state.session.bulkOperations = state.session.bulkOperations.filter((item) => item.id !== operation.id);
   state.session.updatedAt = toUtcTimestamp();
-  persistSession();
+  persistSession(state.session, null, {
+    operation: "undo-bulk", operationId, storeId: operation.storeId, expectedRevision: operation.revision
+  });
   renderBulkSelectionOutputs();
   showToast(`${formatCountLabel(removed, "Candidate")} removed by bulk Undo.`);
 }
@@ -3690,7 +3723,7 @@ async function undoPlan(scope) {
   state.session.updatedAt = toUtcTimestamp();
   refreshEffectiveCandidates();
   elements["plan-undo-menu"].removeAttribute("open");
-  await persistSession();
+  await persistSession(state.session, null, { operation: "undo-plan", scope, candidateKeys: candidates.map(candidate => candidate.key) });
   renderAll();
   showCandidatePane("candidates");
   showToast(`${formatCountLabel(candidates.length, "Candidate")} removed and reset.`);
@@ -3817,29 +3850,38 @@ function buildCandidateTreeNodes() {
       kind: "source",
       expanded: getCandidateExpansion(overrideRootId),
       data: { label: "OVERRIDES", sourceType: "overrides", candidates: overrideCandidates, protectedRuleCount: protectedRules.length, decoration: getCandidateAggregateDecoration(overrideCandidates), override: true },
-      children: sources.map(([sourceType, label]) => {
-        const sourceCandidates = overrideCandidates.filter((candidate) => candidate.sourceType === sourceType);
-        if (!sourceCandidates.length) return null;
-        const sourceId = `candidate:override-source:${sourceType}`;
-        const origins = sourceType === "upstream"
-          ? Object.entries(groupCandidatesBySource(sourceCandidates)).sort(([left], [right]) => left.localeCompare(right)).map(([, members]) => [members[0].sourceId, members[0].sourceTitle, members])
-          : Object.entries(groupOverrideCandidatesByCategory(sourceCandidates)).sort(([left], [right]) => left.localeCompare(right)).map(([category, members]) => [category, category, members]);
-        return {
-          id: sourceId,
-          kind: "folder",
-          expanded: getCandidateExpansion(sourceId),
-          data: { label, sourceType, candidates: sourceCandidates, decoration: getCandidateAggregateDecoration(sourceCandidates), override: true, extraClass: "override-source-folder" },
-          children: origins.map(([originKey, originLabel, members]) => buildCandidateFolderNode({
-            id: `candidate:override-origin:${sourceType}:${originKey}`,
-            label: originLabel,
-            sourceType,
-            candidates: members,
-            sectionKey: `overrides:${sourceType}:${originKey}`,
-            override: true,
-            extraClass: "override-origin-folder"
-          }))
-        };
-      }).filter(Boolean).concat(protectedFolders)
+      children: [
+        ...(protectedFolders.length ? [{
+          id: "candidate:override-source:protected",
+          kind: "protected-folder",
+          expanded: getCandidateExpansion("candidate:override-source:protected"),
+          data: { label: "PROTECTED", rules: protectedRules },
+          children: protectedFolders
+        }] : []),
+        ...sources.map(([sourceType, label]) => {
+          const sourceCandidates = overrideCandidates.filter((candidate) => candidate.sourceType === sourceType);
+          if (!sourceCandidates.length) return null;
+          const sourceId = `candidate:override-source:${sourceType}`;
+          const origins = sourceType === "upstream"
+            ? Object.entries(groupCandidatesBySource(sourceCandidates)).sort(([left], [right]) => left.localeCompare(right)).map(([, members]) => [members[0].sourceId, members[0].sourceTitle, members])
+            : Object.entries(groupOverrideCandidatesByCategory(sourceCandidates)).sort(([left], [right]) => left.localeCompare(right)).map(([category, members]) => [category, category, members]);
+          return {
+            id: sourceId,
+            kind: "folder",
+            expanded: getCandidateExpansion(sourceId),
+            data: { label, sourceType, candidates: sourceCandidates, decoration: getCandidateAggregateDecoration(sourceCandidates), override: true, extraClass: "override-source-folder" },
+            children: origins.map(([originKey, originLabel, members]) => buildCandidateFolderNode({
+              id: `candidate:override-origin:${sourceType}:${originKey}`,
+              label: originLabel,
+              sourceType,
+              candidates: members,
+              sectionKey: `overrides:${sourceType}:${originKey}`,
+              override: true,
+              extraClass: "override-origin-folder"
+            }))
+          };
+        }).filter(Boolean)
+      ]
     });
   }
   sources.forEach(([sourceType, label]) => {
@@ -3877,8 +3919,8 @@ function renderCandidateHierarchyRow(node) {
   if (node.kind === "protected-leaf") return elementFromHtml(renderProtectedRuleTreeRow(node.data.rule));
   if (node.kind === "protected-folder") {
     return elementFromHtml(`
-      <button class="hierarchical-parent-row candidate-folder-row clickable" type="button" data-hierarchical-toggle aria-expanded="${node.expanded}">
-        ${icon("folder")}<span class="candidate-parent-label"><strong>${escapeHtml(node.data.label)}</strong></span>${renderCandidateCountBadge(node.data.rules.length, "Rule")}
+      <button class="hierarchical-parent-row candidate-folder-row candidate-protected-folder clickable" type="button" data-hierarchical-toggle aria-expanded="${node.expanded}">
+        ${icon("lock")}<span class="candidate-parent-label"><strong>${escapeHtml(node.data.label)}</strong></span>${renderCandidateCountBadge(node.data.rules.length, "Rule")}
       </button>
     `);
   }
@@ -4384,7 +4426,7 @@ async function handleApplicabilityOverrideClick(event) {
     };
     state.session.updatedAt = recordedAt;
     state.assessmentOverrideEditingKey = null;
-    await persistSession();
+    await persistSession(state.session, null, { operation: "save-override", candidateKey: candidate.key, rationale });
     renderAssessmentResultDetail();
     showToast("Override rationale saved");
     return;
@@ -4619,10 +4661,77 @@ function setRuleAssistanceContext(target, viewKind) {
   const transcript = elements["assist-sidebar-content"].querySelector(".assist-chat-response");
   if (ruleAssistance && transcript) ruleAssistance.scrollTop = transcript.scrollTop;
   if (target && !ruleAssistanceChats.has(contextKey)) {
-    ruleAssistanceChats.set(contextKey, { contextKey, viewKind, candidateKey: isIssue ? null : target.key, ruleIssueId: isIssue ? target.id : null, input: "", turns: [], active: null, followOutput: true, scrollTop: 0 });
+    ruleAssistanceChats.set(contextKey, { contextKey, viewKind, candidateKey: isIssue ? null : target.key, ruleIssueId: isIssue ? target.id : null, input: "", turns: [], active: null, followOutput: true, scrollTop: 0,
+      conversationId: null, composerRevision: 0, persistence: Promise.resolve(), persistenceError: null });
   }
   ruleAssistance = contextKey ? ruleAssistanceChats.get(contextKey) : null;
   renderRuleAssistanceSidebar();
+}
+
+function restoreSqlConversations(conversations) {
+  for (const saved of conversations) {
+    const contextKey = JSON.stringify([saved.viewKind, saved.targetKey]);
+    const turns = [];
+    for (const message of saved.messages) {
+      if (message.role === "user") {
+        turns.push({
+          question: message.content, proposedText: message.proposedText, requestId: message.requestId, answer: null,
+          failed: ["failed", "interrupted"].includes(message.status),
+          status: message.status === "pending" ? "Request in progress." : "",
+          error: ["failed", "interrupted"].includes(message.status) ? {
+            code: message.errorCode || "interrupted",
+            message: message.status === "interrupted" ? "The request was interrupted. It was not automatically replayed." : "The AI chat request could not be completed.",
+            diagnosticId: null
+          } : null
+        });
+      } else {
+        const turn = turns.at(-1);
+        if (!turn || turn.requestId !== message.requestId) throw new Error("Saved chat messages do not match their originating question.");
+        turn.answer = {
+          requestId: message.requestId, message: message.content, suggestedWording: message.suggestedWording,
+          model: message.model, reasoningEffort: message.reasoningEffort, elapsedMilliseconds: message.elapsedMilliseconds
+        };
+        turn.duration = formatElapsedTime(message.elapsedMilliseconds);
+      }
+    }
+    ruleAssistanceChats.set(contextKey, {
+      contextKey, viewKind: saved.viewKind, candidateKey: saved.viewKind === "rule-issues" ? null : saved.targetKey,
+      ruleIssueId: saved.viewKind === "rule-issues" ? saved.targetKey : null,
+      input: saved.input, turns, active: null, followOutput: true, scrollTop: 0,
+      conversationId: saved.id, composerRevision: saved.revision, persistence: Promise.resolve(), persistenceError: null
+    });
+  }
+}
+
+function persistChatComposer(chat, input = chat.input) {
+  const save = async () => {
+    if (chat.persistenceError) {
+      const working = await requestWorkingData("load-workbench");
+      const saved = working.conversations.find(item => item.viewKind === chat.viewKind
+        && item.targetKey === (chat.ruleIssueId || chat.candidateKey));
+      if (chat.conversationId !== null && saved?.id !== chat.conversationId) {
+        throw new Error("The conversation was replaced. Preserve current input before loading its saved history.");
+      }
+      chat.conversationId = saved?.id ?? null;
+      chat.composerRevision = saved?.revision ?? 0;
+    }
+    const saved = await requestWorkingData("save-composer", {
+      viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
+      conversationId: chat.conversationId, expectedRevision: chat.composerRevision, input
+    });
+    chat.conversationId = saved.id;
+    chat.composerRevision = saved.revision;
+    chat.persistenceError = null;
+    confirmSavedChanges();
+    return saved;
+  };
+  chat.persistence = chat.persistence.then(save, save);
+  chat.persistence.catch(error => {
+    chat.persistenceError = error;
+    setSaveIndicator("Chat save failed", { kind: "error", icon: "error", tooltip: error.message });
+    showToast(`Chat input could not be confirmed as saved: ${error.message}`, true);
+  });
+  return chat.persistence;
 }
 
 function isCurrentRuleAssistanceRequest(chat, active) {
@@ -4659,7 +4768,7 @@ function renderRuleAssistanceSidebar() {
   } else {
     const response = root.querySelector(".assist-chat-response");
     const scrollTop = response.scrollTop;
-    for (const selector of [".assist-chat-response", ".section-guidance", ".assist-chat-profile", "[data-assist-send]"]) {
+    for (const selector of [".assist-chat-response", ".section-guidance", "[data-assist-send]"]) {
       const current = root.querySelector(selector);
       const fresh = next.querySelector(selector);
       if (current.innerHTML !== fresh.innerHTML) current.innerHTML = fresh.innerHTML;
@@ -4695,6 +4804,7 @@ function renderRuleAssistanceSidebar() {
     response.scrollTop = ruleAssistance.followOutput ? response.scrollHeight
       : ruleAssistanceRenderState?.contextKey !== ruleAssistance.contextKey ? ruleAssistance.scrollTop : scrollTop;
   }
+  syncAssistanceModelProfile();
   const context = root.querySelector(".assist-chat-context");
   setWorkbenchTooltip(context, context.querySelector(".assist-chat-context-label").textContent);
   ruleAssistanceRenderState = { contextKey: ruleAssistance.contextKey, active: ruleAssistance.active, status: ruleAssistance.active?.turn.status };
@@ -4718,6 +4828,7 @@ function syncRuleAssistanceVisibility() {
     && detail.closest("[data-view-panel]")?.classList.contains("active")
     && !detail.closest(".workspace-tab-panel")?.hidden);
   const expanded = available && ruleAssistanceExpanded;
+  if (!expanded) closeAssistanceModelPicker(false);
   const transcript = elements["assist-sidebar-content"].querySelector(".assist-chat-response");
   if (!expanded && !elements["rule-assistance-panel"].hidden && ruleAssistance && transcript) ruleAssistance.scrollTop = transcript.scrollTop;
   if (!expanded) assistanceSidebarSplitter?.cancel();
@@ -4758,7 +4869,6 @@ function cancelRuleAssistance() {
   active.turn.status = "Operation canceled.";
   active.turn.failed = false;
   if (active.submittedInput !== null && chat.input === "") chat.input = active.submittedInput;
-  chat.active = null;
   syncRuleAssistance();
 }
 
@@ -4798,21 +4908,589 @@ function createRuleAssistanceError(message, code = "rule-assistance-failed", dia
   return Object.assign(new Error(message), { assistanceError: { code, message, diagnosticId } });
 }
 
+function renderAssistanceModelProfile(profile) {
+  const model = profile?.model === "gpt-6.1-sol" ? "GPT-6.1 Sol"
+    : profile?.model === "gpt-5.4" ? "GPT-5.4" : profile?.model || "Unavailable";
+  return `${renderLlmModelIcon(profile?.model)}${escapeHtml(model)}${profile?.reasoningEffort ? ` · ${escapeHtml(capitalize(profile.reasoningEffort))}` : ""}`;
+}
+
+let assistanceModelOptions = null;
+let assistanceModelConfiguration = null;
+let assistanceModelOptionsLoading = false;
+let assistanceModelOptionsRefreshing = false;
+let assistanceModelOptionsError = "";
+let assistanceModelPicker = null;
+
+function assistanceModelLabel(model) {
+  if (!model) return "Unavailable";
+  const parts = model.split("-");
+  return parts[0] === "gpt" ? `GPT-${parts.slice(1).map(capitalize).join(" ")}` : parts.map(capitalize).join(" ");
+}
+
+function assistanceEffortLabel(effort) {
+  return effort === "xhigh" ? "Extra High" : capitalize(effort || "");
+}
+
+function getAssistanceModelProfile(chat = ruleAssistance, config = globalThis.__HOSTED_RULE_WORKBENCH__) {
+  if (chat?.active?.profile) return chat.active.profile;
+  const runtime = config?.ruleAssistance;
+  const selection = runtime?.profiles?.[chat?.viewKind];
+  return selection ? { ...runtime, ...selection } : null;
+}
+
+function resolveAssistanceModelEffort(model, profile = getAssistanceModelProfile(), draft = ruleAssistance?.modelSelectionDraft) {
+  if (!model) throw new Error("The requested model is absent from supported choices.");
+  for (const choice of [draft, profile]) {
+    if (choice?.model === model.model) return { effort: choice.reasoningEffort, source: "configured" };
+  }
+  const effort = ["medium", "low", "high", "xhigh"].find(value => model.reasoningEfforts.includes(value));
+  if (!effort) throw new Error("The requested model has no supported reasoning effort.");
+  return { effort, source: "fallback" };
+}
+
+async function requestAssistanceModelOperation(operation, args = {}) {
+  return requestWorkingData(operation, args);
+}
+
+async function requestWorkingData(operation, args = {}) {
+  const config = globalThis.__HOSTED_RULE_WORKBENCH__;
+  if (!config?.operationToken) throw new Error("Workbench authorization is unavailable. Read runtime settings before retrying.");
+  const response = await fetch("/working-data", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Workbench-Operation-Token": config.operationToken },
+    body: JSON.stringify({ payloadBase64: encodeBase64Utf8(JSON.stringify({ operation, args })) })
+  });
+  const result = await response.json();
+  if (!response.ok || result.error) {
+    const error = new Error(result.error?.message || `Working-data operation failed with HTTP ${response.status}`);
+    error.code = result.error?.code || "unknown-outcome";
+    throw error;
+  }
+  if (!Object.hasOwn(result, "value")) {
+    const error = new Error("The operation returned an unconfirmed result. Read saved state before retrying.");
+    error.code = "unknown-outcome";
+    throw error;
+  }
+  return result.value;
+}
+
+function applyAssistanceModelConfiguration(configuration) {
+  const names = ["default", "ruleEvaluation", "chat-details", "assessment-details", "rule-issue"];
+  const views = ["candidate-sources", "assessment-results", "rule-issues"];
+  if (!Number.isSafeInteger(configuration?.revision) || configuration.revision < 0
+    || !names.every(name => isLlmProfile(configuration.effectiveProfiles?.[name]))
+    || !views.every(view => isLlmProfile(configuration.chatProfiles?.[view])
+      && names.includes(configuration.chatProfiles[view].profile) && typeof configuration.chatProfiles[view].inherited === "boolean")) {
+    throw new Error("Model configuration returned invalid profile settings. No selection was accepted.");
+  }
+  if (assistanceModelConfiguration && configuration.revision < assistanceModelConfiguration.revision) return;
+  assistanceModelConfiguration = configuration;
+  ++runtimeConfigurationRequest;
+  const runtime = globalThis.__HOSTED_RULE_WORKBENCH__?.ruleAssistance;
+  if (runtime) runtime.profiles = configuration.chatProfiles;
+}
+
+async function loadAssistanceModelOptions(refresh = false) {
+  if (assistanceModelOptionsLoading) return;
+  assistanceModelOptionsLoading = true;
+  assistanceModelOptionsRefreshing = refresh;
+  assistanceModelOptionsError = "";
+  syncAssistanceModelProfile();
+  if (refresh) showToast("Checking CLI model availability...");
+  try {
+    const result = await requestAssistanceModelOperation(refresh ? "model-options" : "cached-model-options");
+    if (!Array.isArray(result.models) || !result.models.length || result.models.length > 2048
+      || new Set(result.models.map(model => model.model)).size !== result.models.length
+      || !result.models.every(model => isLlmProfile({ model: model.model, reasoningEffort: "high" })
+        && Array.isArray(model.reasoningEfforts) && model.reasoningEfforts.length > 0
+        && model.reasoningEfforts.every(effort => ["low", "medium", "high", "xhigh"].includes(effort))
+        && [0, 1, 2].includes(model.retirementStatusId))) {
+      throw new Error("Supported model choices are invalid or unavailable. Refresh the model list; no fallback was selected.");
+    }
+    applyAssistanceModelConfiguration(result.configuration);
+    assistanceModelOptions = result.models;
+    if (refresh) {
+      confirmSavedChanges();
+      showToast("Supported model choices refreshed and saved.");
+    }
+  } catch (error) {
+    assistanceModelOptionsError = error.message;
+    showToast(error.message, true);
+  } finally {
+    assistanceModelOptionsLoading = false;
+    assistanceModelOptionsRefreshing = false;
+    syncAssistanceModelProfile();
+  }
+}
+
+function isDefaultAssistanceModelSelection(settings) {
+  const defaults = assistanceModelConfiguration?.effectiveProfiles.default;
+  return Boolean(settings && defaults && settings.model === defaults.model && settings.reasoningEffort === defaults.reasoningEffort);
+}
+
+function getAssistanceModelControlLabels(profile) {
+  const draft = ruleAssistance?.modelSelectionDraft;
+  const selected = draft || profile;
+  const knownEffort = assistanceModelOptions?.some(model => model.model === selected.model && model.reasoningEfforts.includes(selected.reasoningEffort));
+  const model = assistanceModelLabel(selected.model);
+  const effort = draft && !knownEffort ? "Choose effort" : assistanceEffortLabel(selected.reasoningEffort);
+  const inherited = draft ? isDefaultAssistanceModelSelection(draft) : profile.inherited;
+  return {
+    model, effort, settings: inherited ? "Default" : "User defined",
+    details: `${model} details, Effort Level: ${effort}, Chat LLM Settings: ${inherited ? "Default" : "User Defined"}`
+  };
+}
+
+function renderAssistanceModelControls(profile) {
+  if (!profile) return renderAssistanceModelProfile(profile);
+  const selected = ruleAssistance?.modelSelectionDraft || profile;
+  const labels = getAssistanceModelControlLabels(profile);
+  return `<span class="assist-model-controls" role="group" aria-label="Chat model and effort">
+    <button type="button" data-assist-model aria-label="Choose chat model" aria-haspopup="dialog" aria-expanded="false" aria-controls="assist-model-picker" data-workbench-tooltip="${escapeHtml(labels.model)}" data-workbench-tooltip-case="preserve">
+      <span data-assist-model-brand data-model="${escapeHtml(selected.model)}">${renderLlmModelIcon(selected.model)}</span><span data-assist-model-label>${escapeHtml(labels.model)}</span>
+    </button><button type="button" data-assist-effort aria-label="Configure reasoning effort" aria-haspopup="dialog" aria-expanded="false" aria-controls="assist-model-picker" data-workbench-tooltip="${escapeHtml(labels.details)}" data-workbench-tooltip-case="preserve"><span data-assist-effort-label>${escapeHtml(labels.effort)}</span><span class="assist-model-settings"><span aria-hidden="true">·</span><span data-assist-settings-label>${escapeHtml(labels.settings)}</span></span></button>
+    </span><small class="assist-model-status" data-assist-model-status hidden></small>`;
+}
+
+async function changeAssistanceModelSelection(field, value, model) {
+  const chat = ruleAssistance;
+  const profile = getAssistanceModelProfile();
+  if (!chat || chat.active || chat.modelSelectionSaving || !profile || !assistanceModelOptions) return false;
+  const settings = { model: profile.model, reasoningEffort: profile.reasoningEffort, ...chat.modelSelectionDraft };
+  if (field === "model") {
+    const model = assistanceModelOptions.find(choice => choice.model === value);
+    if (!model) {
+      showToast("This model is not in the supported choices. Refresh the model list before selecting it.", true);
+      return false;
+    }
+    settings.model = value;
+    settings.reasoningEffort = resolveAssistanceModelEffort(model, profile, chat.modelSelectionDraft).effort;
+  }
+  else {
+    settings.model = model || settings.model;
+    settings.reasoningEffort = value;
+  }
+  chat.modelSelectionDraft = settings;
+  if (!assistanceModelOptions.some(model => model.model === settings.model && model.reasoningEfforts.includes(settings.reasoningEffort))) {
+    syncAssistanceModelProfile();
+    showToast("Choose a supported effort for this model. The saved selection has not changed.");
+    return false;
+  }
+  return saveAssistanceModelSelection(chat, settings);
+}
+
+async function saveAssistanceModelSelection(chat, settings) {
+  const profile = getAssistanceModelProfile(chat);
+  if (!profile || chat.active || chat.modelSelectionSaving) return false;
+  if (!assistanceModelConfiguration) {
+    showToast("Read supported model choices before saving a selection.");
+    return false;
+  }
+  if (["chat-details", "assessment-details", "rule-issue"].includes(profile.profile) && isDefaultAssistanceModelSelection(settings)) settings = null;
+  const unchanged = settings === null ? profile.inherited
+    : !profile.inherited && settings.model === profile.model && settings.reasoningEffort === profile.reasoningEffort;
+  if (unchanged && !chat.modelSelectionError) {
+    delete chat.modelSelectionDraft;
+    syncAssistanceModelProfile();
+    return true;
+  }
+  chat.modelSelectionSaving = true;
+  if (chat.modelSelectionError && elements["toast-message"]?.textContent === chat.modelSelectionError) dismissNotification();
+  delete chat.modelSelectionError;
+  syncAssistanceModelProfile();
+  try {
+    const result = await requestAssistanceModelOperation("save-model-profile", {
+      expectedRevision: assistanceModelConfiguration.revision, profile: profile.profile, settings
+    });
+    applyAssistanceModelConfiguration(result);
+    delete chat.modelSelectionDraft;
+    confirmSavedChanges();
+    return true;
+  } catch (error) {
+    chat.modelSelectionError = error.message;
+    showToast(error.message, true);
+    return false;
+  } finally {
+    chat.modelSelectionSaving = false;
+    if (ruleAssistance === chat) syncAssistanceModelProfile();
+  }
+}
+
+function setAssistanceControlAttribute(control, name, value) {
+  if (control.getAttribute(name) !== value) control.setAttribute(name, value);
+}
+
+function updateAssistanceModelControls(chip, profile) {
+  const chat = ruleAssistance;
+  const selected = chat?.modelSelectionDraft || profile;
+  const brand = chip.querySelector("[data-assist-model-brand]");
+  if (brand.dataset.model !== selected.model) {
+    brand.innerHTML = renderLlmModelIcon(selected.model);
+    brand.dataset.model = selected.model;
+  }
+  const label = chip.querySelector("[data-assist-model-label]");
+  const labels = getAssistanceModelControlLabels(profile);
+  if (label.textContent !== labels.model) label.textContent = labels.model;
+  setWorkbenchTooltip(label, null);
+  const effort = chip.querySelector("[data-assist-effort-label]");
+  if (effort.textContent !== labels.effort) effort.textContent = labels.effort;
+  const settings = chip.querySelector("[data-assist-settings-label]");
+  if (settings.textContent !== labels.settings) settings.textContent = labels.settings;
+  const status = chip.querySelector("[data-assist-model-status]");
+  const statusText = chat?.modelSelectionError ? "Unsaved" : "";
+  if (status.textContent !== statusText) status.textContent = statusText;
+  if (status.hidden !== !statusText) status.hidden = !statusText;
+  for (const selector of ["[data-assist-model]", "[data-assist-effort]"]) {
+    const button = chip.querySelector(selector);
+    setWorkbenchTooltip(button, selector === "[data-assist-model]" ? labels.model : labels.details);
+    setAssistanceControlAttribute(button, "data-workbench-tooltip-case", "preserve");
+    const disabled = Boolean(chat?.active || chat?.modelSelectionSaving || assistanceModelOptionsLoading);
+    if (button.disabled !== disabled) button.disabled = disabled;
+    setAssistanceControlAttribute(button, "aria-expanded", String(assistanceModelPicker?.chat === chat));
+  }
+}
+
+function closeAssistanceModelPicker(restoreFocus = true) {
+  const picker = assistanceModelPicker;
+  if (!picker) return;
+  assistanceModelPicker = null;
+  picker.resizeObserver.disconnect();
+  picker.element.remove();
+  document.removeEventListener("pointerdown", dismissAssistanceModelPicker, true);
+  document.removeEventListener("focusin", dismissAssistanceModelPicker, true);
+  document.removeEventListener("scroll", positionAssistanceModelPicker, true);
+  window.removeEventListener("resize", positionAssistanceModelPicker);
+  syncAssistanceModelProfile();
+  if (restoreFocus && ruleAssistance === picker.chat) {
+    elements["assist-sidebar-content"].querySelector(picker.origin === "effort" ? "[data-assist-effort]" : "[data-assist-model]")?.focus({ preventScroll: true });
+  }
+}
+
+function dismissAssistanceModelPicker(event) {
+  const picker = assistanceModelPicker;
+  if (!picker || picker.element.contains(event.target)
+    || elements["assist-sidebar-content"].querySelector(".assist-chat-profile")?.contains(event.target)) return;
+  closeAssistanceModelPicker(false);
+}
+
+function positionAssistanceModelPicker(event) {
+  const picker = assistanceModelPicker;
+  if (!picker || (event?.type === "scroll" && picker.element.contains(event.target))) return;
+  const anchor = elements["assist-sidebar-content"].querySelector("[data-assist-model]")?.getBoundingClientRect();
+  if (!anchor) return;
+  const above = anchor.top - 12;
+  const below = window.innerHeight - anchor.bottom - 12;
+  const width = Math.min(360, window.innerWidth - 24);
+  const heightLimit = Math.max(above, below);
+  for (const [name, value] of [["width", `${width}px`], ["maxHeight", `${Math.max(0, heightLimit)}px`]]) {
+    if (picker.element.style[name] !== value) picker.element.style[name] = value;
+  }
+  const bounds = picker.element.getBoundingClientRect();
+  const left = Math.max(12, Math.min(anchor.left, window.innerWidth - bounds.width - 12));
+  const top = above >= below ? Math.max(12, anchor.top - bounds.height) : anchor.bottom;
+  for (const [name, value] of [["left", `${left}px`], ["top", `${top}px`]]) {
+    if (picker.element.style[name] !== value) picker.element.style[name] = value;
+  }
+}
+
+function revealAssistanceModelPickerRow(button) {
+  const list = button?.closest(".assist-model-list");
+  if (!list) return;
+  const top = list.getBoundingClientRect().top + list.clientTop;
+  const bottom = top + list.clientHeight;
+  const bounds = button.getBoundingClientRect();
+  if (bounds.top < top) list.scrollTop += bounds.top - top;
+  else if (bounds.bottom > bottom) list.scrollTop += bounds.bottom - bottom;
+}
+
+async function openAssistanceModelPicker(view) {
+  const chat = ruleAssistance;
+  const profile = getAssistanceModelProfile();
+  if (!chat || !profile || chat.active || chat.modelSelectionSaving) return;
+  if (assistanceModelPicker?.chat === chat && assistanceModelPicker.view === view) {
+    closeAssistanceModelPicker();
+    return;
+  }
+  closeAssistanceModelPicker(false);
+  const element = document.createElement("div");
+  element.id = "assist-model-picker";
+  element.className = "assist-model-picker";
+  element.setAttribute("role", "dialog");
+  element.tabIndex = -1;
+  element.addEventListener("click", handleAssistanceModelPickerClick);
+  element.addEventListener("input", event => {
+    if (!event.target.matches("[data-assist-picker-search]")) return;
+    assistanceModelPicker.query = event.target.value;
+    syncAssistanceModelPicker();
+  });
+  element.addEventListener("keydown", handleAssistanceModelPickerKeydown);
+  assistanceModelPicker = { chat, element, view, origin: view, model: (chat.modelSelectionDraft || profile).model, query: "" };
+  const picker = assistanceModelPicker;
+  picker.resizeObserver = new ResizeObserver(() => {
+    if (assistanceModelPicker === picker) positionAssistanceModelPicker();
+  });
+  document.body.append(element);
+  picker.resizeObserver.observe(element);
+  document.addEventListener("pointerdown", dismissAssistanceModelPicker, true);
+  document.addEventListener("focusin", dismissAssistanceModelPicker, true);
+  document.addEventListener("scroll", positionAssistanceModelPicker, true);
+  window.addEventListener("resize", positionAssistanceModelPicker);
+  syncAssistanceModelProfile();
+  const initialFocus = element.querySelector('[aria-pressed="true"], [aria-checked="true"]') || element.querySelector("button");
+  initialFocus?.focus({ preventScroll: true });
+  revealAssistanceModelPickerRow(initialFocus);
+  if (!assistanceModelOptions) {
+    await loadAssistanceModelOptions();
+    if (assistanceModelPicker?.element === element && document.activeElement === initialFocus) {
+      const selected = element.querySelector('[aria-pressed="true"], [aria-checked="true"]');
+      selected?.focus({ preventScroll: true });
+      revealAssistanceModelPickerRow(selected);
+    }
+  }
+}
+
+function syncAssistanceModelPicker() {
+  const picker = assistanceModelPicker;
+  if (!picker) return;
+  if (picker.chat !== ruleAssistance || picker.chat.active || !getAssistanceModelProfile()) {
+    closeAssistanceModelPicker(false);
+    return;
+  }
+  const { element, chat } = picker;
+  const profile = getAssistanceModelProfile();
+  const selected = chat.modelSelectionDraft || profile;
+  const busy = Boolean(chat.modelSelectionSaving || assistanceModelOptionsLoading);
+  if (picker.renderedView !== picker.view) {
+    element.innerHTML = `<div class="assist-model-picker-header">${picker.view === "models"
+      ? `<div class="assist-model-picker-leading"><span class="assist-model-picker-provider">${icon("copilot")}Copilot</span><input id="assist-model-picker-search" class="assist-model-picker-search" data-assist-picker-search aria-label="Search chat models" placeholder="Search models" autocomplete="off" hidden></div><div class="assist-model-picker-actions"><button class="assist-model-picker-icon" type="button" data-assist-picker-search-toggle aria-label="Search models" aria-controls="assist-model-picker-search" aria-expanded="false" data-workbench-tooltip="Search models">${icon("search")}</button><button class="assist-model-picker-icon" type="button" data-assist-picker-refresh aria-label="Refresh supported model choices" data-workbench-tooltip="Refresh supported model choices">${customIcon("restore")}</button></div>`
+      : `<div class="assist-model-picker-config-title"><button class="assist-model-picker-icon" type="button" data-assist-picker-back aria-label="Back to models">${icon("arrow-left")}</button><span data-assist-picker-model-name></span></div><button class="assist-model-picker-icon" type="button" data-assist-picker-default aria-label="Use default model and effort" title="Restore this panel's default model and effort">${icon("discard")}</button>`}</div>
+      ${picker.view === "models" ? '<div class="assist-model-list scroll-surface" role="menu" aria-label="Chat models"></div>'
+        : '<div class="assist-model-picker-section"><span class="assist-model-picker-section-label">Effort Level</span><div class="assist-effort-segments" role="group" aria-label="Effort level"></div></div>'}
+      <div class="assist-model-picker-footer" hidden><button class="assist-model-picker-save" type="button" data-assist-picker-save hidden>${icon("save")}Save selection</button></div>`;
+    picker.renderedView = picker.view;
+    picker.renderedOptions = null;
+    picker.renderedQuery = null;
+    picker.renderedModel = null;
+  }
+  setAssistanceControlAttribute(element, "aria-label", picker.view === "models" ? "Choose a chat model" : `Configure ${assistanceModelLabel(picker.model)}`);
+  if (picker.view === "models") {
+    const list = element.querySelector(".assist-model-list");
+    if (picker.renderedOptions !== assistanceModelOptions || picker.renderedQuery !== picker.query) {
+      const models = (assistanceModelOptions || []).filter(model => assistanceModelLabel(model.model).toLowerCase().includes(picker.query.toLowerCase())
+        || model.model.toLowerCase().includes(picker.query.toLowerCase()));
+      list.innerHTML = models.map((model, index) => {
+        const retirement = model.retirementStatusId === 1 ? "Retiring" : model.retirementStatusId === 2 ? "Retired" : "";
+        const retirementId = `assist-model-retirement-${index}`;
+        return `<div class="assist-model-row${model.retirementStatusId === 1 ? " llm-status-retiring" : ""}" data-retirement-status="${model.retirementStatusId}" data-assist-picker-row="${escapeHtml(model.model)}">
+          <button type="button" role="menuitemradio" aria-checked="false" data-assist-picker-model="${escapeHtml(model.model)}"${retirement ? ` aria-describedby="${retirementId}"` : ""}><span class="assist-model-check"></span>${model.retirementStatusId === 1 ? `<span class="llm-retirement-warning">${icon("warning")}</span>` : ""}<span class="assist-model-name" title="${escapeHtml(model.model)}">${escapeHtml(assistanceModelLabel(model.model))}</span>${retirement ? `<span class="llm-retirement-status" id="${retirementId}" title="The CLI reports that this model ${model.retirementStatusId === 1 ? "is scheduled for retirement" : "is retired"}.">${retirement}</span>` : ""}<span class="assist-model-detail"></span></button>
+          <button type="button" tabindex="-1" data-assist-picker-configure="${escapeHtml(model.model)}" aria-label="Configure ${escapeHtml(assistanceModelLabel(model.model))}" title="Configure model">${icon("chevron-right-compact")}</button></div>`;
+      }).join("")
+        || (assistanceModelOptions ? '<p class="assist-model-list-empty" role="status">No models match your search.</p>' : "");
+      picker.renderedOptions = assistanceModelOptions;
+      picker.renderedQuery = picker.query;
+    }
+    for (const row of list.querySelectorAll("[data-assist-picker-row]")) {
+      const active = row.dataset.assistPickerRow === selected.model;
+      row.classList.toggle("is-selected", active);
+      setAssistanceControlAttribute(row.querySelector("[data-assist-picker-model]"), "aria-checked", String(active));
+      const check = row.querySelector(".assist-model-check");
+      const markup = active ? icon("check-compact") : "";
+      if (check.innerHTML !== markup) check.innerHTML = markup;
+      const detail = row.querySelector(".assist-model-detail");
+      const model = assistanceModelOptions.find(model => model.model === row.dataset.assistPickerRow);
+      const resolution = resolveAssistanceModelEffort(model, profile, chat.modelSelectionDraft);
+      const label = assistanceEffortLabel(resolution.effort);
+      if (detail.textContent !== label) detail.textContent = label;
+      if (detail.dataset.effortSource !== resolution.source) detail.dataset.effortSource = resolution.source;
+    }
+  } else {
+    const model = assistanceModelOptions?.find(model => model.model === picker.model);
+    const label = element.querySelector("[data-assist-picker-model-name]");
+    if (label.textContent !== assistanceModelLabel(picker.model)) label.textContent = assistanceModelLabel(picker.model);
+    if (picker.renderedModel !== picker.model || picker.renderedOptions !== assistanceModelOptions) {
+      element.querySelector(".assist-effort-segments").innerHTML = ["low", "medium", "high", "xhigh"]
+        .filter(effort => model?.reasoningEfforts.includes(effort))
+        .map(effort => `<button type="button" data-assist-picker-effort="${effort}" aria-pressed="false">${assistanceEffortLabel(effort)}</button>`).join("");
+      picker.renderedModel = picker.model;
+      picker.renderedOptions = assistanceModelOptions;
+    }
+    const resolution = model ? resolveAssistanceModelEffort(model, profile, chat.modelSelectionDraft) : null;
+    for (const button of element.querySelectorAll("[data-assist-picker-effort]")) {
+      setAssistanceControlAttribute(button, "aria-pressed", String(button.dataset.assistPickerEffort === resolution?.effort));
+    }
+  }
+  const header = element.querySelector(".assist-model-picker-header");
+  const footer = element.querySelector(".assist-model-picker-footer");
+  const progress = header.querySelector(".assist-model-picker-progress");
+  header.classList.toggle("is-refreshing", assistanceModelOptionsRefreshing);
+  if (assistanceModelOptionsRefreshing && !progress) {
+    const template = document.createElement("template");
+    template.innerHTML = renderWaitingPanel({ title: "Refreshing supported models", body: "Checking CLI model availability." });
+    const line = template.content.firstElementChild;
+    line.classList.add("assist-model-picker-progress");
+    for (const attribute of ["role", "aria-live", "aria-atomic"]) line.removeAttribute(attribute);
+    line.setAttribute("aria-hidden", "true");
+    line.setAttribute("data-waiting-panel-linear", "");
+    header.append(line);
+    syncWaitingPanels();
+  } else if (!assistanceModelOptionsRefreshing && progress) {
+    progress.remove();
+    syncWaitingPanels();
+  }
+  const save = element.querySelector("[data-assist-picker-save]");
+  if (!chat.modelSelectionSaving && save.hidden !== !chat.modelSelectionDraft) save.hidden = !chat.modelSelectionDraft;
+  if (footer.hidden !== save.hidden) footer.hidden = save.hidden;
+  for (const button of element.querySelectorAll("button")) {
+    const unavailable = button === save && !assistanceModelOptions?.some(model => model.model === selected.model && model.reasoningEfforts.includes(selected.reasoningEffort));
+    const inherited = button.hasAttribute("data-assist-picker-default") && profile.inherited && !chat.modelSelectionDraft;
+    setAssistanceControlAttribute(button, "aria-disabled", String(busy || unavailable || inherited));
+  }
+  setAssistanceControlAttribute(element, "aria-busy", String(busy));
+  positionAssistanceModelPicker();
+}
+
+function setAssistanceModelPickerSearchVisible(visible) {
+  const picker = assistanceModelPicker;
+  const search = picker.element.querySelector("[data-assist-picker-search]");
+  if (!visible) {
+    picker.query = "";
+    search.value = "";
+  }
+  search.hidden = !visible;
+  picker.element.querySelector(".assist-model-picker-provider").hidden = visible;
+  setAssistanceControlAttribute(picker.element.querySelector("[data-assist-picker-search-toggle]"), "aria-expanded", String(visible));
+  syncAssistanceModelPicker();
+}
+
+async function handleAssistanceModelPickerClick(event) {
+  const picker = assistanceModelPicker;
+  const button = event.target.closest("button");
+  if (!picker || !button || !picker.element.contains(button)) return;
+  event.preventDefault();
+  if (button.getAttribute("aria-disabled") === "true") return;
+  if (button.hasAttribute("data-assist-picker-back")) {
+    picker.view = "models";
+    syncAssistanceModelPicker();
+    (picker.element.querySelector('[aria-checked="true"]') || picker.element.querySelector("[data-assist-picker-model]"))?.focus({ preventScroll: true });
+  } else if (button.hasAttribute("data-assist-picker-search-toggle")) {
+    const search = picker.element.querySelector("[data-assist-picker-search]");
+    setAssistanceModelPickerSearchVisible(search.hidden);
+    if (!search.hidden) search.focus({ preventScroll: true });
+  } else if (button.hasAttribute("data-assist-picker-refresh")) {
+    await loadAssistanceModelOptions(true);
+  } else if (button.hasAttribute("data-assist-picker-configure")) {
+    configureAssistanceModelPicker(button.dataset.assistPickerConfigure);
+  } else if (button.hasAttribute("data-assist-picker-model")) {
+    picker.model = button.dataset.assistPickerModel;
+    const saved = await changeAssistanceModelSelection("model", picker.model);
+    if (assistanceModelPicker !== picker) return;
+    if (saved) closeAssistanceModelPicker();
+    else if (!assistanceModelOptions.some(model => model.model === picker.model && model.reasoningEfforts.includes(picker.chat.modelSelectionDraft?.reasoningEffort))) {
+      picker.view = "effort";
+      syncAssistanceModelPicker();
+      picker.element.querySelector("[data-assist-picker-effort]")?.focus({ preventScroll: true });
+    }
+  } else if (button.hasAttribute("data-assist-picker-effort")) {
+    await changeAssistanceModelSelection("effort", button.dataset.assistPickerEffort, picker.model);
+  } else if (button.hasAttribute("data-assist-picker-default")) {
+    if (await saveAssistanceModelSelection(picker.chat, null) && assistanceModelPicker === picker) {
+      picker.model = getAssistanceModelProfile().model;
+      syncAssistanceModelPicker();
+    }
+  } else if (button.hasAttribute("data-assist-picker-save")) {
+    if (await saveAssistanceModelSelection(picker.chat, picker.chat.modelSelectionDraft) && assistanceModelPicker === picker) closeAssistanceModelPicker();
+  }
+}
+
+function configureAssistanceModelPicker(model) {
+  const picker = assistanceModelPicker;
+  if (!picker || picker.chat.modelSelectionSaving || assistanceModelOptionsLoading) return;
+  if (picker.view === "models") setAssistanceModelPickerSearchVisible(false);
+  picker.model = model;
+  picker.view = "effort";
+  syncAssistanceModelPicker();
+  (picker.element.querySelector('[aria-pressed="true"]')
+    || picker.element.querySelector("[data-assist-picker-effort], [data-assist-picker-back]"))?.focus({ preventScroll: true });
+}
+
+function handleAssistanceModelPickerKeydown(event) {
+  const picker = assistanceModelPicker;
+  if (!picker) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    const search = picker.element.querySelector("[data-assist-picker-search]");
+    if (search && !search.hidden) {
+      setAssistanceModelPickerSearchVisible(false);
+      const selected = picker.element.querySelector('[data-assist-picker-model][aria-checked="true"]')
+        || picker.element.querySelector("[data-assist-picker-model]")
+        || picker.element.querySelector("[data-assist-picker-search-toggle]");
+      selected.focus({ preventScroll: true });
+      revealAssistanceModelPickerRow(selected);
+    } else {
+      closeAssistanceModelPicker(false);
+      if (ruleAssistance === picker.chat) elements["assist-sidebar-content"].querySelector(".assist-goal")?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (picker.view === "models" && event.key === "ArrowRight" && event.target.matches("[data-assist-picker-model]")) {
+    event.preventDefault();
+    configureAssistanceModelPicker(event.target.dataset.assistPickerModel);
+    return;
+  }
+  if (picker.view === "models" && event.key === "ArrowLeft" && event.target.matches("[data-assist-picker-configure]")) {
+    event.preventDefault();
+    event.target.closest(".assist-model-row").querySelector("[data-assist-picker-model]").focus({ preventScroll: true });
+    return;
+  }
+  const selector = picker.view === "models" ? "[data-assist-picker-model]" : "[data-assist-picker-effort]";
+  const buttons = [...picker.element.querySelectorAll(selector)];
+  const target = picker.view === "models" ? event.target.closest(".assist-model-row")?.querySelector(selector) : event.target;
+  const index = buttons.indexOf(target);
+  const keys = picker.view === "models" ? ["ArrowDown", "ArrowUp", "Home", "End"] : ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"];
+  if (index < 0 || !keys.includes(event.key)) return;
+  event.preventDefault();
+  const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+    : (index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1) + buttons.length) % buttons.length;
+  buttons[next].focus({ preventScroll: true });
+  revealAssistanceModelPickerRow(buttons[next]);
+}
+
+function syncAssistanceModelProfile() {
+  const sidebar = elements["assist-sidebar-content"];
+  const chip = sidebar?.querySelector(".assist-chat-profile");
+  const profile = getAssistanceModelProfile();
+  if (chip) {
+    if (!profile || !chip.querySelector("[data-assist-model]")) {
+      const markup = renderAssistanceModelControls(profile);
+      if (chip.innerHTML !== markup) chip.innerHTML = markup;
+    }
+    if (profile && chip.querySelector("[data-assist-model]")) updateAssistanceModelControls(chip, profile);
+  }
+  syncAssistanceModelPicker();
+  const send = sidebar?.querySelector("[data-assist-send]");
+  if (send && ruleAssistance && !ruleAssistance.active) {
+    const ready = Boolean(ruleAssistance.input.trim() && isLlmProfile(profile)
+      && !ruleAssistance.clearing && !ruleAssistance.modelSelectionDraft && !ruleAssistance.modelSelectionSaving);
+    send.disabled = !ready;
+    send.classList.toggle("assist-chat-send-ready", ready);
+    send.classList.toggle("clickable", ready);
+  }
+}
+
 function renderRuleAssistance(target) {
   const chat = ruleAssistance;
   const isIssue = chat.viewKind === "rule-issues";
   const contextLabel = isIssue ? target.title : getEffectiveHostedRuleId(target);
   const scope = isIssue ? "Issue, affected rules, recorded evidence, and catalog snapshot; excludes drafts and Plan changes."
     : "Assessment, sources, and catalog snapshot; excludes other drafts and Plan changes.";
-  const profile = globalThis.__HOSTED_RULE_WORKBENCH__?.ruleAssistance;
+  const profile = getAssistanceModelProfile();
   const running = Boolean(chat.active);
-  const ready = Boolean(chat.input.trim() && profile?.model);
-  const model = profile?.model === "gpt-6.1-sol" ? "GPT-6.1 Sol"
-    : profile?.model === "gpt-5.4" ? "GPT-5.4" : profile?.model || "Unavailable";
+  const ready = Boolean(chat.input.trim() && profile?.model && !chat.clearing && !chat.modelSelectionDraft && !chat.modelSelectionSaving);
   const messages = chat.turns.map((turn, index) => `
     <div class="assist-chat-user-message">${escapeHtml(turn.question)}</div>
     ${turn.answer ? `<div class="assist-chat-ai-message">
-      <div class="assist-chat-message-author">Completed in ${escapeHtml(turn.duration)}</div>
+      <div class="assist-chat-message-author">${turn.duration ? `Completed in ${escapeHtml(turn.duration)}` : "Completion time unavailable"}</div>
       ${renderAssistanceContextNote(scope, "tools")}
       <div class="assist-chat-message-text">${escapeHtml(turn.answer.message)}</div>
       ${turn.answer.suggestedWording ? `<section class="assist-chat-inline-wording">
@@ -4831,7 +5509,7 @@ function renderRuleAssistance(target) {
     .replace('class="waiting-panel"', 'class="waiting-panel assist-chat-animation-layer" aria-hidden="true"') : "";
   return `<section class="rule-assistance" data-rule-assistance>
     <div class="assist-header"><span class="section-label">AI Assistance:</span><div class="assist-sidebar-heading-actions">
-      <button class="titlebar-icon clickable" type="button" data-assist-clear aria-label="New chat" data-workbench-tooltip="New chat" aria-haspopup="dialog" ${running || !chat.turns.length ? "disabled" : ""}>${icon("add")}</button>
+      <button class="titlebar-icon clickable" type="button" data-assist-clear aria-label="New chat" data-workbench-tooltip="New chat" aria-haspopup="dialog" ${running || chat.clearing || !chat.turns.length ? "disabled" : ""}>${icon("add")}</button>
       <button class="titlebar-icon clickable" type="button" data-assist-sidebar-close aria-label="Close AI assistance" data-workbench-tooltip="Close AI assistance">${icon("close")}</button>
     </div></div>
     <div id="rule-assistance-body" data-assist-body>
@@ -4850,7 +5528,7 @@ function renderRuleAssistance(target) {
         <em class="assist-chat-context-label">${escapeHtml(contextLabel)}</em>
       </span>
       <textarea class="assist-goal scroll-surface" maxlength="8000" aria-label="Message AI about this ${isIssue ? "rule issue" : "rule"}" placeholder="Chat with Copilot" ${running ? "readonly" : ""}>${escapeHtml(chat.input)}</textarea>
-      <div class="assist-chat-toolbar"><span class="assist-chat-profile">${renderLlmModelIcon(profile?.model)}${escapeHtml(model)}${profile?.reasoningEffort ? ` · ${escapeHtml(capitalize(profile.reasoningEffort))}` : ""}</span>
+      <div class="assist-chat-toolbar"><span class="assist-chat-profile">${renderAssistanceModelControls(profile)}</span>
       <button class="assist-chat-send ${!running && ready ? "assist-chat-send-ready clickable" : ""}" type="button" data-assist-send aria-label="${running ? "Cancel operation" : "Send request"}" ${!running && !ready ? "disabled" : ""}>${renderAssistanceSendIcon(running)}</button></div>
     </div>
     </div>
@@ -4867,42 +5545,60 @@ async function sendRuleAssistance(retryTurn = null) {
   const chat = ruleAssistance;
   const target = getRuleAssistanceTarget();
   const isIssue = chat?.viewKind === "rule-issues";
-  if (!chat || chat.active || !target || (isIssue ? target.id !== chat.ruleIssueId : target.key !== chat.candidateKey) || (retryTurn ? !canRetryRuleAssistance(retryTurn) : !chat.input.trim())) return;
+  if (!chat || chat.active || chat.clearing || chat.modelSelectionDraft || chat.modelSelectionSaving || !target || (isIssue ? target.id !== chat.ruleIssueId : target.key !== chat.candidateKey) || (retryTurn ? !canRetryRuleAssistance(retryTurn) : !chat.input.trim())) return;
   const proposedText = getAssistanceEditorText();
+  const composerSave = persistChatComposer(chat, retryTurn ? retryTurn.question : chat.input);
   const controller = new AbortController();
   const turn = retryTurn || { question: chat.input.trim(), answer: null, proposedText };
   turn.failed = false;
   turn.error = null;
   turn.status = nextRuleAssistanceWaitingPhrase();
   const submittedInput = !retryTurn || chat.input.trim() === turn.question ? chat.input : null;
-  const active = { controller, turn, submittedInput };
-  chat.active = active;
-  if (submittedInput !== null) chat.input = "";
-  if (!retryTurn) chat.turns.push(turn);
-  const startedAt = performance.now();
-  syncRuleAssistance();
-  try {
+  const active = { controller, turn, submittedInput, profile: getAssistanceModelProfile() };
+  const preparation = composerSave.then(async composer => {
     const config = await loadWorkbenchRuntimeConfig(controller.signal);
     controller.signal.throwIfAborted();
-    const profile = config.ruleAssistance;
-    if (!profile?.model || !/^[0-9a-f]{64}$/.test(profile.authoritySha256 || "")) throw createRuleAssistanceError("Rule assistance runtime configuration is unavailable.");
-    if (profile.catalogSha256 !== state.bundle.catalog.contentSha256 || profile.protectedRulesSha256 !== state.bundle.catalog.protectedRulesContentSha256) {
-      throw createRuleAssistanceError("The Hosted catalog changed. Reload the Workbench before asking again.");
+    const profile = getAssistanceModelProfile({ viewKind: chat.viewKind }, config);
+    if (!isLlmProfile(profile) || !/^[0-9a-f]{64}$/.test(profile.authoritySha256 || "")) {
+      throw createRuleAssistanceError("Rule assistance runtime configuration is unavailable.");
     }
-    if (isIssue && !/^[0-9a-f]{64}$/.test(profile.ruleIssuesSha256 || "")) {
-      throw createRuleAssistanceError("Rule Issue assistance requires the current Workbench server. Close and restart the Workbench before asking again.");
-    }
-    const messages = chat.turns.filter((item) => item.answer).flatMap((item) => [
+    const messages = chat.turns.filter(item => item.answer).flatMap(item => [
       { role: "user", content: item.question },
       { role: "assistant", content: item.answer.message + (item.answer.suggestedWording ? `\n\nSuggested wording:\n${item.answer.suggestedWording}` : "") }
     ]);
     messages.push({ role: "user", content: turn.question });
     const request = {
       schemaVersion: 1, requestId: crypto.randomUUID(), authoritySha256: profile.authoritySha256,
-      viewKind: chat.viewKind, messages,
+      viewKind: chat.viewKind, messages, conversationId: composer.id, composerRevision: composer.revision,
       ...(isIssue ? { ruleIssueId: target.id, ruleIssuesSha256: profile.ruleIssuesSha256 }
         : { candidateKey: target.key, sourceHash: target.hash, proposedText })
     };
+    active.requestId = request.requestId;
+    active.conversationId = composer.id;
+    const prepared = await requestWorkingData("prepare-chat", request);
+    chat.composerRevision = prepared.composerRevision;
+    active.requestId = prepared.requestId;
+    active.conversationId = prepared.conversationId;
+    active.profile = { ...profile, model: prepared.model, reasoningEffort: prepared.reasoningEffort };
+    return { request, config, profile: active.profile };
+  });
+  chat.persistence = preparation;
+  chat.active = active;
+  if (submittedInput !== null) chat.input = "";
+  if (!retryTurn) chat.turns.push(turn);
+  const startedAt = performance.now();
+  syncRuleAssistance();
+  try {
+    const { request, config, profile } = await preparation;
+    controller.signal.throwIfAborted();
+    if (profile.catalogSha256 !== state.bundle.catalog.contentSha256 || profile.protectedRulesSha256 !== state.bundle.catalog.protectedRulesContentSha256) {
+      throw createRuleAssistanceError("The Hosted catalog changed. Reload the Workbench before asking again.");
+    }
+    if (isIssue && !/^[0-9a-f]{64}$/.test(profile.ruleIssuesSha256 || "")) {
+      throw createRuleAssistanceError("Rule Issue assistance requires the current Workbench server. Close and restart the Workbench before asking again.");
+    }
+    active.profile = profile;
+    if (ruleAssistance === chat) syncAssistanceModelProfile();
     const response = await fetch("/assist-rule", {
       method: "POST", signal: controller.signal,
       headers: { "Content-Type": "application/json", "X-Workbench-Operation-Token": config.operationToken },
@@ -4930,7 +5626,7 @@ async function sendRuleAssistance(retryTurn = null) {
     if (answer?.schemaVersion !== 1 || answer.requestId !== request.requestId || answer.viewKind !== chat.viewKind || !targetMatches
       || answer.authoritySha256 !== request.authoritySha256
       || answer.catalogSha256 !== profile.catalogSha256 || answer.protectedRulesSha256 !== profile.protectedRulesSha256
-      || answer.model !== profile.model || answer.reasoningEffort !== profile.reasoningEffort
+      || !isLlmProfile(answer)
       || !Array.isArray(answer.catalogRuleIds) || JSON.stringify([...answer.catalogRuleIds].sort()) !== JSON.stringify(expectedIds)
       || typeof answer.message !== "string" || !answer.message.trim() || answer.message.length > 20000
       || (answer.suggestedWording !== null && (typeof answer.suggestedWording !== "string" || !answer.suggestedWording.trim() || answer.suggestedWording.length > 20000))) {
@@ -4939,7 +5635,7 @@ async function sendRuleAssistance(retryTurn = null) {
     controller.signal.throwIfAborted();
     if (!isCurrentRuleAssistanceRequest(chat, active)) return;
     turn.answer = answer;
-    turn.duration = formatElapsedTime(performance.now() - startedAt);
+    turn.duration = formatElapsedTime(answer.elapsedMilliseconds);
     turn.status = "";
   } catch (error) {
     if (controller.signal.aborted) turn.status = "Operation canceled.";
@@ -4949,21 +5645,76 @@ async function sendRuleAssistance(retryTurn = null) {
     }
     turn.failed = !controller.signal.aborted;
   } finally {
-    if (isCurrentRuleAssistanceRequest(chat, active)) {
-      if (!turn.answer && active.submittedInput !== null && chat.input === "") chat.input = active.submittedInput;
-      chat.active = null;
+    if (ruleAssistanceChats.get(chat.contextKey) === chat) {
+      if (!turn.answer && active.requestId) {
+        try {
+          await requestWorkingData("cancel-chat", {
+            conversationId: active.conversationId, requestId: active.requestId,
+            viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey
+          });
+        } catch (error) {
+          if (error.code !== "conflict") {
+            chat.persistenceError = error;
+            showToast(`Chat request completion could not be confirmed: ${error.message}`, true);
+          }
+        }
+      }
+      try {
+        const reconcile = async () => {
+          if (!isCurrentRuleAssistanceRequest(chat, active)) return;
+          const working = await requestWorkingData("load-workbench");
+          const saved = working.conversations.find(conversation => conversation.id === chat.conversationId);
+          if (!saved) throw new Error("The originating saved conversation is unavailable.");
+          const accepted = saved.messages.find(message => message.requestId === active.requestId
+            && message.role === "assistant" && message.status === "accepted");
+          if (accepted) {
+            const question = saved.messages.find(message => message.requestId === active.requestId && message.role === "user");
+            if (question?.status !== "accepted" || question.content !== turn.question || question.proposedText !== (isIssue ? "" : proposedText)
+              || accepted.model !== active.profile.model || accepted.reasoningEffort !== active.profile.reasoningEffort) {
+              throw new Error("The saved answer does not match the originating question and model assignment.");
+            }
+            turn.answer = {
+              requestId: accepted.requestId, message: accepted.content, suggestedWording: accepted.suggestedWording,
+              model: accepted.model, reasoningEffort: accepted.reasoningEffort, elapsedMilliseconds: accepted.elapsedMilliseconds
+            };
+            turn.duration = formatElapsedTime(accepted.elapsedMilliseconds);
+            turn.failed = false;
+            turn.error = null;
+            turn.status = "";
+          }
+          if (!turn.answer && active.submittedInput !== null && chat.input === "") chat.input = active.submittedInput;
+          chat.composerRevision = saved.revision;
+          if (chat.input !== saved.input) {
+            const composer = await requestWorkingData("save-composer", {
+              viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
+              conversationId: chat.conversationId, expectedRevision: chat.composerRevision, input: chat.input
+            });
+            chat.composerRevision = composer.revision;
+          }
+          chat.persistenceError = null;
+        };
+        chat.persistence = chat.persistence.then(reconcile, reconcile);
+        await chat.persistence;
+      } catch (error) {
+        if (!turn.answer && active.submittedInput !== null && chat.input === "") chat.input = active.submittedInput;
+        chat.persistenceError = error;
+        showToast(`Saved chat state needs recovery: ${error.message}`, true);
+      } finally {
+        if (chat.active === active) chat.active = null;
+      }
       if (ruleAssistance === chat) syncRuleAssistance();
     }
   }
 }
 
 function formatElapsedTime(milliseconds) {
+  if (milliseconds === null || milliseconds === undefined) return null;
   const seconds = Math.max(1, Math.round(milliseconds / 1000));
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
 function openNewRuleAssistanceDialog(chat, trigger, { title, message }) {
-  if (chat.active || !chat.turns.length || document.querySelector("[data-assist-new-chat-dialog]")) return;
+  if (chat.active || chat.clearing || !chat.turns.length || document.querySelector("[data-assist-new-chat-dialog]")) return;
   const dialog = openWorkbenchDialog({
     name: "assist-new-chat",
     title,
@@ -4978,12 +5729,30 @@ function openNewRuleAssistanceDialog(chat, trigger, { title, message }) {
       { label: "Cancel", variant: "primary", attribute: "data-assist-new-chat-cancel" },
       {
         label: "Clear Chat", variant: "destructive", attribute: "data-assist-new-chat-confirm", iconMarkup: icon("trash"),
-        onConfirm: () => {
-          if (ruleAssistanceChats.get(chat.contextKey) !== chat || chat.active) return;
-          chat.turns = [];
-          chat.followOutput = true;
-          chat.scrollTop = 0;
-          if (ruleAssistance === chat) syncRuleAssistance();
+        onConfirm: async () => {
+          if (ruleAssistanceChats.get(chat.contextKey) !== chat || chat.active || chat.clearing) return;
+          try {
+            chat.clearing = true;
+            syncRuleAssistance();
+            chat.persistence = persistChatComposer(chat).then(async () => {
+              const saved = await requestWorkingData("new-chat", {
+                viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
+                conversationId: chat.conversationId, expectedRevision: chat.composerRevision
+              });
+              chat.conversationId = saved.id;
+              chat.composerRevision = saved.revision;
+              chat.turns = [];
+              chat.followOutput = true;
+              chat.scrollTop = 0;
+            });
+            await chat.persistence;
+            confirmSavedChanges();
+          } catch (error) {
+            showToast(`Chat was not cleared: ${error.message}`, true);
+          } finally {
+            chat.clearing = false;
+            if (ruleAssistance === chat) syncRuleAssistance();
+          }
         }
       }
     ]
@@ -4995,6 +5764,11 @@ function openNewRuleAssistanceDialog(chat, trigger, { title, message }) {
 }
 
 async function handleRuleAssistanceClick(event) {
+  const modelControl = event.target.closest("[data-assist-model], [data-assist-effort]");
+  if (modelControl) {
+    if (!modelControl.disabled) await openAssistanceModelPicker(modelControl.matches("[data-assist-effort]") ? "effort" : "models");
+    return;
+  }
   const chat = ruleAssistance;
   if (!chat) return;
   const retry = event.target.closest("[data-assist-error-retry]");
@@ -5215,8 +5989,10 @@ function undoDecision(candidate) {
 function handleRuleAssistanceInput(event) {
   if (event.target.matches(".assist-goal") && ruleAssistance) {
     ruleAssistance.input = event.target.value;
+    persistChatComposer(ruleAssistance);
     const button = event.target.closest("[data-rule-assistance]").querySelector("[data-assist-send]");
-    const ready = Boolean(event.target.value.trim() && globalThis.__HOSTED_RULE_WORKBENCH__?.ruleAssistance?.model && !ruleAssistance.active);
+    const ready = Boolean(event.target.value.trim() && isLlmProfile(getAssistanceModelProfile()) && !ruleAssistance.active
+      && !ruleAssistance.modelSelectionDraft && !ruleAssistance.modelSelectionSaving);
     button.disabled = !ruleAssistance.active && !ready;
     button.classList.toggle("assist-chat-send-ready", ready);
     button.classList.toggle("clickable", ready);
@@ -6567,6 +7343,7 @@ function getPreviewReadiness() {
   const missingRelationshipReviewCount = planCandidates.filter(candidate => getRelationshipReviewAttention(candidate)).length;
   const missingRationale = missingRationaleCount > 0;
   const unsavedRuleText = Boolean(getUnsavedApprovalEditor());
+  const unsavedWorkingData = hasUnconfirmedWorkingEdits();
   const mutationRuleIds = planCandidates.flatMap(getCandidateMutationRuleIds);
   const mutationCount = mutationRuleIds.length;
   const conflictingMutationCount = mutationRuleIds.length - new Set(mutationRuleIds).size;
@@ -6580,6 +7357,7 @@ function getPreviewReadiness() {
   else if (missingRationale) status = "needs rationale";
   else if (missingRelationshipReviewCount) status = "needs relationship review";
   else if (unsavedRuleText) status = "unsaved rule wording";
+  else if (unsavedWorkingData) status = "unsaved working data";
   else if (mutationCount === 0) status = "no catalog mutations";
   else if (conflictingMutationCount) status = "conflicting mutations";
   else if (!approvalIdentity) status = "needs verified CODEOWNER";
@@ -6593,10 +7371,11 @@ function getPreviewReadiness() {
     missingRationaleCount,
     missingRelationshipReviewCount,
     unsavedRuleText,
+    unsavedWorkingData,
     mutationCount,
     conflictingMutationCount,
     status,
-    ready: openRuleIssueCount === 0 && planCandidates.length > 0 && missingActionCount === 0 && missingResourceTypeCount === 0 && missingAssessmentCount === 0 && !missingRationale && !missingRelationshipReviewCount && !unsavedRuleText && mutationCount > 0 && conflictingMutationCount === 0 && Boolean(approvalIdentity)
+    ready: openRuleIssueCount === 0 && planCandidates.length > 0 && missingActionCount === 0 && missingResourceTypeCount === 0 && missingAssessmentCount === 0 && !missingRationale && !missingRelationshipReviewCount && !unsavedRuleText && !unsavedWorkingData && mutationCount > 0 && conflictingMutationCount === 0 && Boolean(approvalIdentity)
   };
 }
 
@@ -7060,104 +7839,6 @@ function switchView(view) {
   refreshPresentation();
 }
 
-function buildDraftExport() {
-  const session = normalizeSessionTimestamps(state.session);
-  return {
-    $schema: "workbench-draft-v4.schema.json",
-    schemaVersion: WORKBENCH_DRAFT_SCHEMA_VERSION,
-    kind: "hosted-rule-workbench-draft",
-    sourceFiles: structuredClone(session.sourceFiles),
-    createdAt: session.createdAt,
-    updatedAt: session.updatedAt,
-    approverName: session.approverName || "",
-    ruleBaselines: Object.fromEntries(Object.entries(session.ruleBaselines || {}).map(([key, baseline]) => {
-      const { sourceHash, ...original } = baseline;
-      return [key, { ...original, sourceContentSha256: sourceHash }];
-    })),
-    decisions: Object.fromEntries(Object.entries(session.decisions).map(([key, decision]) => [key, {
-      action: decision.action ?? null,
-      selected: decision.inPlan,
-      selectionSource: decision.planMembershipSource,
-      bulkOperationId: decision.bulkOperationId,
-      rationale: decision.rationale,
-      proposedHostedRuleId: decision.proposedHostedRuleId || null,
-      proposedText: decision.proposedText,
-      retireHostedRuleIds: [...decision.retireHostedRuleIds],
-      implementationModels: decision.implementationModels,
-      sourceContentSha256: decision.sourceHash,
-      updatedAt: decision.updatedAt
-    }])),
-    applicabilityOverrides: Object.fromEntries(Object.entries(session.applicabilityOverrides).map(([key, override]) => [key, {
-      ...override,
-      recordedBy: override.recordedBy.login
-    }])),
-    bulkOperations: session.bulkOperations.map((operation) => ({
-      id: operation.id,
-      action: operation.action,
-      candidateKeys: operation.candidateKeys,
-      createdAt: operation.createdAt
-    }))
-  };
-}
-
-function deserializeDraft(draft, candidates) {
-  if (draft?.schemaVersion !== WORKBENCH_DRAFT_SCHEMA_VERSION || draft.kind !== "hosted-rule-workbench-draft") return null;
-  const candidatesByKey = new Map(candidates.map((candidate) => [candidate.key, candidate]));
-  if (draft.ruleBaselines !== undefined && (!draft.ruleBaselines || typeof draft.ruleBaselines !== "object" || Array.isArray(draft.ruleBaselines))) {
-    throw new Error("The imported original rule baselines are invalid.");
-  }
-  const ruleBaselines = Object.fromEntries(Object.entries(draft.ruleBaselines || {}).map(([key, baseline]) => {
-    const candidate = candidatesByKey.get(key);
-    const { sourceContentSha256, ...original } = baseline;
-    const restored = { ...original, sourceHash: sourceContentSha256 };
-    if (!candidate || !originalRuleBaselinesEqual(restored, createOriginalRuleBaseline(candidate))) {
-      throw new Error("The imported original baseline does not match the current source snapshot.");
-    }
-    return [key, restored];
-  }));
-  const activeRuleIds = new Set(state.bundle.catalog.rules.filter((rule) => rule.status === "active").map((rule) => rule.id));
-  for (const [key, decision] of Object.entries(draft.decisions || {})) {
-    const candidate = candidatesByKey.get(key);
-    if (!candidate) continue;
-    const ownRuleId = candidate.catalogMapping.hostedRuleId || candidate.recommendation.hostedId;
-    if (new Set(decision.retireHostedRuleIds).size !== decision.retireHostedRuleIds.length
-      || decision.retireHostedRuleIds.some((id) => id === ownRuleId || !activeRuleIds.has(id))) {
-      throw new Error("The imported draft contains an unknown, protected, duplicate, or self retirement.");
-    }
-  }
-  return {
-    schemaVersion: SESSION_SCHEMA_VERSION,
-    id: "current",
-    sourceFiles: structuredClone(draft.sourceFiles),
-    createdAt: draft.createdAt,
-    updatedAt: draft.updatedAt,
-    approverName: draft.approverName,
-    ruleBaselines,
-    decisions: Object.fromEntries(Object.entries(draft.decisions || {}).map(([key, decision]) => [key, {
-      action: decision.action,
-      inPlan: decision.selected,
-      planMembershipSource: decision.selectionSource,
-      bulkOperationId: decision.bulkOperationId,
-      rationale: decision.rationale,
-      proposedHostedRuleId: candidatesByKey.get(key)?.assessment.proposedHostedRuleId || "",
-      proposedText: decision.proposedText,
-      retireHostedRuleIds: [...decision.retireHostedRuleIds],
-      implementationModels: Array.isArray(decision.implementationModels) ? decision.implementationModels : undefined,
-      sourceHash: decision.sourceContentSha256,
-      updatedAt: decision.updatedAt
-    }])),
-    applicabilityOverrides: Object.fromEntries(Object.entries(draft.applicabilityOverrides || {}).map(([key, override]) => [key, {
-      ...override,
-      recordedBy: { type: "draft", login: override.recordedBy }
-    }])),
-    bulkOperations: (draft.bulkOperations || []).map((operation) => ({
-      ...operation,
-      candidateKeys: operation.candidateKeys.filter((key) => candidatesByKey.has(key))
-    })),
-    relationshipReviews: {}
-  };
-}
-
 function buildApprovedRules() {
   const identity = getValidatedCodeOwnerIdentity();
   if (!identity) return null;
@@ -7174,12 +7855,6 @@ function buildApprovedRules() {
     },
     mutations: getPlanCandidates().flatMap(buildApprovedMutations)
   };
-}
-
-function exportDraft() {
-  const payload = JSON.stringify(buildDraftExport(), null, 2) + "\n";
-  downloadJson(payload, `hosted-rule-draft-${toUtcTimestamp().replace(/[:.]/g, "-")}.json`);
-  showToast("Draft exported");
 }
 
 async function approveAndExport() {
@@ -7209,7 +7884,6 @@ async function approveAndExport() {
       const verification = await response.json();
       if (!response.ok || verification.valid !== true || getRelationshipReviewSnapshot(subject) !== snapshot) {
         reviewedCandidates.forEach(candidate => { delete state.session.relationshipReviews[candidate.key]; });
-        await persistSession();
         if (getActiveCandidate()) syncRelationshipReviewControls(getActiveCandidate());
         renderDecisionOutputs();
         showToast("The relationship review is no longer valid. Run a fresh check before exporting.", true);
@@ -7231,66 +7905,6 @@ async function approveAndExport() {
     showToast("Approved rules could not be exported.", true);
   } finally {
     renderPreview();
-  }
-}
-
-async function importDraft(event) {
-  const file = event.target.files?.[0];
-  event.target.value = "";
-  if (!file) return;
-  try {
-    const importedDraft = JSON.parse(await file.text());
-    const draft = deserializeDraft(importedDraft, state.assessedCandidates);
-    if (!draft) throw new Error("The draft version is not supported.");
-    if (!sourceFilesEqual(draft.sourceFiles, state.session.sourceFiles)) {
-      throw new Error("The draft belongs to a different source snapshot.");
-    }
-    if (!draft.decisions || typeof draft.decisions !== "object" || Array.isArray(draft.decisions)) {
-      throw new Error("The draft decisions are invalid.");
-    }
-    if (!draft.applicabilityOverrides || typeof draft.applicabilityOverrides !== "object" || Array.isArray(draft.applicabilityOverrides)) {
-      throw new Error("The draft applicability overrides are invalid.");
-    }
-    if (!Array.isArray(draft.bulkOperations) || draft.bulkOperations.some((operation) => !isValidBulkOperation(operation)) || new Set(draft.bulkOperations.map((operation) => operation.id)).size !== draft.bulkOperations.length) {
-      throw new Error("The draft bulk operations are invalid.");
-    }
-    const overriddenCandidateKeys = new Set();
-    for (const [key, override] of Object.entries(draft.applicabilityOverrides)) {
-      const candidate = state.assessedCandidates.find((item) => item.key === key);
-      if (!candidate || candidate.assessment.hostedApplicable || override.sourceContentSha256 !== candidate.hash || override.state !== "provisional" || override.originalHostedApplicable !== false || override.effectiveHostedApplicable !== true || typeof override.rationale !== "string" || !override.rationale.trim() || override.rationale.length > OVERRIDE_RATIONALE_MAX_LENGTH || !override.recordedBy?.login || typeof override.recordedAt !== "string") {
-        throw new Error(`The draft applicability override for ${key} is invalid.`);
-      }
-      overriddenCandidateKeys.add(key);
-    }
-    for (const [key, decision] of Object.entries(draft.decisions)) {
-      const candidate = state.assessedCandidates.find((item) => item.key === key);
-      const originalRevert = candidate && !decision.inPlan && isOriginalRuleRevert(candidate, {
-        ...decision, implementationModels: decision.implementationModels || defaultDecision(candidate).implementationModels
-      });
-      if (!candidate || (!candidate.assessment.hostedApplicable && !overriddenCandidateKeys.has(key)) || decision.sourceHash !== candidate.hash || (decision.action !== null && !getAllowedActions(candidate, decision.proposedText).includes(decision.action) && !originalRevert) || !isValidPlanMembership(decision, key, draft.bulkOperations) || typeof decision.rationale !== "string" || decision.rationale.length > DECISION_RATIONALE_MAX_LENGTH || decision.proposedHostedRuleId !== candidate.assessment.proposedHostedRuleId) {
-        throw new Error(`The draft decision for ${key} is invalid.`);
-      }
-    }
-    for (const operation of draft.bulkOperations) {
-      if (operation.candidateKeys.some((key) => draft.decisions[key]?.planMembershipSource !== "bulk"
-        || draft.decisions[key]?.bulkOperationId !== operation.id)) {
-        throw new Error(`The draft bulk operation ${operation.id} is inconsistent with its decisions.`);
-      }
-    }
-    state.session.approverName = String(draft.approverName || "").slice(0, 120);
-    autofillApproverName();
-    state.session.decisions = draft.decisions || {};
-    state.session.ruleBaselines = draft.ruleBaselines;
-    for (const candidate of state.assessedCandidates) state.session.ruleBaselines[candidate.key] ||= createOriginalRuleBaseline(candidate);
-    state.session.applicabilityOverrides = draft.applicabilityOverrides || {};
-    state.session.bulkOperations = draft.bulkOperations;
-    refreshEffectiveCandidates();
-    state.session.updatedAt = toUtcTimestamp();
-    await persistSession();
-    renderAll();
-    showToast("Draft imported");
-  } catch (error) {
-    showToast(error.message, true);
   }
 }
 
@@ -7318,7 +7932,9 @@ function openDatabase() {
   return databasePromise;
 }
 
-async function readSession(id) {
+async function readBrowserSession(id) {
+  if (typeof indexedDB.databases !== "function") throw new Error("This browser cannot inspect existing recovery data without creating a database.");
+  if (!(await indexedDB.databases()).some(database => database.name === DATABASE_NAME)) return null;
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
     const request = database.transaction("sessions", "readonly").objectStore("sessions").get(id);
@@ -7327,29 +7943,166 @@ async function readSession(id) {
   });
 }
 
-function persistSession(session = state.session, beforeWrite) {
-  if (!session) return Promise.resolve();
-  const snapshot = normalizeSessionTimestamps(session);
-  const writeSnapshot = async () => {
-    const database = await openDatabase();
-    beforeWrite?.();
-    await new Promise((resolve, reject) => {
-      const transaction = database.transaction("sessions", "readwrite");
-      transaction.oncomplete = () => resolve();
-      transaction.onabort = () => reject(transaction.error || new Error("The draft save was aborted"));
-      transaction.objectStore("sessions").put(snapshot);
-    });
-    setSaveIndicator(`Saved ${formatTime(snapshot.updatedAt)}`, { icon: "check-compact" });
+async function readSession() {
+  return sessionFromSql(await requestWorkingData("load-workbench"));
+}
+
+function sessionFromSql(working) {
+  if (!working?.display || !Array.isArray(working.decisions) || !Array.isArray(working.conversations)
+    || !Array.isArray(working.originalBaselines) || !Array.isArray(working.relationshipChecks)
+    || !Array.isArray(working.applicabilityOverrides) || !Array.isArray(working.bulkOperations)) {
+    throw new Error("The saved SQL working data is incomplete. No browser work was replaced.");
+  }
+  const session = createSession("current", working.display);
+  session.createdAt = working.createdAt;
+  session.approverName = working.approverName;
+  for (const { candidateKey, revision, ...decision } of working.decisions) {
+    if (!Number.isSafeInteger(revision) || typeof decision.hasSavedEdits !== "boolean") {
+      throw new Error("The saved SQL decision revision is invalid.");
+    }
+    if (decision.hasSavedEdits) session.decisions[candidateKey] = decision;
+  }
+  for (const { candidateKey, ...baseline } of working.originalBaselines) session.ruleBaselines[candidateKey] = baseline;
+  for (const { candidateKey, override } of working.applicabilityOverrides) {
+    if (override) {
+      const { revision, ...saved } = override;
+      session.applicabilityOverrides[candidateKey] = saved;
+    }
+  }
+  session.bulkOperations = structuredClone(working.bulkOperations);
+  for (const { candidateKey, status, failureCode, accepted } of working.relationshipChecks) {
+    if (!status) continue;
+    const failure = failureCode ? getRelationshipReviewClientFailure(failureCode) : null;
+    const review = {
+      status: ["failed", "interrupted"].includes(status) ? "failed" : status === "checking" ? "stale" : status,
+      checkedAt: accepted?.checkedAt || working.createdAt,
+      ...(failure ? { failure } : {})
+    };
+    if (accepted) {
+      const decision = working.decisions.find(item => item.candidateKey === candidateKey);
+      const snapshot = {
+        authoritySha256: accepted.authoritySha256, candidateKey, sourceFiles: working.display.sourceFiles,
+        catalog: working.display.catalog, sourceHash: accepted.sourceHash, proposedText: accepted.proposedText
+      };
+      review.snapshot = JSON.stringify(snapshot);
+      review.result = {
+        schemaVersion: 1, candidateKey, requestId: accepted.requestId, authoritySha256: accepted.authoritySha256,
+        snapshotKey: accepted.snapshotKey, inputSha256: accepted.inputSha256,
+        changedRuleIds: [decision.proposedHostedRuleId], removedRuleIds: [],
+        effectiveRuleIds: [...new Set(accepted.comparisonRules.map(rule => rule.id))],
+        comparisonRules: accepted.comparisonRules.map(({ id, text }) => ({ id, text })),
+        findings: accepted.findings, elapsedMilliseconds: accepted.elapsedMilliseconds,
+        model: accepted.model, reasoningEffort: accepted.reasoningEffort
+      };
+      if (accepted.validationState !== "backend-validated" && review.status === "current") review.status = "stale";
+    }
+    session.relationshipReviews[candidateKey] = review;
+  }
+  session.updatedAt = [working.createdAt, ...working.decisions.map(decision => decision.updatedAt)].sort().at(-1);
+  return normalizeSessionTimestamps(session);
+}
+
+function sqlDecisionFields(decision) {
+  return {
+    action: decision.action, rationale: decision.rationale, inPlan: decision.inPlan,
+    planMembershipSource: decision.planMembershipSource, bulkOperationId: decision.bulkOperationId,
+    retireHostedRuleIds: [...decision.retireHostedRuleIds].sort(), implementationModels: [...decision.implementationModels].sort()
   };
-  persistencePromise = persistencePromise.then(writeSnapshot, writeSnapshot);
+}
+
+function hasUnconfirmedWorkingEdits() {
+  if (!sqlWorkingData) return false;
+  if (pendingWorkingWrites || workingSaveOutcomeUnknown) return true;
+  const confirmed = sessionFromSql(sqlWorkingData);
+  const keys = new Set([...Object.keys(confirmed.decisions), ...Object.keys(state.session.decisions)]);
+  for (const key of keys) {
+    const current = state.session.decisions[key];
+    const saved = confirmed.decisions[key];
+    if (!current || !saved || current.sourceHash !== saved.sourceHash || current.proposedText !== saved.proposedText
+      || JSON.stringify(sqlDecisionFields(current)) !== JSON.stringify(sqlDecisionFields(saved))) return true;
+  }
+  return JSON.stringify(state.session.applicabilityOverrides) !== JSON.stringify(confirmed.applicabilityOverrides);
+}
+
+function workingChangeArguments(change, session) {
+  const { operation, candidateKeys, ...args } = change;
+  const revision = key => {
+    const saved = sqlWorkingData?.decisions.find(decision => decision.candidateKey === key);
+    if (!saved) throw new Error("The candidate has no confirmed SQL revision. Reload saved work before retrying.");
+    return saved.revision;
+  };
+  if (candidateKeys && ["save-decisions", "save-resolution", "save-bulk", "undo-plan"].includes(operation)) args.entries = candidateKeys.map(candidateKey => ({
+    candidateKey, expectedRevision: revision(candidateKey),
+    ...(operation === "undo-plan" ? {} : {
+      decision: sqlDecisionFields(session.decisions[candidateKey]),
+      ...(operation === "save-resolution" ? { proposedText: session.decisions[candidateKey].proposedText } : {})
+    })
+  }));
+  if (["save-wording", "restore", "reset"].includes(operation)) args.expectedRevision = revision(args.candidateKey);
+  if (["save-override", "remove-override"].includes(operation)) {
+    args.expectedDecisionRevision = revision(args.candidateKey);
+    args.expectedOverrideRevision = sqlWorkingData.applicabilityOverrides.find(entry => entry.candidateKey === args.candidateKey)?.override?.revision ?? null;
+  }
+  return args;
+}
+
+function mergeConfirmedSession(confirmed, opening, current) {
+  const merged = structuredClone(current);
+  for (const domain of ["decisions", "ruleBaselines", "applicabilityOverrides", "relationshipReviews"]) {
+    const keys = new Set([...Object.keys(opening[domain]), ...Object.keys(confirmed[domain])]);
+    for (const key of keys) {
+      if (JSON.stringify(current[domain][key]) !== JSON.stringify(opening[domain][key])) continue;
+      if (Object.hasOwn(confirmed[domain], key)) merged[domain][key] = structuredClone(confirmed[domain][key]);
+      else delete merged[domain][key];
+    }
+  }
+  if (JSON.stringify(current.bulkOperations) === JSON.stringify(opening.bulkOperations)) merged.bulkOperations = confirmed.bulkOperations;
+  merged.updatedAt = confirmed.updatedAt;
+  return merged;
+}
+
+function persistSession(session, beforeWrite, change) {
+  if (!session || !change?.operation) throw new Error("Saving requires an explicit named SQL operation.");
+  const snapshot = normalizeSessionTimestamps(session);
+  const opening = structuredClone(state.session);
+  pendingWorkingWrites += 1;
+  const writeSnapshot = async () => {
+    if (workingSaveOutcomeUnknown) throw new Error("The previous save outcome is unknown. Reload saved state before retrying.");
+    beforeWrite?.();
+    let response;
+    try {
+      response = await requestWorkingData(change.operation, workingChangeArguments(change, snapshot));
+    } catch (error) {
+      if (error.code === "unknown-outcome" || !error.code) workingSaveOutcomeUnknown = true;
+      throw error;
+    }
+    let confirmed;
+    try { confirmed = sessionFromSql(response.working); }
+    catch (error) {
+      workingSaveOutcomeUnknown = true;
+      throw error;
+    }
+    sqlWorkingData = response.working;
+    Object.assign(session, mergeConfirmedSession(confirmed, opening, state.session));
+    confirmSavedChanges(confirmed.updatedAt);
+  };
+  persistencePromise = persistencePromise.then(writeSnapshot, writeSnapshot).finally(() => {
+    pendingWorkingWrites -= 1;
+    renderCapacity();
+    renderPreview();
+  });
   persistencePromise.catch((error) => {
-    setSaveIndicator("Save failed", { kind: "error", icon: "error", tooltip: `Draft Save Failed: ${error.message}` });
-    showToast(`Draft could not be saved: ${error.message}`, true);
+    setSaveIndicator("Save failed", { kind: "error", icon: "error", tooltip: `Save Failed: ${error.message}` });
+    showToast(`Work could not be confirmed as saved: ${error.message}`, true);
   });
   return persistencePromise;
 }
 
-function setSaveIndicator(text, { kind = "success", icon, tooltip = "Draft Autosave State" } = {}) {
+function confirmSavedChanges(updatedAt = toUtcTimestamp()) {
+  setSaveIndicator(`Saved ${formatTime(updatedAt)}`, { icon: "check-compact" });
+}
+
+function setSaveIndicator(text, { kind = "success", icon, tooltip = "Save Status" } = {}) {
   if (typeof icon !== "string" || !/^[a-z0-9-]+$/.test(icon)) throw new Error("Save indicator requires an explicit icon");
   workbenchStatusBar.update("save", { text, kind, icon, tooltip });
 }
@@ -7358,6 +8111,29 @@ function renderFatalError(error) {
   elements.workspace.classList.remove("icon-paint-pending");
   elements["candidate-list"].innerHTML = "";
   elements["assessment-panel"].innerHTML = `<div class="empty-state"><h2>Workbench Could Not Load</h2><p>${escapeHtml(error.message)}</p></div>`;
+  if (error.code === "not-initialized") {
+    const initialize = document.createElement("button");
+    initialize.type = "button";
+    initialize.className = "button primary clickable";
+    initialize.textContent = "Initialize SQL Working Data";
+    initialize.addEventListener("click", () => openWorkbenchDialog({
+      name: "initialize-working-data", title: "Initialize SQL Working Data", iconMarkup: icon("warning"),
+      warning: true, trigger: initialize,
+      bodyHtml: "<p>This explicitly initializes SQL from the current assessment. Existing browser saves are copied transactionally and left intact. Conversations that exist only in another open page must be recovered from that page before it is reloaded.</p>",
+      actions: [
+        { label: "Cancel", variant: "" },
+        { label: "Initialize", variant: "primary", iconMarkup: icon("save"), onConfirm: async () => {
+          try {
+            const session = await readBrowserSession("current");
+            if (session) throw new Error("Existing browser work needs recovery from its originating page, including its conversations. Nothing was replaced. Keep that page open.");
+            await requestWorkingData("initialize", {});
+            await loadBundle();
+          } catch (failure) { showToast(`Working data was not initialized: ${failure.message}`, true); }
+        } }
+      ]
+    }));
+    elements["assessment-panel"].querySelector(".empty-state").append(initialize);
+  }
   showCandidatePane("details");
   setSaveIndicator("Bundle unavailable", { kind: "error", icon: "error", tooltip: "Bundle Unavailable" });
   showToast(error.message, true);

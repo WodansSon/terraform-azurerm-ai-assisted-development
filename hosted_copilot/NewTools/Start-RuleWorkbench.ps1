@@ -14,6 +14,9 @@ Specifies a process whose exit should stop the Workbench server.
 .PARAMETER SiteDirectory
 Specifies the external directory that receives staged Workbench assets and validated artifacts. Defaults to `%LOCALAPPDATA%\hosted-new-workbench\site`, separate from the legacy Workbench.
 
+.PARAMETER WorkingDatabasePath
+Specifies the private SQL database owning model configuration and saved work. Models and reasoning effort can change only through a SQL configuration update.
+
 .PARAMETER DisplaySourceDirectory
 Optionally copies the two validated display artifacts into an empty site. Never copies browser drafts or runtime configuration.
 
@@ -28,12 +31,6 @@ Specifies the external directory that stores validated hierarchical reconciliati
 
 .PARAMETER AssessmentResumeDirectory
 Specifies an exact-authority retained source-assessment run to resume during an ordinary rebuild.
-
-.PARAMETER Model
-Overrides the default model profile in hosted_copilot/NewTools/config/llm.json for source assessment, reconciliation, and AI Assistance.
-
-.PARAMETER AssessmentReasoningEffort
-Overrides the default reasoning-effort profile in hosted_copilot/NewTools/config/llm.json for source assessment, reconciliation, and AI Assistance.
 
 .PARAMETER MaxRetries
 Specifies how many times a failed evaluator batch may be retried.
@@ -108,6 +105,10 @@ param(
 
     [Parameter(ParameterSetName = 'Default')]
     [Parameter(ParameterSetName = 'Force')]
+    [string]$WorkingDatabasePath = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'hosted-new-workbench/working.sqlite'),
+
+    [Parameter(ParameterSetName = 'Default')]
+    [Parameter(ParameterSetName = 'Force')]
     [string]$InventoryDirectory = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'terraform-azurerm-ai-assisted-development/hosted-new-rule-intake/inventories'),
 
     [Parameter(ParameterSetName = 'Default')]
@@ -120,15 +121,6 @@ param(
 
     [Parameter(ParameterSetName = 'Default')]
     [string]$AssessmentResumeDirectory,
-
-    [Parameter(ParameterSetName = 'Default')]
-    [Parameter(ParameterSetName = 'Force')]
-    [ValidateNotNullOrEmpty()][string]$Model,
-
-    [Parameter(ParameterSetName = 'Default')]
-    [Parameter(ParameterSetName = 'Force')]
-    [ValidateSet('low', 'medium', 'high', 'xhigh')]
-    [string]$AssessmentReasoningEffort,
 
     [Parameter(ParameterSetName = 'Default')]
     [Parameter(ParameterSetName = 'Force')]
@@ -185,8 +177,8 @@ if ($Help -or $Detailed) {
     $helpParameterGroups = [ordered]@{
         'Workflow Options' = @('Rebuild', 'Force', 'StageOnly', 'NoLaunch')
         'Server And Output' = @('Port', 'OwnerProcessId', 'OutputFormat')
-        'Evaluation' = @('Model', 'AssessmentReasoningEffort', 'MaxRetries', 'MaxParallelBatches', 'EvaluatorCommand')
-        'Storage And Recovery' = @('SiteDirectory', 'DisplaySourceDirectory', 'InventoryDirectory', 'AssessmentCacheDirectory', 'ReconciliationCacheDirectory', 'AssessmentResumeDirectory')
+        'Evaluation' = @('MaxRetries', 'MaxParallelBatches', 'EvaluatorCommand')
+        'Storage And Recovery' = @('SiteDirectory', 'WorkingDatabasePath', 'DisplaySourceDirectory', 'InventoryDirectory', 'AssessmentCacheDirectory', 'ReconciliationCacheDirectory', 'AssessmentResumeDirectory')
         'Authorization' = @('SkipGitHubAuthorization')
     }
     Show-HostedCommandHelp -ScriptPath $PSCommandPath -DisplayName 'New Hosted Rule Workbench Help' -ParameterGroups $helpParameterGroups
@@ -206,11 +198,10 @@ Import-Module -Name $workbenchGitHubContextModulePath -Force
 Import-Module -Name $hostedToolkitHelpersModulePath -Force
 Import-Module (Join-Path $PSScriptRoot 'modules/shared/HostedCli.psm1') -Force
 
-$defaultProfile = Resolve-HostedLlmProfile -Profile default -Model $Model -ReasoningEffort $AssessmentReasoningEffort
-$configuredProfiles = Resolve-HostedLlmProfile -All
-$configuredProfiles.default = $defaultProfile
-$Model = $defaultProfile.model
-$AssessmentReasoningEffort = $defaultProfile.reasoningEffort
+Import-Module (Join-Path $PSScriptRoot 'modules/workbench/WorkingStore.psm1') -Force
+$resolvedWorkingDatabasePath = [IO.Path]::GetFullPath($WorkingDatabasePath)
+$configuredProfiles = $null
+$workingStoreReady = $false
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $workbenchSource = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../NewWorkbench'))
 $sharedWorkbenchSource = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../workbench'))
@@ -237,6 +228,17 @@ $resolvedAssessmentResumeDirectory = if ([string]::IsNullOrWhiteSpace($Assessmen
 $assessmentRecoveryMode = if ($null -eq $resolvedAssessmentResumeDirectory) { 'NONE' } else { 'EXPLICIT' }
 $cacheMode = if ($Force) { 'FORCE-REFRESH' } else { 'REUSE' }
 $repositoryPrefix = $repositoryRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+if ($resolvedWorkingDatabasePath.StartsWith($repositoryPrefix, [StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedWorkingDatabasePath.Equals($repositoryRoot, [StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedWorkingDatabasePath.Equals($resolvedSiteDirectory, [StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedWorkingDatabasePath.StartsWith($resolvedSiteDirectory.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'WorkingDatabasePath must remain outside the source repository and the publicly served site'
+}
+for ($ancestor = [IO.DirectoryInfo]::new([IO.Path]::GetDirectoryName($resolvedWorkingDatabasePath)); $null -ne $ancestor; $ancestor = $ancestor.Parent) {
+    if ($ancestor.Exists -and ($ancestor.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'WorkingDatabasePath must not use links or junctions'
+    }
+}
 if ($resolvedSiteDirectory.Equals($repositoryRoot, [StringComparison]::OrdinalIgnoreCase) -or $resolvedSiteDirectory.StartsWith($repositoryPrefix, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'SiteDirectory must be outside the source repository'
 }
@@ -258,14 +260,26 @@ foreach ($requiredPath in @($workbenchSource, $workbenchIconSource, $hostedCatal
         throw "Required Workbench source was not found: $requiredPath"
     }
 }
-
+$null = if ($StageOnly) { Get-WorkbenchStoredProfiles -DatabasePath $resolvedWorkingDatabasePath }
+    else { Initialize-WorkbenchModelConfiguration -DatabasePath $resolvedWorkingDatabasePath }
 if ($OutputFormat -eq 'Text') { Write-ValidationSectionHeader -Title 'LLM Availability' | Write-Host }
 $cliLaunch = Resolve-HostedCliLaunch -EvaluatorCommand $EvaluatorCommand
-$cliAvailability = Get-HostedCliAvailability -Launch $cliLaunch -Profiles $configuredProfiles
+$startupModels = Update-WorkbenchStartupModelConfiguration -DatabasePath $resolvedWorkingDatabasePath -Launch $cliLaunch -ValidateOnly:$StageOnly
+$profiles = $startupModels.configuration.effectiveProfiles
+$configuredProfiles = [ordered]@{}
+foreach ($entry in $profiles.PSObject.Properties) { $configuredProfiles[$entry.Name] = $entry.Value }
+$workingStoreReady = $true
+$defaultProfile = Resolve-HostedLlmProfile -Profile default -Profiles $configuredProfiles
+$Model = $defaultProfile.model
+$AssessmentReasoningEffort = $defaultProfile.reasoningEffort
+$cliAvailability = $startupModels.availability
 $EvaluatorCommand = $cliLaunch.commandPath
 if ($OutputFormat -eq 'Text') {
-    foreach ($profile in $cliAvailability.profiles) {
-        Format-ValidationStatusLine -Status 'passed' -Name $profile.name -Detail "$($profile.model)/$($profile.reasoningEffort); CLI $($cliAvailability.version)" | Write-Host
+    foreach ($name in $startupModels.resetProfiles) {
+        Write-Warning "Chat profile '$name' reset in SQL to inherit default; its saved model/effort pair is unavailable"
+    }
+    foreach ($entry in $profiles.PSObject.Properties) {
+        Format-ValidationStatusLine -Status 'passed' -Name $entry.Name -Detail "$($entry.Value.model)/$($entry.Value.reasoningEffort); CLI $($cliAvailability.version)" | Write-Host
     }
 }
 
@@ -322,7 +336,7 @@ $stagedRuleIssuesPath = Join-Path $resolvedSiteDirectory 'workbench-rule-issues.
 $assistanceParameters = @{
     RepositoryRoot = $repositoryRoot; DisplayPath = $stagedDisplayPath
     RuleIssuesPath = $stagedRuleIssuesPath
-    EvaluatorCommand = $EvaluatorCommand; Model = $Model; ReasoningEffort = $AssessmentReasoningEffort
+    EvaluatorCommand = $EvaluatorCommand; WorkingDatabasePath = $resolvedWorkingDatabasePath
 }
 $assessmentResult = $null
 $ruleIssuesResult = $null
@@ -641,6 +655,15 @@ catch {
 }
 $stagedCandidates = @($stagedDisplay.candidates)
 $stagedRuleIssues = Get-Content -LiteralPath $stagedRuleIssuesPath -Raw | ConvertFrom-Json -DateKind String
+if (-not $StageOnly) {
+    if (-not [IO.File]::Exists($resolvedWorkingDatabasePath)) {
+        $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($resolvedWorkingDatabasePath))
+        $null = Invoke-WorkbenchWorkingStore -DatabasePath $resolvedWorkingDatabasePath -Operation 'initialize-schema'
+    }
+    if ($workingStoreReady) {
+        $null = Invoke-WorkbenchWorkingStore -DatabasePath $resolvedWorkingDatabasePath -Operation 'recover-requests'
+    }
+}
 $url = "http://127.0.0.1:$Port/"
 $result = [ordered]@{
     status = 'ready'
@@ -663,6 +686,7 @@ $result = [ordered]@{
     capacityReportCount = @($stagedDisplay.guidanceCapacity.reports).Count
     assessment = $assessmentResult
     displayBuildMode = if ($Rebuild) { 'REBUILT_CURRENT_SOURCES' } else { 'REUSED_VALIDATED_DISPLAY' }
+    startupModelResets = @($startupModels.resetProfiles)
     readOnly = $true
     allowedMethods = @('GET', 'HEAD', 'POST')
     shutdownEndpoint = 'POST /shutdown'
@@ -769,9 +793,11 @@ $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $Port)
 $allowedHosts = @("127.0.0.1:$Port", "localhost:$Port")
 $receiptDirectory = Join-Path ([IO.Path]::GetTempPath()) ('hosted-new-workbench-review-receipts-' + [guid]::NewGuid().ToString('N'))
 $evaluationPool = [RunspaceFactory]::CreateRunspacePool(1, 1)
+$modelPool = [RunspaceFactory]::CreateRunspacePool(1, 1)
 $evaluationRequests = [Collections.Generic.List[object]]::new()
 try {
     $evaluationPool.Open()
+    $modelPool.Open()
     $listener.Start()
     if (-not $NoLaunch) {
         Start-Process $url
@@ -846,10 +872,55 @@ try {
             }
             if ($method -in @('GET', 'HEAD') -and $requestUri.AbsolutePath -eq '/runtime-config') {
                 $runtimeConfig = $shutdownConfig | ConvertFrom-Json
+                $runtimeConfig | Add-Member -NotePropertyName workingStorage -NotePropertyValue 'sqlite'
                 $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue (Get-RuleAssistanceRuntime @assistanceParameters)
-                $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue (Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $stagedDisplayPath)
+                $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue (Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $stagedDisplayPath -WorkingDatabasePath $resolvedWorkingDatabasePath)
                 $runtimeConfigBytes = [Text.Encoding]::UTF8.GetBytes(($runtimeConfig | ConvertTo-Json -Depth 20 -Compress))
                 Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $runtimeConfigBytes -IncludeBody ($method -eq 'GET')
+                continue
+            }
+            if ($method -eq 'POST' -and $requestUri.AbsolutePath -eq '/working-data') {
+                if (-not (Test-ShutdownToken -Candidate ([string]$requestHeaders['X-Workbench-Operation-Token']) -Expected $operationToken)) {
+                    Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'text/plain; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes('Forbidden')) -IncludeBody $true
+                    continue
+                }
+                try {
+                    $body = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
+                    $modelRequest = Start-WorkbenchModelRequest -RunspacePool $modelPool -Client $connection -RequestBody $body `
+                        -DatabasePath $resolvedWorkingDatabasePath -EvaluatorCommand $EvaluatorCommand
+                    if ($null -ne $modelRequest) {
+                        $evaluationRequests.Add($modelRequest)
+                        $deferredResponse = $true
+                        continue
+                    }
+                    $envelope = $body | ConvertFrom-Json -AsHashtable -Depth 100 -DateKind String
+                    $operation = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String([string]$envelope.payloadBase64)) |
+                        ConvertFrom-Json -AsHashtable -Depth 100 -DateKind String
+                    $context = @{}
+                    if ($operation.operation -cnotin @('cached-model-options', 'save-model-profile')) {
+                        $context = Get-WorkbenchStoreContext -CatalogPath $hostedCatalogPath -ProtectedRulesPath $protectedRulesPath `
+                            -DisplayPath $stagedDisplayPath -RuleIssuesPath $stagedRuleIssuesPath -Identity $maintainerIdentity `
+                            -DatabasePath $resolvedWorkingDatabasePath
+                        if ($operation.operation -ceq 'prepare-chat') {
+                            $chatRuntime = Get-RuleAssistanceRuntime @assistanceParameters
+                            $context.chatAuthoritySha256 = $chatRuntime.authoritySha256
+                            $context.ruleIssuesSha256 = $chatRuntime.ruleIssuesSha256
+                        }
+                    }
+                    $value = Invoke-WorkbenchWorkingDataRequest -DatabasePath $resolvedWorkingDatabasePath -RequestBody $body -Context $context
+                    $workingStoreReady = $true
+                    $responseBody = @{ value = $value } | ConvertTo-Json -Depth 100 -Compress
+                    Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($responseBody)) -IncludeBody $true
+                }
+                catch {
+                    $exception = $_.Exception.GetBaseException()
+                    $code = [string]$exception.Data['WorkingStoreCode']
+                    if ([string]::IsNullOrEmpty($code)) { $code = 'working-data-failed' }
+                    Write-Warning "Working-data operation failed: $code"
+                    $message = if ($exception.Data.Contains('WorkingStoreCode')) { $exception.Message } else { 'The working-data request could not be completed. Saved state must be checked before retrying.' }
+                    $errorBody = @{ error = @{ code = $code; message = $message } } | ConvertTo-Json -Compress
+                    Write-HttpResponse -Stream $stream -StatusCode 409 -StatusText 'Conflict' -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($errorBody)) -IncludeBody $true
+                }
                 continue
             }
             if ($method -eq 'POST' -and $requestUri.AbsolutePath -eq '/shutdown') {
@@ -871,7 +942,7 @@ try {
                 }
                 try {
                     $requestBody = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
-                    $reviewParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $stagedDisplayPath; EvaluatorCommand = $EvaluatorCommand; ReceiptDirectory = $receiptDirectory }
+                    $reviewParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $stagedDisplayPath; EvaluatorCommand = $EvaluatorCommand; ReceiptDirectory = $receiptDirectory; WorkingDatabasePath = $resolvedWorkingDatabasePath }
                     $evaluationRequests.Add((Start-RelationshipReviewRequest -RunspacePool $evaluationPool -Client $connection -RequestBody $requestBody -Parameters $reviewParameters))
                     $deferredResponse = $true
                 }
@@ -892,7 +963,7 @@ try {
                     $body = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
                     $envelope = $body | ConvertFrom-Json -Depth 5 -DateKind String
                     $json = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String([string]$envelope.payloadBase64))
-                    $verification = Test-RelationshipReviewApproval -Request ($json | ConvertFrom-Json -Depth 100 -DateKind String) -RepositoryRoot $repositoryRoot -DisplayPath $stagedDisplayPath -ReceiptDirectory $receiptDirectory
+                    $verification = Test-RelationshipReviewApproval -Request ($json | ConvertFrom-Json -Depth 100 -DateKind String) -RepositoryRoot $repositoryRoot -DisplayPath $stagedDisplayPath -ReceiptDirectory $receiptDirectory -WorkingDatabasePath $resolvedWorkingDatabasePath
                     Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($verification | ConvertTo-Json -Compress))) -IncludeBody $true
                 }
                 catch {
@@ -966,6 +1037,8 @@ finally {
     finally {
         $evaluationPool.Close()
         $evaluationPool.Dispose()
+        $modelPool.Close()
+        $modelPool.Dispose()
         if (Test-Path -LiteralPath $receiptDirectory -PathType Container) { Remove-Item -LiteralPath $receiptDirectory -Recurse -Force }
     }
 }

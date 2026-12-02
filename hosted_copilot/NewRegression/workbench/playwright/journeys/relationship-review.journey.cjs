@@ -1,9 +1,12 @@
-const { getRelationshipReviewFixtureResult, openWorkbench, revealCandidate } = require("../helpers/workbench.cjs");
+const fs = require("node:fs");
+const path = require("node:path");
+const { openWorkbench, restoreFixtureDecisions, revealCandidate } = require("../helpers/workbench.cjs");
 
 const behaviorIds = ["WB-UX-RELATIONSHIPS-001"];
 const relationshipFixture = { proposedRuleId: "REVIEW-REPO-001", relatedRuleId: "IMPL-PATCH-001", issueId: "relationship:REVIEW-REPO-001:fixture" };
 
-async function run({ page, baseUrl, assert }) {
+async function run({ page, baseUrl, assert, fixtureControlDirectory }) {
+  if (!fixtureControlDirectory) throw new Error("Relationship validation requires an isolated evaluator control directory");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   let mode = "success";
   let calls = 0;
@@ -14,10 +17,6 @@ async function run({ page, baseUrl, assert }) {
   page.on("pageerror", onError);
   await page.route("**/check-relationships", async route => {
     calls += 1;
-    const body = route.request().postDataJSON();
-    const request = JSON.parse(Buffer.from(body.payloadBase64, "base64").toString("utf8"));
-    const result = await getRelationshipReviewFixtureResult(page, request);
-    if (mode === "pending") await new Promise(resolve => { releasePending = resolve; });
     if (["transient", "hard"].includes(mode)) {
       const failure = mode === "transient"
         ? { code: "invalid-response", message: "The checker could not produce a usable result. Your saved rule is unchanged. Try again.", retryable: true, recovery: "retry" }
@@ -25,19 +24,15 @@ async function run({ page, baseUrl, assert }) {
       await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: failure }) });
       return;
     }
-    if (mode === "conflict" || mode === "grouped-conflict") {
-      const subject = result.comparisonRules.find(rule => rule.id === result.changedRuleIds[0]);
-      const related = result.comparisonRules.find(rule => rule.id === relationshipFixture.relatedRuleId);
-      result.findings = [{ ruleId: subject.id, relatedRuleId: related.id, relationship: "conflicts",
-        ruleQuote: subject.text, relatedQuote: related.text, relatedText: related.text, rationale: "Synthetic relationship finding for readiness coverage." }];
-      if (mode === "grouped-conflict") {
-        const third = result.comparisonRules.find(rule => rule.id === groupedRelatedRuleId);
-        if (!third) throw new Error("Grouped conflict fixture requires its complete third-rule comparison");
-        result.findings.push({ ruleId: subject.id, relatedRuleId: third.id, relationship: "conflicts",
-          ruleQuote: subject.text, relatedQuote: third.text, relatedText: third.text, rationale: "Synthetic second relationship in the grouped conflict." });
-      }
+    fs.writeFileSync(path.join(fixtureControlDirectory, "relationship-mode"), mode === "pending" ? "success" : mode);
+    if (mode === "grouped-conflict") {
+      if (!groupedRelatedRuleId) throw new Error("Grouped conflict fixture requires its third-rule comparison");
+      fs.writeFileSync(path.join(fixtureControlDirectory, "relationship-third-rule"), groupedRelatedRuleId);
     }
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(result) });
+    const response = await route.fetch();
+    if (!response.ok()) throw new Error(`Synthetic relationship worker failed with HTTP ${response.status()}`);
+    if (mode === "pending") await new Promise(resolve => { releasePending = resolve; });
+    await route.fulfill({ response });
   });
   await openWorkbench(page, baseUrl);
   const fixture = await page.evaluate(({ proposedRuleId, relatedRuleId, issueId }) => {
@@ -360,14 +355,14 @@ async function run({ page, baseUrl, assert }) {
     releasePending?.();
     await page.unroute("**/check-relationships");
     page.off("pageerror", onError);
-    await page.evaluate(async () => {
+    const original = await page.evaluate(() => {
       for (const active of activeRelationshipReviews.values()) active.controller.abort();
-      state.session = __relationshipJourneyOriginal.session;
+      const session = __relationshipJourneyOriginal.session;
       state.ruleIssues = __relationshipJourneyOriginal.issues;
       delete globalThis.__relationshipJourneyOriginal;
-      await persistSession();
-      renderAll();
+      return session;
     });
+    await restoreFixtureDecisions(page, original);
   }
   return { behaviorIds };
 }

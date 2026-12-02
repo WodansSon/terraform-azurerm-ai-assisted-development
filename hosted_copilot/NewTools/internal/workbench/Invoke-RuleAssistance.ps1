@@ -6,8 +6,7 @@ param(
     [string]$RuleIssuesPath,
     [Parameter(Mandatory)][string]$RepositoryRoot,
     [Parameter(Mandatory)][string]$EvaluatorCommand,
-    [Parameter(Mandatory)][string]$Model,
-    [Parameter(Mandatory)][ValidateSet('low', 'medium', 'high', 'xhigh')][string]$ReasoningEffort
+    [Parameter(Mandatory)][string]$WorkingDatabasePath
 )
 
 Set-StrictMode -Version Latest
@@ -15,6 +14,10 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot '../../modules/workbench/RuleAssistance.psm1')
 Import-Module (Join-Path $PSScriptRoot '../../modules/shared/HostedToolkit.Helpers.psm1')
 Import-Module (Join-Path $PSScriptRoot '../../modules/shared/HostedCli.psm1')
+Import-Module (Join-Path $PSScriptRoot '../../modules/workbench/WorkingStore.psm1')
+$chatRequest = $null
+$storeContext = $null
+$chatAnswerSaved = $false
 $diagnosticId = [Guid]::NewGuid().ToString('N')
 $diagnostic = [ordered]@{
     schemaVersion = 1; diagnosticId = $diagnosticId; recordedAt = ConvertTo-UtcTimestamp ([DateTimeOffset]::UtcNow)
@@ -27,6 +30,23 @@ $diagnostic = [ordered]@{
 }
 trap {
     $failure = ConvertTo-RuleAssistanceError -ErrorRecord $_ -Diagnostic $diagnostic
+    if ($null -ne $chatRequest -and -not $chatAnswerSaved) {
+        try {
+            $null = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'fail-chat' -Context $storeContext -Arguments @{
+                conversationId = $chatRequest.conversationId; requestId = $chatRequest.requestId
+                failureCode = $failure.code; status = 'failed'
+            }
+        } catch {
+            if ($_.Exception.GetBaseException().Data['WorkingStoreCode'] -cne 'conflict') {
+                $failure.message = 'The chat request outcome could not be confirmed in SQL. Preserve current input and reload saved history before retrying.'
+                $failure.code = 'persistence-unconfirmed'
+            }
+        }
+    }
+    if ($chatAnswerSaved) {
+        $failure.message = 'The reply was saved in SQL, but could not be delivered. Reload saved history before retrying.'
+        $failure.code = 'response-unavailable'
+    }
     [Console]::Error.WriteLine((@{ error = $failure } | ConvertTo-Json -Compress))
     exit 1
 }
@@ -41,7 +61,7 @@ function Assert-AssistanceProperties {
 $runtimeParameters = @{
     RepositoryRoot = $RepositoryRoot; DisplayPath = $DisplayPath
     RuleIssuesPath = $RuleIssuesPath
-    EvaluatorCommand = $EvaluatorCommand; Model = $Model; ReasoningEffort = $ReasoningEffort
+    EvaluatorCommand = $EvaluatorCommand; WorkingDatabasePath = $WorkingDatabasePath
 }
 $runtime = Get-RuleAssistanceRuntime @runtimeParameters
 $request = Get-Content -LiteralPath $RequestPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
@@ -50,6 +70,9 @@ $viewKind = if ($hasViewKind) { [string]$request.viewKind } else { 'candidate-so
 if (($hasViewKind -and $request.viewKind -isnot [string]) -or $viewKind -cnotin @('candidate-sources', 'assessment-results', 'rule-issues')) {
     throw (New-RuleAssistanceException -Message 'Rule assistance view is invalid')
 }
+$profile = $runtime.profiles.$viewKind
+$Model = $profile.model
+$ReasoningEffort = $profile.reasoningEffort
 $isRuleIssue = $viewKind -ceq 'rule-issues'
 $requestProperties = if ($isRuleIssue) {
     @('schemaVersion', 'requestId', 'authoritySha256', 'viewKind', 'ruleIssueId', 'ruleIssuesSha256', 'messages')
@@ -57,6 +80,7 @@ $requestProperties = if ($isRuleIssue) {
     @('schemaVersion', 'requestId', 'authoritySha256', 'candidateKey', 'sourceHash', 'proposedText', 'messages')
 }
 if ($hasViewKind -and -not $isRuleIssue) { $requestProperties += 'viewKind' }
+$requestProperties += @('conversationId', 'composerRevision')
 Assert-AssistanceProperties $request $requestProperties
 $requestId = [Guid]::Empty
 if ($request.schemaVersion -ne 1 -or -not [Guid]::TryParseExact([string]$request.requestId, 'D', [ref]$requestId) -or
@@ -77,6 +101,37 @@ for ($index = 0; $index -lt $messages.Count; $index++) {
         throw (New-RuleAssistanceException -Message 'Rule assistance conversation contains an invalid turn')
     }
 }
+    $storeContext = Get-WorkbenchStoreContext `
+        -CatalogPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+        -ProtectedRulesPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json')
+    $targetKey = if ($isRuleIssue) { $request.ruleIssueId } else { $request.candidateKey }
+    $conversation = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'get-chat' -Context $storeContext -Arguments @{
+        viewKind = $viewKind; targetKey = $targetKey
+    }
+    if ($null -eq $conversation) {
+        throw (New-RuleAssistanceException -Message 'The originating saved conversation is unavailable' -Code 'invalid-request')
+    }
+    $pending = @($conversation.messages | Where-Object { $_.requestId -ceq $request.requestId -and $_.role -ceq 'user' -and $_.status -ceq 'pending' })
+    if ($conversation.id -ne $request.conversationId -or $pending.Count -ne 1 -or
+        $pending[0].content -cne $messages[-1].content -or
+        (-not $isRuleIssue -and $pending[0].proposedText -cne $request.proposedText)) {
+        throw (New-RuleAssistanceException -Message 'The request does not belong to the pending saved conversation' -Code 'invalid-request')
+    }
+    $chatRequest = @{ conversationId = $conversation.id; requestId = $request.requestId }
+    $savedMessages = @($conversation.messages | Where-Object status -CEQ 'accepted' | ForEach-Object {
+        $content = $_.content
+        if ($_.role -ceq 'assistant' -and $_.suggestedWording) { $content += "`n`nSuggested wording:`n" + $_.suggestedWording }
+        [ordered]@{ role = $_.role; content = $content }
+    }) + @([ordered]@{ role = 'user'; content = $pending[0].content })
+    if ($savedMessages.Count -ne $messages.Count) { throw (New-RuleAssistanceException -Message 'Saved conversation history changed' -Code 'invalid-request') }
+    for ($index = 0; $index -lt $messages.Count; $index++) {
+        if ($savedMessages[$index].role -cne $messages[$index].role -or $savedMessages[$index].content -cne $messages[$index].content) {
+            throw (New-RuleAssistanceException -Message 'Saved conversation history changed' -Code 'invalid-request')
+        }
+    }
+    $Model = [string]$pending[0].model
+    $ReasoningEffort = [string]$pending[0].reasoningEffort
+    $profile = @{ profile = $profile.profile; model = $Model; reasoningEffort = $ReasoningEffort }
 $displayJson = Get-Content -LiteralPath $DisplayPath -Raw
 $schemaPath = Join-Path $RepositoryRoot 'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json'
 if (-not ($displayJson | Test-Json -SchemaFile $schemaPath -ErrorAction Stop)) { throw (New-RuleAssistanceException -Message 'Rule assistance display snapshot is invalid') }
@@ -162,6 +217,16 @@ if ($promptBytes -gt $runtime.maximumPromptBytes) {
 }
 $diagnostic.phase = 'cli-start'
 $launch = Resolve-HostedCliLaunch -EvaluatorCommand $EvaluatorCommand
+try {
+    $null = Get-HostedCliAvailability -Launch $launch -Profiles @{ $profile.profile = $profile }
+} catch {
+    $failure = $_.Exception.GetBaseException()
+    if ($failure.Data['HostedCliSafe']) {
+        $code = if ($failure.Data['HostedCliFailureKind']) { [string]$failure.Data['HostedCliFailureKind'] } else { 'cli-unavailable' }
+        throw (New-RuleAssistanceException -Message $failure.Message -Code $code)
+    }
+    throw
+}
 $workingDirectory = Split-Path -Parent $RequestPath
 $startInfo = New-HostedCliStartInfo -Launch $launch -WorkingDirectory $workingDirectory -Arguments @(
     '-C', $workingDirectory, '--no-color', '--stream', 'off', '--no-custom-instructions', '--no-ask-user',
@@ -226,4 +291,10 @@ if ($isRuleIssue) {
     $result.proposedTextSha256 = Get-Sha256 -Content $request.proposedText
 }
 $diagnostic.phase = 'response-write'
+$null = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'accept-chat' -Context $storeContext -Arguments @{
+    conversationId = $chatRequest.conversationId; requestId = $chatRequest.requestId
+    message = $result.message; suggestedWording = $result.suggestedWording
+    elapsedMilliseconds = $result.elapsedMilliseconds; model = $Model; reasoningEffort = $ReasoningEffort
+}
+$chatAnswerSaved = $true
 [IO.File]::WriteAllText($OutputPath, ($result | ConvertTo-Json -Depth 100 -Compress), [Text.UTF8Encoding]::new($false))

@@ -1,4 +1,4 @@
-const { openWorkbench } = require("../helpers/workbench.cjs");
+const { openWorkbench, restoreFixtureDecisions } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-OWNERSHIP-005",
@@ -10,10 +10,8 @@ const behaviorIds = [
 async function setupMixedPlan(page) {
   return page.evaluate(async () => {
     await persistencePromise;
+    await undoPlan("all");
     elements["plan-undo-menu"].removeAttribute("open");
-    state.session.decisions = {};
-    state.session.applicabilityOverrides = {};
-    state.session.bulkOperations = [];
     refreshEffectiveCandidates();
     const actionable = state.candidates.filter((candidate) => {
       const assessment = getAssessment(candidate, getDecision(candidate));
@@ -30,21 +28,17 @@ async function setupMixedPlan(page) {
     };
     const manualAssessment = getAssessment(manualCandidate, getDecision(manualCandidate));
     storeDecision(manualCandidate, { action: manualAssessment.recommendation, rationale: "Manual Plan Undo fixture.", ...createPlanMembership("manual") });
+    await persistSession(state.session, null, { operation: "save-decisions", candidateKeys: [manualCandidate.key] });
     const bulkAssessment = getAssessment(bulkCandidate, getDecision(bulkCandidate));
     const bulkOperationId = crypto.randomUUID();
     state.session.bulkOperations.push({ id: bulkOperationId, createdAt: toUtcTimestamp(), action: bulkAssessment.recommendation, candidateKeys: [bulkCandidate.key] });
     storeDecision(bulkCandidate, { action: bulkAssessment.recommendation, rationale: "Bulk Plan Undo fixture.", ...createPlanMembership("bulk", bulkOperationId) });
-    state.session.applicabilityOverrides[overrideCandidate.key] = {
-      state: "provisional",
-      sourceContentSha256: overrideCandidate.hash,
-      originalHostedApplicable: false,
-      effectiveHostedApplicable: true,
-      rationale: "Override Plan Undo fixture.",
-      recordedAt: toUtcTimestamp(),
-      recordedBy: { type: "github-cli", login: "fixture-codeowner" }
-    };
-    storeDecision(overrideCandidate, { ...createPlanMembership("override") });
+    await persistSession(state.session, null, {
+      operation: "save-bulk", operationId: bulkOperationId, action: bulkAssessment.recommendation, candidateKeys: [bulkCandidate.key]
+    });
+    await updateOverrideLifecycle(overrideCandidate, { rationale: "Override Plan Undo fixture." }, null);
     storeDecision(unrelatedCandidate, { action: "no-change", rationale: "Unrelated non-plan fixture.", ...createPlanMembership("none") });
+    await persistSession(state.session, null, { operation: "save-decisions", candidateKeys: [unrelatedCandidate.key] });
     refreshEffectiveCandidates();
     renderAll();
     switchView("plan");
@@ -124,12 +118,7 @@ async function run({ page, baseUrl, assert, playback }) {
     assert(stateSnapshot.rowCount === 0 && stateSnapshot.counts.all === 0 && stateSnapshot.triggerDisabled === "true", "Undo All Items did not empty and disable the Promotion Plan");
     assert(!stateSnapshot.decisions.manualKey && !stateSnapshot.decisions.bulkKey && !stateSnapshot.decisions.overrideKey && !stateSnapshot.overridePresent && stateSnapshot.unrelatedPreserved, "Undo All Items did not atomically reset only plan-owned state");
   } finally {
-    await page.evaluate(async (snapshot) => {
-      state.session = snapshot;
-      refreshEffectiveCandidates();
-      await persistSession();
-      renderAll();
-    }, sessionSnapshot).catch(() => {});
+    await restoreFixtureDecisions(page, sessionSnapshot);
   }
 }
 

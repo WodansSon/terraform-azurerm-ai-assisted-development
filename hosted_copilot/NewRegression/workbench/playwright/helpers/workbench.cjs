@@ -1,25 +1,46 @@
 async function openWorkbench(page, baseUrl) {
   page.setDefaultTimeout(10000);
   page.setDefaultNavigationTimeout(10000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  if (await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    throw new Error("Workbench validation requires normal motion");
+  }
   await page.waitForFunction(() => (Number(document.querySelector("#catalog-count")?.textContent) > 0
       && !document.querySelector("#workspace")?.classList.contains("icon-paint-pending"))
     || document.querySelector("#assessment-panel .empty-state h2")?.textContent?.trim() === "Workbench Could Not Load");
+  const initialize = page.getByRole("button", { name: "Initialize SQL Working Data", exact: true });
+  if (await initialize.isVisible()) {
+    await initialize.click();
+    await page.locator("[data-initialize-working-data-dialog]").getByRole("button", { name: "Initialize", exact: true }).click();
+    await page.waitForFunction(() => Number(document.querySelector("#catalog-count")?.textContent) > 0
+      && !document.querySelector("#workspace")?.classList.contains("icon-paint-pending"));
+  }
   const loadState = await page.evaluate(() => ({
     catalogCount: Number(document.querySelector("#catalog-count")?.textContent) || 0,
     error: document.querySelector("#assessment-panel .empty-state p")?.textContent?.trim() || ""
   }));
   if (loadState.catalogCount === 0) throw new Error(`Workbench did not load: ${loadState.error || "no catalog rules rendered"}`);
-  await page.evaluate(() => {
-    globalThis.__HOSTED_RULE_WORKBENCH__.maintainerIdentity = {
-      status: "validated",
-      login: "fixture-codeowner",
-      isCodeOwner: true,
-      reason: null
-    };
-    autofillApproverName();
-    renderBulkActions();
-  });
+}
+
+async function restoreFixtureDecisions(page, session) {
+  await page.evaluate(async original => {
+    await Promise.allSettled([persistencePromise]);
+    sqlWorkingData = await requestWorkingData("load-workbench");
+    state.session = sessionFromSql(sqlWorkingData);
+    const keys = new Set([...Object.keys(state.session.decisions), ...Object.keys(original.decisions)]);
+    for (const candidateKey of keys) {
+      const saved = original.decisions[candidateKey];
+      const next = structuredClone(state.session);
+      if (saved) next.decisions[candidateKey] = saved;
+      else delete next.decisions[candidateKey];
+      await persistSession(next, null, saved
+        ? { operation: "save-resolution", candidateKeys: [candidateKey] }
+        : { operation: "reset", candidateKey });
+      state.session = next;
+    }
+    renderAll();
+  }, session);
 }
 
 async function getCssTokenColor(page, token) {
@@ -113,63 +134,19 @@ async function getRelationshipReviewFixtureResult(page, request) {
 
 async function mockRelationshipReviews(page) {
   const requests = new Map();
-  const runtimeRoute = async route => {
-    const response = await route.fetch();
-    if (!response.ok()) throw new Error(`Synthetic Workbench runtime failed with ${response.status()}`);
-    const config = await response.json();
-    config.maintainerIdentity = { status: "validated", login: "fixture-codeowner", isCodeOwner: true, reason: null };
-    await route.fulfill({ response, json: config });
-  };
   const reviewRoute = async route => {
     const request = JSON.parse(Buffer.from(route.request().postDataJSON().payloadBase64, "base64").toString("utf8"));
-    const result = await getRelationshipReviewFixtureResult(page, request);
+    const response = await route.fetch();
+    if (!response.ok()) throw new Error(`Synthetic relationship worker failed with ${response.status()}`);
+    const result = await response.json();
     requests.set(request.requestId, { request, result });
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(result) });
+    await route.fulfill({ response, json: result });
   };
-  const verificationRoute = async route => {
-    const request = JSON.parse(Buffer.from(route.request().postDataJSON().payloadBase64, "base64").toString("utf8"));
-    const projection = await page.evaluate(() => ({
-      rules: [...getProjectedRuleCatalog().rules.values()],
-      changedIds: getPlanCandidates().flatMap(buildApprovedMutations).filter(mutation => mutation.action !== "retire").map(mutation => mutation.rule.id),
-      requiredKeys: getPlanCandidates().filter(candidate => getRelationshipReviewState(candidate).status !== "unchanged").map(candidate => candidate.key)
-    }));
-    const receipts = request.receipts.map(receipt => requests.get(receipt.requestId));
-    const valid = Array.isArray(request.receipts) && request.receipts.length > 0
-      && new Set(request.receipts.map(receipt => receipt.candidateKey)).size === request.receipts.length
-      && projection.requiredKeys.every(key => request.receipts.some(receipt => receipt.candidateKey === key))
-      && request.receipts.every((receipt, index) => {
-        const reviewed = receipts[index]?.request;
-        const prior = reviewed?.proposals.find(proposal => proposal.candidateKey === receipt.candidateKey);
-        const current = request.proposals.find(proposal => proposal.candidateKey === receipt.candidateKey);
-        return reviewed?.candidateKey === receipt.candidateKey && reviewed.authoritySha256 === request.authoritySha256
-          && JSON.stringify(reviewed.sourceFiles) === JSON.stringify(request.sourceFiles)
-          && prior?.sourceHash === current?.sourceHash && prior?.proposedTextBase64 === current?.proposedTextBase64;
-      })
-      && projection.changedIds.every(id => {
-        const rule = projection.rules.find(rule => rule.id === id);
-        return projection.rules.filter(related => related.id !== id).every(related => {
-          const covering = receipts.filter(receipt => {
-            const subject = receipt.result.comparisonRules.find(rule => rule.id === receipt.result.changedRuleIds[0]);
-            const target = subject.id === rule.id && subject.text === rule.text ? related
-              : subject.id === related.id && subject.text === related.text ? rule : null;
-            return target && receipt.result.comparisonRules.some(compared => compared.id === target.id && compared.text === target.text);
-          });
-          return covering.length > 0 && covering.every(receipt => !receipt.result.findings.some(finding =>
-            finding.relatedRuleId === (receipt.result.changedRuleIds[0] === id ? related.id : id)
-            && finding.relatedText === (receipt.result.changedRuleIds[0] === id ? related.text : rule.text)));
-        });
-      });
-    await route.fulfill({ status: valid ? 200 : 409, contentType: "application/json", body: JSON.stringify({ valid }) });
-  };
-  await page.route("**/runtime-config", runtimeRoute);
   await page.route("**/check-relationships", reviewRoute);
-  await page.route("**/verify-relationship-reviews", verificationRoute);
   return {
     get count() { return requests.size; },
     async dispose() {
-      await page.unroute("**/runtime-config", runtimeRoute);
       await page.unroute("**/check-relationships", reviewRoute);
-      await page.unroute("**/verify-relationship-reviews", verificationRoute);
     }
   };
 }
@@ -198,11 +175,16 @@ async function reviewCandidateRelationships(page, candidateKey) {
     throw new Error(`Synthetic relationship control is unavailable: ${JSON.stringify(context)}`);
   }
   await page.locator("#assessment-panel [data-relationship-review-open]").click();
-  await page.waitForFunction(key => {
+  await page.waitForFunction(key => !activeRelationshipReviews.has(key), candidateKey);
+  const completed = await page.evaluate(key => {
     const candidate = state.assessedCandidates.find(item => item.key === key);
-    return getRelationshipReviewState(candidate).status === "current" && !activeRelationshipReviews.has(key);
+    const review = getRelationshipReviewState(candidate);
+    return { status: review.status, failureCode: review.review?.failure?.code };
   }, candidateKey);
+  if (completed.status !== "current") {
+    throw new Error(`Synthetic relationship check did not establish current SQL proof: ${JSON.stringify(completed)}`);
+  }
   await page.evaluate(() => persistencePromise);
 }
 
-module.exports = { getRelationshipReviewFixtureResult, hoverForWorkbenchTooltip, mockRelationshipReviews, openWorkbench, getCandidateHierarchy, getCssTokenColor, revealCandidate, reviewCandidateRelationships, waitForWorkbenchTooltip };
+module.exports = { getRelationshipReviewFixtureResult, hoverForWorkbenchTooltip, mockRelationshipReviews, openWorkbench, getCandidateHierarchy, getCssTokenColor, restoreFixtureDecisions, revealCandidate, reviewCandidateRelationships, waitForWorkbenchTooltip };

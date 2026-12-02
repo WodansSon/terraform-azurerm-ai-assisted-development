@@ -49,6 +49,7 @@ async function run() {
   const requestedJourneys = [...new Set(optionValues("--journey").flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean))];
   const journeyFilters = requestedJourneys.length === 0 || requestedJourneys.includes("all") ? null : new Set(requestedJourneys);
   const resultFile = optionValue("--result-file");
+  const fixtureControlDirectory = optionValue("--fixture-control");
   const requestedProgressWidth = optionValue("--progress-name-width");
   const shutdownAtEnd = args.includes("--shutdown-at-end");
   if (!Number.isInteger(slowMo) || slowMo < 0 || slowMo > 2000) throw new Error("--slow-mo must be an integer from 0 through 2000");
@@ -92,6 +93,7 @@ async function run() {
         executablePath,
         headless: !headed,
         slowMo,
+        reducedMotion: "no-preference",
         viewport: headed ? null : viewport,
         args: [
           ...browserArgs,
@@ -103,6 +105,9 @@ async function run() {
         const pages = context.pages();
         const page = pages.find((item) => item.url().startsWith(baseUrl)) || pages[0] || await context.newPage();
         if (!page.url().startsWith(baseUrl)) await page.goto(baseUrl, { waitUntil: "networkidle" });
+        if (await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+          throw new Error("Workbench zoom validation requires normal motion");
+        }
         for (const extraPage of context.pages()) {
           if (extraPage !== page) await extraPage.close();
         }
@@ -246,7 +251,7 @@ async function run() {
       }
 
       try {
-        const journeyResult = await journey.run({ page, baseUrl, assert, check, playback });
+        const journeyResult = await journey.run({ page, baseUrl, assert, check, playback, fixtureControlDirectory });
         if (journeyResult?.shutdownVerified) shutdownVerified = true;
         if (journeyResult?.requestRunnerShutdown) {
           shutdownRequested = true;

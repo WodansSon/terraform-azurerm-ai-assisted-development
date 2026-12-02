@@ -1,4 +1,4 @@
-const { openWorkbench } = require("../helpers/workbench.cjs");
+const { openWorkbench, restoreFixtureDecisions } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-PREVIEW-001",
@@ -127,10 +127,9 @@ async function run({ page, baseUrl, assert }) {
         updatedAt: new Date().toISOString()
       };
     }
-    state.session.approverName = "fixture-codeowner";
     state.session.updatedAt = new Date().toISOString();
     refreshEffectiveCandidates();
-    await persistSession();
+    await persistSession(state.session, null, { operation: "save-decisions", candidateKeys: selected.map(candidate => candidate.key) });
     renderAll();
     switchView("preview");
     return {
@@ -237,7 +236,7 @@ async function run({ page, baseUrl, assert }) {
   assert(approvalStatus.relationshipsRequired, "Clearing Rule Issues bypassed the relationship-review gate for planned mutations");
   assert(approvalStatus.readyValid && approvalStatus.readyColor === "rgb(97, 226, 148)" && approvalStatus.expectedReadyColor === "#61e294", `Ready Preview status is not green (${JSON.stringify(approvalStatus)})`);
   assert(approvalStatus.draftValid && approvalStatus.draftColor === "rgb(229, 186, 125)" && approvalStatus.expectedDraftColor === "#e5ba7d", `Draft Preview status is not amber (${JSON.stringify(approvalStatus)})`);
-  assert(approvalStatus.expectedWidth === 72 && [approvalStatus.blockedWidth, approvalStatus.readyWidth, approvalStatus.draftWidth].every((width) => width === approvalStatus.expectedWidth), `Promotion approval status geometry changed between Blocked, Ready, and Draft (${JSON.stringify(approvalStatus)})`);
+  assert(approvalStatus.expectedWidth === 80 && [approvalStatus.blockedWidth, approvalStatus.readyWidth, approvalStatus.draftWidth].every((width) => width === approvalStatus.expectedWidth), `Promotion approval status geometry changed between Blocked, Ready, and Draft (${JSON.stringify(approvalStatus)})`);
 
   const approvalRequirements = await inspectApprovalRequirements(page);
   assert(Object.values(approvalRequirements).every(Boolean), `Approval identity or three-state requirements regressed: ${JSON.stringify(approvalRequirements)}`);
@@ -384,7 +383,8 @@ async function run({ page, baseUrl, assert }) {
   assert(Math.abs(reviewModel.toolbarHeight - 60) < 0.001 && reviewModel.fileHeaderHeights.length > 0
     && reviewModel.fileHeaderHeights.every(height => Math.abs(height - 42) < 0.001),
     `Preview toolbar or sticky file headers do not match authenticated GitHub geometry (toolbar=${reviewModel.toolbarHeight}, headers=${JSON.stringify(reviewModel.fileHeaderHeights)})`);
-  assert(reviewModel.codeownerShields === 10 && reviewModel.viewedControls.length === 9 && reviewModel.viewedControls.every((control) => control.width === 77 && control.height === 28),
+  assert(reviewModel.codeownerShields === 10 && reviewModel.viewedControls.length === 9
+    && reviewModel.viewedControls.every((control) => Math.abs(control.width - 77) < 0.001 && Math.abs(control.height - 28) < 0.001),
     `Preview file headers do not retain changed-file CODEOWNERS controls and the protected reference shield (shields=${reviewModel.codeownerShields}, controls=${JSON.stringify(reviewModel.viewedControls)})`);
   const expectedInitialExpansion = { proposed: true, payload: true, raw: true, protected: true };
   assert(reviewModel.toolbarText === reviewModel.expectedToolbarText && reviewModel.toolbarDiffstat.length === 5 && reviewModel.toolbarDiffstat.includes("add") && reviewModel.toolbarDiffstat.includes("neutral") && JSON.stringify(reviewModel.initialExpansion) === JSON.stringify(expectedInitialExpansion), `Preview toolbar totals, diffstat, or initial tree expansion are not synchronized to changed and protected files (${JSON.stringify(reviewModel)})`);
@@ -718,12 +718,13 @@ async function run({ page, baseUrl, assert }) {
   });
   assert(narrow.stacked && narrow.contained, "Narrow Preview does not stack the file navigator above a contained review surface");
 
-  await page.evaluate(async () => {
-    state.session = globalThis.__previewReviewSessionSnapshot;
+  const original = await page.evaluate(() => {
+    const snapshot = globalThis.__previewReviewSessionSnapshot;
     delete globalThis.__previewReviewSessionSnapshot;
-    refreshEffectiveCandidates();
-    await persistSession();
-    renderAll();
+    return snapshot;
+  });
+  await restoreFixtureDecisions(page, original);
+  await page.evaluate(() => {
     switchView("catalog");
   });
 }

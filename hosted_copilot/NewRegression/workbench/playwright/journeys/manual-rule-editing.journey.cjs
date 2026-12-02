@@ -1,4 +1,4 @@
-const { mockRelationshipReviews, openWorkbench, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
+const { mockRelationshipReviews, openWorkbench, restoreFixtureDecisions, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
 
 const behaviorIds = ["WB-UX-EDITING-001", "WB-UX-EDITING-002", "WB-UX-EDITING-003"];
 
@@ -36,9 +36,23 @@ async function exerciseResolutionDialog(page, assert, candidateKey) {
   }, candidateKey);
   const open = async () => {
     await page.locator(`[data-rule-issue-rule="${fixture.ruleId}"]`).click();
-    await page.locator("[data-rule-resolution-dialog]").waitFor();
+    const dialog = page.locator("[data-rule-resolution-dialog]");
+    await dialog.waitFor();
+    assert(await dialog.getByRole("button", { name: "Cancel", exact: true }).evaluate(element =>
+      document.activeElement === element), "Opening resolution did not retain initial keyboard focus on Cancel");
   };
   try {
+    assert(await page.locator(`[data-rule-issue-key="relationship:${fixture.ruleId}:fixture-resolution"]`).evaluate(row => {
+      const heading = row.querySelector(".rule-issue-row-heading strong");
+      const references = [...heading.querySelectorAll(".rule-reference")];
+      const referenceColor = getComputedStyle(row.querySelector(".rule-issue-ids .rule-reference")).color;
+      const issue = getRuleIssues().find(item => item.id === row.dataset.ruleIssueKey);
+      return references.length === 2
+        && references.every(reference => getComputedStyle(reference).color === referenceColor
+          && getComputedStyle(reference).fontWeight === "600")
+        && getComputedStyle(heading).color !== referenceColor
+        && heading.textContent === formatRuleIssueTitle(issue.title);
+    }), "Issue-list description IDs lost shared color, semibold weight, neutral surrounding text, or title wording");
     await page.evaluate(() => {
       globalThis.__copyFixture = { writer: navigator.clipboard.writeText, toast: showToast, writes: [], messages: [], fail: false };
       navigator.clipboard.writeText = async text => { __copyFixture.writes.push(text); if (__copyFixture.fail) throw new Error("Synthetic clipboard failure"); };
@@ -160,13 +174,19 @@ async function exerciseResolutionDialog(page, assert, candidateKey) {
 
     await open();
     await rationale.fill("Synthetic resolution persistence failure");
-    await page.evaluate(() => { globalThis.__resolutionDatabase = openDatabase; openDatabase = () => Promise.reject(new Error("Synthetic resolution persistence failure")); });
+    await page.evaluate(() => {
+      globalThis.__resolutionWorkingData = requestWorkingData;
+      requestWorkingData = async (operation, args) => {
+        if (operation === "save-resolution") throw Object.assign(new Error("Synthetic resolution persistence failure"), { code: "conflict" });
+        return __resolutionWorkingData(operation, args);
+      };
+    });
     try {
       await save.click();
       await page.getByText("Resolution was not saved: Synthetic resolution persistence failure", { exact: true }).waitFor();
       assert(await page.evaluate(before => JSON.stringify(state.session) === before, fixture.before), "Failed resolution persistence changed the draft");
     } finally {
-      await page.evaluate(() => { openDatabase = __resolutionDatabase; delete globalThis.__resolutionDatabase; });
+      await page.evaluate(() => { requestWorkingData = __resolutionWorkingData; delete globalThis.__resolutionWorkingData; });
     }
     await open();
     await rationale.fill("Preserve concurrent draft work.");
@@ -224,14 +244,14 @@ async function exerciseResolutionDialog(page, assert, candidateKey) {
       && getOpenRuleIssues().length === 1, fixture.key), "Original revert failed to reopen the issue or remove its Plan mutation");
   } finally {
     await page.setViewportSize(viewport);
-    await page.evaluate(async () => {
+    const original = await page.evaluate(() => {
       document.querySelector("[data-rule-resolution-dialog]")?.close();
-      state.session = __resolutionFixture.session;
+      const session = __resolutionFixture.session;
       state.ruleIssues = __resolutionFixture.issues;
       delete globalThis.__resolutionFixture;
-      await persistSession();
-      renderAll();
+      return session;
     });
+    await restoreFixtureDecisions(page, original);
   }
 }
 
@@ -309,8 +329,11 @@ async function run({ page, baseUrl, assert }) {
       "Retired relationship controls remain in Details");
     const beforeFailure = await page.evaluate(() => ({ session: JSON.stringify(state.session), pill: document.querySelector("[data-assessment-recommendation]").textContent }));
     await page.evaluate(() => {
-      globalThis.__originalEditorDatabase = openDatabase;
-      openDatabase = () => Promise.reject(new Error("Synthetic wording persistence failure"));
+      globalThis.__originalEditorWorkingData = requestWorkingData;
+      requestWorkingData = async (operation, args) => {
+        if (operation === "save-wording") throw Object.assign(new Error("Synthetic wording persistence failure"), { code: "conflict" });
+        return __originalEditorWorkingData(operation, args);
+      };
     });
     try {
       await page.locator("[data-proposed-text-save]").click();
@@ -319,7 +342,7 @@ async function run({ page, baseUrl, assert }) {
         && document.querySelector("[data-assessment-recommendation]").textContent === pill, beforeFailure)
         && await editor.inputValue() === savedText, "Failed Save changed the saved rule, pill, or unsaved buffer");
     } finally {
-      await page.evaluate(() => { openDatabase = __originalEditorDatabase; delete globalThis.__originalEditorDatabase; });
+      await page.evaluate(() => { requestWorkingData = __originalEditorWorkingData; delete globalThis.__originalEditorWorkingData; });
     }
     await page.locator("[data-proposed-text-save]").click();
     await page.evaluate(() => persistencePromise);
@@ -345,9 +368,18 @@ async function run({ page, baseUrl, assert }) {
     assert(saved.assistance, "Removing relationship checks removed AI Assistance");
 
     await page.evaluate(async (key) => {
-      state.session.manualRelationshipChecks = { [key]: { status: "failed", errorMessage: "Synthetic obsolete failure." } };
-      state.session.savedRuleEvaluations = [{ schemaVersion: 0 }];
-      await persistSession();
+      const database = await openDatabase();
+      await new Promise((resolve, reject) => {
+        const transaction = database.transaction("sessions", "readwrite");
+        transaction.objectStore("sessions").put({
+          ...structuredClone(state.session),
+          manualRelationshipChecks: { [key]: { status: "failed", errorMessage: "Synthetic obsolete failure." } },
+          savedRuleEvaluations: [{ schemaVersion: 0 }]
+        });
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error || new Error("Synthetic legacy-state write aborted"));
+      });
     }, fixture.key);
     await openWorkbench(page, baseUrl);
     const restored = await page.evaluate(({ key, issues }) => {
@@ -441,10 +473,7 @@ async function run({ page, baseUrl, assert }) {
   } finally {
     await reviews.dispose();
     page.off("pageerror", recordPageError);
-    await page.evaluate(async (session) => {
-      state.session = session;
-      await persistSession();
-    }, original);
+    await restoreFixtureDecisions(page, original);
   }
   return { behaviorIds };
 }

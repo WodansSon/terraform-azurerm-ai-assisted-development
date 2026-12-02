@@ -34,10 +34,10 @@ const STATUS_BAR_ENTRIES = Object.freeze([
     alignment: "left",
     element: "span",
     valueId: "save-indicator",
-    value: "Draft not loaded",
+    value: "Data not loaded",
     icon: "check-compact",
     iconFamily: "codicon",
-    tooltip: "Draft Autosave State",
+    tooltip: "Save Status",
     classes: ["save-indicator"]
   },
   {
