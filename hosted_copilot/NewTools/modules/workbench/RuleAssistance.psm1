@@ -106,7 +106,7 @@ function Get-RuleAssistanceRuntime {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$RepositoryRoot,
-        [Parameter(Mandatory)][string]$DisplayPath,
+        [string]$DisplayPath,
         [string]$RuleIssuesPath,
         [Parameter(Mandatory)][string]$EvaluatorCommand,
         [Parameter(Mandatory)][string]$WorkingDatabasePath
@@ -128,22 +128,26 @@ function Get-RuleAssistanceRuntime {
         'hosted_copilot/NewTools/modules/shared/HostedCli.psm1'
         'hosted_copilot/NewTools/modules/shared/HostedToolkit.Helpers.psm1'
         'hosted_copilot/NewTools/modules/workbench/WorkingStore.psm1'
+        'hosted_copilot/NewTools/modules/workbench/Workbench.Catalog.psm1'
+        'hosted_copilot/NewTools/modules/shared/HostedAdoption.psm1'
         'hosted_copilot/NewTools/internal/workbench/Invoke-WorkingStore.mjs'
         'hosted_copilot/NewTools/internal/workbench/SqliteWorkingStore.mjs'
     ) | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot $_) } }
-    $display = Get-Content -LiteralPath $DisplayPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
-    $ruleIssuesSha256 = if ([string]::IsNullOrWhiteSpace($RuleIssuesPath)) { $null } else { Get-Sha256 -Path $RuleIssuesPath }
+    $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
+    $display = $working.display
+    $displaySha256 = Get-JsonSnapshotSha256 -Value $display -Depth 100
+    $ruleIssuesSha256 = Get-JsonSnapshotSha256 -Value $working.ruleIssues -Depth 100
     return [ordered]@{
         model = $Model
         reasoningEffort = $ReasoningEffort
         profiles = $configuration.chatProfiles
         maximumPromptBytes = 393216
-        displaySha256 = Get-Sha256 -Path $DisplayPath
+        displaySha256 = $displaySha256
         catalogSha256 = $display.catalog.contentSha256
         protectedRulesSha256 = $display.catalog.protectedRulesContentSha256
         ruleIssuesSha256 = $ruleIssuesSha256
         authoritySha256 = Get-JsonSnapshotSha256 -Value ([ordered]@{
-            files = @($files); display = Get-Sha256 -Path $DisplayPath
+            files = @($files); display = $displaySha256
             ruleIssues = $ruleIssuesSha256
             evaluator = $EvaluatorCommand
         })

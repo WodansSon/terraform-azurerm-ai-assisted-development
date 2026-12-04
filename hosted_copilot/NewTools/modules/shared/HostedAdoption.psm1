@@ -114,4 +114,50 @@ function Assert-HostedGuidanceCapacity {
     if ($Capacity.totalGuardedTokens -ne $total -or $Capacity.status -cne $status) { throw 'Guidance capacity overall accounting is inconsistent' }
 }
 
-Export-ModuleMember -Function Resolve-HostedAdoptionPath, Get-HostedAdoptionConfiguration, Get-HostedTokenPolicy, Assert-HostedGuidanceCapacity
+function Get-HostedGuidanceCapacity {
+    param([Parameter(Mandatory)][string]$HostedRoot, [string]$DescriptorPath = 'NewTools/config/adoption.json')
+
+    $configuration = Get-HostedAdoptionConfiguration -HostedRoot $HostedRoot -DescriptorPath $DescriptorPath
+    $tokenPolicy = Get-HostedTokenPolicy -Configuration $configuration
+    $policy = $tokenPolicy.policy
+    $reports = [Collections.Generic.List[object]]::new()
+    $reportsByName = @{}
+    foreach ($spec in @($policy.areas) + @($policy.combinations)) {
+        if ($spec.PSObject.Properties['path']) {
+            $path = Resolve-HostedAdoptionPath -HostedRoot $configuration.hostedRoot -RelativePath $spec.path
+            $characterCount = [IO.File]::ReadAllText($path).Length
+            $estimatedTokens = [long][Math]::Ceiling($characterCount / 4.0)
+            $guardedTokens = [long][Math]::Ceiling($estimatedTokens * (1 + $policy.safetyMarginPercent / 100.0))
+            $kind = 'file'
+            $paths = @([string]$spec.path)
+        }
+        else {
+            $members = @($spec.members | ForEach-Object { $reportsByName[[string]$_] })
+            $characterCount = [long]($members | Measure-Object characterCount -Sum).Sum
+            $estimatedTokens = [long]($members | Measure-Object estimatedTokens -Sum).Sum
+            $guardedTokens = [long]($members | Measure-Object guardedTokens -Sum).Sum
+            $kind = 'combined'
+            $paths = @($members | ForEach-Object { $_.paths })
+        }
+        $report = [pscustomobject][ordered]@{
+            name = $spec.name; kind = $kind; paths = $paths; characterCount = $characterCount
+            estimatedTokens = $estimatedTokens; guardedTokens = $guardedTokens; budgetTokens = $spec.budgetTokens
+            budgetHeadroomTokens = $spec.budgetTokens - $guardedTokens
+            utilizationPercent = [Math]::Round($guardedTokens / $spec.budgetTokens * 100, 2)
+            withinBudget = $guardedTokens -le $spec.budgetTokens
+        }
+        $reports.Add($report)
+        $reportsByName[[string]$spec.name] = $report
+    }
+    $total = [long](@($reports | Where-Object kind -CEQ 'file') | Measure-Object guardedTokens -Sum).Sum
+    $capacity = [pscustomobject][ordered]@{
+        status = if ($total -le $policy.maximumGuidanceTokens -and @($reports | Where-Object { -not $_.withinBudget }).Count -eq 0) { 'passed' } else { 'failed' }
+        tokenPolicySha256 = $tokenPolicy.sha256; maximumGuidanceTokens = $policy.maximumGuidanceTokens
+        totalGuardedTokens = $total; estimator = $policy.estimator; safetyMarginPercent = $policy.safetyMarginPercent
+        reportCount = $reports.Count; reports = $reports.ToArray()
+    }
+    Assert-HostedGuidanceCapacity -Capacity $capacity -TokenPolicy $tokenPolicy
+    return $capacity
+}
+
+Export-ModuleMember -Function Resolve-HostedAdoptionPath, Get-HostedAdoptionConfiguration, Get-HostedTokenPolicy, Assert-HostedGuidanceCapacity, Get-HostedGuidanceCapacity

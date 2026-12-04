@@ -49,8 +49,7 @@ foreach ($name in $startupModels.resetProfiles) {
 }
 $EvaluatorCommand = $cliLaunch.commandPath
 $assistanceParameters = @{
-    RepositoryRoot = $RepositoryRoot; DisplayPath = Join-Path $resolvedSiteDirectory 'workbench-display.json'
-    RuleIssuesPath = Join-Path $resolvedSiteDirectory 'workbench-rule-issues.json'
+    RepositoryRoot = $RepositoryRoot
     EvaluatorCommand = $EvaluatorCommand; WorkingDatabasePath = $WorkingDatabasePath
 }
 $url = "http://127.0.0.1:$Port/"
@@ -207,9 +206,18 @@ try {
                 continue
             }
             if ($method -in @('GET', 'HEAD') -and $requestUri.AbsolutePath -eq '/runtime-config') {
-                $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue (Get-RuleAssistanceRuntime @assistanceParameters) -Force
-                $reviewRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $RepositoryRoot -DisplayPath $assistanceParameters.DisplayPath -WorkingDatabasePath $WorkingDatabasePath
-                $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue $reviewRuntime -Force
+                try {
+                    $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue (Get-RuleAssistanceRuntime @assistanceParameters) -Force
+                    $reviewRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $RepositoryRoot -WorkingDatabasePath $WorkingDatabasePath
+                    $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue $reviewRuntime -Force
+                    $runtimeConfig | Add-Member -NotePropertyName workingDataInitialized -NotePropertyValue $true -Force
+                }
+                catch {
+                    if ($_.Exception.GetBaseException().Data['WorkingStoreCode'] -cne 'not-initialized') { throw }
+                    $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue $null -Force
+                    $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue $null -Force
+                    $runtimeConfig | Add-Member -NotePropertyName workingDataInitialized -NotePropertyValue $false -Force
+                }
                 $runtimeConfigBytes = [Text.Encoding]::UTF8.GetBytes(($runtimeConfig | ConvertTo-Json -Depth 20 -Compress))
                 Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $runtimeConfigBytes -IncludeBody ($method -eq 'GET')
                 continue
@@ -229,11 +237,13 @@ try {
                             ConvertFrom-Json -AsHashtable -Depth 100 -DateKind String
                         $context = @{}
                         if ($operation.operation -cnotin @('cached-model-options', 'save-model-profile')) {
+                            $intake = if ($operation.operation -ceq 'initialize') {
+                                @{ DisplayPath = (Join-Path $resolvedSiteDirectory 'workbench-display.json'); RuleIssuesPath = (Join-Path $resolvedSiteDirectory 'workbench-rule-issues.json') }
+                            } else { @{ RepositoryRoot = $RepositoryRoot } }
                             $context = Get-WorkbenchStoreContext `
                                 -CatalogPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
                                 -ProtectedRulesPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
-                                -DisplayPath $assistanceParameters.DisplayPath -RuleIssuesPath $assistanceParameters.RuleIssuesPath `
-                                -Identity $runtimeConfig.maintainerIdentity -DatabasePath $WorkingDatabasePath
+                                -Identity $runtimeConfig.maintainerIdentity -DatabasePath $WorkingDatabasePath @intake
                             if ($operation.operation -ceq 'prepare-chat') {
                                 $chatRuntime = Get-RuleAssistanceRuntime @assistanceParameters
                                 $context.chatAuthoritySha256 = $chatRuntime.authoritySha256
@@ -279,7 +289,7 @@ try {
                 }
                 try {
                     $requestBody = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
-                    $reviewParameters = @{ RepositoryRoot = $RepositoryRoot; DisplayPath = $assistanceParameters.DisplayPath; EvaluatorCommand = $EvaluatorCommand; ReceiptDirectory = $receiptDirectory; WorkingDatabasePath = $WorkingDatabasePath }
+                    $reviewParameters = @{ RepositoryRoot = $RepositoryRoot; EvaluatorCommand = $EvaluatorCommand; ReceiptDirectory = $receiptDirectory; WorkingDatabasePath = $WorkingDatabasePath }
                     $evaluationRequests.Add((Start-RelationshipReviewRequest -RunspacePool $evaluationPool -Client $client -RequestBody $requestBody -Parameters $reviewParameters))
                     $deferredResponse = $true
                 } catch {
@@ -299,7 +309,7 @@ try {
                     $body = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
                     $envelope = $body | ConvertFrom-Json -Depth 5 -DateKind String
                     $json = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String([string]$envelope.payloadBase64))
-                    $verification = Test-RelationshipReviewApproval -Request ($json | ConvertFrom-Json -Depth 100 -DateKind String) -RepositoryRoot $RepositoryRoot -DisplayPath $assistanceParameters.DisplayPath -ReceiptDirectory $receiptDirectory -WorkingDatabasePath $WorkingDatabasePath
+                    $verification = Test-RelationshipReviewApproval -Request ($json | ConvertFrom-Json -Depth 100 -DateKind String) -RepositoryRoot $RepositoryRoot -ReceiptDirectory $receiptDirectory -WorkingDatabasePath $WorkingDatabasePath
                     Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($verification | ConvertTo-Json -Compress))) -IncludeBody $true
                 } catch {
                     $failure = Get-RelationshipReviewFailure 'snapshot-changed'

@@ -35,7 +35,8 @@ else {
         $relatedIds = @('IMPL-PATCH-001')
         if ($mode -ceq 'grouped-conflict') { $relatedIds += [IO.File]::ReadAllText((Join-Path $control 'relationship-third-rule')) }
         $findings = @($relatedIds | ForEach-Object {
-            $related = @($context.effectiveCatalog | Where-Object id -CEQ $_)[0]
+            $relatedId = $_
+            $related = @($context.effectiveCatalog | Where-Object { $_.id -ceq $relatedId -and $_.status -ceq 'active' })[0]
             @{
                 ruleId = $subject.id; relatedRuleId = $related.id; relationship = 'conflicts'
                 ruleQuote = $subject.text; relatedQuote = $related.text; relatedText = $related.text

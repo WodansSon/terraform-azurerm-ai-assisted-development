@@ -1061,28 +1061,19 @@ async function loadBundle() {
   setSaveIndicator("Loading display", { kind: "standard", icon: "ellipsis" });
   try {
     const iconSprites = await preloadIconSprites();
-    const [displayResponse, ruleIssuesResponse, waitingPhrasesResponse] = await Promise.all([
-      fetch("workbench-display.json", { cache: "no-store" }),
-      fetch("workbench-rule-issues.json", { cache: "no-store" }),
-      fetch("assistance-waiting-phrases.json", { cache: "no-store" })
-    ]);
-    if (!displayResponse.ok) throw new Error(`Display request failed with ${displayResponse.status}`);
-    if (!ruleIssuesResponse.ok) throw new Error(`Rule Issues request failed with ${ruleIssuesResponse.status}`);
+    const waitingPhrasesResponse = await fetch("assistance-waiting-phrases.json", { cache: "no-store" });
     if (!waitingPhrasesResponse.ok) throw new Error(`Assistance waiting phrases request failed with ${waitingPhrasesResponse.status}`);
-    let [display, ruleIssueBundle, waitingPhrases] = await Promise.all([displayResponse.json(), ruleIssuesResponse.json(), waitingPhrasesResponse.json()]);
+    ruleAssistanceWaitingPhrases = validateRuleAssistanceWaitingPhrases(await waitingPhrasesResponse.json());
+    ruleAssistanceWaitingPhraseBag = [];
+    await loadWorkbenchRuntimeConfig();
+    const working = await requestWorkingData("load-workbench");
+    const display = working.display;
+    const ruleIssueBundle = working.ruleIssues;
     validateDisplay(display);
     validateRuleIssueBundle(ruleIssueBundle);
-    ruleAssistanceWaitingPhrases = validateRuleAssistanceWaitingPhrases(waitingPhrases);
-    ruleAssistanceWaitingPhraseBag = [];
     if (!sourceFilesEqual(display.sourceFiles, ruleIssueBundle.sourceFiles)) {
       throw new Error("The Workbench display and Rule Issues source files do not match.");
     }
-    await loadWorkbenchRuntimeConfig();
-    const working = await requestWorkingData("load-workbench");
-    display = working.display;
-    ruleIssueBundle = working.ruleIssues;
-    validateDisplay(display);
-    validateRuleIssueBundle(ruleIssueBundle);
     sqlWorkingData = working;
     state.bundle = display;
     state.ruleIssueBundle = ruleIssueBundle;
@@ -1497,7 +1488,7 @@ function renderRuleIssueFilters() {
     state.ruleIssueFilter = visibleFilters[0]?.key || RULE_ISSUE_FILTERS[0].key;
   }
   elements["rule-issues-filters"].innerHTML = visibleFilters.map((filter) => `
-    <button class="candidate-pane-tab clickable ${state.ruleIssueFilter === filter.key ? "active" : ""}" type="button" role="tab" data-rule-issue-filter="${filter.key}" aria-selected="${state.ruleIssueFilter === filter.key}">${escapeHtml(filter.label)} <span>${formatNumber(counts[filter.key])}</span></button>
+    <button class="candidate-pane-tab clickable ${state.ruleIssueFilter === filter.key ? "active" : ""}" type="button" role="tab" data-rule-issue-filter="${filter.key}" aria-selected="${state.ruleIssueFilter === filter.key}">${escapeHtml(filter.label)} <span class="ui-badge count-badge count-badge--compact count-badge--warning">${formatNumber(counts[filter.key])}</span></button>
   `).join("");
   renderRuleIssueTabPagination(true);
 }
@@ -1863,17 +1854,17 @@ function renderRuleIssueRule(rule, issue, resolutionControls = true) {
   const action = candidate && saved?.sourceHash === candidate.hash ? getDecision(candidate).action
     : operation?.action || ({ promote: "add", replace: "update", retire: "retire", exclude: "exclude", defer: "defer" })[rule.disposition];
   const actionBadge = isProtected
-    ? `<span class="ui-badge status-capsule recommendation-badge immutable">Immutable</span>`
+    ? `<span class="ui-badge status-capsule recommendation-badge immutable"><span>Immutable</span></span>`
     : action
-      ? `<span class="ui-badge status-capsule decision-badge ${escapeHtml(action)}">${escapeHtml(formatRecommendation(action))}</span>`
-      : `<span class="ui-badge status-capsule decision-badge ${rule.disposition === "keep" ? "no-change" : "defer"}">${escapeHtml(capitalize(rule.disposition))}</span>`;
+      ? `<span class="ui-badge status-capsule decision-badge ${escapeHtml(action)}"><span>${escapeHtml(formatRecommendation(action))}</span></span>`
+      : `<span class="ui-badge status-capsule decision-badge ${rule.disposition === "keep" ? "no-change" : "defer"}"><span>${escapeHtml(capitalize(rule.disposition))}</span></span>`;
   return renderRuleTextPanel({
     id: `rule-issue-${issue.id}-${rule.id}`,
     title: rule.id,
     titleClassName: "rule-reference",
     text: rule.text,
     ruleIds: issue.ruleIds,
-    statusMarkup: `<span class="ui-badge status-capsule catalog-status ${isProtected ? "protected" : escapeHtml(rule.status)}">${isProtected ? "Protected" : escapeHtml(capitalize(rule.status))}</span>${actionBadge}`,
+    statusMarkup: `<span class="ui-badge status-capsule catalog-status ${isProtected ? "protected" : escapeHtml(rule.status)}"><span>${isProtected ? "Protected" : escapeHtml(capitalize(rule.status))}</span></span>${actionBadge}`,
     accent: ({ keep: "success", promote: "success", retire: "danger", replace: "danger", exclude: "danger" })[rule.disposition] || "none",
     disabled: isProtected,
     className: isProtected ? "protected-reference" : "",
@@ -2110,7 +2101,7 @@ function openRuleIssueResolutionDialog(issue, rule, trigger) {
       ruleIds: issue.ruleIds,
       className: "rule-resolution-text" + (active ? " wording-selected" : ""),
       titleClassName: "rule-resolution-text-title",
-      statusMarkup: '<span class="ui-badge status-capsule decision-badge ' + escapeHtml(decision.action) + '" data-resolution-panel-action data-workbench-tooltip="' + (version === "pending" ? "Pending Resolution Action" : "Assessment Baseline Action") + '">' + escapeHtml(formatRecommendation(decision.action)) + '</span>'
+      statusMarkup: '<span class="ui-badge status-capsule decision-badge ' + escapeHtml(decision.action) + '" data-resolution-panel-action data-workbench-tooltip="' + (version === "pending" ? "Pending Resolution Action" : "Assessment Baseline Action") + '"><span>' + escapeHtml(formatRecommendation(decision.action)) + '</span></span>'
     });
     return markup.replace('</section>', '<div class="rule-resolution-decision-summary"><span class="control-subtitle">Resolution Rationale:</span><p class="rule-resolution-decision-rationale" data-resolution-panel-rationale></p><div data-resolution-panel-metadata></div></div></section>');
   };
@@ -2119,7 +2110,7 @@ function openRuleIssueResolutionDialog(issue, rule, trigger) {
     const badgeClass = 'ui-badge status-capsule decision-badge ' + decision.action;
     if (badge.className !== badgeClass) badge.className = badgeClass;
     const actionText = formatRecommendation(decision.action);
-    if (badge.textContent !== actionText) badge.textContent = actionText;
+    if (badge.firstElementChild.textContent !== actionText) badge.firstElementChild.textContent = actionText;
     const rationaleText = decision.rationale || 'None';
     const rationaleValue = panel.querySelector('[data-resolution-panel-rationale]');
     if (rationaleValue.textContent !== rationaleText) rationaleValue.textContent = rationaleText;
@@ -2359,7 +2350,7 @@ function renderRuleIssues() {
       : issue.blocking || issue.classification.includes("conflict") || issue.classification === "contradiction" ? "excluded" : "warning";
     return `
     <button class="rule-issue-row clickable ${issueState.status === "resolved" ? "resolved" : ""} ${issue.id === state.activeRuleIssueKey ? "active" : ""}" type="button" data-rule-issue-key="${escapeHtml(issue.id)}" data-resolution-status="${issueState.status}" aria-pressed="${issue.id === state.activeRuleIssueKey}">
-      <span class="rule-issue-row-heading"><strong>${renderRuleReferences(formatRuleIssueTitle(issue.title), issue.ruleIds, "rule-reference type-emphasis")}</strong><span class="ui-badge status-capsule rule-issue-kind ${escapeHtml(issue.classification)} status-badge ${tone} type-compact">${escapeHtml(issueState.label)}</span></span>
+      <span class="rule-issue-row-heading"><strong>${renderRuleReferences(formatRuleIssueTitle(issue.title), issue.ruleIds, "rule-reference type-emphasis")}</strong><span class="ui-badge status-capsule rule-issue-kind ${escapeHtml(issue.classification)} status-badge ${tone} type-compact"><span>${escapeHtml(issueState.label)}</span></span></span>
       <span class="rule-issue-ids">${renderRuleIssueIds(getVisibleRuleIssueRules(issue).map((rule) => rule.id))}</span>
     </button>
   `;
@@ -2752,10 +2743,10 @@ function getRelationshipReviewAttention(candidate, proposedText = getRelationshi
 function renderRelationshipReviewStatus(candidate, proposedText) {
   const current = getRelationshipReviewState(candidate, proposedText);
   if (current.status === "unchanged") return "";
-  if (current.status === "current") return '<span class="ui-badge status-capsule status-badge success" data-relationship-review-status>Relationships Checked</span>';
-  if (current.status === "findings") return '<span class="ui-badge status-capsule status-badge warning" data-relationship-review-status>Relationships Checked</span>';
+  if (current.status === "current") return '<span class="ui-badge status-capsule status-badge success" data-relationship-review-status><span>Relationships Checked</span></span>';
+  if (current.status === "findings") return '<span class="ui-badge status-capsule status-badge warning" data-relationship-review-status><span>Relationships Checked</span></span>';
   const attention = getRelationshipReviewAttention(candidate, proposedText);
-  return `<button class="ui-badge status-capsule status-badge warning clickable" type="button" data-relationship-review-status data-relationship-review-open aria-label="${escapeHtml(attention.label)}" data-workbench-tooltip="${escapeHtml(attention.label)}">${escapeHtml(attention.label)}</button>`;
+  return `<button class="ui-badge status-capsule status-badge warning clickable" type="button" data-relationship-review-status data-relationship-review-open aria-label="${escapeHtml(attention.label)}" data-workbench-tooltip="${escapeHtml(attention.label)}"><span>${escapeHtml(attention.label)}</span></button>`;
 }
 
 function getRelationshipReviewElapsed(candidate) {
@@ -2936,7 +2927,7 @@ function getCatalogStatus(candidate) {
 }
 
 function renderCatalogStatusBadge(catalogStatus) {
-  return `<span class="ui-badge status-capsule catalog-status ${escapeHtml(catalogStatus.key)}">${escapeHtml(catalogStatus.label)}</span>`;
+  return `<span class="ui-badge status-capsule catalog-status ${escapeHtml(catalogStatus.key)}"><span>${escapeHtml(catalogStatus.label)}</span></span>`;
 }
 
 function renderDetailHeaderActions(statuses) {
@@ -2952,7 +2943,7 @@ function renderCurrentHostedRules(catalogStatus) {
   if (!catalogStatus.rules.length) return "";
   return catalogStatus.rules.map((rule) => {
     return `<div class="current-hosted-rule">
-      <div class="current-hosted-rule-heading"><span class="section-label">Current Hosted Rule: <strong class="rule-reference">${escapeHtml(rule.id)}</strong></span><span class="current-hosted-rule-statuses"><span class="ui-badge status-capsule catalog-status ${escapeHtml(rule.status)}">${escapeHtml(capitalize(rule.status))}</span></span></div>
+      <div class="current-hosted-rule-heading"><span class="section-label">Current Hosted Rule: <strong class="rule-reference">${escapeHtml(rule.id)}</strong></span><span class="current-hosted-rule-statuses"><span class="ui-badge status-capsule catalog-status ${escapeHtml(rule.status)}"><span>${escapeHtml(capitalize(rule.status))}</span></span></span></div>
       <pre class="evidence-box scroll-surface">${escapeHtml(rule.text)}</pre></div>`;
   }).join("");
 }
@@ -3955,6 +3946,7 @@ function ensureCandidateHierarchicalView() {
       getInput: () => state.candidates,
       shouldCascadeTransition: ({ incomingRoot, stickyNodes }) => incomingRoot.data.override === true || stickyNodes.some((node) => node.depth === 0 && node.data.override === true),
       renderRow: renderCandidateHierarchyRow,
+      onRendered: scheduleTruncationTooltips,
       onExpandedChange: (node, expanded) => candidateExpansionState.set(node.id, expanded),
       handleAction: (_node, event, target) => {
         if (target !== "sticky") return;
@@ -4002,7 +3994,7 @@ function renderSourceSummaryLabel(sourceType, label, decoration) {
     ? `${revision.repository} · ${revision.configuredRef}@${shortCommit}`
     : "";
   const provenance = sourceType === "upstream" && provenanceLabel
-    ? `<span class="ui-badge status-capsule source-provenance-pill type-compact" data-workbench-tooltip="${escapeHtml(provenanceLabel)}">${escapeHtml(provenanceLabel)}</span>`
+    ? `<span class="ui-badge status-capsule source-provenance-pill type-compact" data-workbench-tooltip="${escapeHtml(provenanceLabel)}"><span>${escapeHtml(provenanceLabel)}</span></span>`
     : "";
   const selection = decoration === undefined ? "" : renderCandidateAggregateDecoration(decoration);
   return `<span class="source-summary-label"><strong>${escapeHtml(label)}</strong>${provenance}${selection}</span>`;
@@ -4173,6 +4165,7 @@ function ensureAssessmentHierarchicalView() {
       getDefaultRowHeight: () => getWorkbenchPixelMetric("--tree-row-height"),
       getInput: () => state.assessedCandidates,
       renderRow: renderAssessmentHierarchyRow,
+      onRendered: scheduleTruncationTooltips,
       onExpandedChange: (node, expanded) => assessmentExpansionState.set(node.id, expanded),
       handleAction: (_node, event, target) => {
         if (target !== "sticky") return;
@@ -4250,12 +4243,12 @@ function renderAssessmentResultRow(candidate) {
   const assessment = getAssessment(candidate);
   const override = getApplicabilityOverride(candidate);
   const overrideStatus = override
-    ? `<button class="ui-badge status-capsule status-badge warning assessment-override-pill clickable" type="button" data-assessment-override-detail="${escapeHtml(candidate.key)}" aria-label="Open Maintainer Override for ${escapeHtml(getEffectiveHostedRuleId(candidate))}">Contested</button>`
-    : `<span class="ui-badge status-capsule status-badge neutral assessment-override-pill">None</span>`;
+    ? `<button class="ui-badge status-capsule status-badge warning assessment-override-pill clickable" type="button" data-assessment-override-detail="${escapeHtml(candidate.key)}" aria-label="Open Maintainer Override for ${escapeHtml(getEffectiveHostedRuleId(candidate))}"><span>Contested</span></button>`
+    : `<span class="ui-badge status-capsule status-badge neutral assessment-override-pill"><span>None</span></span>`;
   return `
     <div class="assessment-result-row clickable ${candidate.key === state.assessmentActiveKey ? "active" : ""}" role="button" tabindex="0" data-assessment-key="${escapeHtml(candidate.key)}" ${candidate.key === state.assessmentActiveKey ? 'aria-current="true"' : ""}>
       <span class="candidate-tree-copy"><strong>${escapeHtml(getEffectiveHostedRuleId(candidate))}</strong><small>${escapeHtml(candidate.title)}</small></span>
-      <span class="assessment-result-summary"><span class="ui-badge status-capsule candidate-lifecycle ${escapeHtml(candidate.state)}">${escapeHtml(formatCandidateLifecycle(candidate.state))}</span>${renderAssessmentRecommendation(assessment, false)}<span class="assessment-override-cell">${overrideStatus}</span></span>
+      <span class="assessment-result-summary"><span class="ui-badge status-capsule candidate-lifecycle ${escapeHtml(candidate.state)}"><span>${escapeHtml(formatCandidateLifecycle(candidate.state))}</span></span>${renderAssessmentRecommendation(assessment, false)}<span class="assessment-override-cell">${overrideStatus}</span></span>
     </div>
   `;
 }
@@ -4281,9 +4274,9 @@ function renderAssessmentResultDetail() {
         <div class="source-line"><span>${escapeHtml(candidate.sourcePath)}</span><span>${escapeHtml(candidate.hash.slice(0, 12))}</span></div>
       </div>
       ${renderDetailHeaderActions(`
-        <span class="ui-badge status-capsule status-badge ${eligible ? "success" : "excluded"}">${eligible ? "Eligible" : "Excluded"}</span>
-        ${override ? `<button class="ui-badge status-capsule status-badge warning clickable" type="button" data-override-jump="${escapeHtml(candidate.key)}" aria-label="Go to Maintainer Override" data-workbench-tooltip="Go to maintainer override">Contested</button>` : ""}
-        ${included ? `<button class="ui-badge status-capsule status-badge success clickable" type="button" data-override-jump="${escapeHtml(candidate.key)}" aria-label="Go to Maintainer Override" data-workbench-tooltip="Go to maintainer override">Maintainer Included</button>` : ""}
+        <span class="ui-badge status-capsule status-badge ${eligible ? "success" : "excluded"}"><span>${eligible ? "Eligible" : "Excluded"}</span></span>
+        ${override ? `<button class="ui-badge status-capsule status-badge warning clickable" type="button" data-override-jump="${escapeHtml(candidate.key)}" aria-label="Go to Maintainer Override" data-workbench-tooltip="Go to maintainer override"><span>Contested</span></button>` : ""}
+        ${included ? `<button class="ui-badge status-capsule status-badge success clickable" type="button" data-override-jump="${escapeHtml(candidate.key)}" aria-label="Go to Maintainer Override" data-workbench-tooltip="Go to maintainer override"><span>Maintainer Included</span></button>` : ""}
         ${renderCatalogStatusBadge(catalogStatus)}
       `)}
     </div>
@@ -4472,7 +4465,7 @@ function renderCandidateTreeRow(candidate) {
     <div class="candidate-tree-row clickable ${candidate.key === state.activeKey ? "active" : ""} ${inPlan ? "in-plan" : ""} ${decoration ? `candidate-decoration-${decoration.status}` : ""}" role="button" tabindex="0" data-candidate-key="${escapeHtml(candidate.key)}" ${candidate.key === state.activeKey ? 'aria-current="true"' : ""}>
       <input class="${planSelectable ? "" : "candidate-plan-unavailable"}" type="checkbox" data-decision-key="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(planAriaLabel)}" data-workbench-tooltip="${escapeHtml(planTooltip)}" ${inPlan ? "checked" : ""} ${planSelectable ? "" : 'disabled aria-hidden="true" tabindex="-1"'}>
       <span class="candidate-tree-copy"><strong>${escapeHtml(displayId)}</strong><small>${escapeHtml(candidate.title)}</small>${renderCandidateDecoration(decoration, "candidate-decoration-icon")}</span>
-      <span class="candidate-tree-summary"><span class="ui-badge status-capsule candidate-lifecycle ${escapeHtml(candidate.state)}">${escapeHtml(formatCandidateLifecycle(candidate.state))}</span><span class="ui-badge status-capsule catalog-status ${catalogStatus.key}">${escapeHtml(catalogStatus.label)}</span><span class="tree-impact">${impact}</span><span class="tree-cost">${assessment ? formatCandidateTokenValue(candidate, assessment) : "—"}</span>${renderAssessmentRecommendation(assessment, false)}</span>
+      <span class="candidate-tree-summary"><span class="ui-badge status-capsule candidate-lifecycle ${escapeHtml(candidate.state)}"><span>${escapeHtml(formatCandidateLifecycle(candidate.state))}</span></span><span class="ui-badge status-capsule catalog-status ${catalogStatus.key}"><span>${escapeHtml(catalogStatus.label)}</span></span><span class="tree-impact">${impact}</span><span class="tree-cost">${assessment ? formatCandidateTokenValue(candidate, assessment) : "—"}</span>${renderAssessmentRecommendation(assessment, false)}</span>
     </div>
   `;
 }
@@ -4481,7 +4474,7 @@ function renderProtectedRuleTreeRow(rule) {
   return `
     <div class="candidate-tree-row clickable protected-rule-row ${rule.id === state.activeProtectedRuleId ? "active" : ""}" role="button" tabindex="0" data-protected-rule-id="${escapeHtml(rule.id)}" ${rule.id === state.activeProtectedRuleId ? 'aria-current="true"' : ""}>
       ${icon("lock")}<span class="candidate-tree-copy"><strong>${escapeHtml(rule.id)}</strong><small>${escapeHtml(rule.title)}</small></span>
-      <span class="candidate-tree-summary"><span class="ui-badge status-capsule candidate-lifecycle required">Required</span><span class="ui-badge status-capsule catalog-status protected">Protected</span><span class="tree-impact">${rule.impact}</span><span class="tree-cost">${formatNumber(rule.guardedTokens)}</span><span class="ui-badge status-capsule recommendation-badge immutable">Immutable</span></span>
+      <span class="candidate-tree-summary"><span class="ui-badge status-capsule candidate-lifecycle required"><span>Required</span></span><span class="ui-badge status-capsule catalog-status protected"><span>Protected</span></span><span class="tree-impact">${rule.impact}</span><span class="tree-cost">${formatNumber(rule.guardedTokens)}</span><span class="ui-badge status-capsule recommendation-badge immutable"><span>Immutable</span></span></span>
     </div>
   `;
 }
@@ -4494,7 +4487,7 @@ function renderProtectedRuleDetails(rule) {
         <h2 class="detail-rule-title">${escapeHtml(rule.title)}</h2>
         <div class="source-line"><span>${escapeHtml(capitalize(rule.surfaceId))}</span><span>${escapeHtml(rule.provenance)}</span></div>
       </div>
-      ${renderDetailHeaderActions('<span class="ui-badge status-capsule candidate-state required">Required</span><span class="ui-badge status-capsule catalog-status protected">Protected</span>')}
+      ${renderDetailHeaderActions('<span class="ui-badge status-capsule candidate-state required"><span>Required</span></span><span class="ui-badge status-capsule catalog-status protected"><span>Protected</span></span>')}
     </div>
     <div class="assessment-content scroll-surface">
       <div class="section-block"><span class="section-label">Protected Instruction:</span><pre class="evidence-box scroll-surface">${escapeHtml(rule.text)}</pre></div>
@@ -4512,7 +4505,7 @@ function renderEvidenceDisclosure(candidate, kind, title, count, content, view =
   const expanded = expandedEvidencePanels.has(key);
   const action = `${expanded ? "Collapse" : "Expand"} ${title === "Source Rules" ? "source rules" : "related Hosted coverage"}`;
   return `<section class="section-block evidence-disclosure" data-evidence-disclosure="${escapeHtml(key)}" data-evidence-kind="${escapeHtml(kind)}">
-    <div class="evidence-disclosure-heading"><span class="section-label evidence-disclosure-label">${escapeHtml(title)}${count === null ? "" : `<span class="ui-badge count-badge type-compact">${formatNumber(count)}</span>`}</span>
+    <div class="evidence-disclosure-heading"><span class="section-label evidence-disclosure-label">${escapeHtml(title)}${count === null ? "" : `<span class="ui-badge count-badge count-badge--compact type-compact">${formatNumber(count)}</span>`}</span>
       <button class="titlebar-icon clickable evidence-disclosure-toggle" type="button" data-evidence-toggle="${escapeHtml(key)}" data-evidence-title="${escapeHtml(title)}" aria-controls="${escapeHtml(id)}" aria-expanded="${expanded}" aria-label="${action}" data-workbench-tooltip="${action}">${icon(expanded ? "chevron-up" : "chevron-down")}</button>
     </div><div id="${escapeHtml(id)}" class="evidence-disclosure-body" ${expanded ? "" : "hidden"}>${content}</div></section>`;
 }
@@ -4549,13 +4542,13 @@ function renderRelatedHostedCoverage(candidate, assessment, view = "details") {
 
 function renderAssessmentRecommendation(assessment, prefix = true) {
   return assessment
-    ? `<span class="ui-badge status-capsule recommendation-badge ${escapeHtml(assessment.recommendation)}">${prefix ? "Recommend " : ""}${escapeHtml(formatRecommendation(assessment.recommendation))}</span>`
-    : '<span class="ui-badge status-capsule status-badge warning">Rebuild assessment missing</span>';
+    ? `<span class="ui-badge status-capsule recommendation-badge ${escapeHtml(assessment.recommendation)}"><span>${prefix ? "Recommend " : ""}${escapeHtml(formatRecommendation(assessment.recommendation))}</span></span>`
+    : '<span class="ui-badge status-capsule status-badge warning"><span>Rebuild assessment missing</span></span>';
 }
 
 function renderProposedRuleRecommendation(candidate, assessment, proposedText = getDecision(candidate).proposedText) {
   return `<span data-assessment-recommendation>${hasMaintainerEditedRuleText(candidate, proposedText)
-    ? '<span class="ui-badge status-capsule status-badge neutral">Maintainer edited</span>'
+    ? '<span class="ui-badge status-capsule status-badge neutral"><span>Maintainer edited</span></span>'
     : renderAssessmentRecommendation(assessment)}</span>`;
 }
 
@@ -4594,7 +4587,7 @@ function renderContributingRules(candidate) {
           <details class="contributing-rule" data-source-rule-key="${escapeHtml(key)}" ${open ? "open" : ""}>
             <summary>
               <span class="contributing-rule-identity"><strong class="rule-reference">${escapeHtml(member.source.id)}</strong><small>${escapeHtml(member.assessment.title)}</small></span>
-              <span class="contributing-rule-badges"><span class="ui-badge status-capsule status-badge neutral">${escapeHtml(member.sourceLabel)}</span>${mappedRuleId && mappedRuleId !== member.source.id ? `<span class="ui-badge status-capsule catalog-status mapped">${escapeHtml(mappedRuleId)}</span>` : ""}${icon("chevron-down")}</span>
+              <span class="contributing-rule-badges"><span class="ui-badge status-capsule status-badge neutral"><span>${escapeHtml(member.sourceLabel)}</span></span>${mappedRuleId && mappedRuleId !== member.source.id ? `<span class="ui-badge status-capsule catalog-status mapped"><span>${escapeHtml(mappedRuleId)}</span></span>` : ""}${icon("chevron-down")}</span>
             </summary>
             <div class="contributing-rule-content">
               <div class="source-line"><span>${escapeHtml(member.source.location)}</span><span>${escapeHtml(member.source.contentSha256.slice(0, 12))}</span></div>
@@ -4804,6 +4797,10 @@ function renderRuleAssistanceSidebar() {
     response.scrollTop = ruleAssistance.followOutput ? response.scrollHeight
       : ruleAssistanceRenderState?.contextKey !== ruleAssistance.contextKey ? ruleAssistance.scrollTop : scrollTop;
   }
+  if (newRuleAssistanceDialog && (newRuleAssistanceDialog.chat !== ruleAssistance
+    || ruleAssistance.active || ruleAssistance.clearing || !newRuleAssistanceDialog.trigger.isConnected)) {
+    closeNewRuleAssistanceDialog(false);
+  }
   syncAssistanceModelProfile();
   const context = root.querySelector(".assist-chat-context");
   setWorkbenchTooltip(context, context.querySelector(".assist-chat-context-label").textContent);
@@ -4828,7 +4825,10 @@ function syncRuleAssistanceVisibility() {
     && detail.closest("[data-view-panel]")?.classList.contains("active")
     && !detail.closest(".workspace-tab-panel")?.hidden);
   const expanded = available && ruleAssistanceExpanded;
-  if (!expanded) closeAssistanceModelPicker(false);
+  if (!expanded) {
+    closeAssistanceModelPicker(false);
+    closeNewRuleAssistanceDialog(false);
+  }
   const transcript = elements["assist-sidebar-content"].querySelector(".assist-chat-response");
   if (!expanded && !elements["rule-assistance-panel"].hidden && ruleAssistance && transcript) ruleAssistance.scrollTop = transcript.scrollTop;
   if (!expanded) assistanceSidebarSplitter?.cancel();
@@ -4920,6 +4920,7 @@ let assistanceModelOptionsLoading = false;
 let assistanceModelOptionsRefreshing = false;
 let assistanceModelOptionsError = "";
 let assistanceModelPicker = null;
+let newRuleAssistanceDialog = null;
 
 function assistanceModelLabel(model) {
   if (!model) return "Unavailable";
@@ -5211,10 +5212,11 @@ async function openAssistanceModelPicker(view) {
     closeAssistanceModelPicker();
     return;
   }
+  closeNewRuleAssistanceDialog(false);
   closeAssistanceModelPicker(false);
   const element = document.createElement("div");
   element.id = "assist-model-picker";
-  element.className = "assist-model-picker";
+  element.className = "assist-model-picker frosted-glass";
   element.setAttribute("role", "dialog");
   element.tabIndex = -1;
   element.addEventListener("click", handleAssistanceModelPickerClick);
@@ -5282,7 +5284,7 @@ function syncAssistanceModelPicker() {
         const retirement = model.retirementStatusId === 1 ? "Retiring" : model.retirementStatusId === 2 ? "Retired" : "";
         const retirementId = `assist-model-retirement-${index}`;
         return `<div class="assist-model-row${model.retirementStatusId === 1 ? " llm-status-retiring" : ""}" data-retirement-status="${model.retirementStatusId}" data-assist-picker-row="${escapeHtml(model.model)}">
-          <button type="button" role="menuitemradio" aria-checked="false" data-assist-picker-model="${escapeHtml(model.model)}"${retirement ? ` aria-describedby="${retirementId}"` : ""}><span class="assist-model-check"></span>${model.retirementStatusId === 1 ? `<span class="llm-retirement-warning">${icon("warning")}</span>` : ""}<span class="assist-model-name" title="${escapeHtml(model.model)}">${escapeHtml(assistanceModelLabel(model.model))}</span>${retirement ? `<span class="llm-retirement-status" id="${retirementId}" title="The CLI reports that this model ${model.retirementStatusId === 1 ? "is scheduled for retirement" : "is retired"}.">${retirement}</span>` : ""}<span class="assist-model-detail"></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-assist-picker-model="${escapeHtml(model.model)}"${retirement ? ` aria-describedby="${retirementId}"` : ""}><span class="assist-model-check"></span>${model.retirementStatusId === 1 ? `<span class="llm-retirement-warning">${icon("warning")}</span>` : ""}<span class="assist-model-name" title="${escapeHtml(model.model)}">${escapeHtml(assistanceModelLabel(model.model))}</span>${retirement ? `<span class="ui-badge status-capsule status-capsule--compact llm-retirement-status" id="${retirementId}" title="The CLI reports that this model ${model.retirementStatusId === 1 ? "is scheduled for retirement" : "is retired"}."><span>${retirement}</span></span>` : ""}<span class="assist-model-detail"></span></button>
           <button type="button" tabindex="-1" data-assist-picker-configure="${escapeHtml(model.model)}" aria-label="Configure ${escapeHtml(assistanceModelLabel(model.model))}" title="Configure model">${icon("chevron-right-compact")}</button></div>`;
       }).join("")
         || (assistanceModelOptions ? '<p class="assist-model-list-empty" role="status">No models match your search.</p>' : "");
@@ -5509,7 +5511,7 @@ function renderRuleAssistance(target) {
     .replace('class="waiting-panel"', 'class="waiting-panel assist-chat-animation-layer" aria-hidden="true"') : "";
   return `<section class="rule-assistance" data-rule-assistance>
     <div class="assist-header"><span class="section-label">AI Assistance:</span><div class="assist-sidebar-heading-actions">
-      <button class="titlebar-icon clickable" type="button" data-assist-clear aria-label="New chat" data-workbench-tooltip="New chat" aria-haspopup="dialog" ${running || chat.clearing || !chat.turns.length ? "disabled" : ""}>${icon("add")}</button>
+      <button class="titlebar-icon clickable" type="button" data-assist-clear aria-label="New chat" data-workbench-tooltip="New chat" aria-haspopup="dialog" aria-controls="assist-new-chat-dialog" aria-expanded="${newRuleAssistanceDialog?.chat === chat}" ${running || chat.clearing || !chat.turns.length ? "disabled" : ""}>${icon("add")}</button>
       <button class="titlebar-icon clickable" type="button" data-assist-sidebar-close aria-label="Close AI assistance" data-workbench-tooltip="Close AI assistance">${icon("close")}</button>
     </div></div>
     <div id="rule-assistance-body" data-assist-body>
@@ -5713,54 +5715,125 @@ function formatElapsedTime(milliseconds) {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
-function openNewRuleAssistanceDialog(chat, trigger, { title, message }) {
-  if (chat.active || chat.clearing || !chat.turns.length || document.querySelector("[data-assist-new-chat-dialog]")) return;
-  const dialog = openWorkbenchDialog({
-    name: "assist-new-chat",
-    title,
-    iconMarkup: icon("warning"),
-    bodyHtml: `<p id="assist-new-chat-description">${escapeHtml(message)}</p><p>This action cannot be undone.</p>`,
-    trigger,
-    warning: true,
-    focusTarget: () => trigger.isConnected && !trigger.disabled ? trigger
+function closeNewRuleAssistanceDialog(restoreFocus = true) {
+  const dialog = newRuleAssistanceDialog;
+  if (!dialog) return;
+  newRuleAssistanceDialog = null;
+  dialog.resizeObserver.disconnect();
+  dialog.element.remove();
+  dialog.trigger.setAttribute("aria-expanded", "false");
+  document.removeEventListener("pointerdown", dismissNewRuleAssistanceDialog, true);
+  document.removeEventListener("focusin", dismissNewRuleAssistanceDialog, true);
+  document.removeEventListener("scroll", positionNewRuleAssistanceDialog, true);
+  window.removeEventListener("resize", positionNewRuleAssistanceDialog);
+  hideStatusTooltip();
+  if (restoreFocus && ruleAssistance === dialog.chat) {
+    const target = dialog.trigger.isConnected && !dialog.trigger.disabled ? dialog.trigger
       : !elements["rule-assistance-panel"].hidden ? elements["assist-sidebar-content"].querySelector(".assist-goal")
-        : elements["assist-panel-toggle"],
-    actions: [
-      { label: "Cancel", variant: "primary", attribute: "data-assist-new-chat-cancel" },
-      {
-        label: "Clear Chat", variant: "destructive", attribute: "data-assist-new-chat-confirm", iconMarkup: icon("trash"),
-        onConfirm: async () => {
-          if (ruleAssistanceChats.get(chat.contextKey) !== chat || chat.active || chat.clearing) return;
-          try {
-            chat.clearing = true;
-            syncRuleAssistance();
-            chat.persistence = persistChatComposer(chat).then(async () => {
-              const saved = await requestWorkingData("new-chat", {
-                viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
-                conversationId: chat.conversationId, expectedRevision: chat.composerRevision
-              });
-              chat.conversationId = saved.id;
-              chat.composerRevision = saved.revision;
-              chat.turns = [];
-              chat.followOutput = true;
-              chat.scrollTop = 0;
-            });
-            await chat.persistence;
-            confirmSavedChanges();
-          } catch (error) {
-            showToast(`Chat was not cleared: ${error.message}`, true);
-          } finally {
-            chat.clearing = false;
-            if (ruleAssistance === chat) syncRuleAssistance();
-          }
-        }
-      }
-    ]
-  });
-  if (dialog) {
-    dialog.setAttribute("aria-describedby", "assist-new-chat-description");
-    dialog.querySelector("[data-dialog-close]").setAttribute("data-assist-new-chat-cancel", "");
+        : elements["assist-panel-toggle"];
+    if (target) {
+      workbenchTooltip.suppressedOwner = getWorkbenchTooltipOwner(target);
+      target.focus({ preventScroll: true, focusVisible: false });
+    }
   }
+}
+
+function dismissNewRuleAssistanceDialog(event) {
+  const dialog = newRuleAssistanceDialog;
+  if (!dialog || dialog.element.contains(event.target) || dialog.trigger.contains(event.target)) return;
+  closeNewRuleAssistanceDialog(false);
+}
+
+function positionNewRuleAssistanceDialog(event) {
+  const dialog = newRuleAssistanceDialog;
+  if (!dialog || (event?.type === "scroll" && dialog.element.contains(event.target))) return;
+  const anchor = dialog.trigger.getBoundingClientRect();
+  const above = Math.max(0, anchor.top - 20);
+  const below = Math.max(0, window.innerHeight - anchor.bottom - 20);
+  const sizing = { width: `${Math.min(360, window.innerWidth - 24)}px`, maxHeight: `${Math.max(above, below)}px` };
+  for (const [name, value] of Object.entries(sizing)) {
+    if (dialog.element.style[name] !== value) dialog.element.style[name] = value;
+  }
+  const bounds = dialog.element.getBoundingClientRect();
+  const left = Math.max(12, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 12));
+  const preferredTop = below >= bounds.height || below >= above ? anchor.bottom + 8 : anchor.top - bounds.height - 8;
+  const top = Math.max(12, Math.min(preferredTop, window.innerHeight - bounds.height - 12));
+  for (const [name, value] of [["left", `${left}px`], ["top", `${top}px`]]) {
+    if (dialog.element.style[name] !== value) dialog.element.style[name] = value;
+  }
+}
+
+function openNewRuleAssistanceDialog(chat, trigger) {
+  if (chat.active || chat.clearing || !chat.turns.length) return;
+  if (newRuleAssistanceDialog?.chat === chat) {
+    closeNewRuleAssistanceDialog();
+    return;
+  }
+  closeNewRuleAssistanceDialog(false);
+  closeAssistanceModelPicker(false);
+  hideStatusTooltip();
+  const element = document.createElement("div");
+  element.id = "assist-new-chat-dialog";
+  element.className = "assist-new-chat-confirmation frosted-glass";
+  element.setAttribute("data-assist-new-chat-dialog", "");
+  element.setAttribute("role", "dialog");
+  element.setAttribute("aria-modal", "false");
+  element.setAttribute("aria-labelledby", "assist-new-chat-title");
+  element.setAttribute("aria-describedby", "assist-new-chat-description");
+  element.tabIndex = -1;
+  element.innerHTML = `<div class="assist-new-chat-heading"><div class="assist-new-chat-title">${icon("chat-sparkle")}<span id="assist-new-chat-title">Start a New Copilot Chat?</span></div><button class="assist-new-chat-close clickable" type="button" data-assist-new-chat-cancel aria-label="Close New Chat confirmation">${icon("close")}</button></div><p class="assist-new-chat-description" id="assist-new-chat-description">Starting a new chat will permanently clear the current chat history. This cannot be undone. Your unsent message will be kept.</p><div class="assist-new-chat-actions"><button class="button primary neutral clickable" type="button" data-assist-new-chat-cancel><span class="button-label">Cancel</span></button><button class="button review clickable" type="button" data-assist-new-chat-confirm>${icon("add")}<span class="button-label">New Chat</span></button></div>`;
+  const dialog = { chat, trigger, element };
+  newRuleAssistanceDialog = dialog;
+  dialog.resizeObserver = new ResizeObserver(() => {
+    if (newRuleAssistanceDialog === dialog) positionNewRuleAssistanceDialog();
+  });
+  element.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeNewRuleAssistanceDialog();
+  });
+  element.addEventListener("click", async event => {
+    if (newRuleAssistanceDialog !== dialog) return;
+    if (event.target.closest("[data-assist-new-chat-cancel]")) {
+      closeNewRuleAssistanceDialog();
+    } else if (event.target.closest("[data-assist-new-chat-confirm]")) {
+      closeNewRuleAssistanceDialog();
+      if (ruleAssistanceChats.get(chat.contextKey) !== chat || chat.active || chat.clearing) return;
+      try {
+        chat.clearing = true;
+        syncRuleAssistance();
+        chat.persistence = persistChatComposer(chat).then(async () => {
+          const saved = await requestWorkingData("new-chat", {
+            viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
+            conversationId: chat.conversationId, expectedRevision: chat.composerRevision
+          });
+          chat.conversationId = saved.id;
+          chat.composerRevision = saved.revision;
+          chat.turns = [];
+          chat.followOutput = true;
+          chat.scrollTop = 0;
+        });
+        await chat.persistence;
+        confirmSavedChanges();
+      } catch (error) {
+        showToast(`Chat was not cleared: ${error.message}`, true);
+      } finally {
+        chat.clearing = false;
+        if (ruleAssistance === chat) syncRuleAssistance();
+      }
+    }
+  });
+  document.body.append(element);
+  trigger.setAttribute("aria-expanded", "true");
+  dialog.resizeObserver.observe(element);
+  dialog.resizeObserver.observe(trigger);
+  document.addEventListener("pointerdown", dismissNewRuleAssistanceDialog, true);
+  document.addEventListener("focusin", dismissNewRuleAssistanceDialog, true);
+  document.addEventListener("scroll", positionNewRuleAssistanceDialog, true);
+  window.addEventListener("resize", positionNewRuleAssistanceDialog);
+  positionNewRuleAssistanceDialog();
+  element.querySelector(".button[data-assist-new-chat-cancel]").focus({ preventScroll: true });
 }
 
 async function handleRuleAssistanceClick(event) {
@@ -5779,11 +5852,7 @@ async function handleRuleAssistanceClick(event) {
     setRuleAssistanceExpanded(false);
     elements["assist-panel-toggle"].focus({ preventScroll: true });
   } else if (event.target.closest("[data-assist-clear]") && !chat.active) {
-    const viewLabel = chat.viewKind === "rule-issues" ? "Rule Issue" : chat.viewKind === "assessment-results" ? "Assessment" : "Candidate";
-    openNewRuleAssistanceDialog(chat, event.target.closest("[data-assist-clear]"), {
-      title: `Start a New AI ${viewLabel} Chat?`,
-      message: `This will permanently clear the ${viewLabel} AI chat history from this Workbench. Future AI requests in this chat will not include that history.`
-    });
+    openNewRuleAssistanceDialog(chat, event.target.closest("[data-assist-clear]"));
   } else if (event.target.closest("[data-assist-send]")) {
     if (chat.active) {
       cancelRuleAssistance();
@@ -5851,8 +5920,8 @@ function renderAssessment() {
         <div class="source-line"><span>${escapeHtml(formatCountLabel(candidate.members.length, "source rule"))}</span><span>${escapeHtml(formatHostedCategory(candidate.assessment.hostedCategory))}</span><span>${escapeHtml(candidate.recommendation.placement)}</span></div>
       </div>
       ${renderDetailHeaderActions(`
-        <span class="ui-badge status-capsule candidate-state ${escapeHtml(candidate.state)}">${escapeHtml(capitalize(candidate.state))}</span>
-        <span class="ui-badge status-capsule decision-badge ${escapeHtml(decision.action)}">${escapeHtml(formatRecommendation(decision.action))}</span>
+        <span class="ui-badge status-capsule candidate-state ${escapeHtml(candidate.state)}"><span>${escapeHtml(capitalize(candidate.state))}</span></span>
+        <span class="ui-badge status-capsule decision-badge ${escapeHtml(decision.action)}"><span>${escapeHtml(formatRecommendation(decision.action))}</span></span>
         ${renderCatalogStatusBadge(catalogStatus)}
       `)}
     </div>
@@ -5948,13 +6017,13 @@ function renderAssessmentEvidence(candidate, assessment, decision) {
     </div>
     <div class="factor-groups">
       <section class="factor-group value">
-        <div class="factor-group-heading"><strong>Rule Value:</strong><span class="ui-badge status-capsule direction-badge positive">Adds to Impact</span></div>
+        <div class="factor-group-heading"><strong>Rule Value:</strong><span class="ui-badge status-capsule direction-badge positive"><span>Adds to Impact</span></span></div>
         <div class="factor-grid">
           ${FACTORS.filter(([, , , kind]) => kind === "value").map(([name, label, description, kind]) => factorReadout(label, description, kind, factors[name])).join("")}
         </div>
       </section>
       <section class="factor-group penalty">
-        <div class="factor-group-heading"><strong>Review Risk:</strong><span class="ui-badge status-capsule direction-badge negative">Reduces Impact</span></div>
+        <div class="factor-group-heading"><strong>Review Risk:</strong><span class="ui-badge status-capsule direction-badge negative"><span>Reduces Impact</span></span></div>
         <div class="factor-grid">
           ${FACTORS.filter(([, , , kind]) => kind === "penalty").map(([name, label, description, kind]) => factorReadout(label, description, kind, factors[name])).join("")}
         </div>
@@ -6087,7 +6156,7 @@ function syncAssessmentActionControls(candidate, action = getDecision(candidate)
   const badge = elements["assessment-panel"].querySelector(":scope > .assessment-title .decision-badge");
   if (badge) {
     badge.className = `ui-badge status-capsule decision-badge ${action || "warning"}`;
-    badge.textContent = action ? formatRecommendation(action) : "Action Required";
+    badge.firstElementChild.textContent = action ? formatRecommendation(action) : "Action Required";
   }
   refreshAssessmentScores(candidate, action);
 }
@@ -6324,12 +6393,12 @@ function renderPlan() {
     return `
       <tr class="plan-candidate-row clickable" tabindex="0" data-plan-row="${escapeHtml(candidate.key)}" aria-label="Open ${escapeHtml(displayId)} candidate">
         <td class="plan-candidate"><span class="candidate-link">${escapeHtml(displayId)}</span><br><span class="plan-candidate-title">${escapeHtml(candidate.title)}</span></td>
-        <td class="plan-source"><span class="ui-badge status-capsule status-badge neutral plan-source-pill type-compact">${escapeHtml(formatTitleCase(candidate.sourceLabel))}</span></td>
-        <td class="plan-type"><span class="ui-badge status-capsule status-badge neutral plan-membership-badge">${escapeHtml(formatTitleCase(decision.planMembershipSource))}</span></td>
-        <td class="plan-action"><span class="ui-badge status-capsule recommendation-badge ${escapeHtml(isPromotionAction(decision.action) ? decision.action : decision.retireHostedRuleIds.length ? "retire" : decision.action)}">${escapeHtml(formatPlanAction(decision))}</span></td>
+        <td class="plan-source"><span class="ui-badge status-capsule status-badge neutral plan-source-pill type-compact"><span>${escapeHtml(formatTitleCase(candidate.sourceLabel))}</span></span></td>
+        <td class="plan-type"><span class="ui-badge status-capsule status-badge neutral plan-membership-badge"><span>${escapeHtml(formatTitleCase(decision.planMembershipSource))}</span></span></td>
+        <td class="plan-action"><span class="ui-badge status-capsule recommendation-badge ${escapeHtml(isPromotionAction(decision.action) ? decision.action : decision.retireHostedRuleIds.length ? "retire" : decision.action)}"><span>${escapeHtml(formatPlanAction(decision))}</span></span></td>
         <td class="mono">${impact}</td>
         <td class="mono">${cost}</td>
-        <td>${readiness.ready ? `<span class="ui-badge status-capsule status-badge success">${readiness.label}</span>` : readiness.actionRequired ? `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-action="${escapeHtml(candidate.key)}" aria-label="Choose a rule action for ${escapeHtml(displayId)}" data-workbench-tooltip="Open candidate and choose a rule action">${icon("edit")}<span>${readiness.label}</span></button>` : `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-detail="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(detailLabel)}" data-workbench-tooltip="${escapeHtml(detailTooltip)}">${icon(readinessIcon)}<span>${readinessLabel}</span></button>`}</td>
+        <td>${readiness.ready ? `<span class="ui-badge status-capsule status-badge success"><span>${readiness.label}</span></span>` : readiness.actionRequired ? `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-action="${escapeHtml(candidate.key)}" aria-label="Choose a rule action for ${escapeHtml(displayId)}" data-workbench-tooltip="Open candidate and choose a rule action">${icon("edit")}<span>${readiness.label}</span></button>` : `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-detail="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(detailLabel)}" data-workbench-tooltip="${escapeHtml(detailTooltip)}">${icon(readinessIcon)}<span>${readinessLabel}</span></button>`}</td>
         <td class="plan-actions"><span class="plan-action-controls"><button class="titlebar-icon clickable" type="button" data-plan-undo="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(undoLabel)}" data-workbench-tooltip="${escapeHtml(undoLabel)}">${icon("discard")}</button></span></td>
       </tr>
     `;
@@ -6595,7 +6664,7 @@ function renderPreview() {
       ? { text: "Ready", kind: "success", badge: "Ready to export" }
       : { text: "Draft", kind: "warning", badge: "Not ready" };
   elements["approval-badge"].className = `ui-badge status-capsule status-badge ${approvalState.kind}`;
-  elements["approval-badge"].textContent = approvalState.badge;
+  elements["approval-badge"].firstElementChild.textContent = approvalState.badge;
   workbenchStatusBar.update("promotionApproval", { text: approvalState.text, kind: approvalState.kind });
   renderApprovalRequirements(readiness);
   elements["approve-export-button"].disabled = !ready;
@@ -6889,7 +6958,7 @@ function renderPreviewReferenceFile(file) {
           <svg class="octicon preview-review-status-icon protected" aria-label="Protected"><use href="sprite/sprite.svg#octicon-shield-lock-16"></use></svg>
           <code class="preview-file-path">${escapeHtml(file.displayPath)}</code>
           <button class="preview-icon-button clickable" type="button" data-preview-copy-path="${escapeHtml(file.displayPath)}" aria-label="Copy ${escapeHtml(file.displayPath)} path" data-workbench-tooltip="Copy path">${octicon("copy")}</button>
-          <div class="preview-file-actions"><span class="ui-badge status-capsule preview-reference-status">${icon("lock")}Protected</span></div>
+          <div class="preview-file-actions"><span class="ui-badge status-capsule preview-reference-status">${icon("lock")}<span>Protected</span></span></div>
         </div>
       </div>
       <div class="preview-file-body"><div class="preview-reference-content preview-reference-lines">${lines.map((line, index) => `<div class="preview-reference-row"><span class="preview-reference-line-number" aria-hidden="true">${index + 1}</span><code>${line ? escapeHtml(line) : " "}</code></div>`).join("")}</div></div>

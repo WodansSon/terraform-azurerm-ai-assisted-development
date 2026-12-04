@@ -105,12 +105,14 @@ $null = Invoke-WorkbenchWorkingStore -DatabasePath $runtimeParameters.WorkingDat
     profiles = @{ default = $profiles.default; ruleEvaluation = $profiles.ruleEvaluation }
 }
 if (-not [string]::IsNullOrWhiteSpace($RuleIssuesPath)) { $runtimeParameters.RuleIssuesPath = $RuleIssuesPath }
-$runtime = Get-RuleAssistanceRuntime @runtimeParameters
 $storeContext = Get-WorkbenchStoreContext `
     -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
     -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
     -DisplayPath $DisplayPath -RuleIssuesPath $RuleIssuesPath -DatabasePath $runtimeParameters.WorkingDatabasePath
 $null = Invoke-WorkbenchWorkingStore -DatabasePath $runtimeParameters.WorkingDatabasePath -Operation 'initialize' -Context $storeContext
+$runtimeData = Get-WorkbenchRuntimeData -RepositoryRoot $repositoryRoot -DatabasePath $runtimeParameters.WorkingDatabasePath
+$display = $runtimeData.display
+$runtime = Get-RuleAssistanceRuntime @runtimeParameters
 
 function New-AssistancePayload {
     param([string]$Question, [string]$Authority = $runtime.authoritySha256, [object]$ContextCandidate = $candidate)
@@ -342,7 +344,7 @@ foreach ($viewKind in @('candidate-sources', 'assessment-results')) {
     if ($answer.viewKind -cne $viewKind -or $received.viewKind -cne $viewKind -or -not $received.promptSelected) { throw 'Assistance selected the wrong view prompt' }
 }
 if (-not [string]::IsNullOrWhiteSpace($RuleIssuesPath)) {
-    $issueBundle = Get-Content -LiteralPath $RuleIssuesPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
+    $issueBundle = $runtimeData.ruleIssues
     $issue = $issueBundle.issues | Sort-Object { @($_.candidateKeys).Count } | Select-Object -First 1
     if (-not $issue) { throw 'Issue assistance requires a real issue fixture' }
     $payload = [ordered]@{
@@ -454,9 +456,15 @@ function Invoke-AssistanceModelHttp {
 }
 
 function Wait-AssistanceWorker {
+    param([Parameter(Mandatory)][Threading.Tasks.Task]$Response)
     $marker = Join-Path $control 'held.json'
     $deadline = [DateTimeOffset]::UtcNow.AddSeconds(20)
     while (-not (Test-Path -LiteralPath $marker)) {
+        if ($Response.IsCompleted) {
+            $reply = $Response.GetAwaiter().GetResult()
+            $failure = $reply.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json -AsHashtable
+            throw "Assistance fixture completed before holding: HTTP $([int]$reply.StatusCode), code $($failure.error.code)"
+        }
         if ([DateTimeOffset]::UtcNow -gt $deadline) { throw 'Assistance fixture did not start' }
         Start-Sleep -Milliseconds 25
     }
@@ -518,8 +526,14 @@ foreach ($profile in @('internal', 'production')) {
                 Start-Sleep -Milliseconds 100
             }
         }
-        if ($config.ruleAssistance.model -cne $normalProfile.model -or $config.ruleAssistance.reasoningEffort -cne $normalProfile.reasoningEffort) { throw "$profile lost the normal assistance profile" }
+        if ($config.workingDataInitialized -ne $false -or $null -ne $config.ruleAssistance -or $null -ne $config.relationshipReview) {
+            throw "$profile advertised check or chat evidence before explicit SQL initialization"
+        }
         $null = Invoke-AssistanceModelHttp $http $url @{ operation = 'initialize'; args = @{} } $config.operationToken
+        Remove-Item -LiteralPath (Join-Path $site 'workbench-display.json'), (Join-Path $site 'workbench-rule-issues.json')
+        $config = $http.GetStringAsync("$url/runtime-config").GetAwaiter().GetResult() | ConvertFrom-Json
+        if ($config.workingDataInitialized -ne $true -or $config.ruleAssistance.model -cne $normalProfile.model -or
+            $config.ruleAssistance.reasoningEffort -cne $normalProfile.reasoningEffort) { throw "$profile lost the normal assistance profile after artifact removal" }
         $unauthorized = (Send-AssistanceHttp $http $url (New-AssistancePayload 'unauthorized') '').GetAwaiter().GetResult()
         if ([int]$unauthorized.StatusCode -ne 403) { throw "$profile assistance was not authenticated" }
         $modelOptions = @{ operation = 'model-options'; args = @{} }
@@ -674,7 +688,7 @@ foreach ($profile in @('internal', 'production')) {
             $failure.error.diagnosticId -cnotmatch '^[a-f0-9]{32}$') { throw "$profile did not preserve structured worker error details across the HTTP boundary" }
         Remove-Item -LiteralPath (Join-Path ([IO.Path]::GetTempPath()) "hosted-rule-assistance-diagnostics/$($failure.error.diagnosticId).json")
         $pending = Send-AssistanceHttp $http $url (New-AssistancePayload 'hold' $config.ruleAssistance.authoritySha256) $config.operationToken $cancel.Token
-        $worker = Wait-AssistanceWorker
+        $worker = Wait-AssistanceWorker -Response $pending
         $asset = $http.GetAsync("$url/styles.css")
         if (-not $asset.Wait(2000) -or [int]$asset.GetAwaiter().GetResult().StatusCode -ne 200) { throw "$profile blocked HTTP while assistance was working" }
         $modelRequest = Send-AssistanceHttp -Http $http -Url $url -Payload $modelOptions -Token $config.operationToken -Endpoint 'working-data'
@@ -685,7 +699,7 @@ foreach ($profile in @('internal', 'production')) {
         Assert-AssistanceStopped $worker
         Remove-Item -LiteralPath (Join-Path $control 'held.json')
         $pending = Send-AssistanceHttp $http $url (New-AssistancePayload 'hold' $config.ruleAssistance.authoritySha256) $config.operationToken
-        $worker = Wait-AssistanceWorker
+        $worker = Wait-AssistanceWorker -Response $pending
         $shutdown = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "$url/shutdown")
         $shutdown.Headers.Add('X-Workbench-Shutdown-Token', [string]$config.shutdownToken)
         $response = $http.SendAsync($shutdown).GetAwaiter().GetResult()
@@ -726,6 +740,11 @@ foreach ($profile in @('internal', 'production')) {
             'rule-issue' = @{ model = 'grok-fixture-model'; reasoningEffort = 'high' }
         }
     }
+    $startupContext = Get-WorkbenchStoreContext `
+        -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+        -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
+        -DisplayPath $DisplayPath -RuleIssuesPath $RuleIssuesPath -DatabasePath $database
+    $null = Invoke-WorkbenchWorkingStore -DatabasePath $database -Operation 'initialize' -Context $startupContext
     $scenarioPath = Join-Path $control 'metadata-scenario'
     [IO.File]::WriteAllText($scenarioPath, 'startup-chat-fallback')
     $job = Start-Job -ScriptBlock $serverScript -ArgumentList $profile, $toolsRoot, $repositoryRoot, $site, $port, $fixtureCommand, $control, $database

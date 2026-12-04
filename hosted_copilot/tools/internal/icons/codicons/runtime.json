@@ -8,7 +8,7 @@
   "preview": { "icons": "all" },
   "sprite": {
     "icons": [
-      "add", "arrow-left", "chat-sparkle-error", "check", "check-compact", "checklist",
+      "add", "arrow-left", "chat-sparkle", "chat-sparkle-error", "check", "check-compact", "checklist",
       "chevron-down", "chevron-right-compact", "chevron-up", "circle-slash", "circle-slash-compact", "close",
       "cloud-upload", "collection", "copilot", "copy", "debug-restart", "debug-restart-frame", "diff", "diff-modified",
       "discard", "download", "edit", "edit-compact", "ellipsis", "error", "folder", "git-branch", "git-branch-compact",

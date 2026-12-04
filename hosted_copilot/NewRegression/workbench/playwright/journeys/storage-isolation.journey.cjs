@@ -3,6 +3,10 @@ const { openWorkbench } = require("../helpers/workbench.cjs");
 const behaviorIds = ["WB-UX-ISOLATION-001"];
 
 async function run({ page, baseUrl, assert }) {
+  const artifactRequests = [];
+  page.on("request", request => {
+    if (/\/workbench-(?:display|rule-issues)\.json(?:\?|$)/.test(request.url())) artifactRequests.push(request.url());
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openWorkbench(page, baseUrl);
   assert(await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches),
@@ -85,6 +89,7 @@ async function run({ page, baseUrl, assert }) {
     && actual.legacy[0].name === "Legacy fixture" && actual.legacyActive === expected.legacyId,
   "Saving or reopening the New Workbench modified legacy storage");
   assert(actual.normalMotion, "Reload changed the required motion setting");
+  assert(artifactRequests.length === 0, "Startup or saved-work reopening fetched a display or Rule Issue artifact");
   return { behaviorIds };
 }
 

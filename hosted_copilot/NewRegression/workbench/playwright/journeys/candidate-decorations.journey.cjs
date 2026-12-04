@@ -1,4 +1,4 @@
-const { getCandidateHierarchy, getCssTokenColor, openWorkbench, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
+const { getCandidateHierarchy, getCssTokenColor, openWorkbench, reviewCandidateRelationships, waitForWorkbenchTooltip } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-TREE-001",
@@ -9,8 +9,292 @@ const behaviorIds = [
   "WB-UX-TREE-006",
   "WB-UX-TREE-007",
   "WB-UX-TREE-008",
-  "WB-UX-TREE-009"
+  "WB-UX-TREE-009",
+  "WB-UX-PILLS-001",
+  "WB-UX-BUTTONS-001"
 ];
+
+async function assertSharedButtons(page, assert) {
+  const palettes = [
+    { variant: "primary", fill: "rgb(15, 22, 29)", border: "rgb(26, 72, 109)", hoverFill: "rgb(21, 32, 41)", hoverBorder: "rgb(58, 160, 243)" },
+    { variant: "review", fill: "rgb(15, 29, 19)", border: "rgb(44, 102, 67)", hoverFill: "rgb(21, 41, 27)", hoverBorder: "rgb(97, 226, 148)" },
+    { variant: "warning-action", fill: "rgb(53, 42, 5)", border: "rgb(119, 99, 33)", hoverFill: "rgb(69, 59, 25)", hoverBorder: "rgb(184, 149, 0)" },
+    { variant: "destructive", fill: "rgb(29, 15, 15)", border: "rgb(115, 48, 48)", hoverFill: "rgb(41, 21, 21)", hoverBorder: "rgb(255, 107, 107)" }
+  ];
+  const cases = palettes.flatMap(palette => [false, true].flatMap(neutral => [false, true].map(withIcon => ({
+    ...palette, neutral, withIcon, classes: `${palette.variant}${neutral ? " neutral" : ""}`
+  }))));
+  cases.push(
+    { ...palettes[0], classes: "", neutral: true, withIcon: false },
+    { ...palettes[0], classes: "assist-chat-error-retry", neutral: true, withIcon: false },
+    { ...palettes[3], classes: "error-action", neutral: false, withIcon: false }
+  );
+  const readButton = button => {
+    const style = getComputedStyle(button);
+    const bounds = button.getBoundingClientRect();
+    const children = [...button.children].map(child => child.getBoundingClientRect());
+    return {
+      fill: style.backgroundColor, border: style.borderColor, color: style.color,
+      size: style.fontSize, weight: style.fontWeight, lineHeight: style.lineHeight,
+      radius: style.borderRadius, cursor: style.cursor, opacity: style.opacity,
+      width: bounds.width, height: bounds.height,
+      centered: children.every(child => Math.abs(child.top + child.height / 2 - bounds.top - bounds.height / 2) < 0.5)
+        && Math.abs((children[0].left + children.at(-1).right) / 2 - bounds.left - bounds.width / 2) < 0.5
+    };
+  };
+  await page.evaluate(cases => {
+    const probe = document.createElement("section");
+    probe.id = "shared-buttons-probe";
+    probe.className = "type-ui";
+    Object.assign(probe.style, { position: "fixed", left: "24px", top: "80px", zIndex: "200",
+      display: "grid", gridTemplateColumns: "repeat(4, max-content)", gap: "8px",
+      padding: "8px", background: "var(--paper)" });
+    cases.forEach((item, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `button ${item.classes} clickable`;
+      button.dataset.buttonProbe = String(index);
+      button.innerHTML = `${item.withIcon ? icon("warning") : ""}<span class="button-label">Action</span>`;
+      probe.appendChild(button);
+    });
+    document.querySelector(".app-shell").appendChild(probe);
+  }, cases);
+  try {
+    await page.mouse.move(0, 0);
+    const initial = await page.locator("#shared-buttons-probe button").evaluateAll(buttons => buttons.map(button => {
+      const style = getComputedStyle(button);
+      return { fill: style.backgroundColor, border: style.borderColor, color: style.color };
+    }));
+    for (const [index, item] of cases.entries()) {
+      const button = page.locator(`[data-button-probe="${index}"]`);
+      const resting = await button.evaluate(readButton);
+      const expected = item.neutral
+        ? { fill: "rgb(25, 26, 27)", border: "rgb(42, 43, 44)", color: "rgb(191, 191, 191)" }
+        : { fill: item.fill, border: item.border, color: "rgb(255, 255, 255)" };
+      assert(Object.entries(expected).every(([key, value]) => initial[index][key] === value),
+        `Shared button resting palette differs for ${item.classes || "default"}: ${JSON.stringify(initial[index])}`);
+      assert(Math.abs(resting.height - 36) < 0.1 && resting.radius === "6px" && resting.size === "14px"
+        && resting.weight === "400" && resting.lineHeight === "20px" && resting.centered,
+      `Shared button geometry or typography differs for ${item.classes || "default"}: ${JSON.stringify(resting)}`);
+      if (item.withIcon) {
+        const textWidth = await page.locator(`[data-button-probe="${index - 1}"]`).evaluate(button => button.getBoundingClientRect().width);
+        assert(Math.abs(resting.width - textWidth - 24) < 0.5, "Optional button icons reserve an empty slot or lose their shared width and gap");
+      }
+      await button.hover();
+      await page.waitForFunction(({ index, fill, border }) => {
+        const style = getComputedStyle(document.querySelector(`[data-button-probe="${index}"]`));
+        return style.backgroundColor === fill && style.borderColor === border && style.color === "rgb(255, 255, 255)";
+      }, { index, fill: item.hoverFill, border: item.hoverBorder });
+      await button.evaluate(button => { button.disabled = true; });
+      const disabled = await button.evaluate(readButton);
+      assert(disabled.fill === "rgb(20, 20, 20)" && disabled.border === "rgb(66, 66, 66)"
+        && disabled.color === "rgb(92, 92, 92)" && disabled.opacity === "1"
+        && disabled.cursor === "default" && Math.abs(disabled.height - resting.height) < 0.1,
+      `Disabled button changed geometry or regained active hover colors: ${JSON.stringify(disabled)}`);
+    }
+    const first = page.locator('[data-button-probe="0"]');
+    await first.evaluate(button => { button.disabled = false; button.setAttribute("aria-disabled", "true"); });
+    for (const mode of ["aria", "class"]) {
+      if (mode === "class") await first.evaluate(button => { button.removeAttribute("aria-disabled"); button.classList.add("disabled"); });
+      await first.hover();
+      const disabled = await first.evaluate(readButton);
+      assert(disabled.fill === "rgb(20, 20, 20)" && disabled.border === "rgb(66, 66, 66)"
+        && disabled.color === "rgb(92, 92, 92)" && disabled.cursor === "default",
+      `${mode} disabled buttons do not consume the shared disabled palette`);
+    }
+    const commandHeights = await page.locator("#preview-review-toggle, #approve-export-button")
+      .evaluateAll(buttons => buttons.map(button => ({ id: button.id, height: getComputedStyle(button).height })));
+    assert(commandHeights.length === 2 && commandHeights.every(button => button.height === "36px"),
+      `Preview commands retain compact size overrides: ${JSON.stringify(commandHeights)}`);
+  } finally {
+    await page.locator("#shared-buttons-probe").evaluate(probe => probe.remove());
+  }
+}
+
+async function assertSharedPills(page, assert) {
+  const presentation = await page.evaluate(() => {
+    const palettes = [
+      { name: "red", fill: "rgb(74, 37, 43)", border: "rgb(216, 93, 101)", variants: ["direction-badge negative", "recommendation-badge exclude", "recommendation-badge retire", "decision-badge exclude", "decision-badge retire", "catalog-status retired", "candidate-lifecycle retired", "candidate-state retired", "status-badge error", "status-badge excluded"] },
+      { name: "green", fill: "rgb(23, 70, 56)", border: "rgb(63, 174, 120)", variants: ["direction-badge positive", "recommendation-badge add", "decision-badge add", "decision-badge update", "catalog-status mapped", "catalog-status active", "catalog-status protected", "status-badge success", "source-provenance-pill", "status-badge success rule-issue-kind resolved"] },
+      { name: "amber", fill: "rgb(73, 56, 18)", border: "rgb(214, 157, 19)", variants: ["recommendation-badge defer", "decision-badge defer", "candidate-lifecycle deferred", "candidate-state deferred", "status-badge warning", "status-badge warning plan-detail-link", "preview-reference-status"] },
+      { name: "blue", fill: "rgb(48, 59, 96)", border: "rgba(142, 160, 208, 0.72)", variants: ["recommendation-badge update", "recommendation-badge immutable", "recommendation-badge no-change", "decision-badge no-change", "candidate-lifecycle new", "candidate-state current"] },
+      { name: "purple", fill: "rgb(53, 45, 92)", border: "rgb(143, 120, 216)", variants: ["candidate-lifecycle changed", "candidate-state changed", "candidate-lifecycle required", "candidate-state required"] },
+      { name: "neutral", fill: "rgba(0, 0, 0, 0)", border: "rgb(191, 191, 191)", variants: ["catalog-status unmapped", "status-badge neutral", "plan-source-pill", "plan-membership-badge", "decision-badge"] }
+    ];
+    const probe = document.createElement("div");
+    probe.className = "type-compact";
+    probe.style.position = "fixed";
+    probe.style.visibility = "hidden";
+    document.body.appendChild(probe);
+    try {
+      const pills = palettes.map(palette => ({
+        name: palette.name,
+        failures: palette.variants.flatMap(variant => {
+          const pill = document.createElement("span");
+          pill.className = `ui-badge status-capsule ${variant}`;
+          pill.innerHTML = "<span>Status</span>";
+          probe.appendChild(pill);
+          const style = getComputedStyle(pill);
+          const text = getComputedStyle(pill.firstElementChild);
+          const actual = { color: style.color, fill: style.backgroundColor, border: style.borderColor,
+            weight: style.fontWeight, size: style.fontSize, textWeight: text.fontWeight,
+            textSize: text.fontSize, height: pill.getBoundingClientRect().height };
+          return actual.color === "rgb(255, 255, 255)" && actual.fill === palette.fill && actual.border === palette.border
+            && style.borderStyle === "solid" && parseFloat(style.borderWidth) > 0
+            && actual.weight === "600" && actual.size === "12px" && actual.textWeight === "600"
+            && actual.textSize === "12px" && Math.abs(actual.height - 24) < 0.1
+            ? [] : [{ variant, actual }];
+        })
+      }));
+      const counts = [
+        { classes: "", height: 24, size: "12px", fill: "rgb(0, 122, 204)" },
+        { classes: "count-badge--compact", text: "3", height: 18, width: 18, size: "12px", fill: "rgb(0, 122, 204)" },
+        { classes: "count-badge--compact", text: "100", height: 18, expands: true, size: "12px", fill: "rgb(0, 122, 204)" },
+        { classes: "count-badge--compact count-badge--warning", text: "3", height: 18, width: 18, size: "12px", fill: "rgb(92, 74, 31)" },
+        { classes: "count-badge--compact count-badge--warning", text: "100", height: 18, expands: true, size: "12px", fill: "rgb(92, 74, 31)" }
+      ].map(expected => {
+        const count = document.createElement("span");
+        count.className = `ui-badge count-badge ${expected.classes}`;
+        count.textContent = expected.text || "12";
+        probe.appendChild(count);
+        const style = getComputedStyle(count);
+        const actual = { color: style.color, fill: style.backgroundColor, border: style.borderStyle,
+          weight: style.fontWeight, size: style.fontSize, lineHeight: style.lineHeight,
+          width: count.getBoundingClientRect().width, height: count.getBoundingClientRect().height };
+        return { expected, actual, valid: actual.color === "rgb(255, 255, 255)" && actual.fill === expected.fill
+          && actual.border === "none" && actual.weight === "600" && actual.size === expected.size && actual.lineHeight === "16px"
+          && Math.abs(actual.height - expected.height) < 0.1
+          && (expected.width === undefined || Math.abs(actual.width - expected.width) < 0.1)
+          && (!expected.expands || actual.width > actual.height) };
+      });
+      const unwiredCounts = [...document.querySelectorAll(".stage-count-badge, #rule-issues-tab-count, .rule-issue-pane-switch .candidate-pane-tab > span, .count-badge")]
+        .filter(count => !probe.contains(count))
+        .filter(count => {
+          const style = getComputedStyle(count);
+          return !count.classList.contains("count-badge") || style.borderStyle !== "none"
+            || style.color !== "rgb(255, 255, 255)" || style.fontWeight !== "600"
+            || style.backgroundColor !== (count.classList.contains("count-badge--warning") ? "rgb(92, 74, 31)" : "rgb(0, 122, 204)");
+        }).map(count => {
+          const style = getComputedStyle(count);
+          return { classes: count.className, color: style.color, fill: style.backgroundColor,
+            border: style.borderStyle, weight: style.fontWeight };
+        });
+      const unwrappedPills = [...document.querySelectorAll(".status-capsule")]
+        .filter(pill => !probe.contains(pill))
+        .filter(pill => !pill.querySelector(":scope > span")
+          || [...pill.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
+        .map(pill => pill.className);
+      const overlays = [
+        { id: "plan-activity-count", rightInset: 12, bottomInset: 13 },
+        { id: "plan-attention-count", rightInset: 8, bottomInset: 8 }
+      ].map(expected => {
+        const mounted = document.getElementById(expected.id);
+        const owner = (mounted.closest(".plan-attention-filter") || mounted.parentElement).cloneNode(true);
+        probe.appendChild(owner);
+        const badge = owner.querySelector(".stage-count-badge");
+        badge.hidden = false;
+        badge.textContent = "3";
+        const bounds = badge.getBoundingClientRect();
+        const slot = owner.getBoundingClientRect();
+        const ownerStyle = getComputedStyle(owner);
+        const style = getComputedStyle(badge);
+        return { id: expected.id,
+          sharedSize: badge.classList.contains("count-badge--compact"),
+          width: bounds.width, height: bounds.height, size: style.fontSize, lineHeight: style.lineHeight,
+          centerXError: Math.abs(bounds.left + bounds.width / 2
+            - (slot.right - parseFloat(ownerStyle.borderRightWidth) - expected.rightInset)),
+          centerYError: Math.abs(bounds.top + bounds.height / 2
+            - (slot.bottom - parseFloat(ownerStyle.borderBottomWidth) - expected.bottomInset)) };
+      });
+      return { pills, counts, unwiredCounts, unwrappedPills, overlays };
+    } finally {
+      probe.remove();
+    }
+  });
+  for (const palette of presentation.pills) {
+    assert(palette.failures.length === 0, `Shared ${palette.name} pills lost their approved palette, semibold white text, or standard size: ${JSON.stringify(palette.failures)}`);
+  }
+  for (const count of presentation.counts) {
+    assert(count.valid, `Shared count badge lost its borderless palette, text, or size: ${JSON.stringify(count)}`);
+  }
+  assert(presentation.unwiredCounts.length === 0, `Rendered counts bypassed the shared base: ${JSON.stringify(presentation.unwiredCounts)}`);
+  assert(presentation.unwrappedPills.length === 0, `Rendered pills bypassed the shared label: ${JSON.stringify(presentation.unwrappedPills)}`);
+  assert(presentation.overlays.every(badge => badge.sharedSize && Math.abs(badge.width - 18) < 0.1
+    && Math.abs(badge.height - 18) < 0.1 && badge.size === "12px" && badge.lineHeight === "16px"
+    && badge.centerXError < 0.1 && badge.centerYError < 0.1),
+  `Compact icon counts lost their shared size or shifted their overlay centers: ${JSON.stringify(presentation.overlays)}`);
+}
+
+async function assertPillTruncation(page, assert) {
+  const layout = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.id = "pill-truncation-probe";
+    Object.assign(probe.style, { position: "fixed", left: "24px", top: "100px", width: "140px",
+      zIndex: "200", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" });
+    const label = "Mapped to an exceptionally long synthetic Hosted rule";
+    probe.innerHTML = renderCatalogStatusBadge({ key: "mapped", label })
+      + `<button class="ui-badge status-capsule status-badge warning plan-detail-link" type="button">${icon("edit")}<span>${label}</span></button>`
+      + `<span class="ui-badge status-capsule preview-reference-status">${icon("lock")}<span>${label}</span></span>`
+      + renderCatalogStatusBadge({ key: "mapped", label: "Mapped" });
+    document.querySelector(".app-shell").appendChild(probe);
+    syncTruncationTooltips();
+    return [...probe.children].map(pill => {
+      const text = pill.querySelector(":scope > span");
+      const glyph = pill.querySelector(":scope > svg");
+      const bounds = pill.getBoundingClientRect();
+      const textBounds = text.getBoundingClientRect();
+      const glyphBounds = glyph?.getBoundingClientRect();
+      return {
+        clipped: text.scrollWidth > text.clientWidth,
+        ellipsis: getComputedStyle(text).textOverflow,
+        tooltip: text.hasAttribute("data-truncation-tooltip"),
+        width: bounds.width,
+        glyphWidth: glyphBounds?.width,
+        glyphExpectedWidth: pill.matches(".plan-detail-link") ? 13 : 14,
+        glyphContained: !glyph || glyphBounds.left >= bounds.left && glyphBounds.right <= textBounds.left,
+        label
+      };
+    });
+  });
+  try {
+    assert(layout.slice(0, 3).every(pill => pill.clipped && pill.ellipsis === "ellipsis"
+      && pill.tooltip && pill.width <= 140), `Long pill labels did not truncate within their available width: ${JSON.stringify(layout)}`);
+    assert(layout.slice(1, 3).every(pill => pill.glyphContained
+      && Math.abs(pill.glyphWidth - pill.glyphExpectedWidth) < 0.1),
+    `Leading pill icons shrank or were clipped: ${JSON.stringify(layout)}`);
+    assert(!layout[3].clipped && !layout[3].tooltip, "A fitting pill label acquired an unnecessary truncation tooltip");
+    for (const index of [0, 1, 2]) {
+      await page.locator(`#pill-truncation-probe > :nth-child(${index + 1}) > span`).hover();
+      await waitForWorkbenchTooltip(page);
+      assert(await page.locator("#status-surface-tooltip").textContent() === layout[index].label,
+        "A truncated pill did not expose its full label through the shared tooltip");
+      await page.mouse.move(0, 0);
+    }
+  } finally {
+    await page.evaluate(() => {
+      hideStatusTooltip();
+      document.getElementById("pill-truncation-probe")?.remove();
+    });
+  }
+}
+
+async function assertTreePillTooltips(page, assert, candidateKey, folderId) {
+  const row = page.locator(`#candidate-list [data-candidate-key="${candidateKey}"]`);
+  const label = row.locator(".catalog-status > span");
+  const folder = page.locator(`#candidate-list [data-node-id="${folderId}"][data-hierarchical-toggle]`);
+  assert(await label.textContent() === "Not Mapped"
+    && await label.evaluate(node => node.scrollWidth > node.clientWidth),
+  "The candidate tree must exercise a naturally clipped Not Mapped pill");
+  await folder.click();
+  await row.waitFor({ state: "detached" });
+  await folder.click();
+  await label.hover();
+  await waitForWorkbenchTooltip(page);
+  assert(await label.getAttribute("data-truncation-tooltip") !== null
+    && await page.locator("#status-surface-tooltip").textContent() === "Not Mapped",
+  "Expanding the candidate tree did not restore the clipped status pill's full-text tooltip");
+  await page.mouse.move(0, 0);
+}
 
 async function snapshotDecoration(page, candidateKey) {
   const hierarchy = await getCandidateHierarchy(page, candidateKey);
@@ -175,6 +459,9 @@ async function assertIconSpriteValidation(page, baseUrl, assert) {
 
 async function run({ page, baseUrl, assert, playback }) {
   await openWorkbench(page, baseUrl);
+  await assertSharedButtons(page, assert);
+  await assertSharedPills(page, assert);
+  await assertPillTruncation(page, assert);
   await assertIconSpriteValidation(page, baseUrl, assert);
   await playback.show(page, "Candidate decorations · 768px viewport");
   const accentColor = await getCssTokenColor(page, "--accent-bright");
@@ -187,12 +474,14 @@ async function run({ page, baseUrl, assert, playback }) {
   assert(protectedOnlyInitially, "the initial Overrides hierarchy is not protected-only");
 
   const candidate = await page.evaluate(() => {
-    const item = getBulkActionCandidates("add").find((candidate) => candidate.sourceType === "interactive");
+    const item = getBulkActionCandidates("add").find((candidate) => candidate.sourceType === "interactive"
+      && getCatalogStatus(candidate).key === "unmapped");
     return { key: item.key, id: item.id };
   });
   await page.locator("#search-input").fill(candidate.id);
   const row = page.locator(`[data-candidate-key="${candidate.key}"]`);
   const hierarchy = await getCandidateHierarchy(page, candidate.key);
+  await assertTreePillTooltips(page, assert, candidate.key, hierarchy.folderId);
   const rowHandle = await row.evaluateHandle((node) => node);
 
   const untouched = await snapshotDecoration(page, candidate.key);
@@ -300,9 +589,10 @@ async function run({ page, baseUrl, assert, playback }) {
       const pill = fixture.querySelector(".assessment-override-pill");
       const pillRect = pill.getBoundingClientRect();
       const textRange = document.createRange();
-      textRange.selectNodeContents(pill);
+      textRange.selectNodeContents(pill.firstElementChild);
       const textRect = textRange.getBoundingClientRect();
-      const pillPresentationValid = pill.childElementCount === 0
+      const pillPresentationValid = pill.childElementCount === 1
+        && pill.firstElementChild.matches("span") && pill.firstElementChild.childElementCount === 0
         && pill.querySelectorAll("svg").length === 0
         && Math.abs((textRect.left + textRect.width / 2) - (pillRect.left + pillRect.width / 2)) < 0.1;
       const sortHeaderValid = fixture.querySelector('[data-assessment-sort="override"] .sort-indicator svg use')?.getAttribute("href").includes("codicon-chevron");
@@ -315,7 +605,7 @@ async function run({ page, baseUrl, assert, playback }) {
   }, overrideKey);
   assert(overrides.needsInputValid, `Overrides root and leaf do not share needs-input decoration: ${JSON.stringify(overrides.needsInputDetails)}`);
   assert(overrides.readyValid, "Overrides root and leaf do not share ready decoration");
-  assert(overrides.pillPresentationValid, "Contested status pill contains non-text content or is not centered");
+  assert(overrides.pillPresentationValid, "Contested status pill lost its plain shared label or centered text");
   assert(overrides.sortHeaderValid, "Override sort header does not retain its sort chevron");
   const protectedOnlyRestored = await page.evaluate(() => state.candidates.filter((candidate) => getApplicabilityOverride(candidate)).length === 0
     && state.protectedRules.length > 0);
@@ -357,7 +647,7 @@ async function run({ page, baseUrl, assert, playback }) {
     const statusItems = [...statuses.querySelectorAll(".status-badge, .catalog-status")];
     const excluded = statusItems.find((item) => item.textContent.trim() === "Excluded");
     const recommendation = document.createElement("span");
-    recommendation.className = "recommendation-badge exclude";
+    recommendation.className = "ui-badge status-capsule recommendation-badge exclude";
     detail.appendChild(recommendation);
     const getColors = (element) => {
       const style = getComputedStyle(element);

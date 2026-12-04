@@ -1,18 +1,24 @@
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Generate')]
 param(
     [string]$RepositoryRoot = (Join-Path $PSScriptRoot '../../../..'),
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Generate')]
     [string]$AssessmentBaselinePath,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Generate')]
     [string[]]$InventoryPaths,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Generate')]
     [string]$ReconciliationDraftPath,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Generate')]
     [string]$GuidanceCapacityPath,
+
+    [Parameter(Mandatory = $true, ParameterSetName = 'Refresh')]
+    [switch]$RefreshProtectedCatalogBinding,
+
+    [Parameter(Mandatory = $true, ParameterSetName = 'Refresh')]
+    [string]$ExistingDisplayPath,
 
     [Parameter(Mandatory = $true)]
     [string]$OutputPath,
@@ -32,6 +38,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot '../../modules/shared/HostedAdoption.psm1')
+Import-Module (Join-Path $PSScriptRoot '../../modules/workbench/Workbench.Catalog.psm1')
 
 $helpersPath = Join-Path $PSScriptRoot '../../modules/shared/HostedToolkit.Helpers.psm1'
 $sourceEvidencePath = Join-Path $PSScriptRoot '../../modules/shared/SourceEvidenceValidation.psm1'
@@ -82,6 +89,31 @@ function Get-GuardedTokens {
     return [int][Math]::Ceiling((Get-EstimatedTokens -Text $Text) * (1 + $guidanceTokenPolicy.policy.safetyMarginPercent / 100.0))
 }
 
+function Assert-NewlineEquivalentBinding {
+    param(
+        [Parameter(Mandatory = $true)][object]$Snapshot,
+        [Parameter(Mandatory = $true)][string]$ExpectedSha256
+    )
+
+    if ($Snapshot.Sha256 -ceq $ExpectedSha256) { return }
+    $body = $Snapshot.Content.Replace("`r`n", "`n")
+    if ($body.EndsWith("`n", [StringComparison]::Ordinal)) {
+        $body = $body.Substring(0, $body.Length - 1)
+    }
+    [byte[]]$prefix = @()
+    if ($Snapshot.Bytes.Length -ge 3 -and $Snapshot.Bytes[0] -eq 0xEF -and
+        $Snapshot.Bytes[1] -eq 0xBB -and $Snapshot.Bytes[2] -eq 0xBF) {
+        $prefix = $Snapshot.Bytes[0..2]
+    }
+    foreach ($lineEnding in @("`n", "`r`n")) {
+        foreach ($terminator in @('', "`n", "`r`n")) {
+            [byte[]]$bytes = $prefix + [Text.Encoding]::UTF8.GetBytes($body.Replace("`n", $lineEnding) + $terminator)
+            if ((Get-Sha256 -Bytes $bytes) -ceq $ExpectedSha256) { return }
+        }
+    }
+    throw 'The protected catalog binding is not provably newline-equivalent; no display was written'
+}
+
 $resolvedRepositoryRoot = [IO.Path]::GetFullPath($RepositoryRoot).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
 $repositoryPrefix = $resolvedRepositoryRoot + [IO.Path]::DirectorySeparatorChar
 $resolvedOutputPath = [IO.Path]::GetFullPath($OutputPath)
@@ -92,6 +124,39 @@ if ($resolvedOutputPath.StartsWith($repositoryPrefix, [StringComparison]::Ordina
 $reconciliationRoot = Join-Path $resolvedRepositoryRoot 'hosted_copilot/NewContracts/reconciliation'
 $assessmentRoot = Join-Path $resolvedRepositoryRoot 'hosted_copilot/NewContracts/assessment'
 $catalogRoot = Join-Path $resolvedRepositoryRoot 'hosted_copilot/copilot-rule-catalog'
+if ($RefreshProtectedCatalogBinding) {
+    $existing = Read-JsonFile -Path ([IO.Path]::GetFullPath($ExistingDisplayPath)) -SchemaPath (Join-Path $reconciliationRoot '../workbench/workbench-display-v4.schema.json') -Name 'Existing Workbench display'
+    $catalogInput = Read-JsonFile -Path ([IO.Path]::GetFullPath($HostedCatalogPath)) -SchemaPath (Join-Path $catalogRoot '../NewContracts/catalog/instruction-catalog.schema.json') -Name 'Hosted instruction catalog'
+    $protectedRulesInput = Read-JsonFile -Path ([IO.Path]::GetFullPath($ProtectedRulesPath)) -SchemaPath (Join-Path $catalogRoot '../NewContracts/catalog/protected-rules.schema.json') -Name 'Protected rules catalog'
+    $display = $existing.Value
+    if ($display.catalog.contentSha256 -cne $catalogInput.Snapshot.Sha256) {
+        throw 'The Hosted instruction catalog binding changed; no display was written'
+    }
+    Assert-NewlineEquivalentBinding -Snapshot $protectedRulesInput.Snapshot -ExpectedSha256 $display.catalog.protectedRulesContentSha256
+    $adoptionConfiguration = Get-HostedAdoptionConfiguration -HostedRoot (Join-Path $resolvedRepositoryRoot 'hosted_copilot')
+    $guidanceTokenPolicy = Get-HostedTokenPolicy -Configuration $adoptionConfiguration
+    $projection = Get-ProtectedCatalogProjection -Rules @($protectedRulesInput.Value.rules) `
+        -RepositoryRoot $resolvedRepositoryRoot -TokenPolicy $guidanceTokenPolicy
+    $retainedProjection = [ordered]@{
+        protectedRules = @($display.catalog.protectedRules)
+        protectedRuleFiles = @($display.catalog.protectedRuleFiles)
+    }
+    if (-not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
+        [System.Text.Json.Nodes.JsonNode]::Parse(($projection | ConvertTo-Json -Depth 40)),
+        [System.Text.Json.Nodes.JsonNode]::Parse(($retainedProjection | ConvertTo-Json -Depth 40)))) {
+        throw 'The protected rules or source files changed; no display was written'
+    }
+    $changed = $display.catalog.protectedRulesContentSha256 -cne $protectedRulesInput.Snapshot.Sha256
+    $display.catalog.protectedRulesContentSha256 = $protectedRulesInput.Snapshot.Sha256
+    $outputSnapshot = Write-JsonSnapshot -Path $resolvedOutputPath -Value $display
+    if ($OutputFormat -eq 'Json') {
+        [ordered]@{ status = 'passed'; changed = $changed; displaySha256 = $outputSnapshot.Sha256 } | ConvertTo-Json
+    }
+    else {
+        Write-Output "Protected catalog binding verified; changed: $changed. Assessments and source evidence preserved."
+    }
+    return
+}
 $baselineInput = Read-JsonFile -Path ([IO.Path]::GetFullPath($AssessmentBaselinePath)) -SchemaPath (Join-Path $assessmentRoot 'source-assessment-baseline-v4.schema.json') -Name 'Source assessment baseline'
 $draftInput = Read-JsonFile -Path ([IO.Path]::GetFullPath($ReconciliationDraftPath)) -SchemaPath (Join-Path $reconciliationRoot 'assessment-reconciliation-draft.schema.json') -Name 'Assessment reconciliation draft'
 $catalogInput = Read-JsonFile -Path ([IO.Path]::GetFullPath($HostedCatalogPath)) -SchemaPath (Join-Path $catalogRoot '../NewContracts/catalog/instruction-catalog.schema.json') -Name 'Hosted instruction catalog'
@@ -823,73 +888,8 @@ foreach ($recommendation in $activeDraftRecommendations) {
     })
 }
 
-$catalogProjection = @($catalog.rules | ForEach-Object {
-    $hostedId = [string]$_.id
-    $placements = [Collections.Generic.List[object]]::new()
-    if ($catalogLocations.ContainsKey($hostedId)) {
-        $placements.Add([ordered]@{
-            surfaceId = [string]$catalogLocations[$hostedId].category
-            sectionHeading = [string]$catalogLocations[$hostedId].placement
-        })
-    }
-    $projectedRule = [ordered]@{
-        id = $hostedId
-        origin = [string]$_.origin
-        status = [string]$_.status
-        text = [string]$_.text
-        provenance = @($_.provenance)
-        evidenceIds = @($_.evidenceIds)
-        canonicalCandidate = $catalog.canonicalCandidateMappings.$hostedId
-        placements = $placements.ToArray()
-    }
-    foreach ($propertyName in @('implementationModels', 'documentationGap', 'selectionFactors', 'selectionRationale')) {
-        if ($_.PSObject.Properties[$propertyName]) {
-            $projectedRule[$propertyName] = $_.$propertyName
-        }
-    }
-    if ([string]$_.status -ceq 'retired') {
-        $projectedRule['retirementReason'] = [string]$_.retirementReason
-        $projectedRule['lastPlacement'] = $_.lastPlacement
-    }
-    $projectedRule
-})
-$protectedRulesProjection = @($protectedRules.rules | ForEach-Object {
-    [ordered]@{
-        id = [string]$_.id
-        status = 'protected'
-        surfaceId = [string]$_.surfaceId
-        title = [string]$_.title
-        text = [string]$_.text
-        provenance = [string]$_.provenance
-        protectionReason = [string]$_.protectionReason
-        impact = 100
-        guardedTokens = Get-GuardedTokens -Text ([string]$_.text)
-        sourcePath = [string]$_.sourcePath
-        contentSha256 = [string]$_.contentSha256
-    }
-})
-$protectedRuleFiles = @($protectedRules.rules | Group-Object -Property sourcePath | Sort-Object -Property Name | ForEach-Object {
-    $sourcePath = [string]$_.Name
-    $resolvedSourcePath = [IO.Path]::GetFullPath((Join-Path $resolvedRepositoryRoot $sourcePath))
-    if (-not $resolvedSourcePath.StartsWith($repositoryPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Protected rule source path escapes the repository root: $sourcePath"
-    }
-    if (-not (Test-Path -LiteralPath $resolvedSourcePath -PathType Leaf)) {
-        throw "Protected rule source file was not found: $sourcePath"
-    }
-    $surfaceIds = @($_.Group | ForEach-Object { [string]$_.surfaceId } | Sort-Object -Unique)
-    if ($surfaceIds.Count -ne 1) {
-        throw "Protected rule source file must contain rules for exactly one surface: $sourcePath"
-    }
-    $snapshot = Get-FileSnapshot -Path $resolvedSourcePath
-    [ordered]@{
-        path = $sourcePath.Replace([IO.Path]::DirectorySeparatorChar, '/')
-        surfaceId = $surfaceIds[0]
-        content = $snapshot.Content
-        contentSha256 = $snapshot.Sha256
-        ruleIds = @($_.Group | ForEach-Object { [string]$_.id } | Sort-Object)
-    }
-})
+$catalogProjection = Get-WorkbenchCatalogProjection -RepositoryRoot $resolvedRepositoryRoot -Catalog $catalog `
+    -ProtectedRules $protectedRules -TokenPolicy $guidanceTokenPolicy
 
 $display = [ordered]@{
     '$schema' = 'workbench-display-v4.schema.json'
@@ -905,9 +905,9 @@ $display = [ordered]@{
     catalog = [ordered]@{
         contentSha256 = $catalogInput.Snapshot.Sha256
         protectedRulesContentSha256 = $protectedRulesInput.Snapshot.Sha256
-        rules = $catalogProjection
-        protectedRules = $protectedRulesProjection
-        protectedRuleFiles = $protectedRuleFiles
+        rules = $catalogProjection.rules
+        protectedRules = $catalogProjection.protectedRules
+        protectedRuleFiles = $catalogProjection.protectedRuleFiles
     }
     guidanceCapacity = $guidanceCapacityInput.Value
 }

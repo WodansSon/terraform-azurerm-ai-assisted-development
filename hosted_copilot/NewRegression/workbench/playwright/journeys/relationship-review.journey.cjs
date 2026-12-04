@@ -113,7 +113,12 @@ async function run({ page, baseUrl, assert, fixtureControlDirectory }) {
     assert(await page.evaluate(() => getPreviewReadiness().openRuleIssueCount === 1 && !getPreviewReadiness().ready), "Planned Add did not make its existing baseline conflict relevant to publication");
     mode = 'conflict';
     await (await reveal('[data-relationship-review-open]')).click();
-    await page.waitForFunction(key => getRelationshipReviewState(state.assessedCandidates.find(item => item.key === key)).status === 'findings', fixture.key);
+    await page.waitForFunction(key => !activeRelationshipReviews.has(key), fixture.key);
+    const conflict = await page.evaluate(key => {
+      const review = getRelationshipReviewState(state.assessedCandidates.find(item => item.key === key));
+      return { status: review.status, failureCode: review.review?.failure?.code };
+    }, fixture.key);
+    assert(conflict.status === "findings", `The active catalog conflict was not retained: ${JSON.stringify(conflict)}`);
     assert(await page.evaluate(key => !getPlanReadiness(state.assessedCandidates.find(item => item.key === key)).ready, fixture.key), "An unresolved conflict allowed the planned Add to become Ready");
     assert(await page.evaluate(() => !getPreviewReadiness().ready && getPreviewReadiness().missingRelationshipReviewCount === 1), "Current relationship findings did not block Review Changes");
     assert(await page.evaluate(({ id, relatedRuleId }) => getRuleIssues().some(issue => issue.classification === "contradiction"

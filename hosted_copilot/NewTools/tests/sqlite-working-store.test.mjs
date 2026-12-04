@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -411,6 +411,42 @@ function invokeBridge(path, operation, args = {}, context = currentContext) {
   assert.ifError(result.error);
   return { status: result.status, ...JSON.parse(result.stdout) };
 }
+
+test("browser recovery preserves a recommended exclusion in Plan without granting promotion authority", t => {
+  const data = workingData();
+  const rule = data.rules[0];
+  rule.assessment.hostedApplicable = false;
+  rule.assessment.applicabilityRationale = "This source is outside the Hosted review scope.";
+  rule.members[0].assessment = structuredClone(rule.assessment);
+  rule.reviewState = "excluded";
+  rule.baseline.action = "exclude";
+  rule.recommendation.action = "exclude";
+  data.issues[0].recommendedMaintainerAction.operations[0].action = "exclude";
+  const source = fixture(t, data);
+  const exclusion = decisionChanges(source.store, firstKey, "Accept the recommended exclusion.");
+  exclusion.decision.action = "exclude";
+  exclusion.proposedText = rule.baseline.proposedText;
+  source.store.saveResolution([exclusion]);
+  const saved = source.store.getDecision(firstKey);
+  assert.equal(saved.inPlan, true);
+  assert.equal(source.store.getApplicabilityOverride(firstKey), null);
+
+  const recovered = browserWork(source.store);
+  const destination = fixture(t, null);
+  destination.store.initializeFromDisplay({ ...displayInputs(data), browserWork: recovered });
+  destination.reopen();
+  const { revision: originalRevision, ...expected } = saved;
+  const { revision: recoveredRevision, ...actual } = destination.store.getDecision(firstKey);
+  assert.deepEqual(actual, expected);
+  assert.equal(destination.store.getOriginalAssessment(firstKey).hostedApplicable, false);
+  assert.equal(destination.store.getApplicabilityOverride(firstKey), null);
+  const { revision: peerSourceRevision, ...expectedPeer } = source.store.getDecision(secondKey);
+  const { revision: peerRecoveredRevision, ...actualPeer } = destination.store.getDecision(secondKey);
+  assert.deepEqual(actualPeer, expectedPeer);
+  assert.throws(() => destination.store.saveDecisions([decisionChanges(destination.store, firstKey)]),
+    { code: "invalid-input", message: "This candidate requires an explicit applicability override" });
+  assert.deepEqual(destination.store.getDecision(firstKey), { revision: recoveredRevision, ...actual });
+});
 
 test("browser recovery preserves saved decisions, bulk ownership, original exclusion and chat continuity", t => {
   const data = workingData();
@@ -1317,20 +1353,32 @@ test("model changes preserve pending request attribution and completed proof whi
 });
 
 test("runtime selection reads SQL on every request while model-only changes leave evidence authority unchanged", t => {
-  const f = fixture(t);
-  const displayPath = join(dirname(f.path), "display.json");
-  writeFileSync(displayPath, JSON.stringify(displayInputs().display));
+  const catalogBytes = readFileSync(new URL("../../copilot-rule-catalog/instruction-catalog.json", import.meta.url));
+  const protectedBytes = readFileSync(new URL("../../copilot-rule-catalog/protected-rules.json", import.meta.url));
+  const catalog = JSON.parse(catalogBytes);
+  const protectedRules = JSON.parse(protectedBytes);
+  const data = JSON.parse(JSON.stringify(workingData())
+    .replaceAll(relatedId, catalog.rules.find(rule => rule.status === "active").id)
+    .replaceAll(protectedId, protectedRules.rules[0].id));
+  data.catalogSha256 = createHash("sha256").update(catalogBytes).digest("hex");
+  data.protectedRulesSha256 = createHash("sha256").update(protectedBytes).digest("hex");
+  data.catalogRuleStates = [
+    ...catalog.rules.map(({ id, status }) => ({ id, status })),
+    ...protectedRules.rules.map(({ id }) => ({ id, status: "protected" }))
+  ];
+  for (const rule of data.rules) rule.baseline.catalogContentSha256 = data.catalogSha256;
+  const f = fixture(t, data);
   const script = `
     Import-Module $env:WORKING_STORE_TEST_ASSISTANCE -Force
     Import-Module $env:WORKING_STORE_TEST_RELATIONSHIPS -Force -DisableNameChecking
     @{
-      assistance = Get-RuleAssistanceRuntime -RepositoryRoot $env:WORKING_STORE_TEST_ROOT -DisplayPath $env:WORKING_STORE_TEST_DISPLAY -EvaluatorCommand 'synthetic-evaluator' -WorkingDatabasePath $env:WORKING_STORE_TEST_DATABASE
-      relationships = Get-RelationshipReviewRuntime -RepositoryRoot $env:WORKING_STORE_TEST_ROOT -DisplayPath $env:WORKING_STORE_TEST_DISPLAY -WorkingDatabasePath $env:WORKING_STORE_TEST_DATABASE
+      assistance = Get-RuleAssistanceRuntime -RepositoryRoot $env:WORKING_STORE_TEST_ROOT -EvaluatorCommand 'synthetic-evaluator' -WorkingDatabasePath $env:WORKING_STORE_TEST_DATABASE
+      relationships = Get-RelationshipReviewRuntime -RepositoryRoot $env:WORKING_STORE_TEST_ROOT -WorkingDatabasePath $env:WORKING_STORE_TEST_DATABASE
     } | ConvertTo-Json -Depth 5 -Compress
   `;
   const runtime = () => JSON.parse(execFileSync("pwsh", ["-NoProfile", "-Command", script], {
     encoding: "utf8", env: {
-      ...process.env, WORKING_STORE_TEST_DATABASE: f.path, WORKING_STORE_TEST_DISPLAY: displayPath,
+      ...process.env, WORKING_STORE_TEST_DATABASE: f.path,
       WORKING_STORE_TEST_ROOT: fileURLToPath(new URL("../../../", import.meta.url)),
       WORKING_STORE_TEST_ASSISTANCE: fileURLToPath(new URL("../modules/workbench/RuleAssistance.psm1", import.meta.url)),
       WORKING_STORE_TEST_RELATIONSHIPS: fileURLToPath(new URL("../modules/workbench/RelationshipReview.psm1", import.meta.url))

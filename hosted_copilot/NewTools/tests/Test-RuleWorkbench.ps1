@@ -80,6 +80,8 @@ $staticTestNames = @(
     'saved-rule-consolidation',
     'relationship-check-cancellation',
     'fixture-display-valid',
+    'protected-catalog-binding-refresh',
+    'sql-first-runtime',
     'assessment-factor-range',
     'local-icon-family-sprites',
     'runtime-icon-staging',
@@ -768,10 +770,101 @@ try {
     }
     $display.catalog.contentSha256 = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') -Algorithm SHA256).Hash.ToLowerInvariant()
     $display.catalog.protectedRulesContentSha256 = (Get-FileHash -LiteralPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') -Algorithm SHA256).Hash.ToLowerInvariant()
+    Import-Module (Join-Path $toolsRoot 'modules/workbench/Workbench.Catalog.psm1')
+    Import-Module (Join-Path $toolsRoot 'modules/shared/HostedAdoption.psm1')
+    $fixtureConfiguration = Get-HostedAdoptionConfiguration -HostedRoot (Join-Path $repositoryRoot 'hosted_copilot')
+    $fixtureTokenPolicy = Get-HostedTokenPolicy -Configuration $fixtureConfiguration
+    $fixtureCatalog = Get-WorkbenchCatalogProjection -RepositoryRoot $repositoryRoot -TokenPolicy $fixtureTokenPolicy `
+        -Catalog (Get-Content -LiteralPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') -Raw | ConvertFrom-Json -Depth 100) `
+        -ProtectedRules (Get-Content -LiteralPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') -Raw | ConvertFrom-Json -Depth 100)
+    $display.catalog.rules = $fixtureCatalog.rules
+    $display.catalog.protectedRules = $fixtureCatalog.protectedRules
+    $display.catalog.protectedRuleFiles = $fixtureCatalog.protectedRuleFiles
     $displayJson = $display | ConvertTo-Json -Depth 30
     [IO.File]::WriteAllText($displayPath, $displayJson + "`n", [Text.UTF8Encoding]::new($false))
     Add-TestResult -Name 'fixture-display-valid' -Passed ([bool]($displayJson | Test-Json -SchemaFile $displaySchemaPath -ErrorAction Stop)) -Detail 'The offline Workbench display satisfies the v4 display schema.'
     Write-PreparationStatus -Status passed -Name 'display-fixture'
+
+    if (Test-ShouldRun 'protected-catalog-binding-refresh') {
+        Start-TestResult -Name 'protected-catalog-binding-refresh' -RunningDetail 'Checking explicit newline-only repair and rejection of changed evidence'
+        Import-Module (Join-Path $toolsRoot 'modules/shared/HostedAdoption.psm1')
+        $refreshPolicy = Get-HostedTokenPolicy -Configuration (Get-HostedAdoptionConfiguration -HostedRoot (Join-Path $repositoryRoot 'hosted_copilot'))
+        $protectedCatalog = Get-Content -LiteralPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') -Raw | ConvertFrom-Json -DateKind String
+        $refreshDisplay = $displayJson | ConvertFrom-Json -DateKind String
+        $refreshDisplay.catalog.protectedRules = @($protectedCatalog.rules | ForEach-Object {
+            $projected = $_ | ConvertTo-Json -Depth 40 | ConvertFrom-Json -DateKind String
+            $tokens = [int][Math]::Ceiling([Math]::Ceiling($projected.text.Length / 4.0) * (1 + $refreshPolicy.policy.safetyMarginPercent / 100.0))
+            $projected | Add-Member -NotePropertyName guardedTokens -NotePropertyValue $tokens
+            $projected
+        })
+        $refreshDisplay.catalog.protectedRuleFiles = @($protectedCatalog.rules | Group-Object sourcePath | Sort-Object Name | ForEach-Object {
+            $path = Join-Path $repositoryRoot $_.Name
+            [ordered]@{
+                path = $_.Name
+                surfaceId = $_.Group[0].surfaceId
+                content = [IO.File]::ReadAllText($path)
+                contentSha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+                ruleIds = @($_.Group.id | Sort-Object)
+            }
+        })
+        $refreshRoot = Join-Path $tempRoot 'protected-binding'
+        $null = [IO.Directory]::CreateDirectory($refreshRoot)
+        $refreshInputPath = Join-Path $refreshRoot 'display.json'
+        $refreshCatalogPath = Join-Path $refreshRoot 'protected.json'
+        $refreshScript = Join-Path $toolsRoot 'internal/reconciliation/New-WorkbenchDisplay.ps1'
+        $lfBody = ($protectedCatalog | ConvertTo-Json -Depth 40).Replace("`r`n", "`n")
+        $refreshCases = 0
+        foreach ($variant in @('mixed-to-crlf', 'lf-to-crlf', 'unchanged')) {
+            $oldCatalog = if ($variant -ceq 'mixed-to-crlf') { $lfBody.Replace("`n", "`r`n") + "`n" } else { $lfBody + "`n" }
+            $currentCatalog = if ($variant -ceq 'unchanged') { $oldCatalog } else { $lfBody.Replace("`n", "`r`n") + "`r`n" }
+            $refreshDisplay.catalog.protectedRulesContentSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($oldCatalog))).ToLowerInvariant()
+            $inputJson = $refreshDisplay | ConvertTo-Json -Depth 40
+            [IO.File]::WriteAllText($refreshInputPath, $inputJson, [Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllText($refreshCatalogPath, $currentCatalog, [Text.UTF8Encoding]::new($false))
+            $outputPath = Join-Path $refreshRoot "$variant.json"
+            $result = & $refreshScript -RefreshProtectedCatalogBinding -ExistingDisplayPath $refreshInputPath `
+                -ProtectedRulesPath $refreshCatalogPath -OutputPath $outputPath -OutputFormat Json | ConvertFrom-Json
+            $expected = $inputJson | ConvertFrom-Json -DateKind String
+            $expected.catalog.protectedRulesContentSha256 = (Get-FileHash -LiteralPath $refreshCatalogPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($result.changed -ne ($variant -cne 'unchanged') -or -not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
+                [System.Text.Json.Nodes.JsonNode]::Parse(($expected | ConvertTo-Json -Depth 40)),
+                [System.Text.Json.Nodes.JsonNode]::Parse([IO.File]::ReadAllText($outputPath))) -or
+                [IO.File]::ReadAllText($refreshInputPath) -cne $inputJson -or
+                [IO.File]::ReadAllText($refreshCatalogPath) -cne $currentCatalog) {
+                throw "Binding refresh did not preserve the complete display and its inputs: $variant"
+            }
+            $refreshCases++
+        }
+        foreach ($failure in @('wording', 'metadata', 'projection', 'source', 'unknown-binding', 'instruction-catalog')) {
+            $invalidDisplay = $inputJson | ConvertFrom-Json -DateKind String
+            $invalidCatalog = $currentCatalog | ConvertFrom-Json -DateKind String
+            switch ($failure) {
+                'wording' { $invalidCatalog.rules[0].text += ' Changed wording.' }
+                'metadata' { $invalidCatalog.rules[0].protectionReason += ' Changed metadata.' }
+                'projection' { $invalidDisplay.catalog.protectedRules[0].text += ' Changed display.' }
+                'source' { $invalidDisplay.catalog.protectedRuleFiles[0].content += ' Changed source.' }
+                'unknown-binding' { $invalidDisplay.catalog.protectedRulesContentSha256 = 'a' * 64 }
+                'instruction-catalog' { $invalidDisplay.catalog.contentSha256 = 'a' * 64 }
+            }
+            [IO.File]::WriteAllText($refreshInputPath, ($invalidDisplay | ConvertTo-Json -Depth 40), [Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllText($refreshCatalogPath, ($invalidCatalog | ConvertTo-Json -Depth 40) + "`n", [Text.UTF8Encoding]::new($false))
+            $outputPath = Join-Path $refreshRoot "$failure.json"
+            $rejected = $false
+            try {
+                $null = & $refreshScript -RefreshProtectedCatalogBinding -ExistingDisplayPath $refreshInputPath `
+                    -ProtectedRulesPath $refreshCatalogPath -OutputPath $outputPath
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'not provably newline-equivalent|protected rules or source files changed|instruction catalog binding changed') { throw }
+                $rejected = $true
+            }
+            if (-not $rejected -or (Test-Path -LiteralPath $outputPath)) {
+                throw "Binding refresh accepted changed evidence or wrote an output on failure: $failure"
+            }
+            $refreshCases++
+        }
+        Add-TestResult -Name 'protected-catalog-binding-refresh' -Passed $true -Detail "$refreshCases cases preserve the full display and inputs, prove mixed/uniform newline equivalence, and reject wording, metadata, projection, source, unknown-hash, and instruction-catalog changes without output."
+    }
 
     if (Test-ShouldRun 'npm-packages-policy') {
         Start-TestResult -Name 'npm-packages-policy' -RunningDetail 'Checking lockfile-based dependency installation and failure propagation'
@@ -922,7 +1015,7 @@ $dependencyOutput = @()
         if ((Get-RelationshipReviewContextHash -SourceFiles $request.sourceFiles -Proposal $checkedSubject) -cne
             (Get-RelationshipReviewContextHash -SourceFiles $selectionRequest.sourceFiles -Proposal $selectionSubject)) { throw 'Selection invalidated unchanged subject evidence' }
         $pairSubject = @($inputData.effectiveCatalog | Where-Object { $_.id -ceq $subject.recommendation.hostedId })[0]
-        $pairRelated = @($inputData.effectiveCatalog | Where-Object { $_.id -ceq 'IMPL-PATCH-001' })[0]
+        $pairRelated = @($inputData.effectiveCatalog | Where-Object { $_.id -ceq 'IMPL-PATCH-001' -and $_.status -ceq 'active' })[0]
         $finding = [ordered]@{ ruleId = $pairSubject.id; relatedRuleId = $pairRelated.id; relationship = 'conflicts';
             ruleQuote = $pairSubject.text; relatedQuote = $pairRelated.text; relatedText = $pairRelated.text; rationale = 'Synthetic exact-text relationship evidence.' }
         $null = Test-RelationshipReviewResult -Json (@{ findings = @($finding) } | ConvertTo-Json -Depth 10) -InputData $inputData
@@ -1020,6 +1113,69 @@ $dependencyOutput = @()
         }
     }
     $null = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'initialize' -Context $fixtureStoreContext
+    if (Test-ShouldRun 'sql-first-runtime') {
+        Start-TestResult -Name 'sql-first-runtime' -RunningDetail 'Reopening saved SQL evidence without display artifacts or inference'
+        Import-Module (Join-Path $toolsRoot 'modules/workbench/RuleAssistance.psm1')
+        Import-Module (Join-Path $toolsRoot 'modules/workbench/RelationshipReview.psm1') -DisableNameChecking
+        $sqlDirectory = Join-Path $tempRoot 'sql-first-runtime'
+        $null = New-Item -ItemType Directory -Path $sqlDirectory
+        $sqlDatabase = Join-Path $sqlDirectory 'working.sqlite'
+        $sqlDisplay = Join-Path $sqlDirectory 'workbench-display.json'
+        $sqlIssues = Join-Path $sqlDirectory 'workbench-rule-issues.json'
+        Copy-Item -LiteralPath $displayPath -Destination $sqlDisplay
+        Copy-Item -LiteralPath $ruleIssuesPath -Destination $sqlIssues
+        $null = Initialize-WorkbenchModelConfiguration -DatabasePath $sqlDatabase
+        $sqlContext = Get-WorkbenchStoreContext `
+            -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+            -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
+            -DisplayPath $sqlDisplay -RuleIssuesPath $sqlIssues -DatabasePath $sqlDatabase
+        $null = Invoke-WorkbenchWorkingStore -DatabasePath $sqlDatabase -Operation 'initialize' -Context $sqlContext
+        $catalogReader = [IO.File]::Open((Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json'),
+            [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+        try { $sqlBefore = Get-WorkbenchRuntimeData -RepositoryRoot $repositoryRoot -DatabasePath $sqlDatabase }
+        finally { $catalogReader.Dispose() }
+        if (-not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
+            [System.Text.Json.Nodes.JsonNode]::Parse(($display.catalog | ConvertTo-Json -Depth 100)),
+            [System.Text.Json.Nodes.JsonNode]::Parse(($sqlBefore.display.catalog | ConvertTo-Json -Depth 100)))) {
+            throw 'The SQL runtime changed the authoritative catalog or protected-source projection'
+        }
+        $saved = $sqlBefore.decisions[0]
+        $null = Invoke-WorkbenchWorkingStore -DatabasePath $sqlDatabase -Operation 'save-wording' -Context $sqlContext -Arguments @{
+            candidateKey = $saved.candidateKey; expectedRevision = $saved.revision
+            proposedText = $saved.proposedText + ' Preserve this synthetic saved edit.'
+        }
+        $null = Invoke-WorkbenchWorkingStore -DatabasePath $sqlDatabase -Operation 'save-composer' -Context $sqlContext -Arguments @{
+            viewKind = 'candidate-sources'; targetKey = $saved.candidateKey; conversationId = $null
+            expectedRevision = 0; input = 'Preserve this synthetic unsent question.'
+        }
+        $expected = Get-WorkbenchRuntimeData -RepositoryRoot $repositoryRoot -DatabasePath $sqlDatabase
+        $chatBefore = Get-RuleAssistanceRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $sqlDatabase -EvaluatorCommand $metadataEvaluatorPath
+        $checkBefore = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $sqlDatabase
+        Remove-Item -LiteralPath $sqlDisplay, $sqlIssues
+        $runtimeContext = Get-WorkbenchStoreContext `
+            -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+            -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
+            -RepositoryRoot $repositoryRoot -DatabasePath $sqlDatabase
+        $actual = Invoke-WorkbenchWorkingStore -DatabasePath $sqlDatabase -Operation 'load-workbench' -Context $runtimeContext
+        if (-not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
+            [System.Text.Json.Nodes.JsonNode]::Parse(($expected | ConvertTo-Json -Depth 100)),
+            [System.Text.Json.Nodes.JsonNode]::Parse(($actual | ConvertTo-Json -Depth 100)))) {
+            throw 'Deleting import artifacts changed saved evidence, decisions, conversations, or runtime display'
+        }
+        $chatAfter = Get-RuleAssistanceRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $sqlDatabase -EvaluatorCommand $metadataEvaluatorPath
+        $checkAfter = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $sqlDatabase
+        if ($chatAfter.authoritySha256 -cne $chatBefore.authoritySha256 -or $chatAfter.ruleIssuesSha256 -cne $chatBefore.ruleIssuesSha256 -or
+            $checkAfter.authoritySha256 -cne $checkBefore.authoritySha256) {
+            throw 'Runtime authority depends on a removed display artifact'
+        }
+        $staleContext = @{} + $runtimeContext
+        $staleContext.protectedRulesSha256 = '0' * 64
+        $rejected = $false
+        try { $null = Invoke-WorkbenchWorkingStore -DatabasePath $sqlDatabase -Operation 'load-workbench' -Context $staleContext }
+        catch { $rejected = $_.Exception.GetBaseException().Data['WorkingStoreCode'] -ceq 'stale-context' }
+        if (-not $rejected) { throw 'Artifact-free loading accepted stale protected authority' }
+        Add-TestResult -Name 'sql-first-runtime' -Passed $true -Detail 'SQL preserves catalog projection, full evidence, saved wording and composer without artifacts; check/chat authority stays stable and stale protected context is rejected.'
+    }
     . $relationshipFixture
 
     $invalidAssessmentDisplay = $displayJson | ConvertFrom-Json
@@ -1409,7 +1565,7 @@ $dependencyOutput = @()
         $appContent -match 'document\.addEventListener\("pointerdown", handleWorkbenchTooltipPointerDown\)' -and
         $appContent -match 'workbenchTooltip\.showTimer = window\.setTimeout' -and
         $appContent -notmatch 'target\.querySelector\?\.\("\[data-truncation-tooltip\]"\)' -and
-        $stylesContent -match '\.source-provenance-pill\s*\{[^}]*color:\s*var\(--success\);[^}]*border:\s*1px solid var\(--success\)' -and
+        $stylesContent -match '\.source-provenance-pill,[^{]*\{[^}]*--pill-background:\s*#174638;[^}]*--pill-border:\s*#3fae78' -and
         $stylesContent -match '\.status-surface-tooltip\.visible\s*\{[^}]*animation:\s*workbench-tooltip-fade-in 100ms linear' -and
         $stylesContent -match '@keyframes workbench-tooltip-fade-in'
     Add-TestResult -Name 'repository-identity-presentation' -Passed $repositoryIdentityValid -Detail 'The status bar identifies and safely truncates the writable AzureRM fork, uses amber only when it is behind, and exposes compact nonzero sync arrows through its parent-owned tooltip; both Contributor Guidance roots retain aligned green provenance pills.'
@@ -1418,9 +1574,10 @@ $dependencyOutput = @()
     $planActivityBadgeValid = $indexContent -match 'id="promotion-plan-stage"[^>]*data-workbench-tooltip="Open promotion plan \(0\)"[^>]*aria-label="Promotion Plan \(0\)"' -and
         $appContent -match 'planCount > 999 \? "999\+" : formatNumber\(planCount\)' -and
         $appContent -match 'setWorkbenchTooltip\(elements\["promotion-plan-stage"\], `Open promotion plan \(\$\{formatNumber\(planCount\)\}\)`\)' -and
-        $indexContent -match 'class="ui-badge activity-count-badge stage-count-badge" id="plan-activity-count"' -and
-        $stylesContent -match '\.activity-count-badge\s*\{[^}]*min-width:\s*16px;[^}]*height:\s*16px;[^}]*color:\s*var\(--activity-badge-foreground\);[^}]*background:\s*var\(--activity-badge-background\);[^}]*border-radius:\s*999px' -and
-        $stylesContent -match '\.stage-count-badge\s*\{[^}]*right:\s*4px;[^}]*bottom:\s*5px' -and
+        $indexContent -match 'class="ui-badge count-badge count-badge--compact stage-count-badge" id="plan-activity-count"' -and
+        $stylesContent -match '\.count-badge--compact\s*\{[^}]*min-width:\s*18px;[^}]*min-height:\s*18px;[^}]*height:\s*18px;[^}]*padding:\s*0 4px' -and
+        $stylesContent -match '\.count-badge\s*\{[^}]*background:\s*var\(--count-background,\s*#007acc\);[^}]*border:\s*0' -and
+        $stylesContent -match '\.stage-count-badge\s*\{[^}]*right:\s*3px;[^}]*bottom:\s*4px' -and
         $appContent -match 'elements\["plan-activity-count"\]\.hidden = planCount === 0'
     Add-TestResult -Name 'promotion-plan-activity-badge' -Passed $planActivityBadgeValid -Detail 'The Promotion Plan rail badge hides at zero, displays exact counts through 999, expands left as a semibold pill, abbreviates larger counts to 999+, and preserves the exact localized count in the footer and accessibility text.'
 
@@ -1462,11 +1619,11 @@ $dependencyOutput = @()
         $appContent -match 'data-assessment-override-detail=' -and
         $appContent -match 'function openAssessmentOverride\(key\)' -and
         $appContent -match 'data-override-jump=' -and
-        $appContent -match '>Contested</button>' -and
-        $appContent -match '>Maintainer Included</button>' -and
+        $appContent -match '><span>Contested</span></button>' -and
+        $appContent -match '><span>Maintainer Included</span></button>' -and
         $appContent -match 'renderApplicabilityOverride\(candidate\)' -and
         $appContent -notmatch 'assessmentOverrideExpandedKey|kind: "detail"|data-assessment-override-toggle=|data-assessment-override-remove=' -and
-        $stylesContent -match '\.status-badge\.excluded\s*\{[^}]*background:\s*#4a252b;[^}]*border-color:\s*#d85d65' -and
+        $stylesContent -match '\.status-badge\.excluded,[^{]*\{[^}]*--pill-background:\s*#4a252b;[^}]*--pill-border:\s*#d85d65' -and
         $stylesContent -match '\.detail-header-actions\s*\{[^}]*width:\s*max-content;[^}]*max-width:\s*none;[^}]*min-width:\s*0;[^}]*flex:\s*0 0 auto' -and
         $stylesContent -match '\.detail-header-actions > \.assessment-title-statuses\s*\{[^}]*max-width:\s*100%;[^}]*flex:\s*none;[^}]*flex-wrap:\s*nowrap'
     Add-TestResult -Name 'assessment-results-audit' -Passed $assessmentResultsValid -Detail 'Assessment Results retains every original AI exclusion, routes contested state to source-bound Details, and distinguishes original outcome, maintainer inclusion, and catalog status.'
@@ -1513,14 +1670,18 @@ $dependencyOutput = @()
         $appContent -match 'function formatCountLabel\(count, singular\)' -and
         $appContent -match '\$\{formatNumber\(candidates\.length\)\} Excluded' -and
         $appContent -match 'class="ui-badge count-badge type-compact"\$\{tooltip\}' -and
-        $stylesContent -match '\.ui-badge\.count-badge\s*\{[^}]*color:\s*#ffffff;[^}]*background:\s*#007acc;[^}]*border:\s*1px solid #007acc' -and
+        $stylesContent -match '\.status-capsule\s*\{[^}]*--pill-background:\s*transparent;[^}]*--pill-border:\s*#bfbfbf;[^}]*color:\s*#ffffff;[^}]*background:\s*var\(--pill-background\);[^}]*border:\s*1px solid var\(--pill-border\)' -and
+        $stylesContent -match '\.count-badge\s*\{[^}]*color:\s*#ffffff;[^}]*background:\s*var\(--count-background,\s*#007acc\);[^}]*border:\s*0' -and
+        $stylesContent -match '\.count-badge--warning\s*\{[^}]*--count-background:\s*#5c4a1f' -and
+        $indexContent -match 'class="ui-badge count-badge count-badge--compact count-badge--warning" id="rule-issues-tab-count"' -and
+        $appContent -match 'class="ui-badge count-badge count-badge--compact count-badge--warning"' -and
         $stylesContent -match '\.hierarchical-parent-row\s*\{[^}]*background:\s*var\(--surface\)' -and
         $stylesContent -match '\.candidate-source-row > \.source-summary-label > strong\s*\{[^}]*text-transform:\s*uppercase' -and
         $stylesContent -match '\.panel-heading,\s*\.candidate-list-header,\s*\.assessment-results-header,\s*\.plan-table th,\s*\.payload-column-heading\s*\{[^}]*background:\s*var\(--surface\)' -and
         $appContent -match 'function syncTruncationTooltips\(\)' -and
         $appContent -notmatch 'new MutationObserver\(syncTruncationTooltips\)' -and
         $appContent -match 'requestAnimationFrame\(syncTruncationTooltips\)'
-    Add-TestResult -Name 'shared-presentation-utilities' -Passed $sharedPresentationUtilitiesValid -Detail 'Sortable list headers, neutral count pills, dark data headers, and truncation tooltips are shared presentation behaviors rather than view-specific exceptions.'
+    Add-TestResult -Name 'shared-presentation-utilities' -Passed $sharedPresentationUtilitiesValid -Detail 'Sortable list headers, semantic status pills, borderless blue/amber counts, dark data headers, and truncation tooltips use shared presentation owners rather than view-specific exceptions.'
 
     $assessmentPaneValid = $indexContent -match 'class="candidate-pane-switch assessment-pane-switch" role="tablist" aria-label="Assessment workspace"' -and $indexContent -match 'data-assessment-pane="assessments"' -and $indexContent -match 'data-assessment-pane="details"' -and $indexContent -match 'id="assessment-results-list-panel" role="tabpanel"' -and $indexContent -match 'id="assessment-results-detail" role="tabpanel"[^>]*hidden' -and $stylesContent -match '#assessment-results-panel \.catalog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)' -and $stylesContent -match '#assessment-results-panel\.workspace-tab-panel\.active\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\)' -and $stylesContent -match '#assessment-results-detail\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\);[^}]*overflow:\s*hidden' -and $stylesContent -match ':is\(#candidate-sources-panel \.assessment-panel, #assessment-results-detail\) > \.assessment-content\s*\{[^}]*overflow-y:\s*auto' -and $appContent -match 'assessmentPane:\s*"assessments"' -and $appContent -match 'state\.assessmentPane = "assessments";\s*renderAll\(\);[\s\S]*?showAssessmentPane\("assessments"\)' -and $appContent -match 'selectAssessmentResult\(row\.dataset\.assessmentKey\);\s*showAssessmentPane\("details"\)' -and $appContent -match 'selectAssessmentResult, \(\) => showAssessmentPane\("details"\)' -and $appContent -match 'function syncAssessmentResultRows\(' -and $appContent -match 'row\.dataset\.assessmentKey === state\.assessmentActiveKey' -and $appContent -match 'function showAssessmentPane\(pane\)' -and $appContent -match 'const activePane = pane === "details" \? "details" : "assessments"'
     Add-TestResult -Name 'assessment-pane-navigation' -Passed $assessmentPaneValid -Detail 'Assessment Results always exposes full-width Assessments and Details tabs, initializes without a selection, opens Details on row activation, and synchronizes the selected-row highlight from one state owner.'
@@ -1578,8 +1739,9 @@ $dependencyOutput = @()
 
     $componentConsistencyValid = $stylesContent -match '#candidate-panel > \.panel-heading\s*\{[^}]*padding-block:\s*8px' -and $stylesContent -match 'html\.theme-hosted-dark :is\(\.status-badge, \.candidate-state, \.candidate-lifecycle, \.decision-badge, \.recommendation-badge, \.catalog-status\)\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-compact\) !important' -and $stylesContent -match 'html\.theme-hosted-dark body \.plan-table \.candidate-link\s*\{[^}]*font-size:\s*var\(--font-size-ui\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-ui\) !important' -and $stylesContent -match '\.diff-file-heading\s*\{[^}]*color:\s*#e6edf3;[^}]*border-bottom:\s*1px solid var\(--line\)'
     $componentConsistencyValid = $stylesContent -match '#candidate-panel > \.panel-heading\s*\{[^}]*padding-block:\s*8px' -and
-        $stylesContent -match 'html\.theme-hosted-dark :is\(\.status-capsule, \.count-badge\)\s*\{[^}]*font-weight:\s*600 !important' -and
-        $stylesContent -match 'html\.theme-hosted-dark \.status-capsule\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*line-height:\s*var\(--line-height-compact\) !important;[^}]*text-transform:\s*capitalize' -and
+        $stylesContent -match 'html\.theme-hosted-dark body :is\(\.status-capsule, \.status-capsule > :where\(span\), \.count-badge\)\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-compact\) !important' -and
+        $stylesContent -match 'html\.theme-hosted-dark \.status-capsule\s*\{[^}]*text-transform:\s*capitalize' -and
+        $stylesContent -match 'html\.theme-hosted-dark body :is\(\.status-capsule--compact, \.status-capsule--compact > :where\(span\)\)\s*\{[^}]*font-size:\s*11px !important;[^}]*line-height:\s*14px !important' -and
         $stylesContent -match 'html\.theme-hosted-dark body :is\(\.candidate-tree-copy strong, \.plan-table \.candidate-link\)\s*\{[^}]*color:\s*var\(--accent-bright\) !important;[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and
         $stylesContent -match 'html\.theme-hosted-dark body :is\(\.candidate-tree-copy small, \.plan-candidate-title\)\s*\{[^}]*color:\s*var\(--ink\) !important;[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*font-weight:\s*400 !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and
         $stylesContent -match '\.diff-file-heading\s*\{[^}]*color:\s*#e6edf3;[^}]*border-bottom:\s*1px solid var\(--line\)'
@@ -1661,7 +1823,7 @@ $dependencyOutput = @()
         $rationaleFieldBody -match 'class="rationale-limit"[^>]*>\$\{value\.length\} / \$\{maxLength\} characters' -and
         $appContent -match 'counter\.textContent = `\$\{textarea\.value\.length\} / \$\{textarea\.maxLength\} characters`'
     $actionControlsValid = $actionControlsValid -and
-        $appContent -match 'decision\.rationale\.length > DECISION_RATIONALE_MAX_LENGTH' -and
+        $appContent -match 'event\.target\.dataset\.decisionField === "rationale"\s*\? event\.target\.value\.slice\(0, DECISION_RATIONALE_MAX_LENGTH\)' -and
         $stylesContent -match '\.field-stack textarea\s*\{[^}]*height:\s*84px;[^}]*max-height:\s*84px;[^}]*resize:\s*none;[^}]*overflow-y:\s*auto' -and
         $stylesContent -match '\.rationale-heading\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end' -and
         $stylesContent -match '\.rationale-heading \.rationale-save svg\s*\{[^}]*transform:\s*translateY\(2px\)' -and
@@ -1671,10 +1833,10 @@ $dependencyOutput = @()
     $sharedModalDialogsValid = ([regex]::Matches($appContent, 'document\.createElement\("dialog"\)').Count -eq 1) -and
         ([regex]::Matches($appContent, 'openWorkbenchDialog\(\{').Count -eq 5) -and
         $appContent -match 'function openRuleIssueResolutionDialog\(' -and
-        $appContent -match 'function openScoringLegendDialog\(' -and $appContent -match 'function openOriginalRuleResetDialog\(' -and $appContent -match 'function openNewRuleAssistanceDialog\(' -and
+        $appContent -match 'function openScoringLegendDialog\(' -and $appContent -match 'function openOriginalRuleResetDialog\(' -and
         $appContent -match 'if \(!dialog\.open\) return' -and $appContent -match 'event\.stopPropagation\(\)' -and
         $appContent -match 'dialog\.remove\(\)' -and $appContent -match 'target\.focus\(\{ preventScroll: true \}\)' -and
-        $appContent -match 'current\?\.key === candidate\.key' -and $appContent -match 'ruleAssistanceChats\.get\(chat\.contextKey\) !== chat \|\| chat\.active' -and
+        $appContent -match 'current\?\.key === candidate\.key' -and
         $appContent -notmatch 'renderRuleActionResolution|confirmRuleAssistanceNavigation|data-rule-action-resolution-dialog|data-assist-navigation-dialog' -and
         $stylesContent -notmatch 'rule-action-resolution|--rule-action-information'
     $assessmentLegendBody = [regex]::Match($appContent, '(?s)function openScoringLegendDialog\(trigger\) \{(?<body>.*?)\r?\n\}\r?\n').Groups['body'].Value
@@ -1728,7 +1890,8 @@ $dependencyOutput = @()
         $appContent -match 'textareaAttributes: \{ "data-decision-field": "rationale" \}' -and
         $stylesContent -match '\.field-stack textarea:not\(\.evidence-box\)' -and
         $stylesContent -match '\.evidence-disclosure-label\s*\{[^}]*align-items:\s*baseline;[^}]*gap:\s*8px' -and
-        $stylesContent -match '\.evidence-disclosure-label > \.count-badge\s*\{[^}]*min-height:\s*18px;[^}]*height:\s*18px;[^}]*padding:\s*0 6px' -and
+        $stylesContent -match '\.count-badge--compact\s*\{[^}]*min-height:\s*18px;[^}]*height:\s*18px;[^}]*padding:\s*0 4px' -and
+        $appContent -match 'class="ui-badge count-badge count-badge--compact type-compact"' -and
         $stylesContent -match '\.current-hosted-rule\s*\{[^}]*padding-bottom:\s*12px'
     $detailPresentationValid = $detailPresentationValid -and
         $appContent -notmatch 'wording\.presentation === "member"' -and
@@ -1900,26 +2063,39 @@ $dependencyOutput = @()
         $stylesContent -match '\.button\s*\{[^}]*--button-background:[^}]*--button-hover-background:[^}]*--button-foreground:[^}]*border-radius:\s*6px' -and
         $stylesContent -match '\.button:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\.disabled\)\s*\{[^}]*background:\s*var\(--button-hover-background\)' -and
         $stylesContent -match '\.button :is\(\.codicon, \.octicon\)\s*\{[^}]*color:\s*inherit;[^}]*fill:\s*currentColor' -and
-        $stylesContent -match '\.button\.primary\s*\{[^}]*--button-background:\s*#1f6284;[^}]*--button-hover-background:\s*var\(--accent-deep\);[^}]*--button-border:\s*#78b9d4;[^}]*--button-hover-border:\s*#9bd6eb' -and
-        $stylesContent -match '\.button\.review\s*\{[^}]*--button-background:\s*#196c2e;[^}]*--button-hover-background:\s*#238636;[^}]*--button-border:\s*#93ba9d;[^}]*--button-hover-border:\s*#b9d8bf' -and
+        $stylesContent -match '\.button\.primary\s*\{[^}]*--button-background:\s*var\(--button-blue-background\);[^}]*--button-border:\s*var\(--button-blue-border\)' -and
+        $stylesContent -match '\.button\.review\s*\{[^}]*--button-background:\s*var\(--button-green-background\);[^}]*--button-hover-background:\s*var\(--button-green-background-hover\)' -and
+        $stylesContent -match '\.button\.neutral\s*\{[^}]*--button-background:\s*var\(--surface\);[^}]*--button-foreground:\s*var\(--ink\);[^}]*--button-border:\s*var\(--line\)' -and
+        $stylesContent -match '\.button\s*\{[^}]*height:\s*36px' -and
+        $stylesContent -match 'html\.theme-hosted-dark body :is\(\.button, \.button \*\)\s*\{[^}]*font-size:\s*var\(--font-size-default\)' -and
         $stylesContent -match '\.button:disabled,[\s\S]*?color:\s*var\(--disabled-foreground\);[\s\S]*?background:\s*var\(--disabled-background\);[\s\S]*?border-color:\s*var\(--disabled-border\);[\s\S]*?opacity:\s*1'
     $buttonComponentValid = $buttonComponentValid -and
         $stylesContent -notmatch '\.button\.secondary' -and
-        $stylesContent -notmatch '\.rule-issue-plan-action:disabled'
-    Add-TestResult -Name 'button-component-contract' -Passed $buttonComponentValid -Detail 'Text command buttons use Title Case, shared 6px geometry, explicit base and hover palettes, inherited icon color, and hard disabled colors.'
+        $stylesContent -notmatch '\.rule-issue-plan-action:disabled' -and
+        $stylesContent -notmatch '#preview-review-toggle\s*\{[^}]*(?:height|font-size):' -and
+        $stylesContent -notmatch '#preview-view \.approval-controls \.button\s*\{[^}]*(?:height|font-size):' -and
+        $stylesContent -notmatch '\.assist-chat-error-retry\s*\{' -and
+        $appContent -match 'class="button primary neutral clickable"[^>]*data-assist-new-chat-cancel' -and
+        $appContent -match 'class="button review clickable"[^>]*data-assist-new-chat-confirm'
+    foreach ($color in @('blue', 'green', 'amber', 'red')) {
+        foreach ($part in @('background', 'background-hover', 'border', 'border-hover')) {
+            $buttonComponentValid = $buttonComponentValid -and $stylesContent -match "--button-$color-${part}:\s*[^;]+;"
+        }
+    }
+    Add-TestResult -Name 'button-component-contract' -Passed $buttonComponentValid -Detail 'Action buttons share 36px geometry, consistent typography, CSS-owned semantic palettes, neutral and soft-filled appearances, optional icons, and hard disabled colors without view-specific overrides.'
 
     $planColumnsValid = $indexContent -match '<col class="plan-column-source">\s*<col class="plan-column-action">' -and $indexContent -match '<th>Source</th>\s*<th>Action</th>' -and $indexContent -match '<th>Controls</th>' -and $appContent -match '<td class="plan-source">' -and $appContent -match '<td class="plan-action">' -and $appContent -match '<tr class="plan-candidate-row clickable"[^>]*tabindex="0"[^>]*data-plan-row=' -and $appContent -match '<span class="candidate-link">' -and $appContent -notmatch '<button class="candidate-link' -and $appContent -match 'function handlePlanRowKeyboardNavigation\(' -and $stylesContent -match '\.plan-candidate-row:hover td,[\s\S]*?background:\s*var\(--accent-soft\)' -and $stylesContent -match '\.plan-table\s*\{[^}]*table-layout:\s*fixed' -and $stylesContent -match '\.plan-table th\s*\{[^}]*white-space:\s*nowrap' -and $stylesContent -match '@media \(max-width: 1180px\)[\s\S]*?\.plan-table\s*\{\s*min-width:\s*900px' -and $stylesContent -match '\.plan-table th:last-child\s*\{[^}]*text-align:\s*center'
     $planColumnsValid = $indexContent -match '<col class="plan-column-source">\s*<col class="plan-column-type">\s*<col class="plan-column-action">' -and
         $appContent -match 'function renderPlanHeader\(' -and
         $appContent -match '\["type", "Type", "Type", "How the candidate entered the promotion plan\."\]' -and
         $appContent -match 'renderSortButton\(column, state\.planSort, \{ "plan-sort": column\[0\] \}\)' -and
-        $appContent -match '<td class="plan-source"><span class="ui-badge status-capsule status-badge neutral plan-source-pill type-compact">\$\{escapeHtml\(formatTitleCase\(candidate\.sourceLabel\)\)\}</span></td>' -and
+        $appContent -match '<td class="plan-source"><span class="ui-badge status-capsule status-badge neutral plan-source-pill type-compact"><span>\$\{escapeHtml\(formatTitleCase\(candidate\.sourceLabel\)\)\}</span></span></td>' -and
         $appContent -match '<td class="plan-type"><span class="ui-badge status-capsule status-badge neutral plan-membership-badge">' -and
         $appContent -match '<tr class="plan-candidate-row clickable"[^>]*tabindex="0"[^>]*data-plan-row=' -and
         $appContent -match '<span class="candidate-link">' -and
         $appContent -match '<span class="plan-candidate-title">' -and
         $appContent -match 'function handlePlanRowKeyboardNavigation\(' -and
-        $stylesContent -match '\.plan-source-pill\s*\{[^}]*display:\s*inline-flex;[^}]*white-space:\s*nowrap' -and
+        $stylesContent -match '\.ui-badge\s*\{[^}]*display:\s*inline-flex;[^}]*white-space:\s*nowrap' -and
         $stylesContent -match '\.plan-column-type\s*\{[^}]*width:\s*90px' -and
         $stylesContent -match '\.plan-table :is\(th, td\):not\(:first-child\):not\(:last-child\)\s*\{[^}]*text-align:\s*center' -and
         $stylesContent -match '\.plan-table :is\(th, td\):last-child\s*\{[^}]*text-align:\s*left' -and
@@ -1940,7 +2116,7 @@ $dependencyOutput = @()
         $stylesContent -match '\.plan-attention-filter\s*\{[^}]*position:\s*relative;[^}]*width:\s*34px;[^}]*height:\s*34px' -and
         $stylesContent -match '#plan-attention-filter\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--warning-foreground\)' -and
         $stylesContent -match '#plan-attention-filter > svg\s*\{[^}]*transform:\s*translate\(-2px, -2px\)' -and
-        $stylesContent -match '#plan-attention-count\s*\{[^}]*right:\s*0;[^}]*bottom:\s*0'
+        $stylesContent -match '#plan-attention-count\s*\{[^}]*right:\s*-1px;[^}]*bottom:\s*-1px'
     Add-TestResult -Name 'promotion-plan-attention-filter' -Passed $planAttentionFilterValid -Detail 'Promotion Plan filters incomplete items through a standard header icon with an offset count, amber active state, dynamic tooltip, and disabled zero state.'
 
     $ruleIssueTabPaginationValid = $indexContent -match 'id="rule-issue-tab-pager"[\s\S]*?id="rule-issues-previous"[\s\S]*?Previous Issues[\s\S]*?transform="rotate\(180 8 8\)"[\s\S]*?id="rule-issue-tab-viewport"[\s\S]*?id="rule-issues-filters"[\s\S]*?id="rule-issues-next"[\s\S]*?Next Issues' -and
@@ -2112,7 +2288,7 @@ $dependencyOutput = @()
         $indexContent -match 'class="preview-protected-rules" id="preview-protected-section" hidden' -and
         $stylesContent -match '--informational-foreground:\s*#c6d4ff' -and
         $stylesContent -match '\.preview-tree-file-icon\.protected,[\s\S]*color:\s*var\(--red\)' -and
-        $stylesContent -match '\.preview-reference-status\s*\{[^}]*color:\s*var\(--gold\);[^}]*background:\s*var\(--gold-soft\)' -and
+        $stylesContent -match '\.preview-reference-status,[^{]*\{[^}]*--pill-background:\s*#493812;[^}]*--pill-border:\s*#d69d13' -and
         $stylesContent -match '\.preview-reference-row\s*\{[^}]*grid-template-columns:\s*52px minmax\(0, 1fr\)' -and
         $stylesContent -match '\.preview-reference-row > code\s*\{[^}]*padding:\s*0 16px;[^}]*color:\s*var\(--informational-foreground\);[^}]*white-space:\s*pre-wrap'
     Add-TestResult -Name 'protected-preview-files' -Passed $protectedPreviewValid -Detail 'Preview renders exact rule-bearing protected instruction files as collapsed read-only references excluded from mutation accounting.'
@@ -2219,7 +2395,9 @@ $dependencyOutput = @()
     $mismatchedRuleIssues = $ruleIssuesJson | ConvertFrom-Json
     $mismatchedRuleIssues.sourceFiles[0].contentSha256 = '0' * 64
     [IO.File]::WriteAllText((Join-Path $mismatchedSiteDirectory 'workbench-rule-issues.json'), (($mismatchedRuleIssues | ConvertTo-Json -Depth 30) + "`n"), [Text.UTF8Encoding]::new($false))
-    $mismatchOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $mismatchedSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $intakeDatabasePath = Join-Path $tempRoot 'uninitialized-intake.sqlite'
+    $null = Initialize-WorkbenchModelConfiguration -DatabasePath $intakeDatabasePath
+    $mismatchOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $mismatchedSiteDirectory -WorkingDatabasePath $intakeDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $mismatchExitCode = $LASTEXITCODE
     Write-PreparationStatus -Status passed -Name 'source-mismatch' -Parent 'launcher-fixtures'
 
@@ -2227,7 +2405,7 @@ $dependencyOutput = @()
     $incompleteSiteDirectory = Join-Path $tempRoot 'display-incomplete-site'
     $null = New-Item -ItemType Directory -Path $incompleteSiteDirectory -Force
     Copy-Item -LiteralPath $displayPath -Destination (Join-Path $incompleteSiteDirectory 'workbench-display.json')
-    $incompleteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $incompleteSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $incompleteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $incompleteSiteDirectory -WorkingDatabasePath $intakeDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $incompleteExitCode = $LASTEXITCODE
     Write-PreparationStatus -Status passed -Name 'incomplete-artifacts' -Parent 'launcher-fixtures'
 
@@ -2306,7 +2484,7 @@ $dependencyOutput = @()
     $assessmentLaunchValid = $assessmentLaunchValid -and
         $reuseExitCode -eq 0 -and
         $runtimeIconStagingValid -and
-        [string]$reuseResult.displayBuildMode -ceq 'REUSED_VALIDATED_DISPLAY' -and
+        [string]$reuseResult.displayBuildMode -ceq 'LOADED_SQL_WORKING_DATA' -and
         [int]$reuseResult.discoveredCandidateCount -eq @($display.candidates).Count -and
         $reuseStopwatch.Elapsed.TotalSeconds -lt 30 -and
         $invalidForceExitCode -ne 0 -and
@@ -2320,12 +2498,12 @@ $dependencyOutput = @()
     } else {
         "Runtime icon staging failed: expected=$($expectedRuntimeIcons.Count), first=$($firstRuntimeIcons.Count), restaged=$($restagedRuntimeIcons.Count), reuseExit=$reuseExitCode, restageExit=$iconRestageExitCode, sourceUnchanged=$($sourceIconSnapshot -ceq $sourceIconSnapshotAfter)"
     })
-    Add-TestResult -Name 'incremental-assessment-launch' -Passed $assessmentLaunchValid -Detail 'Ordinary launch reuses validated artifacts and stages only runtime sprites/legal notices, removes stale icon inventory without touching source or other site data, and preserves rebuild/cache publication contracts.'
+    Add-TestResult -Name 'incremental-assessment-launch' -Passed $assessmentLaunchValid -Detail 'Ordinary launch reopens SQL and stages only runtime sprites/legal notices, removes stale icon inventory without touching source or other site data, and preserves explicit intake validation and rebuild/cache publication contracts.'
     $waitingPhraseStagingValid = $reuseExitCode -eq 0 -and
-        [string]$reuseResult.displayBuildMode -ceq 'REUSED_VALIDATED_DISPLAY' -and
+        [string]$reuseResult.displayBuildMode -ceq 'LOADED_SQL_WORKING_DATA' -and
         (Test-Path -LiteralPath (Join-Path $reuseSiteDirectory 'assistance-waiting-phrases.json')) -and
         (Get-FileHash -LiteralPath (Join-Path $reuseSiteDirectory 'assistance-waiting-phrases.json')).Hash -eq (Get-FileHash -LiteralPath (Join-Path $sharedWorkbenchRoot 'assistance-waiting-phrases.json')).Hash
-    Add-TestResult -Name 'assistance-waiting-phrase-staging' -Passed $waitingPhraseStagingValid -Detail 'Ordinary source launch stages the exact waiting-phrase catalog while reusing the validated display without a semantic rebuild.'
+    Add-TestResult -Name 'assistance-waiting-phrase-staging' -Passed $waitingPhraseStagingValid -Detail 'Ordinary source launch stages the exact waiting-phrase catalog while reopening SQL without a semantic rebuild.'
     $sharedStaticAssetIssues = @(
         foreach ($assetName in $sharedStaticAssetNames) {
             if (Test-Path -LiteralPath (Join-Path $workbenchRoot $assetName)) {
@@ -2337,7 +2515,7 @@ $dependencyOutput = @()
         }
     )
     $sharedStaticAssetStagingValid = $reuseExitCode -eq 0 -and $iconRestageExitCode -eq 0 -and
-        [string]$reuseResult.displayBuildMode -ceq 'REUSED_VALIDATED_DISPLAY' -and
+        [string]$reuseResult.displayBuildMode -ceq 'LOADED_SQL_WORKING_DATA' -and
         $sharedStaticAssetIssues.Count -eq 0 -and
         [IO.File]::ReadAllText($siteSentinelPath) -ceq 'Synthetic unrelated site data' -and
         (Get-FileHash -LiteralPath (Join-Path $reuseSiteDirectory 'workbench-display.json')).Hash -ceq (Get-FileHash -LiteralPath $displayPath).Hash -and
@@ -2353,8 +2531,6 @@ $dependencyOutput = @()
         Start-TestResult -Name 'relationship-production-server' -RunningDetail 'Checking real production runtime, relationship worker, authentication, and server-held receipts'
         $productionSite = Join-Path $tempRoot 'relationship-production-site'
         $null = New-Item -ItemType Directory -Path $productionSite
-        Copy-Item -LiteralPath $displayPath -Destination (Join-Path $productionSite 'workbench-display.json')
-        Copy-Item -LiteralPath $ruleIssuesPath -Destination (Join-Path $productionSite 'workbench-rule-issues.json')
         $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
         $portProbe.Start()
         $productionPort = ([Net.IPEndPoint]$portProbe.LocalEndpoint).Port
@@ -2381,6 +2557,13 @@ $dependencyOutput = @()
             $expectedProductionRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath (Join-Path $productionSite 'workbench-display.json') -WorkingDatabasePath $testWorkingDatabasePath
             if ($reviewRuntime.authoritySha256 -cne $expectedProductionRuntime.authoritySha256 -or $reviewRuntime.model -cne $expectedProductionRuntime.model -or $reviewRuntime.reasoningEffort -cne $expectedProductionRuntime.reasoningEffort) { throw 'Production relationship runtime differs from its configured authority' }
             $headers = @{ 'X-Workbench-Operation-Token' = [string]$productionRuntime.operationToken }
+            $loadBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"operation":"load-workbench","args":{}}')) } | ConvertTo-Json -Compress
+            $loaded = (Invoke-WebRequest -Uri "$productionUrl/working-data" -Method Post -Headers $headers -ContentType 'application/json' -Body $loadBody).Content | ConvertFrom-Json -Depth 100 -DateKind String
+            if (-not ($loaded.value.display | ConvertTo-Json -Depth 100 | Test-Json -SchemaFile $displaySchemaPath) -or
+                -not ($loaded.value.ruleIssues | ConvertTo-Json -Depth 100 | Test-Json -SchemaFile $ruleIssuesSchemaPath) -or
+                @($loaded.value.decisions).Count -ne @($display.candidates).Count) {
+                throw 'Production did not reopen complete SQL working data without artifacts'
+            }
             $productionReviewRequest.authoritySha256 = $reviewRuntime.authoritySha256
             $productionSubject = @($productionReviewRequest.proposals | Where-Object { $_.candidateKey -ceq $productionReviewRequest.candidateKey })[0]
             $productionSubjectBaseline = @($display.candidates | Where-Object { "$($_.source.lane):$($_.source.id):$($_.assessment.id)" -ceq $productionReviewRequest.candidateKey })[0].recommendation.ruleText
@@ -2411,7 +2594,10 @@ $dependencyOutput = @()
             if ($unauthorized.StatusCode -ne 403) { throw 'Production relationship checking did not reject an unauthenticated request' }
             Write-PreparationStatus -Status running -Name 'production-relationship-worker' -Detail 'Executing the complete changed-rule request through the production endpoint'
             $reviewResponse = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -Headers $headers -ContentType 'application/json' -Body $envelope -SkipHttpErrorCheck -TimeoutSec 30
-            if ($reviewResponse.StatusCode -ne 200) { throw 'Production relationship worker failed through its real HTTP endpoint' }
+            if ($reviewResponse.StatusCode -ne 200) {
+                $failure = $reviewResponse.Content | ConvertFrom-Json -AsHashtable
+                throw "Production relationship worker failed: HTTP $($reviewResponse.StatusCode), code $($failure.error.code)"
+            }
             $checked = $reviewResponse.Content | ConvertFrom-Json -Depth 50 -DateKind String
             if ($checked.requestId -cne $productionReviewRequest.requestId -or $checked.candidateKey -cne $productionReviewRequest.candidateKey -or $checked.model -cne $reviewRuntime.model -or $checked.reasoningEffort -cne $reviewRuntime.reasoningEffort -or @($checked.changedRuleIds).Count -eq 0 -or @($checked.findings).Count) { throw 'Production relationship response did not preserve the changed-rule snapshot and configured model' }
             $productionReviewApproval.authoritySha256 = $reviewRuntime.authoritySha256
@@ -2464,7 +2650,11 @@ $dependencyOutput = @()
             $resolvedApprovalBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($conflictApproval | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             $resolvedApproval = Invoke-WebRequest -Uri "$productionUrl/verify-relationship-reviews" -Method Post -Headers $headers -ContentType 'application/json' -Body $resolvedApprovalBody -SkipHttpErrorCheck
             if ($resolvedApproval.StatusCode -ne 200 -or -not ($resolvedApproval.Content | ConvertFrom-Json).valid) { throw 'Production rejected the current clean receipt after resolution' }
-            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'The actual production launcher checks off-Plan subjects without selecting them, checks Add, blocks conflicting/stale/forged SQL proof, and accepts only current clean proof after resolution.'
+            if ((Test-Path -LiteralPath (Join-Path $productionSite 'workbench-display.json')) -or
+                (Test-Path -LiteralPath (Join-Path $productionSite 'workbench-rule-issues.json'))) {
+                throw 'Ordinary SQL startup or relationship checking generated display artifacts'
+            }
+            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'Without display artifacts, the actual production launcher checks off-Plan subjects without selecting them, checks Add, blocks conflicting/stale/forged SQL proof, and accepts only current clean proof after resolution.'
         }
         finally {
             if ($null -ne $productionRuntime) {

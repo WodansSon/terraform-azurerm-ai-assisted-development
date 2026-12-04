@@ -5,6 +5,69 @@ const expectedNormalProfile = require("../../../../NewTools/config/llm.json").de
 
 const behaviorIds = ["WB-UX-ASSISTANCE-001"];
 
+function workingDataOperation(request) {
+  return JSON.parse(Buffer.from(request.postDataJSON().payloadBase64, "base64").toString("utf8")).operation;
+}
+
+async function assertPopupSurface(page, popup, assert) {
+  const surface = await popup.evaluate(node => {
+    const style = getComputedStyle(node);
+    const bounds = node.getBoundingClientRect();
+    return {
+      shared: node.classList.contains("frosted-glass"),
+      background: style.backgroundColor, blur: style.backdropFilter, opacity: style.opacity,
+      border: style.borderColor, borderStyle: style.borderStyle, radius: style.borderRadius, shadow: style.boxShadow,
+      extraPaintLayer: getComputedStyle(node, "::before").content !== "none",
+      horizontalOverflow: node.scrollWidth > node.clientWidth, verticalOverflow: node.scrollHeight > node.clientHeight,
+      normalMotion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      layout: [bounds.x, bounds.y, bounds.width, bounds.height, node.clientWidth, node.clientHeight, node.scrollWidth, node.scrollHeight]
+    };
+  });
+  assert(surface.shared && surface.border === "rgba(204, 204, 204, 0.2)" && surface.borderStyle === "solid"
+    && surface.radius === "8px" && surface.shadow === "rgba(0, 0, 0, 0.14) 0px 0px 12px 0px",
+  "Popup does not consume the shared neutral border, radius, and native shadow");
+  assert(surface.background === "color(srgb 0.121569 0.121569 0.121569 / 0.8)"
+    && surface.blur === "blur(12px)" && surface.opacity === "1" && !surface.extraPaintLayer && surface.normalMotion,
+  "Popup lost its frosted background, opaque content, normal motion, or introduced an extra paint layer");
+  assert(!surface.horizontalOverflow && !surface.verticalOverflow, "Popup surface introduced unwanted container scrollbars");
+  return surface.layout;
+}
+
+async function assertPopupAccessibilityFallbacks(page, popup, assert) {
+  const layout = await assertPopupSurface(page, popup, assert);
+  const session = await page.context().newCDPSession(page);
+  try {
+    for (const feature of [
+      { name: "prefers-reduced-transparency", value: "reduce" },
+      { name: "forced-colors", value: "active" }
+    ]) {
+      await session.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "no-preference" }, feature]
+      });
+      const fallback = await popup.evaluate((node, feature) => {
+        const style = getComputedStyle(node);
+        const bounds = node.getBoundingClientRect();
+        return {
+          preference: matchMedia(`(${feature.name}: ${feature.value})`).matches,
+          normalMotion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+          background: style.backgroundColor, blur: style.backdropFilter, opacity: style.opacity,
+          layout: [bounds.x, bounds.y, bounds.width, bounds.height, node.clientWidth, node.clientHeight, node.scrollWidth, node.scrollHeight]
+        };
+      }, feature);
+      assert(fallback.preference && fallback.normalMotion && fallback.blur === "none" && fallback.opacity === "1"
+        && (feature.name === "forced-colors" ? fallback.background.startsWith("rgb(") : fallback.background === "rgb(31, 31, 31)"),
+      `Popup did not retain an opaque fallback for ${feature.name} while preserving normal motion`);
+      assert(JSON.stringify(fallback.layout) === JSON.stringify(layout),
+        `Popup accessibility fallback changed geometry or scrolling for ${feature.name}`);
+    }
+  } finally {
+    await session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+    await session.detach();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+  await assertPopupSurface(page, popup, assert);
+}
+
 async function assertCenteredModelPickerFooter(page, assert) {
   const layout = await page.locator(".assist-model-picker-footer").evaluate(footer => {
     if (footer.hidden) return {
@@ -65,7 +128,19 @@ async function assertModelPickerRows(page, assert) {
       names: [...node.querySelectorAll(".assist-model-name")].every(item => getComputedStyle(item).fontSize === "13px"),
       warning: getComputedStyle(retiring.querySelector(".llm-retirement-warning")).color,
       name: getComputedStyle(retiring.querySelector(".assist-model-name")).color,
-      pill: getComputedStyle(retiring.querySelector(".llm-retirement-status")).color,
+      pills: [retiring, retired].map(row => {
+        const pill = row.querySelector(".llm-retirement-status");
+        const style = getComputedStyle(pill);
+        const label = pill.firstElementChild;
+        const labelStyle = getComputedStyle(label);
+        const bounds = pill.getBoundingClientRect();
+        const labelBounds = label.getBoundingClientRect();
+        return { color: style.color, fill: style.backgroundColor, border: style.borderColor,
+          weight: style.fontWeight, size: style.fontSize, lineHeight: style.lineHeight,
+          height: bounds.height, labelSize: labelStyle.fontSize, labelWeight: labelStyle.fontWeight,
+          gapDifference: Math.abs(labelBounds.top - bounds.top - (bounds.bottom - labelBounds.bottom)),
+          labelPosition: labelStyle.position, labelTransform: labelStyle.transform };
+      }),
       chevron: getComputedStyle(retiring.querySelector("[data-assist-picker-configure]")).color,
       ordinaryChevron: getComputedStyle(selected.querySelector("[data-assist-picker-configure]")).color,
       retiringHeight: retiring.getBoundingClientRect().height,
@@ -80,7 +155,14 @@ async function assertModelPickerRows(page, assert) {
     && idle.configured === accent && idle.hidden, "Selection styling is not independent of hover and keyboard focus");
   assert(idle.names && Math.abs(idle.retiringHeight - 28) < 0.1 && Math.abs(idle.nameGap - 4) < 0.1
     && idle.pillSize === "11px", `Retirement rows lost compact typography or name-adjacent pill spacing: ${JSON.stringify(idle)}`);
-  assert(idle.warning === warning && idle.name === warning && idle.pill === warning
+  assert(idle.pills.every((pill, index) => pill.color === "rgb(255, 255, 255)" && pill.weight === "600"
+    && pill.size === "11px" && pill.lineHeight === "14px" && Math.abs(pill.height - 18) < 0.1
+    && pill.labelSize === "11px" && pill.labelWeight === "600" && pill.gapDifference < 0.1
+    && pill.labelPosition === "static" && pill.labelTransform === "none"
+    && pill.fill === (index === 0 ? "rgb(73, 56, 18)" : "rgb(74, 37, 43)")
+    && pill.border === (index === 0 ? "rgb(214, 157, 19)" : "rgb(216, 93, 101)")),
+  `Retirement tags lost compact shared red/amber palettes or white semibold text: ${JSON.stringify(idle.pills)}`);
+  assert(idle.warning === warning && idle.name === warning
     && idle.chevron === idle.ordinaryChevron && idle.chevron === muted && idle.retiredSelectable,
     "Retirement styling changed ordinary chevrons or model availability");
   const retiring = picker.locator(".llm-status-retiring");
@@ -335,6 +417,7 @@ async function exerciseModelPicker(page, assert) {
     await picker.locator("[data-assist-picker-model]").first().waitFor();
     await page.waitForFunction(() => !assistanceModelOptionsLoading);
     assert(cacheReads === 1 && refreshes === 0 && saves === 0, "Opening model choices rediscovered models or changed saved settings");
+    await assertPopupAccessibilityFallbacks(page, picker, assert);
     assert(await picker.evaluate((node, before) => {
       const list = node.querySelector(".assist-model-list");
       const selected = list.querySelector('[aria-checked="true"]');
@@ -567,6 +650,7 @@ async function exerciseModelPicker(page, assert) {
     assert(await picker.locator("[data-assist-picker-model]").count() === 1, "Model search did not filter supported choices");
     await assertModelPickerAnchor(page, assert);
     await picker.locator("[data-assist-picker-model]").press("ArrowRight");
+    await assertPopupSurface(page, picker, assert);
     assert(await picker.locator('[data-assist-picker-effort="low"]').getAttribute("aria-pressed") === "true"
       && saves === 3, "Unselected model configuration disagreed with its fallback label or saved prematurely");
     await picker.locator('[data-assist-picker-effort="low"]').press("Escape");
@@ -772,7 +856,7 @@ async function run({ page, baseUrl, assert }) {
   const send = root.locator("[data-assist-send]");
   const clear = root.locator("[data-assist-clear]");
   const newChatDialog = page.locator("[data-assist-new-chat-dialog]");
-  async function confirmNewChat(beforeConfirm) {
+  async function confirmNewChat(afterConfirm) {
     await page.waitForFunction(() => !ruleAssistance.active && !ruleAssistance.clearing);
     const readiness = await page.evaluate(() => ({
       turns: ruleAssistance.turns.length, error: ruleAssistance.persistenceError?.message || null,
@@ -780,28 +864,73 @@ async function run({ page, baseUrl, assert }) {
     }));
     assert(readiness.enabled && readiness.turns > 0 && !readiness.error,
       `New Chat requires completed, saved conversation state: ${JSON.stringify(readiness)}`);
-    const viewLabel = await page.evaluate(() => ruleAssistance.viewKind === "assessment-results" ? "Assessment" : "Candidate");
     const before = await page.evaluate(() => JSON.stringify(ruleAssistance.turns));
     await clear.click();
-    assert(await newChatDialog.locator("h2").textContent() === `Start a New AI ${viewLabel} Chat?`
+    await assertPopupSurface(page, newChatDialog, assert);
+    assert(await newChatDialog.locator("#assist-new-chat-title").textContent() === "Start a New Copilot Chat?"
       && await newChatDialog.locator("#assist-new-chat-description").textContent()
-        === `This will permanently clear the ${viewLabel} AI chat history from this Workbench. Future AI requests in this chat will not include that history.`
+        === "Starting a new chat will permanently clear the current chat history. This cannot be undone. Your unsent message will be kept."
       && await page.evaluate((turns) => JSON.stringify(ruleAssistance.turns) === turns, before),
-    "New Chat used the wrong view wording or cleared history before confirmation");
-    assert(await newChatDialog.locator(".modal-dialog-content > p").nth(1).textContent() === "This action cannot be undone."
-      && await newChatDialog.locator(".modal-dialog-title use").getAttribute("href") === "sprite/sprite.svg#codicon-warning"
-      && await newChatDialog.locator("[data-assist-new-chat-confirm] use").getAttribute("href") === "sprite/sprite.svg#codicon-trash"
-      && await newChatDialog.locator("[data-assist-new-chat-confirm]").textContent().then(text => text.trim()) === "Clear Chat",
-    "New Chat lost its approved warning, destructive icon, action label, or irreversible-action text");
+    "New Chat lost its concise confirmation wording or cleared history before confirmation");
+    assert(await newChatDialog.locator(".assist-new-chat-title use").getAttribute("href") === "sprite/sprite.svg#codicon-chat-sparkle"
+      && await newChatDialog.locator("[data-assist-new-chat-confirm] use").getAttribute("href") === "sprite/sprite.svg#codicon-add"
+      && await newChatDialog.locator("[data-assist-new-chat-confirm]").textContent().then(text => text.trim()) === "New Chat",
+    "New Chat lost its approved chat-sparkle heading, plus icon, or action label");
+    assert(await newChatDialog.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      const trigger = document.querySelector("[data-assist-clear]");
+      const anchor = trigger.getBoundingClientRect();
+      const title = getComputedStyle(node.querySelector("#assist-new-chat-title"));
+      const heading = node.querySelector(".assist-new-chat-heading");
+      const headingBounds = heading.getBoundingClientRect();
+      const titleBounds = node.querySelector(".assist-new-chat-title").getBoundingClientRect();
+      const description = node.querySelector(".assist-new-chat-description");
+      const above = headingBounds.bottom - parseFloat(getComputedStyle(heading).borderBottomWidth) - titleBounds.bottom;
+      const below = description.getBoundingClientRect().top + parseFloat(getComputedStyle(description).paddingTop) - headingBounds.bottom;
+      const action = getComputedStyle(node.querySelector("[data-assist-new-chat-confirm]"));
+      return node.tagName === "DIV" && node.getAttribute("role") === "dialog" && node.getAttribute("aria-modal") === "false"
+        && !document.querySelector("dialog:modal") && trigger.getAttribute("aria-expanded") === "true"
+        && node.getAttribute("aria-describedby") === "assist-new-chat-description" && title.fontWeight === "600"
+        && bounds.width === Math.min(360, innerWidth - 24)
+        && Math.abs(bounds.right - anchor.right) < 1 && Math.abs(bounds.top - anchor.bottom - 8) < 1
+        && bounds.left >= 12 && bounds.right <= innerWidth - 12 && bounds.bottom <= innerHeight - 12
+        && getComputedStyle(heading).borderBottomStyle === "solid" && Math.abs(above - below) < 0.5 && Math.abs(below - 11) < 0.5
+        && getComputedStyle(node.querySelector(".assist-new-chat-actions")).borderTopStyle === "none"
+        && action.backgroundColor === "rgb(15, 29, 19)" && action.borderColor === "rgb(44, 102, 67)" && action.height === "36px";
+    }), "New Chat lost its shared green action, matched divider spacing, semibold heading, or anchored non-modal geometry");
+    await newChatDialog.locator("[data-assist-new-chat-confirm]").hover();
+    assert(await newChatDialog.locator("[data-assist-new-chat-confirm]").evaluate(button => {
+      const style = getComputedStyle(button);
+      return style.backgroundColor === "rgb(21, 41, 27)" && style.borderColor === "rgb(97, 226, 148)";
+    }), "New Chat does not use the shared green hover palette");
+    await newChatDialog.locator("#assist-new-chat-title").hover();
     await page.waitForFunction(() => [...document.querySelectorAll("[data-assist-new-chat-dialog] svg use")].every(use => use.getBBox().width > 0));
-    if (beforeConfirm) await beforeConfirm();
-    await newChatDialog.locator("[data-assist-new-chat-confirm]").click();
-    await newChatDialog.waitFor({ state: "detached" });
-    await page.waitForFunction(key => !ruleAssistanceChats.get(key).clearing, readiness.contextKey);
-    assert(await page.evaluate(key => {
-      const chat = ruleAssistanceChats.get(key);
-      return chat.turns.length === 0 && !chat.persistenceError;
-    }, readiness.contextKey), "New Chat did not confirm the originating conversation was cleared in SQL");
+    let releaseClear;
+    const gate = new Promise(resolve => { releaseClear = resolve; });
+    const holdClear = async route => {
+      if (workingDataOperation(route.request()) === "new-chat") await gate;
+      await route.fallback();
+    };
+    if (afterConfirm) await page.route("**/working-data", holdClear);
+    try {
+      const requested = afterConfirm ? page.waitForRequest(request => request.url().endsWith("/working-data")
+        && request.method() === "POST" && workingDataOperation(request) === "new-chat") : null;
+      await newChatDialog.locator("[data-assist-new-chat-confirm]").click();
+      if (afterConfirm) {
+        await requested;
+        await afterConfirm();
+        releaseClear();
+      }
+      await newChatDialog.waitFor({ state: "detached" });
+      await page.waitForFunction(key => !ruleAssistanceChats.get(key).clearing, readiness.contextKey);
+      assert(await page.evaluate(key => {
+        const chat = ruleAssistanceChats.get(key);
+        return chat.turns.length === 0 && !chat.persistenceError;
+      }, readiness.contextKey), "New Chat did not confirm the originating conversation was cleared in SQL");
+    } finally {
+      releaseClear();
+      if (afterConfirm) await page.unroute("**/working-data", holdClear);
+    }
   }
   const editor = page.locator('[data-decision-field="proposedText"]');
   const editorSizing = await editor.evaluate((node) => {
@@ -1064,7 +1193,13 @@ async function run({ page, baseUrl, assert }) {
   let staleNext = false;
   async function waitForHeldReply() {
     for (let attempt = 0; !pending && attempt < 200; attempt += 1) await page.waitForTimeout(25);
-    assert(Boolean(pending), "Assistance request did not reach the held synthetic endpoint");
+    const failure = pending ? null : await page.evaluate(() => ({
+      active: Boolean(ruleAssistance?.active),
+      clearing: Boolean(ruleAssistance?.clearing),
+      error: ruleAssistance?.turns.at(-1)?.error ?? null,
+      persistenceError: ruleAssistance?.persistenceError?.message ?? null
+    }));
+    assert(Boolean(pending), `Assistance request did not reach the held synthetic endpoint: ${JSON.stringify(failure)}`);
   }
   await page.route("**/assist-rule", async (route) => {
     const envelope = route.request().postDataJSON();
@@ -1323,16 +1458,97 @@ async function run({ page, baseUrl, assert }) {
 
   await input.fill("Keep this unsent text.");
   await page.evaluate(() => ruleAssistance.persistence);
-  for (const dismissal of ["cancel", "close", "escape"]) {
+  await clear.click();
+  const originalViewport = page.viewportSize();
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector("[data-assist-new-chat-dialog]").getBoundingClientRect();
+    const anchor = document.querySelector("[data-assist-clear]").getBoundingClientRect();
+    return Math.abs(bounds.right - anchor.right) < 1 && bounds.right <= innerWidth - 12 && bounds.bottom <= innerHeight - 12;
+  });
+  assert(await newChatDialog.evaluate(node => node.getBoundingClientRect().width === 360),
+    "New Chat did not retain its shared picker width after a viewport resize");
+  await page.setViewportSize(originalViewport);
+  await root.locator("[data-assist-model]").click();
+  assert(!await newChatDialog.count() && await page.locator("#assist-model-picker").isVisible(),
+    "Opening the model picker left competing New Chat confirmation controls");
+  await clear.click();
+  assert(!await page.locator("#assist-model-picker").count() && await newChatDialog.isVisible(),
+    "Opening New Chat left the model picker open");
+  await newChatDialog.press("Escape");
+  for (const dismissal of ["cancel", "keyboard-cancel", "close", "escape", "outside", "toggle"]) {
     const before = await page.evaluate(() => JSON.stringify({ chat: ruleAssistance, session: state.session }));
+    if (dismissal === "cancel") {
+      await input.focus();
+      await clear.focus();
+      await page.waitForFunction(() => document.getElementById("status-surface-tooltip").classList.contains("visible"));
+    }
     await clear.click();
     assert(await newChatDialog.locator(".button[data-assist-new-chat-cancel]").evaluate(button => button === document.activeElement),
       "New Chat confirmation did not default focus to Cancel");
+    const closedConfirm = await newChatDialog.locator("[data-assist-new-chat-confirm]").elementHandle();
     if (dismissal === "escape") await newChatDialog.press("Escape");
-    else await newChatDialog.locator(dismissal === "cancel" ? ".button[data-assist-new-chat-cancel]" : ".titlebar-icon[data-assist-new-chat-cancel]").click();
+    else if (dismissal === "outside") await input.click();
+    else if (dismissal === "toggle") await clear.click();
+    else if (dismissal === "keyboard-cancel") await newChatDialog.locator(".button[data-assist-new-chat-cancel]").press("Enter");
+    else await newChatDialog.locator(dismissal === "cancel" ? ".button[data-assist-new-chat-cancel]" : ".assist-new-chat-close").click();
     await newChatDialog.waitFor({ state: "detached" });
+    await closedConfirm.evaluate(button => button.click());
     assert(await page.evaluate(snapshot => JSON.stringify({ chat: ruleAssistance, session: state.session }) === snapshot, before),
-      `${dismissal} changed the chat or saved rule state`);
+      `${dismissal} or a closed confirmation changed the chat or saved rule state`);
+    assert(dismissal === "outside" ? await input.evaluate(node => node === document.activeElement)
+      : await clear.evaluate(node => node === document.activeElement), `${dismissal} redirected focus from its intended control`);
+    if (["cancel", "keyboard-cancel", "escape"].includes(dismissal)) {
+      assert(await clear.evaluate(node => !node.matches(":focus-visible") && getComputedStyle(node).outlineStyle === "none"),
+        `${dismissal} left a focus rectangle on the New Chat trigger`);
+    }
+    if (dismissal === "cancel") {
+      await page.waitForTimeout(await page.evaluate(() => WORKBENCH_TOOLTIP_DELAY_MS + 100));
+      assert(!await page.locator("#status-surface-tooltip").evaluate(node => node.classList.contains("visible")),
+        "Cancel immediately resurfaced the New Chat tooltip after restoring focus");
+    }
+    if (dismissal === "escape") {
+      await clear.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      assert(await clear.evaluate(node => node === document.activeElement && node.matches(":focus-visible")
+        && getComputedStyle(node).outlineStyle !== "none"),
+      "New Chat lost its normal keyboard focus indicator after programmatic focus restoration");
+      assert(await clear.evaluate(node => {
+        const style = getComputedStyle(node);
+        const bounds = node.getBoundingClientRect();
+        const clip = node.closest(".assist-sidebar-content").getBoundingClientRect();
+        const extent = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        return bounds.top - extent >= clip.top && bounds.bottom + extent <= clip.bottom
+          && bounds.left - extent >= clip.left && bounds.right + extent <= clip.right;
+      }), "The sidebar clipped the New Chat keyboard focus rectangle");
+    }
+  }
+  const retainedBeforeNavigation = await page.evaluate(() => JSON.stringify(ruleAssistance.turns));
+  await clear.click();
+  await page.evaluate(key => selectCandidate(state.candidates.find(candidate => candidate.key !== key).key), setup.key);
+  assert(!await newChatDialog.count(), "Changing chat context left a stale New Chat confirmation open");
+  await page.evaluate(key => selectCandidate(key), setup.key);
+  assert(await page.evaluate(before => JSON.stringify(ruleAssistance.turns) === before, retainedBeforeNavigation),
+    "Dismissing New Chat through navigation cleared its originating conversation");
+  const beforeFailedClear = await page.evaluate(() => JSON.stringify({
+    turns: ruleAssistance.turns, input: ruleAssistance.input, conversationId: ruleAssistance.conversationId, session: state.session
+  }));
+  const failClear = async route => {
+    if (workingDataOperation(route.request()) !== "new-chat") return route.fallback();
+    await route.fulfill({ status: 409, json: { error: { code: "conflict", message: "Synthetic chat clear failure." } } });
+  };
+  await page.route("**/working-data", failClear);
+  try {
+    await clear.click();
+    await newChatDialog.locator("[data-assist-new-chat-confirm]").click();
+    await page.getByText("Chat was not cleared: Synthetic chat clear failure.", { exact: true }).waitFor();
+    await page.waitForFunction(() => !ruleAssistance.clearing);
+    assert(await page.evaluate(before => JSON.stringify({
+      turns: ruleAssistance.turns, input: ruleAssistance.input, conversationId: ruleAssistance.conversationId, session: state.session
+    }) === before, beforeFailedClear), "A failed SQL clear discarded history, input, conversation ownership, or decisions");
+    await page.getByRole("button", { name: "Dismiss Notification", exact: true }).click();
+  } finally {
+    await page.unroute("**/working-data", failClear);
   }
   await confirmNewChat();
   assert(await clear.isDisabled() && await input.inputValue() === "Keep this unsent text."
@@ -1557,7 +1773,22 @@ async function run({ page, baseUrl, assert }) {
     pending = null;
     await input.fill(question);
     holdNext = true;
-    await send.click();
+    try {
+      await send.click();
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+      const persistence = await page.evaluate(() => {
+        const notification = document.querySelector("#toast.visible.error #toast-message");
+        const sources = ["Chat input could not be confirmed as saved:", "Chat request completion could not be confirmed:", "Saved chat state needs recovery:"];
+        return {
+          notification: notification ? sources.find(source => notification.textContent.startsWith(source)) || "Unexpected error notification" : null,
+          errorCode: ruleAssistance.persistenceError?.code || null,
+          recovered: ruleAssistance.persistenceError === null,
+          composerRevision: ruleAssistance.composerRevision
+        };
+      });
+      throw new Error(`Held request click failed; chat persistence: ${JSON.stringify(persistence)}\n${error.message}`, { cause: error });
+    }
     await waitForHeldReply();
     assert(await input.inputValue() === "" && await root.locator(".assist-chat-user-message").last().textContent() === question,
       "Held request retained submitted input or lost its transcript question");
@@ -1898,8 +2129,9 @@ async function assertRuleIssueChat(page, assert, candidateKey) {
     await page.getByRole("tab", { name: /^Rule Issues/ }).click();
     assert(await input.inputValue() === "Retain this unsent issue question.", "Issue navigation discarded its unsent question");
     await root.locator("[data-assist-clear]").click();
-    await page.getByRole("heading", { name: "Start a New AI Rule Issue Chat?", exact: true }).waitFor();
-    await page.getByRole("button", { name: "Clear Chat", exact: true }).click();
+    await page.getByRole("dialog", { name: "Start a New Copilot Chat?", exact: true }).waitFor();
+    await page.getByRole("dialog", { name: "Start a New Copilot Chat?", exact: true }).getByRole("button", { name: "New Chat", exact: true }).click();
+    await page.waitForFunction(() => !ruleAssistance.clearing);
     assert(!await root.locator(".assist-chat-ai-message").count() && await input.inputValue() === "Retain this unsent issue question.",
       "Clearing an issue chat lost its unsent input or retained its old reply");
     await page.getByRole("tab", { name: "Candidate Sources", exact: true }).click();

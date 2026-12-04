@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$RepositoryRoot,
-    [Parameter(Mandatory)][string]$DisplayPath,
+    [string]$DisplayPath,
     [Parameter(Mandatory)][string]$RequestPath,
     [Parameter(Mandatory)][string]$OutputPath,
     [Parameter(Mandatory)][string]$WorkingDatabasePath,
@@ -26,7 +26,8 @@ try {
     $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $RepositoryRoot -DisplayPath $DisplayPath -WorkingDatabasePath $WorkingDatabasePath
     $request = Get-Content -LiteralPath $RequestPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
     if ($request.authoritySha256 -cne $runtime.authoritySha256) { throw (New-RelationshipReviewException 'snapshot-changed') }
-    $displayJson = Get-Content -LiteralPath $DisplayPath -Raw
+    $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
+    $displayJson = $working.display | ConvertTo-Json -Depth 100
     $displaySchema = Join-Path $RepositoryRoot 'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json'
     if (-not (Test-Json -Json $displayJson -SchemaFile $displaySchema -ErrorAction Stop)) { throw (New-RelationshipReviewException 'invalid-request') }
     $inputData = Get-RelationshipReviewInput -Display ($displayJson | ConvertFrom-Json -Depth 100 -DateKind String) -Request $request

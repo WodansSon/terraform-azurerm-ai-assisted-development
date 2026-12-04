@@ -94,6 +94,42 @@ function editingControls() {
   return run;
 }
 
+test("startup reaches SQL initialization without requiring display artifacts or initialized chat metadata", async () => {
+  const requests = [];
+  const run = client({
+    TextEncoder, btoa,
+    fetch: async (url, options) => {
+      requests.push(url);
+      if (url === "assistance-waiting-phrases.json") return { ok: true, json: async () => [] };
+      if (url === "/runtime-config") return { ok: true, json: async () => ({
+        operationToken: "b".repeat(64), workingDataInitialized: false, ruleAssistance: null, relationshipReview: null
+      }) };
+      if (url === "/working-data") {
+        assert.equal(options.headers["X-Workbench-Operation-Token"], "b".repeat(64));
+        const request = JSON.parse(Buffer.from(JSON.parse(options.body).payloadBase64, "base64").toString("utf8"));
+        assert.equal(request.operation, "load-workbench");
+        return { ok: false, status: 409, json: async () => ({
+          error: { code: "not-initialized", message: "Explicit SQL initialization is required" }
+        }) };
+      }
+      throw new Error("A display artifact must not be fetched");
+    }
+  });
+  run(`
+    let failedLoad;
+    globalThis.__HOSTED_RULE_WORKBENCH__ = { operationToken: "a".repeat(64) };
+    preloadIconSprites = async () => [];
+    setSaveIndicator = () => {};
+    syncAssistanceModelProfile = () => {};
+    validateRuleAssistanceWaitingPhrases = value => value;
+    renderFatalError = error => { failedLoad = error; };
+  `);
+  await run("loadBundle()");
+  assert.equal(run("failedLoad.code"), "not-initialized");
+  assert.equal(run("failedLoad.message"), "Explicit SQL initialization is required");
+  assert.deepEqual(requests, ["assistance-waiting-phrases.json", "/runtime-config", "/working-data"]);
+});
+
 test("dirty wording locks dependent controls and unlocks them on return to saved wording", () => {
   const run = editingControls();
   run('editor.value = "Unsaved wording"; syncProposedRuleControls(candidate)');

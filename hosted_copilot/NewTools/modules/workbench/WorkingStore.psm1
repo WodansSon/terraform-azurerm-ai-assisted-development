@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot '../shared/HostedToolkit.Helpers.psm1')
 Import-Module (Join-Path $PSScriptRoot '../shared/HostedCli.psm1')
+Import-Module (Join-Path $PSScriptRoot '../shared/HostedAdoption.psm1')
+Import-Module (Join-Path $PSScriptRoot 'Workbench.Catalog.psm1')
 
 function Invoke-WorkbenchWorkingStore {
     param(
@@ -225,7 +227,8 @@ function Get-WorkbenchStoreContext {
         [string]$DisplayPath,
         [string]$RuleIssuesPath,
         [object]$Identity,
-        [string]$DatabasePath
+        [string]$DatabasePath,
+        [string]$RepositoryRoot
     )
     $context = @{
         catalogSha256 = Get-Sha256 -Path $CatalogPath
@@ -238,7 +241,62 @@ function Get-WorkbenchStoreContext {
         $context.identity = $Identity
         $context.modelProfiles = (Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'model-configuration').profiles
     }
+    elseif (-not [string]::IsNullOrWhiteSpace($RepositoryRoot)) {
+        $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $DatabasePath
+        if ($working.catalogSha256 -cne $context.catalogSha256 -or $working.protectedRulesSha256 -cne $context.protectedRulesSha256) {
+            throw 'The current catalog changed while loading saved work'
+        }
+        $context.display = $working.display
+        $context.ruleIssues = $working.ruleIssues
+        $context.rules = @($working.display.catalog.rules)
+        $context.identity = $Identity
+        $context.modelProfiles = $working.modelProfiles
+    }
     return $context
 }
 
-Export-ModuleMember -Function Invoke-WorkbenchWorkingStore, Invoke-WorkbenchWorkingDataRequest, Get-WorkbenchStoredProfiles, Initialize-WorkbenchModelConfiguration, Update-WorkbenchStartupModelConfiguration, Get-WorkbenchStoreContext, Test-WorkbenchModelSelection, Start-WorkbenchModelRequest
+function Get-WorkbenchRuntimeData {
+    param([Parameter(Mandatory)][string]$RepositoryRoot, [Parameter(Mandatory)][string]$DatabasePath)
+
+    $hostedRoot = Join-Path $RepositoryRoot 'hosted_copilot'
+    $configuration = Get-HostedAdoptionConfiguration -HostedRoot $hostedRoot
+    $catalog = Get-FileSnapshot -Path (Resolve-HostedAdoptionPath -HostedRoot $hostedRoot -RelativePath $configuration.descriptor.catalog)
+    $protected = Get-FileSnapshot -Path (Resolve-HostedAdoptionPath -HostedRoot $hostedRoot -RelativePath $configuration.descriptor.protectedRules)
+    foreach ($input in @(
+        @{ snapshot = $catalog; schema = 'instruction-catalog.schema.json' },
+        @{ snapshot = $protected; schema = 'protected-rules.schema.json' }
+    )) {
+        if (-not (Test-Json -Json $input.snapshot.Content -SchemaFile (Join-Path $hostedRoot "NewContracts/catalog/$($input.schema)") -ErrorAction Stop)) {
+            throw 'The authoritative Workbench catalog does not satisfy its schema'
+        }
+    }
+    $context = @{ catalogSha256 = $catalog.Sha256; protectedRulesSha256 = $protected.Sha256 }
+    $working = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'load' -Context $context
+    $tokenPolicy = Get-HostedTokenPolicy -Configuration $configuration
+    $projection = Get-WorkbenchCatalogProjection -RepositoryRoot $RepositoryRoot -TokenPolicy $tokenPolicy `
+        -Catalog ($catalog.Content | ConvertFrom-Json -Depth 100 -DateKind String) `
+        -ProtectedRules ($protected.Content | ConvertFrom-Json -Depth 100 -DateKind String)
+    $display = [ordered]@{
+        '$schema' = 'workbench-display-v4.schema.json'; schemaVersion = 4; kind = 'hosted-rule-workbench-display'
+        generatedAt = $working.displayEvidence.generatedAt; readOnly = $true
+        sourceFiles = @($working.displayEvidence.sourceFiles); reconciliation = [ordered]@{ status = 'ready' }
+        candidates = @($working.displayEvidence.candidates)
+        catalog = [ordered]@{
+            contentSha256 = $catalog.Sha256; protectedRulesContentSha256 = $protected.Sha256
+            rules = $projection.rules; protectedRules = $projection.protectedRules; protectedRuleFiles = $projection.protectedRuleFiles
+        }
+        guidanceCapacity = Get-HostedGuidanceCapacity -HostedRoot $hostedRoot
+    }
+    foreach ($input in @(
+        @{ value = $display; schema = 'workbench-display-v4.schema.json' },
+        @{ value = $working.ruleIssues; schema = 'workbench-rule-issues-v4.schema.json' }
+    )) {
+        if (-not (Test-Json -Json ($input.value | ConvertTo-Json -Depth 100) -SchemaFile (Join-Path $hostedRoot "NewContracts/workbench/$($input.schema)") -ErrorAction Stop)) {
+            throw 'The SQL-owned Workbench evidence does not satisfy its schema'
+        }
+    }
+    $working | Add-Member -NotePropertyName display -NotePropertyValue $display
+    return $working
+}
+
+Export-ModuleMember -Function Invoke-WorkbenchWorkingStore, Invoke-WorkbenchWorkingDataRequest, Get-WorkbenchStoredProfiles, Initialize-WorkbenchModelConfiguration, Update-WorkbenchStartupModelConfiguration, Get-WorkbenchStoreContext, Get-WorkbenchRuntimeData, Test-WorkbenchModelSelection, Start-WorkbenchModelRequest

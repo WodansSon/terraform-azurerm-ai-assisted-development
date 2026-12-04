@@ -370,6 +370,7 @@
         if (current !== row) this.rowsContainer.insertBefore(row, current || null);
       });
       this.syncStickyWidth();
+      this.adapter.onRendered?.();
       if (!measureDynamicRows) return;
       let changed = false;
       this.rowsContainer.querySelectorAll(".hierarchical-view-row[data-node-id]").forEach((row) => {
@@ -516,6 +517,7 @@
         this.stickyContainer.appendChild(row);
       });
       this.syncNaturalFocusOwnership(interactiveState);
+      this.adapter.onRendered?.();
       if (!focusedNodeId || interactiveState.some((entry) => entry.nodeId === focusedNodeId)) return;
       const replacementEntry = interactiveState[Math.min(focusedSlot, interactiveState.length - 1)];
       const replacementRow = replacementEntry ? desired.find((row) => row.dataset.nodeId === replacementEntry.nodeId) : null;

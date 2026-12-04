@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$RequestPath,
     [Parameter(Mandatory)][string]$OutputPath,
-    [Parameter(Mandatory)][string]$DisplayPath,
+    [string]$DisplayPath,
     [string]$RuleIssuesPath,
     [Parameter(Mandatory)][string]$RepositoryRoot,
     [Parameter(Mandatory)][string]$EvaluatorCommand,
@@ -132,7 +132,8 @@ for ($index = 0; $index -lt $messages.Count; $index++) {
     $Model = [string]$pending[0].model
     $ReasoningEffort = [string]$pending[0].reasoningEffort
     $profile = @{ profile = $profile.profile; model = $Model; reasoningEffort = $ReasoningEffort }
-$displayJson = Get-Content -LiteralPath $DisplayPath -Raw
+$working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
+$displayJson = $working.display | ConvertTo-Json -Depth 100
 $schemaPath = Join-Path $RepositoryRoot 'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json'
 if (-not ($displayJson | Test-Json -SchemaFile $schemaPath -ErrorAction Stop)) { throw (New-RuleAssistanceException -Message 'Rule assistance display snapshot is invalid') }
 $displaySchema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json -Depth 100
@@ -143,11 +144,11 @@ $catalog = @($display.catalog.rules | Where-Object status -CEQ 'active' | ForEac
     [ordered]@{ id = $_.id; status = 'protected'; text = $_.text }
 })
 if ($isRuleIssue) {
-    if ([string]::IsNullOrWhiteSpace($RuleIssuesPath) -or $request.ruleIssuesSha256 -isnot [string] -or $request.ruleIssueId -isnot [string] -or
+    if ($request.ruleIssuesSha256 -isnot [string] -or $request.ruleIssueId -isnot [string] -or
         [string]::IsNullOrWhiteSpace($request.ruleIssueId) -or $request.ruleIssuesSha256 -cne $runtime.ruleIssuesSha256) {
         throw (New-RuleAssistanceException -Message 'Rule assistance issue identity is unknown or stale')
     }
-    $issueJson = Get-Content -LiteralPath $RuleIssuesPath -Raw
+    $issueJson = $working.ruleIssues | ConvertTo-Json -Depth 100
     $issueSchemaPath = Join-Path $RepositoryRoot 'hosted_copilot/NewContracts/workbench/workbench-rule-issues-v4.schema.json'
     if (-not ($issueJson | Test-Json -SchemaFile $issueSchemaPath -ErrorAction Stop)) {
         throw (New-RuleAssistanceException -Message 'Rule assistance issue snapshot is invalid')

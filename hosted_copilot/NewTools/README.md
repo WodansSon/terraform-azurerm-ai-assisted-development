@@ -29,7 +29,7 @@ pwsh -NoProfile -File .\hosted_copilot\NewTools\Start-RuleWorkbench.ps1
 
 The default origin is `http://127.0.0.1:43157/`. Staged assets, caches, and the private SQL database use separate `hosted-new-workbench` locations. Earlier New browser recovery data uses `hosted-rule-new-workbench`; ordinary saves now use SQL and do not write legacy browser storage.
 
-An empty site requires an explicit `-Rebuild` or `-DisplaySourceDirectory` containing the two validated display artifacts. The latter copies no browser decisions or runtime credentials. Do not select the legacy site as `-SiteDirectory`, reuse its port, or overwrite its assets.
+Ordinary launch reopens initialized SQL working data, even into an empty site. Display and Rule Issue JSON files are not runtime prerequisites. When SQL working data is uninitialized, first-run intake requires an explicit `-Rebuild` or `-DisplaySourceDirectory` containing the two validated artifacts, followed by explicit working-data initialization. Intake copies no browser decisions or runtime credentials. Do not select the legacy site as `-SiteDirectory`, reuse its port, or overwrite its assets.
 
 ## Validation
 
@@ -39,6 +39,7 @@ node --test .\hosted_copilot\NewTools\tests\new-workbench.test.mjs .\hosted_copi
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run browser-playwright-journeys -Journey manual-rule-editing,maintainer-consolidation,relationship-review,storage-isolation
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run relationship-production-server
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run rule-assistance
+pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run sql-first-runtime
 ```
 
 The prototype port preserves explicit acceptance, atomic decision saves, protected rules, stale-write checks, and separate publication validation. Working-data initialization requires an explicit action; source updates do not migrate live saved work, publish catalog changes, or archive the legacy runtime. The retained prior SQL implementation is not part of this copy.
@@ -49,7 +50,7 @@ The mixed-sibling lifecycle journey restores earlier wording, verifies that stal
 
 ## SQL Persistence Implementation Status
 
-The [SQLite working store](internal/workbench/SqliteWorkingStore.mjs) uses native Node SQLite, integer primary and foreign keys, and domain-specific controlled-value lookups. Browser saves, continuous per-context chats, and AI worker outcomes use the launcher's server-owned database and authenticated named-operation endpoint. Live saved work has not migrated.
+The [SQLite working store](internal/workbench/SqliteWorkingStore.mjs) uses native Node SQLite, integer primary and foreign keys, and domain-specific controlled-value lookups. Browser saves, continuous per-context chats, and AI worker outcomes use the launcher's server-owned database and authenticated named-operation endpoint. Initialization and browser-work recovery remain explicit; source updates never migrate live work automatically.
 
 The [SQL design and relationship diagrams](../NewDocs/HOSTED_RULE_WORKBENCH_SQL_DESIGN.md) explain the implemented tables, lookup references, ownership, and recovery behavior, with unfinished integration called out separately.
 
@@ -57,6 +58,7 @@ The [SQL design and relationship diagrams](../NewDocs/HOSTED_RULE_WORKBENCH_SQL_
 - Support separate wording and decision saves, original-baseline Restore, candidate Reset, applicability overrides, bulk acceptance and Undo, and scoped Plan Undo. Preserve saved checks, chat continuity, and unaffected work across reopen.
 - Distinguish untouched defaults from explicit saves. Changed wording transfers bulk ownership to manual so later bulk Undo cannot erase that draft.
 - Require backend-validated CODEOWNER context for override attribution and backend-loaded current catalog context for bulk acceptance. Stored attribution is metadata, not authorization proof.
+- Allow an explicit Exclude decision in Plan without an applicability override, including accepted Rule Issue recommendations and browser recovery. Exclusion records a non-promotion decision; adding or updating a non-applicable candidate still requires its saved override.
 - Guard grouped changes transactionally and reject stale candidate, override, or operation state. Restoring an override does not automatically reselect cleared Plan membership.
 
 Run the isolated persistence tests without staging assets, opening browsers, or invoking AI:
@@ -68,6 +70,7 @@ node --test .\hosted_copilot\NewTools\tests\sqlite-working-store.test.mjs
 - Persist complete source context, independently assessed members, synthesized assessments, recommendations, and imported Rule Issue evidence using integer relationships and controlled-value lookups. Retain removed-source evidence without inventing a current inventory binding.
 - Initialize from existing v4 display and Rule Issue artifacts with `initializeFromDisplay`. Preserve each artifact's source order and keep AI advice separate from saved maintainer decisions.
 - Load all SQL-owned working data consistently through `loadWorkingData`, including checks, overrides, bulk ownership, conversations, model profiles, and audits. The backend attaches the authoritative catalog and capacity projection; SQL does not duplicate them.
+- Construct the runtime display and complete Rule Issue response from SQL evidence, the current authoritative catalog/protected inputs, and current guidance capacity. Both server entrypoints, check/chat metadata, and inference workers use this projection without reading staged display artifacts. Existing catalog-binding and request-ownership checks remain required; missing or stale SQL does not silently fall back to artifact data.
 - Require PowerShell alongside Node for v4 artifact validation and bridge tests. Database schema version 8 adds advisory model-retirement references to named chat profiles, supported model/effort associations, and per-message attribution. Schemas 5, 6, and 7 require the explicit additive upgrade below; other earlier standalone schemas are rejected without replacement. Ordinary reads never upgrade SQL.
 
 - Use `-WorkingDatabasePath` to select a private database outside the source repository and served site, without links or junctions. The default is beneath the environment's local application-data directory. Stage-only mode does not initialize or modify SQL.
@@ -77,6 +80,25 @@ node --test .\hosted_copilot\NewTools\tests\sqlite-working-store.test.mjs
 - Save composer input and prepare each chat request in order, capturing its model assignment in SQL. Workers accept validated answers before delivering them. Interrupted work is recorded without replay; lost delivery can recover the exact accepted answer.
 - Preserve one continuous conversation per item/view until explicit New Chat. New Chat preserves unsent input and unrelated chats; applying catalog changes or clearing completed decisions must not clear chat history.
 - Treat failed or unconfirmed saves explicitly. Preserve attempted edits and the last confirmed state, and block further decision writes when a successful save cannot be hydrated.
+
+### Repairing A Newline-Only Protected Catalog Binding
+
+For explicit artifact intake or recovery, the display generator has a non-AI repair mode for a protected catalog whose raw bytes changed only through newline serialization. Ordinary SQL reopening does not use this repair path. It must reproduce the existing digest from a newline variant of the current file, verify the unchanged instruction-catalog binding, and match the complete protected-rule and source-file projection. Changed wording, metadata, source evidence, or an unprovable old digest fails without writing output.
+
+```powershell
+& .\hosted_copilot\NewTools\internal\reconciliation\New-WorkbenchDisplay.ps1 `
+    -RefreshProtectedCatalogBinding `
+    -ExistingDisplayPath "$env:LOCALAPPDATA\hosted-new-workbench\site\workbench-display.json" `
+    -OutputPath "$env:TEMP\repaired-workbench-display.json"
+```
+
+The output must be a new file outside the repository. Only the protected-catalog digest changes in the display data; assessments, candidates, source bindings, timestamps, and capacity remain unchanged. The command does not edit the protected catalog or Rule Issues, stage its output, update SQL, restart a server, or reload a browser. Applying a verified output is a separate approved operation. During browser-work recovery, retain the originating page and its conversations until transactional SQL recovery and saved-work parity are verified. Existing SQL data with a different catalog binding is not migrated by this command, and strict backend checks remain in force.
+
+Validate this repair in isolation:
+
+```powershell
+& .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run protected-catalog-binding-refresh
+```
 
 Focused SQL/frontend, worker/HTTP, production relationship, and disposable-browser save/reopen checks cover the integrated source. Broader journey fixtures and deliberate live recovery remain unfinished; focused passes do not establish complete regression parity or authorize restaging, browser reloads, or live migration. Draft-file portability remains outside v1.
 

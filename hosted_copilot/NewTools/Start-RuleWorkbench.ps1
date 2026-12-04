@@ -3,7 +3,7 @@
 Launches or rebuilds the isolated New Hosted Rule Workbench.
 
 .DESCRIPTION
-Serves the last validated Workbench artifacts by default. Rebuild mode collects current sources, evaluates cache misses, reconciles assessments, and atomically stages a new display. Force mode performs a rebuild without reading assessment or reconciliation caches.
+Loads saved SQL working data by default. Existing display artifacts are needed only for explicit first-time initialization. Rebuild mode collects current sources, evaluates cache misses, reconciles assessments, and atomically stages a new import. Force mode performs a rebuild without reading assessment or reconciliation caches.
 
 .PARAMETER Port
 Specifies the loopback port used by the Workbench server.
@@ -67,7 +67,7 @@ Displays curated Hosted command help and exits without operational side effects.
 
 .EXAMPLE
 pwsh -NoProfile -File ./hosted_copilot/NewTools/Start-RuleWorkbench.ps1
-Serves the last jointly validated Workbench display and Rule Issues artifacts.
+Reopens saved SQL working data without requiring staged display or Rule Issues artifacts.
 
 .EXAMPLE
 pwsh -NoProfile -File ./hosted_copilot/NewTools/Start-RuleWorkbench.ps1 -Rebuild
@@ -334,10 +334,10 @@ $runtimeConfigBytes = [Text.Encoding]::UTF8.GetBytes($shutdownConfig)
 $stagedDisplayPath = Join-Path $resolvedSiteDirectory 'workbench-display.json'
 $stagedRuleIssuesPath = Join-Path $resolvedSiteDirectory 'workbench-rule-issues.json'
 $assistanceParameters = @{
-    RepositoryRoot = $repositoryRoot; DisplayPath = $stagedDisplayPath
-    RuleIssuesPath = $stagedRuleIssuesPath
+    RepositoryRoot = $repositoryRoot
     EvaluatorCommand = $EvaluatorCommand; WorkingDatabasePath = $resolvedWorkingDatabasePath
 }
+$sqlRuntimeData = $null
 $assessmentResult = $null
 $ruleIssuesResult = $null
 $script:workbenchPhase = 'INITIALIZATION'
@@ -406,7 +406,25 @@ function Read-StagedWorkbenchDisplay {
 
 function Update-StagedDisplay {
     if ($Rebuild) {
-        return Invoke-WorkbenchRebuild
+        $display = Invoke-WorkbenchRebuild
+        $context = Get-WorkbenchStoreContext -CatalogPath $hostedCatalogPath -ProtectedRulesPath $protectedRulesPath `
+            -DisplayPath $stagedDisplayPath -RuleIssuesPath $stagedRuleIssuesPath -DatabasePath $resolvedWorkingDatabasePath
+        try {
+            $null = Invoke-WorkbenchWorkingStore -DatabasePath $resolvedWorkingDatabasePath -Operation 'load-workbench' -Context $context
+        }
+        catch {
+            if ($_.Exception.GetBaseException().Data['WorkingStoreCode'] -cne 'not-initialized') { throw }
+        }
+        return $display
+    }
+    try {
+        $script:workbenchPhase = 'SQL WORKING DATA VALIDATION'
+        $script:sqlRuntimeData = Get-WorkbenchRuntimeData -RepositoryRoot $repositoryRoot -DatabasePath $resolvedWorkingDatabasePath
+        Complete-WorkbenchStage -Name $script:workbenchPhase
+        return $script:sqlRuntimeData.display
+    }
+    catch {
+        if ($_.Exception.GetBaseException().Data['WorkingStoreCode'] -cne 'not-initialized') { throw }
     }
     return Read-StagedWorkbenchDisplay
 }
@@ -654,7 +672,8 @@ catch {
     exit 1
 }
 $stagedCandidates = @($stagedDisplay.candidates)
-$stagedRuleIssues = Get-Content -LiteralPath $stagedRuleIssuesPath -Raw | ConvertFrom-Json -DateKind String
+$stagedRuleIssues = if ($null -ne $sqlRuntimeData) { $sqlRuntimeData.ruleIssues }
+    else { Get-Content -LiteralPath $stagedRuleIssuesPath -Raw | ConvertFrom-Json -DateKind String }
 if (-not $StageOnly) {
     if (-not [IO.File]::Exists($resolvedWorkingDatabasePath)) {
         $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($resolvedWorkingDatabasePath))
@@ -669,8 +688,8 @@ $result = [ordered]@{
     status = 'ready'
     url = $url
     siteDirectory = $resolvedSiteDirectory
-    displayPath = $stagedDisplayPath
-    ruleIssuesPath = $stagedRuleIssuesPath
+    displayPath = if ($null -eq $sqlRuntimeData) { $stagedDisplayPath } else { $null }
+    ruleIssuesPath = if ($null -eq $sqlRuntimeData) { $stagedRuleIssuesPath } else { $null }
     ruleIssueCount = @($stagedRuleIssues.issues).Count
     protectedRuleIssueCount = @($stagedRuleIssues.issues | Where-Object { @($_.protectedRuleIds).Count -gt 0 }).Count
     blockingRuleIssueCount = @($stagedRuleIssues.issues | Where-Object blocking).Count
@@ -685,7 +704,7 @@ $result = [ordered]@{
     reconciliationStatus = [string]$stagedDisplay.reconciliation.status
     capacityReportCount = @($stagedDisplay.guidanceCapacity.reports).Count
     assessment = $assessmentResult
-    displayBuildMode = if ($Rebuild) { 'REBUILT_CURRENT_SOURCES' } else { 'REUSED_VALIDATED_DISPLAY' }
+    displayBuildMode = if ($Rebuild) { 'REBUILT_CURRENT_SOURCES' } elseif ($null -ne $sqlRuntimeData) { 'LOADED_SQL_WORKING_DATA' } else { 'REUSED_VALIDATED_DISPLAY' }
     startupModelResets = @($startupModels.resetProfiles)
     readOnly = $true
     allowedMethods = @('GET', 'HEAD', 'POST')
@@ -873,8 +892,17 @@ try {
             if ($method -in @('GET', 'HEAD') -and $requestUri.AbsolutePath -eq '/runtime-config') {
                 $runtimeConfig = $shutdownConfig | ConvertFrom-Json
                 $runtimeConfig | Add-Member -NotePropertyName workingStorage -NotePropertyValue 'sqlite'
-                $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue (Get-RuleAssistanceRuntime @assistanceParameters)
-                $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue (Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $stagedDisplayPath -WorkingDatabasePath $resolvedWorkingDatabasePath)
+                try {
+                    $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue (Get-RuleAssistanceRuntime @assistanceParameters)
+                    $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue (Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $resolvedWorkingDatabasePath)
+                    $runtimeConfig | Add-Member -NotePropertyName workingDataInitialized -NotePropertyValue $true
+                }
+                catch {
+                    if ($_.Exception.GetBaseException().Data['WorkingStoreCode'] -cne 'not-initialized') { throw }
+                    $runtimeConfig | Add-Member -NotePropertyName ruleAssistance -NotePropertyValue $null -Force
+                    $runtimeConfig | Add-Member -NotePropertyName relationshipReview -NotePropertyValue $null -Force
+                    $runtimeConfig | Add-Member -NotePropertyName workingDataInitialized -NotePropertyValue $false
+                }
                 $runtimeConfigBytes = [Text.Encoding]::UTF8.GetBytes(($runtimeConfig | ConvertTo-Json -Depth 20 -Compress))
                 Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $runtimeConfigBytes -IncludeBody ($method -eq 'GET')
                 continue
@@ -898,9 +926,11 @@ try {
                         ConvertFrom-Json -AsHashtable -Depth 100 -DateKind String
                     $context = @{}
                     if ($operation.operation -cnotin @('cached-model-options', 'save-model-profile')) {
+                        $intake = if ($operation.operation -ceq 'initialize') {
+                            @{ DisplayPath = $stagedDisplayPath; RuleIssuesPath = $stagedRuleIssuesPath }
+                        } else { @{ RepositoryRoot = $repositoryRoot } }
                         $context = Get-WorkbenchStoreContext -CatalogPath $hostedCatalogPath -ProtectedRulesPath $protectedRulesPath `
-                            -DisplayPath $stagedDisplayPath -RuleIssuesPath $stagedRuleIssuesPath -Identity $maintainerIdentity `
-                            -DatabasePath $resolvedWorkingDatabasePath
+                            -Identity $maintainerIdentity -DatabasePath $resolvedWorkingDatabasePath @intake
                         if ($operation.operation -ceq 'prepare-chat') {
                             $chatRuntime = Get-RuleAssistanceRuntime @assistanceParameters
                             $context.chatAuthoritySha256 = $chatRuntime.authoritySha256
@@ -942,7 +972,7 @@ try {
                 }
                 try {
                     $requestBody = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
-                    $reviewParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $stagedDisplayPath; EvaluatorCommand = $EvaluatorCommand; ReceiptDirectory = $receiptDirectory; WorkingDatabasePath = $resolvedWorkingDatabasePath }
+                    $reviewParameters = @{ RepositoryRoot = $repositoryRoot; EvaluatorCommand = $EvaluatorCommand; ReceiptDirectory = $receiptDirectory; WorkingDatabasePath = $resolvedWorkingDatabasePath }
                     $evaluationRequests.Add((Start-RelationshipReviewRequest -RunspacePool $evaluationPool -Client $connection -RequestBody $requestBody -Parameters $reviewParameters))
                     $deferredResponse = $true
                 }
@@ -963,7 +993,7 @@ try {
                     $body = Read-HttpRequestBody -Reader $reader -Headers $requestHeaders
                     $envelope = $body | ConvertFrom-Json -Depth 5 -DateKind String
                     $json = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String([string]$envelope.payloadBase64))
-                    $verification = Test-RelationshipReviewApproval -Request ($json | ConvertFrom-Json -Depth 100 -DateKind String) -RepositoryRoot $repositoryRoot -DisplayPath $stagedDisplayPath -ReceiptDirectory $receiptDirectory -WorkingDatabasePath $resolvedWorkingDatabasePath
+                    $verification = Test-RelationshipReviewApproval -Request ($json | ConvertFrom-Json -Depth 100 -DateKind String) -RepositoryRoot $repositoryRoot -ReceiptDirectory $receiptDirectory -WorkingDatabasePath $resolvedWorkingDatabasePath
                     Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($verification | ConvertTo-Json -Compress))) -IncludeBody $true
                 }
                 catch {

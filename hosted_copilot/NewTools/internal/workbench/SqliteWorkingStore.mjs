@@ -1959,7 +1959,8 @@ export class SqliteWorkingStore {
       && decision.inPlan === Boolean(membership.is_selected), "Plan membership is invalid");
     const override = this.getApplicabilityOverride(candidateKey);
     requireValue(membership.name !== "override" || override, "Override membership requires a saved applicability override");
-    requireValue(!decision.inPlan || this.getOriginalAssessment(candidateKey).hostedApplicable || override,
+    requireValue(!decision.inPlan || decision.action === "exclude"
+      || this.getOriginalAssessment(candidateKey).hostedApplicable || override,
       "This candidate requires an explicit applicability override");
     requireUnique(decision.retireHostedRuleIds, "Retirements", requireId);
     requireValue(decision.retireHostedRuleIds.every(id => id !== baseline.rule_id

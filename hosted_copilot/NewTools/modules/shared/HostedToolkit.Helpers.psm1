@@ -120,7 +120,7 @@ function Get-Sha256 {
 function Get-FileSnapshot {
     param([Parameter(Mandatory = $true)][string]$Path)
 
-    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
     try {
         $buffer = [IO.MemoryStream]::new()
         try {

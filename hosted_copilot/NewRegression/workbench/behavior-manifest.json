@@ -16,7 +16,7 @@
     },
     {
       "id": "WB-UX-ASSISTANCE-001",
-      "title": "Independent view and rule chats preserve geometry, catalog context, isolated requests and busy state, explicit cancellation, and reload reset",
+      "title": "Independent SQL-backed chats preserve geometry, catalog context, isolated requests, cancellation, reload continuity, and anchored confirmation before clearing",
       "journey": "playwright/journeys/rule-assistance.journey.cjs"
     },
     {
@@ -67,6 +67,16 @@
     {
       "id": "WB-UX-TREE-009",
       "title": "Assessment Details distinguishes original override inclusion and catalog states",
+      "journey": "playwright/journeys/candidate-decorations.journey.cjs"
+    },
+    {
+      "id": "WB-UX-PILLS-001",
+      "title": "Status pills share semantic palettes and count badges remain borderless",
+      "journey": "playwright/journeys/candidate-decorations.journey.cjs"
+    },
+    {
+      "id": "WB-UX-BUTTONS-001",
+      "title": "Action buttons share geometry, semantic palettes, appearances, and disabled styling",
       "journey": "playwright/journeys/candidate-decorations.journey.cjs"
     },
     {

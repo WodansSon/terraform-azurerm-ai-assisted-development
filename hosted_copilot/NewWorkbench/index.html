@@ -49,7 +49,7 @@
       </button>
       <button class="stage-link clickable" id="promotion-plan-stage" type="button" data-view="plan" data-workbench-tooltip="Open promotion plan (0)" aria-label="Promotion Plan (0)">
         <svg class="codicon" aria-hidden="true"><use id="promotion-plan-stage-icon" href="sprite/sprite.svg#codicon-new-session"></use></svg>
-        <span class="ui-badge activity-count-badge stage-count-badge" id="plan-activity-count" aria-hidden="true" hidden></span>
+        <span class="ui-badge count-badge count-badge--compact stage-count-badge" id="plan-activity-count" aria-hidden="true" hidden></span>
         <span class="sr-only">Promotion Plan</span>
       </button>
       <button class="stage-link clickable" type="button" data-view="preview" data-workbench-tooltip="Open promotion preview" aria-label="Promotion Preview">
@@ -71,7 +71,7 @@
         <div class="workspace-tabs" role="tablist" aria-label="Candidate workspace views">
           <button class="workspace-tab active clickable" id="candidate-sources-tab" type="button" role="tab" aria-selected="true" aria-controls="candidate-sources-panel" data-workspace-tab="candidate-sources">Candidate Sources</button>
           <button class="workspace-tab clickable" id="assessment-results-tab" type="button" role="tab" aria-selected="false" aria-controls="assessment-results-panel" data-workspace-tab="assessment-results">Assessment Results</button>
-          <button class="workspace-tab clickable" id="rule-issues-tab" type="button" role="tab" aria-selected="false" aria-controls="rule-issues-panel" data-workspace-tab="rule-issues">Rule Issues<span id="rule-issues-tab-count" hidden></span></button>
+          <button class="workspace-tab clickable" id="rule-issues-tab" type="button" role="tab" aria-selected="false" aria-controls="rule-issues-panel" data-workspace-tab="rule-issues">Rule Issues<span class="ui-badge count-badge count-badge--compact count-badge--warning" id="rule-issues-tab-count" hidden></span></button>
         </div>
 
         <div class="workspace-tab-panel active" id="candidate-sources-panel" role="tabpanel" aria-labelledby="candidate-sources-tab">
@@ -180,7 +180,7 @@
             <span class="plan-attention-filter">
               <button class="titlebar-icon clickable" id="plan-attention-filter" type="button" aria-label="No promotion plan items need attention" aria-pressed="false" data-workbench-tooltip="No promotion plan items need attention" disabled>
                 <svg class="codicon" aria-hidden="true"><use href="sprite/sprite.svg#codicon-git-pull-request-draft"></use></svg>
-                <span class="ui-badge activity-count-badge stage-count-badge" id="plan-attention-count" aria-hidden="true" hidden>0</span>
+                <span class="ui-badge count-badge count-badge--compact stage-count-badge" id="plan-attention-count" aria-hidden="true" hidden>0</span>
                 <span class="sr-only">Needs Attention</span>
               </button>
             </span>
@@ -226,7 +226,7 @@
       <section class="view" id="preview-view" data-view-panel="preview">
         <div class="page-heading">
           <h2>Promotion Preview:</h2>
-          <span class="ui-badge status-capsule status-badge warning preview-approval-badge" id="approval-badge">Not staged</span>
+          <span class="ui-badge status-capsule status-badge warning preview-approval-badge" id="approval-badge"><span>Not staged</span></span>
         </div>
         <div class="preview-review-toolbar" id="preview-review-toolbar">
           <div class="preview-review-context" id="preview-review-context"></div>

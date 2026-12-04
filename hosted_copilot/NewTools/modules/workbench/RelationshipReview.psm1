@@ -42,7 +42,7 @@ function Get-RelationshipReviewFailure {
 function Get-RelationshipReviewRuntime {
     param(
         [Parameter(Mandatory)][string]$RepositoryRoot,
-        [Parameter(Mandatory)][string]$DisplayPath,
+        [string]$DisplayPath,
         [Parameter(Mandatory)][string]$WorkingDatabasePath
     )
     $paths = @(
@@ -50,6 +50,8 @@ function Get-RelationshipReviewRuntime {
         'hosted_copilot/NewTools/modules/workbench/RuleAssistance.psm1',
         'hosted_copilot/NewTools/modules/workbench/SavedRuleEvaluation.psm1',
         'hosted_copilot/NewTools/modules/workbench/WorkingStore.psm1',
+        'hosted_copilot/NewTools/modules/workbench/Workbench.Catalog.psm1',
+        'hosted_copilot/NewTools/modules/shared/HostedAdoption.psm1',
         'hosted_copilot/NewTools/internal/workbench/Invoke-WorkingStore.mjs',
         'hosted_copilot/NewTools/internal/workbench/SqliteWorkingStore.mjs',
         'hosted_copilot/NewTools/modules/shared/HostedToolkit.Helpers.psm1',
@@ -59,8 +61,9 @@ function Get-RelationshipReviewRuntime {
         'hosted_copilot/NewTools/prompts/reconciliation/RelationshipReview-v1.md'
     )
     $profile = (Get-WorkbenchStoredProfiles -DatabasePath $WorkingDatabasePath).ruleEvaluation
+    $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
     $authority = [ordered]@{
-        display = Get-Sha256 -Path $DisplayPath
+        display = Get-JsonSnapshotSha256 -Value $working.display -Depth 100
         files = @($paths | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot $_) } })
     }
     return [ordered]@{ schemaVersion = 1; authoritySha256 = Get-JsonSnapshotSha256 -Value $authority; model = $profile.model; reasoningEffort = $profile.reasoningEffort; deadlineMilliseconds = 300000 }
@@ -259,18 +262,18 @@ function Test-RelationshipReviewApproval {
     param(
         [Parameter(Mandatory)][object]$Request,
         [Parameter(Mandatory)][string]$RepositoryRoot,
-        [Parameter(Mandatory)][string]$DisplayPath,
+        [string]$DisplayPath,
         [string]$ReceiptDirectory,
         [Parameter(Mandatory)][string]$WorkingDatabasePath
     )
     Assert-RelationshipReviewProperties $Request @('schemaVersion', 'authoritySha256', 'sourceFiles', 'proposals', 'receipts')
     $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $RepositoryRoot -DisplayPath $DisplayPath -WorkingDatabasePath $WorkingDatabasePath
     if ($Request.schemaVersion -ne 1 -or $Request.authoritySha256 -cne $runtime.authoritySha256) { throw (New-RelationshipReviewException 'snapshot-changed') }
-    $display = Get-Content -LiteralPath $DisplayPath -Raw | ConvertFrom-Json -Depth 100 -DateKind String
     $storeContext = Get-WorkbenchStoreContext `
         -CatalogPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
         -ProtectedRulesPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json')
-    $working = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'load' -Context $storeContext
+    $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
+    $display = $working.display
     $null = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'validate-proposals' -Context $storeContext -Arguments @{
         proposals = @(ConvertTo-RelationshipStoreProposals $Request.proposals)
     }
