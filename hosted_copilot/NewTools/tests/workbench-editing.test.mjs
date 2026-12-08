@@ -18,7 +18,7 @@ function runtimeChatProfiles(config) {
 
 function client(globals = {}) {
   const context = createContext({
-    structuredClone,
+    structuredClone, performance,
     document: { addEventListener() {} },
     window: { matchMedia: () => ({ matches: false }) },
     navigator: { userAgent: "Desktop" },
@@ -94,20 +94,147 @@ function editingControls() {
   return run;
 }
 
-test("startup reaches SQL initialization without requiring display artifacts or initialized chat metadata", async () => {
+function planClient() {
+  const run = client({ workbenchStatusBar: { update() {} } });
+  run(`
+    const control = () => ({
+      dataset: {}, setAttribute(name, value) { this[name] = value; },
+      hasAttribute() { return false; }, removeAttribute() {}
+    });
+    const undoOptions = Object.fromEntries(["all", "manual", "bulk", "override"].map(scope => [scope, control()]));
+    for (const id of ["plan-attention-filter", "plan-attention-count", "plan-undo-trigger", "plan-table-head",
+      "empty-plan", "plan-table-body", "plan-activity-count", "rule-issues-tab-count", "promotion-plan-stage",
+      "plan-undo-all-count", "plan-undo-manual-count", "plan-undo-bulk-count", "plan-undo-override-count"]) elements[id] = control();
+    elements["plan-undo-menu"] = {
+      removeAttribute() {},
+      querySelector(selector) { return undoOptions[selector.match(/"([^"]+)"/)[1]]; }
+    };
+    const linkedRules = [1, 2, 3, 4].map(number => ({
+      id: "LINK-00" + number, text: "Published rule ".repeat(number), status: "active", placements: [],
+      title: "Keep this published rule unchanged"
+    }));
+    state.bundle = { catalog: { rules: linkedRules }, guidanceCapacity: { safetyMarginPercent: 10 } };
+    const candidate = (id, baselineAvailable = true) => ({
+      key: id, hash: "synthetic-source", title: "Proposal " + id, sourceLabel: "Synthetic rules",
+      text: "Source wording", recommendation: { category: "testing", retireHostedRuleIds: [] },
+      catalogMapping: { state: "active" }, mappedHostedRules: [{ text: "Published primary rule" }],
+      assessment: { proposedHostedRuleId: id, assessmentId: id, guardedTokenDelta: 20,
+        factors: Object.fromEntries(FACTORS.map(([name]) => [name, 2])) }, baselineAvailable
+    });
+    state.assessedCandidates = [
+      candidate("OWNER-A"), candidate("OWNER-B"), candidate("OWNER-C"), candidate("OWNER-D", false), candidate("LINK-001")
+    ];
+    state.candidates = [...state.assessedCandidates];
+    state.session = { decisions: Object.fromEntries(state.assessedCandidates.map(item => [item.key, {
+      sourceHash: item.hash, action: "no-change", rationale: "Synthetic decision rationale.",
+      proposedText: "Proposal wording", retireHostedRuleIds: [], implementationModels: [],
+      inPlan: item.key !== "LINK-001", planMembershipSource: "manual", bulkOperationId: null
+    }])) };
+    Object.assign(state.session.decisions["OWNER-A"], { action: "exclude", retireHostedRuleIds: ["LINK-001", "LINK-002", "LINK-003"] });
+    Object.assign(state.session.decisions["OWNER-B"], { action: "update", retireHostedRuleIds: ["LINK-004"] });
+    state.session.decisions["OWNER-C"].action = "retire";
+    getDecision = item => state.session.decisions[item.key];
+    getAssessment = item => item.baselineAvailable ? item.assessment : null;
+    getRelationshipReviewAttention = () => null;
+    getOpenRuleIssues = () => [];
+    getProjectedCatalogIssues = () => [];
+    getUnsavedApprovalEditor = () => null;
+    hasUnconfirmedWorkingEdits = () => false;
+    getValidatedCodeOwnerIdentity = () => null;
+  `);
+  return run;
+}
+
+test("Plan projects every mutation beneath its owner, preserves pending entries, and splits costs without changing decisions", () => {
+  const run = planClient();
+  const before = run("JSON.stringify(state.session)");
+  assert.equal(run("getPlanRows().length"), 8);
+  assert.equal(run(`JSON.stringify(getPlanRows().filter(row => row.linkedRule || isPromotionAction(getDecision(row.candidate).action))
+    .map(row => row.linkedRule?.id || getEffectiveHostedRuleId(row.candidate)))`),
+  run("JSON.stringify(getPlanCandidates().flatMap(getCandidateMutationRuleIds))"));
+  assert.equal(run(`getPlanRows().reduce((sum, row) => sum + Number(getPlanTokenDisplay(row.candidate, row.linkedRule)), 0)`),
+    run("getPlanCandidates().reduce((sum, candidate) => sum + getPlanTokenValue(candidate), 0)"));
+  assert.equal(run("getPlanTokenDisplay(state.assessedCandidates[0])"), "0");
+  assert.equal(run("JSON.stringify(state.session)"), before);
+  run('state.planSort = { field: "candidate", direction: "descending" }; renderPlan(); renderCounts()');
+  assert.equal(run('elements["plan-activity-count"].textContent'), "8");
+  assert.equal(run('elements["plan-undo-all-count"].textContent'), "4 Decisions");
+  const html = run('elements["plan-table-body"].innerHTML');
+  assert.equal([...html.matchAll(/data-plan-rule-id="([^"]+)"/g)].map(match => match[1]).join(","),
+    "OWNER-D,OWNER-C,OWNER-B,LINK-004,OWNER-A,LINK-001,LINK-002,LINK-003");
+  const rows = [...html.matchAll(/<tr\b[\s\S]*?<\/tr>/g)].map(match => match[0]);
+  const children = rows.filter(row => row.includes("data-plan-linked="));
+  assert.equal(children.length, 4);
+  assert.equal(rows.filter(row => row.includes("data-plan-undo=")).length, 4);
+  assert(children.every(row => !row.includes("data-plan-undo=") && row.includes('<td class="mono">&mdash;</td>')));
+  assert(children.every(row => row.includes("Retirement linked to OWNER-") && !row.includes("Keep this published rule unchanged")));
+  assert.match(rows.find(row => row.includes('data-plan-rule-id="OWNER-A"')), />Exclude<\/span>/);
+  assert.match(rows.find(row => row.includes('data-plan-rule-id="OWNER-C"')), />Retire<\/span>/);
+});
+
+test("Plan relationship tooltips preserve linked action ownership and singular, plural, and Oxford-comma wording", () => {
+  const run = planClient();
+  assert.equal(run("getPlanLinkTooltip(state.assessedCandidates[0])"),
+    "Exclude OWNER-A and retire the linked LINK-001, LINK-002, and LINK-003 rules.");
+  assert.equal(run("getPlanLinkTooltip(state.assessedCandidates[1])"),
+    "Update OWNER-B and retire the linked LINK-004 rule.");
+  run('state.session.decisions["OWNER-A"].retireHostedRuleIds.pop(); state.session.decisions["OWNER-A"].action = "no-change"');
+  assert.equal(run("getPlanLinkTooltip(state.assessedCandidates[0])"),
+    "Leave OWNER-A unchanged and retire the linked LINK-001 and LINK-002 rules.");
+  run('state.session.decisions["OWNER-A"].action = null');
+  assert.equal(run("getPlanLinkTooltip(state.assessedCandidates[0])"),
+    "Retire the linked LINK-001 and LINK-002 rules for the OWNER-A decision.");
+});
+
+test("Plan attention keeps complete owner groups and duplicate mutation targets remain visible and blocked", () => {
+  const run = planClient();
+  run('state.session.decisions["OWNER-A"].rationale = ""; state.planAttentionOnly = true; renderPlan()');
+  const html = run('elements["plan-table-body"].innerHTML');
+  assert.equal([...html.matchAll(/data-plan-rule-id="([^"]+)"/g)].map(match => match[1]).join(","),
+    "OWNER-A,LINK-001,LINK-002,LINK-003,OWNER-D");
+  assert.equal(run('elements["plan-attention-count"].textContent'), "5");
+  run(`
+    state.session.decisions["OWNER-A"].rationale = "Restored rationale.";
+    state.session.decisions["OWNER-D"].inPlan = false;
+    Object.assign(state.session.decisions["LINK-001"], { action: "retire", inPlan: true });
+  `);
+  assert.equal(run('getPlanRows().filter(row => (row.linkedRule?.id || getEffectiveHostedRuleId(row.candidate)) === "LINK-001").length'), 2);
+  assert.equal(run("getPreviewReadiness().conflictingMutationCount"), 1);
+  assert.equal(run("getPreviewReadiness().status"), "conflicting mutations");
+  assert.equal(run("getPreviewReadiness().ready"), false);
+});
+
+test("startup blocks early controls and preserves explicit SQL initialization after failure", async () => {
   const requests = [];
+  const navigation = Array.from({ length: 6 }, () => ({ disabled: false }));
+  const workspace = { inert: false, attributes: {}, classList: { remove() {} },
+    setAttribute(name, value) { this.attributes[name] = value; } };
+  const assistancePanel = { inert: false };
+  const initializationControls = [];
+  let releaseWorking;
+  let announceWorking;
+  const workingGate = new Promise(resolve => { releaseWorking = resolve; });
+  const workingRequested = new Promise(resolve => { announceWorking = resolve; });
   const run = client({
     TextEncoder, btoa,
+    workspace, assistancePanel, initializationControls,
+    document: {
+      addEventListener() {},
+      querySelectorAll: () => navigation,
+      createElement: () => ({ disabled: false, addEventListener() {} })
+    },
     fetch: async (url, options) => {
       requests.push(url);
       if (url === "assistance-waiting-phrases.json") return { ok: true, json: async () => [] };
-      if (url === "/runtime-config") return { ok: true, json: async () => ({
+      if (url === "/runtime-config?startup=1") return { ok: true, json: async () => ({
         operationToken: "b".repeat(64), workingDataInitialized: false, ruleAssistance: null, relationshipReview: null
       }) };
       if (url === "/working-data") {
         assert.equal(options.headers["X-Workbench-Operation-Token"], "b".repeat(64));
         const request = JSON.parse(Buffer.from(JSON.parse(options.body).payloadBase64, "base64").toString("utf8"));
         assert.equal(request.operation, "load-workbench");
+        announceWorking();
+        await workingGate;
         return { ok: false, status: 409, json: async () => ({
           error: { code: "not-initialized", message: "Explicit SQL initialization is required" }
         }) };
@@ -122,12 +249,38 @@ test("startup reaches SQL initialization without requiring display artifacts or 
     setSaveIndicator = () => {};
     syncAssistanceModelProfile = () => {};
     validateRuleAssistanceWaitingPhrases = value => value;
-    renderFatalError = error => { failedLoad = error; };
+    elements.workspace = workspace;
+    elements["rule-assistance-panel"] = assistancePanel;
+    elements["candidate-list"] = {};
+    elements["assessment-panel"] = {
+      querySelector: () => ({ append: control => initializationControls.push(control) })
+    };
+    showCandidatePane = () => {};
+    showToast = () => {};
+    const renderLoadFailure = renderFatalError;
+    renderFatalError = error => { failedLoad = error; renderLoadFailure(error); };
   `);
-  await run("loadBundle()");
+  const loading = run("loadBundle()");
+  try {
+    await workingRequested;
+    assert.equal(workspace.inert, true);
+    assert.equal(workspace.attributes["aria-busy"], "true");
+    assert.equal(assistancePanel.inert, true);
+    assert.ok(navigation.every(control => control.disabled));
+  } finally {
+    releaseWorking();
+  }
+  await loading;
   assert.equal(run("failedLoad.code"), "not-initialized");
   assert.equal(run("failedLoad.message"), "Explicit SQL initialization is required");
-  assert.deepEqual(requests, ["assistance-waiting-phrases.json", "/runtime-config", "/working-data"]);
+  assert.deepEqual(requests, ["assistance-waiting-phrases.json", "/runtime-config?startup=1", "/working-data"]);
+  assert.equal(workspace.inert, false);
+  assert.equal(workspace.attributes["aria-busy"], "false");
+  assert.equal(assistancePanel.inert, true);
+  assert.ok(navigation.every(control => control.disabled));
+  assert.equal(initializationControls.length, 1);
+  assert.equal(initializationControls[0].disabled, false);
+  assert.equal(initializationControls[0].textContent, "Initialize SQL Working Data");
 });
 
 test("dirty wording locks dependent controls and unlocks them on return to saved wording", () => {
@@ -256,14 +409,80 @@ test("accepted grouped actions resolve retained owners without inventing a new p
   `);
   assert.equal(run("getRuleIssueState(issue, projection).status"), "resolved");
   run('isRuleIssueRecommendationStaged = () => false');
-  assert.equal(run("getRuleIssueState(issue, projection).status"), "needs-review");
+  assert.equal(run("getRuleIssueState(issue, projection).status"), "resolved");
   run('isRuleIssueRecommendationStaged = () => true; projection.rules.set("A", issue.rules[0])');
   assert.equal(run("getRuleIssueState(issue, projection).status"), "unresolved");
   run(`
     projection.rules.delete("A");
-    getRelationshipPairReview = () => ({ covered: true, findings: [{ relationship: "assessment-overlaps-hosted" }] });
+    getRelationshipPairReview = (first, second) => ({ covered: true, findings: [{ ruleId: first.id, relatedRuleId: second.id, relationship: "assessment-overlaps-hosted" }] });
   `);
+  assert.equal(run("getRuleIssueState(issue, projection).status"), "resolved");
+  run(`issue.relationships.push({ sourceRuleId: "B", relatedRuleId: "C", relationship: "assessment-overlaps-hosted" })`);
   assert.equal(run("getRuleIssueState(issue, projection).status"), "unresolved");
+  run(`
+    projection.rules.set("B", { ...issue.rules[1], text: "Revised wording" });
+    getRelationshipPairReview = () => ({ covered: false, findings: [] });
+  `);
+  assert.equal(run("getRuleIssueState(issue, projection).status"), "needs-review");
+});
+
+test("Rule Issue actions respect the current source-bound override and never attach retirements to an assessment exclusion", () => {
+  const run = client();
+  run(`
+    const candidate = { key: "proposal", hash: "current", assessment: { hostedApplicable: false } };
+    const rule = { id: "EXAMPLE-001", candidateKeys: [candidate.key], disposition: "defer" };
+    const operation = { ruleId: rule.id, candidateKey: candidate.key, proposedText: "Check source context.", action: "defer", retireHostedRuleIds: [] };
+    const issue = { rules: [rule], recommendedMaintainerAction: { summary: "Defer the proposal.", operations: [operation] } };
+    const override = { sourceContentSha256: "previous", state: "provisional", originalHostedApplicable: false,
+      effectiveHostedApplicable: true, rationale: "The scope was verified.", recordedAt: "2025-01-01", recordedBy: { login: "fixture" } };
+    state.assessedCandidates = [candidate];
+    state.session = { applicabilityOverrides: { proposal: override } };
+  `);
+  assert.equal(run("getRuleIssueOperations(issue).length"), 0);
+  run("override.sourceContentSha256 = candidate.hash");
+  assert.equal(run("getRuleIssueOperations(issue)[0] === operation"), true);
+  run(`delete state.session.applicabilityOverrides.proposal; rule.disposition = operation.action = "exclude";
+    issue.recommendedMaintainerAction.summary = "Keep the assessment exclusion."`);
+  assert.equal(run("getRuleIssueOperations(issue)[0] === operation"), true);
+  run(`operation.retireHostedRuleIds = ["EXAMPLE-002"]`);
+  assert.equal(run("getRuleIssueOperations(issue).length"), 0);
+});
+
+test("rechecks retain distinct findings and only an exact current overlap can be kept as written", () => {
+  const run = client();
+  run(`
+    const candidate = { key: "subject" };
+    const rules = ["A", "B", "C"].map(id => ({ id, text: id + " wording", status: "active", candidateKeys: [] }));
+    const original = { id: "original", title: "Original relationship", rules: [rules[0], rules[2]], ruleIds: ["A", "C"],
+      classification: "overlap", relationships: [{ sourceRuleId: "A", relatedRuleId: "C", relationship: "partial-overlap" }] };
+    const projection = { rules: new Map(rules.slice(0, 2).map(rule => [rule.id, rule])), ambiguousIds: new Set() };
+    const findings = [rules[1], rules[2]].map(rule => ({ ruleId: "A", relatedRuleId: rule.id, relatedText: rule.text,
+      relationship: "partial-overlap", ruleQuote: "A", relatedQuote: rule.id, rationale: "Only the quoted passages overlap." }));
+    const review = { status: "current", checkedWording: rules[0].text, result: { requestId: "check-one", findings, comparisonRules: rules } };
+    state.assessedCandidates = [candidate];
+    state.candidates = [candidate];
+    state.ruleIssues = [original];
+    state.bundle = { catalog: { rules, protectedRules: [] } };
+    state.session = { relationshipReviews: { subject: review } };
+    getEffectiveHostedRuleId = () => "A";
+    getCurrentRelationshipReview = () => review.status === "current" ? review : null;
+    getDecision = () => ({ inPlan: true, proposedText: rules[0].text });
+    getProjectedRuleCatalog = () => projection;
+    const [active, outside] = getRuleIssues().filter(issue => issue.recheck);
+  `);
+  assert.equal(run("getRuleIssues().find(issue => issue.id === 'original') === original"), true);
+  assert.equal(run("getRuleIssueState(original).status"), "resolved");
+  assert.equal(run("active.id !== outside.id && active.recheck.finding === findings[0]"), true);
+  assert.equal(run("getOpenRuleIssues().map(issue => issue.id).join()"), run("active.id"));
+  run(`findings[0].keepBoth = { note: "The narrower scope is intentional." }`);
+  assert.equal(run("getRuleIssueState(active).status"), "resolved");
+  assert.equal(run("getApplicableRelationshipFindings(candidate, review.result).length"), 0);
+  run(`projection.rules.set("C", rules[2])`);
+  assert.equal(run("getApplicableRelationshipFindings(candidate, review.result)[0] === findings[1]"), true);
+  run(`projection.rules.set("B", { ...rules[1], text: "Changed B" })`);
+  assert.equal(run("getRuleIssueState(active).status"), "needs-review");
+  run(`projection.rules.set("B", rules[1]); review.status = "failed"`);
+  assert.equal(run("getRuleIssueState(active).status"), "needs-review");
 });
 
 test("an untouched proposed conflict stays open until it is explicitly declined", () => {
@@ -678,6 +897,8 @@ function assistanceClient() {
     globalThis.__HOSTED_RULE_WORKBENCH__ = structuredClone(runtime);
     globalThis.__HOSTED_RULE_WORKBENCH__.ruleAssistance.model = "gpt-fixture-previous";
     const calls = [];
+    const operations = [];
+    const toasts = [];
     const pending = [];
     let announcePost;
     let posted = new Promise(resolve => { announcePost = resolve; });
@@ -687,19 +908,29 @@ function assistanceClient() {
     let losePreparation = false;
     let loseDelivery = false;
     let holdClear = false;
+    let failClear = false;
+    let holdComposer = false;
+    let releaseComposer;
+    let announceComposer;
+    const composerStarted = new Promise(resolve => { announceComposer = resolve; });
     let releaseClear;
     let announceClear;
     const clearingStarted = new Promise(resolve => { announceClear = resolve; });
     confirmSavedChanges = () => {};
-    showToast = () => {};
+    showToast = (message, error = false) => { toasts.push({ message, error }); };
     setSaveIndicator = () => {};
     fetch = async (url, options) => {
       calls.push(url);
       if (url === "/runtime-config") return { ok: true, json: async () => runtimeChatProfiles(structuredClone(runtime)) };
       if (url === "/working-data") {
         const { operation, args } = JSON.parse(Buffer.from(JSON.parse(options.body).payloadBase64, "base64").toString("utf8"));
+        operations.push({ operation, args: structuredClone(args) });
         let value;
         if (operation === "save-composer") {
+          if (holdComposer) {
+            holdComposer = false;
+            await new Promise(resolve => { releaseComposer = resolve; announceComposer(); });
+          }
           if (failComposer) { failComposer = false; throw new Error("Synthetic composer save failure"); }
           if (args.expectedRevision !== savedChat.revision || args.conversationId !== (hasConversation ? savedChat.id : null)) {
             throw new Error("Stale fixture composer write");
@@ -727,12 +958,15 @@ function assistanceClient() {
             savedChat.revision += 1;
           }
           value = savedChat;
-        } else if (operation === "load-workbench") value = { conversations: hasConversation ? [savedChat] : [] };
+        } else if (operation === "get-chat") value = hasConversation ? savedChat : null;
+        else if (operation === "load-workbench") value = { conversations: hasConversation ? [savedChat] : [] };
         else if (operation === "new-chat") {
           if (holdClear) await new Promise(resolve => { releaseClear = resolve; announceClear(); });
+          if (failClear) throw new Error("Synthetic clear failure");
           if (args.conversationId !== savedChat.id || args.expectedRevision !== savedChat.revision) throw new Error("Stale fixture New Chat");
           savedChat.id += 1;
           savedChat.revision = 0;
+          if (Object.hasOwn(args, "input")) savedChat.input = args.input;
           savedChat.messages = [];
           value = savedChat;
         } else throw new Error("Unexpected working-data operation: " + operation);
@@ -886,15 +1120,18 @@ test("New Chat serializes conversation replacement before a newer composer save 
   await run("waitForPost(first)");
   await run("complete(0); first");
   run(`
-    document.querySelector = () => null;
-    let confirmClear;
-    openWorkbenchDialog = options => { confirmClear = options.actions.find(action => action.onConfirm).onConfirm; return null; };
     chat.input = "Keep this unsent question";
     holdClear = true;
-    openNewRuleAssistanceDialog(chat, {}, { title: "New Chat", message: "Clear this conversation" });
-    const clearing = confirmClear();
+    operations.length = 0;
+    toasts.length = 0;
+    const clearing = startNewRuleAssistanceChat(chat);
   `);
   await run("clearingStarted");
+  assert.equal(run("chat.turns.length"), 1);
+  assert.equal(run("toasts.length"), 0);
+  assert.equal(run("operations.length"), 1);
+  assert.equal(run("operations[0].operation"), "new-chat");
+  assert.equal(run("operations[0].args.input"), "Keep this unsent question");
   run('chat.input = "Newer input during New Chat"; const savedInput = persistChatComposer(chat); releaseClear()');
   await run("Promise.all([clearing, savedInput])");
   assert.equal(run("chat.conversationId"), 2);
@@ -902,8 +1139,65 @@ test("New Chat serializes conversation replacement before a newer composer save 
   assert.equal(run("chat.turns.length"), 0);
   assert.equal(run("savedChat.messages.length"), 0);
   assert.equal(run("savedChat.input"), "Newer input during New Chat");
+  assert.equal(run('toasts.filter(item => item.message === "New chat started." && !item.error).length'), 1);
   assert.equal(run("editor.value"), "Saved wording");
   assert.equal(run("document.activeElement === editor && editor.selectionStart === 2 && editor.selectionEnd === 5"), true);
+});
+
+test("New Chat failure preserves history and unsent input without a success toast", async () => {
+  const run = assistanceClient();
+  run("const first = sendRuleAssistance()");
+  await run("waitForPost(first)");
+  await run("complete(0); first");
+  run('chat.input = "Keep my unsent question"; failClear = true; toasts.length = 0');
+  await run("startNewRuleAssistanceChat(chat)");
+  assert.equal(run("chat.turns[0].answer.message"), "Reply 0");
+  assert.equal(run("savedChat.messages.length"), 2);
+  assert.equal(run("chat.input"), "Keep my unsent question");
+  assert.equal(run("chat.conversationId"), 1);
+  assert.equal(run("chat.clearing"), false);
+  assert.equal(run("toasts.length"), 1);
+  assert.equal(run("toasts[0].error"), true);
+  assert.match(run("toasts[0].message"), /Chat was not cleared/);
+  run("failClear = false; operations.length = 0; toasts.length = 0");
+  await run("startNewRuleAssistanceChat(chat)");
+  assert.equal(run('operations.map(item => item.operation).join("|")'), "get-chat|new-chat");
+  assert.equal(run("chat.turns.length"), 0);
+  assert.equal(run("chat.persistenceError"), null);
+  assert.equal(run("savedChat.input"), "Keep my unsent question");
+  assert.equal(run("toasts[0].message"), "New chat started.");
+  assert.equal(run("toasts[0].error"), false);
+});
+
+test("composer input coalesces queued keystrokes while preserving the in-flight save and latest draft", async () => {
+  const run = assistanceClient();
+  run("holdComposer = true; const firstSave = persistChatComposer(chat, chat.input, true)");
+  await run("composerStarted");
+  run(`
+    chat.input = "N"; persistChatComposer(chat, chat.input, true);
+    chat.input = "Ne"; persistChatComposer(chat, chat.input, true);
+    chat.input = "Newest input"; const latestSave = persistChatComposer(chat, chat.input, true);
+  `);
+  assert.equal(run("operations.length"), 1);
+  run("releaseComposer()");
+  await run("Promise.all([firstSave, latestSave])");
+  assert.equal(run("operations.length"), 2);
+  assert.equal(run("operations[0].args.input"), "First question");
+  assert.equal(run("operations[1].args.input"), "Newest input");
+  assert.equal(run("savedChat.input"), "Newest input");
+  assert.equal(run("chat.composerRevision"), 2);
+});
+
+test("an explicit composer save remains a barrier between coalesced typing edits", async () => {
+  const run = assistanceClient();
+  run(`
+    chat.input = "Typing"; const typed = persistChatComposer(chat, chat.input, true);
+    const submitted = persistChatComposer(chat, "Submitted question");
+    chat.input = "Newer typing"; const newer = persistChatComposer(chat, chat.input, true);
+  `);
+  await run("Promise.all([typed, submitted, newer])");
+  assert.equal(run('operations.map(item => item.args.input).join("|")'), "Typing|Submitted question|Newer typing");
+  assert.equal(run("savedChat.input"), "Newer typing");
 });
 
 test("an older runtime fetch cannot replace a newer configuration and invalid metadata preserves it", async () => {

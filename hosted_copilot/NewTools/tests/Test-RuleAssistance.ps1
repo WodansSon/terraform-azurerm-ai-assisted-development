@@ -202,63 +202,22 @@ function Invoke-AssistanceFixture {
     return Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json -Depth 100
 }
 
-Start-AssistanceTest -Name 'assistance-startup-module-refresh' -Detail 'Checking both startup imports replace a previously loaded authority implementation'
-foreach ($entryPoint in @((Join-Path $toolsRoot 'Start-RuleWorkbench.ps1'), (Join-Path $toolsRoot 'internal/workbench/Start-WorkbenchLoopbackServer.ps1'))) {
-    & {
-        param($EntryPoint, $ToolsRoot, $RuntimeParameters)
-
-        $modulePath = Join-Path $ToolsRoot 'modules/workbench/RuleAssistance.psm1'
-        Import-Module $modulePath -Force
-        $freshRuntime = Get-RuleAssistanceRuntime @RuntimeParameters
-        $definition = (Get-Command Get-RuleAssistanceRuntime).Definition
-        $tokens = $null
-        $parseErrors = $null
-        $definitionAst = [Management.Automation.Language.Parser]::ParseInput($definition, [ref]$tokens, [ref]$parseErrors)
-        $schemaLiteral = @($definitionAst.FindAll({
-            param($node)
-            $node -is [Management.Automation.Language.StringConstantExpressionAst] -and
-                $node.Value -ceq 'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json'
-        }, $true))
-        if ($parseErrors.Count -or $schemaLiteral.Count -ne 1 -or $definition[$schemaLiteral[0].Extent.EndOffset] -cne ',') {
-            throw 'Update the cached-authority fixture for the current runtime dependency declaration'
-        }
-        $previousDefinition = $definition.Remove($schemaLiteral[0].Extent.StartOffset, $schemaLiteral[0].Extent.Text.Length + 1)
-        $cachedModule = Get-Module -Name RuleAssistance
-        $exports = @($cachedModule.ExportedFunctions.Keys)
-        & $cachedModule {
-            param($PreviousDefinition, $Exports)
-            Set-Item -LiteralPath Function:script:Get-RuleAssistanceRuntime -Value ([scriptblock]::Create($PreviousDefinition))
-            Export-ModuleMember -Function $Exports
-        } $previousDefinition $exports
-        Import-Module -ModuleInfo $cachedModule -Scope Local
-        $cachedRuntime = Get-RuleAssistanceRuntime @RuntimeParameters
-        if ($cachedRuntime.authoritySha256 -ceq $freshRuntime.authoritySha256) {
-            throw 'The same-process fixture did not reproduce an obsolete loaded authority implementation'
-        }
-        $entryAst = [Management.Automation.Language.Parser]::ParseFile($EntryPoint, [ref]$tokens, [ref]$parseErrors)
-        $startupImports = @($entryAst.FindAll({
-            param($node)
-            $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -ceq 'Import-Module' -and
-                $node.Extent.Text.Contains('modules/workbench/RuleAssistance.psm1', [StringComparison]::Ordinal)
-        }, $true))
-        if ($parseErrors.Count -or $startupImports.Count -ne 1) { throw 'Expected one assistance module import per startup entrypoint' }
-        $importText = $startupImports[0].Extent.Text
-        $invokeImport = {
-            param($EntryRoot, $RuntimeParameters, $ImportText)
-            $command = [scriptblock]::Create("param(`$PSScriptRoot, `$RuntimeParameters)`n$ImportText`nGet-RuleAssistanceRuntime @RuntimeParameters")
-            & $command $EntryRoot $RuntimeParameters
-        }
-        $unrefreshed = & $invokeImport (Split-Path -Parent $EntryPoint) $RuntimeParameters ($importText.Replace(' -Force', ''))
-        if ($unrefreshed.authoritySha256 -cne $cachedRuntime.authoritySha256) { throw 'The fixture did not retain its cached module without forced refresh' }
-        $restarted = & $invokeImport (Split-Path -Parent $EntryPoint) $RuntimeParameters $importText
-        if ($restarted.authoritySha256 -cne $freshRuntime.authoritySha256 -or
-            $restarted.displaySha256 -cne $freshRuntime.displaySha256 -or
-            $restarted.catalogSha256 -cne $freshRuntime.catalogSha256) {
-            throw "Startup retained obsolete assistance authority: $EntryPoint"
-        }
-    } $entryPoint $toolsRoot $runtimeParameters
+function Get-ObsoleteTestAuthority {
+    param($Runtime, $EvaluatorCommand)
+    $source = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'hosted_copilot/NewTools/internal/workbench/WorkbenchRuntime.mjs'))
+    $declaration = [regex]::Match($source, '(?s)const assistanceFiles = (\[.*?\]);')
+    if (-not $declaration.Success) { throw 'The native runtime dependency declaration could not be read' }
+    $dependencies = $declaration.Groups[1].Value | ConvertFrom-Json -DateKind String
+    if (@($dependencies | Where-Object { $_ -ceq 'NewContracts/workbench/workbench-display-v4.schema.json' }).Count -ne 1) {
+        throw 'The obsolete-authority fixture must omit exactly one current schema dependency'
+    }
+    $files = @($dependencies | Where-Object { $_ -cne 'NewContracts/workbench/workbench-display-v4.schema.json' } | ForEach-Object {
+        [ordered]@{ path = "hosted_copilot/$_"; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot "hosted_copilot/$_") }
+    })
+    return Get-JsonSnapshotSha256 -Value ([ordered]@{
+        files = $files; display = $runtime.displaySha256; ruleIssues = $runtime.ruleIssuesSha256; evaluator = $EvaluatorCommand
+    })
 }
-Add-AssistanceTestResult -Name 'assistance-startup-module-refresh' -Detail 'Both actual startup imports replace obsolete same-process authority while non-forced imports reproduce the mismatch'
 
 Start-AssistanceTest -Name 'assistance-prompt-boundaries' -Detail 'Checking registered prompt, inline capacity guidance and quoted-data boundaries'
 $promptRoot = Join-Path $toolsRoot 'prompts/chat'
@@ -534,6 +493,41 @@ foreach ($profile in @('internal', 'production')) {
         $config = $http.GetStringAsync("$url/runtime-config").GetAwaiter().GetResult() | ConvertFrom-Json
         if ($config.workingDataInitialized -ne $true -or $config.ruleAssistance.model -cne $normalProfile.model -or
             $config.ruleAssistance.reasoningEffort -cne $normalProfile.reasoningEffort) { throw "$profile lost the normal assistance profile after artifact removal" }
+        $expectedAuthority = Get-RuleAssistanceRuntime -RepositoryRoot $repositoryRoot -EvaluatorCommand $fixtureCommand -WorkingDatabasePath (Join-Path $TemporaryDirectory "$profile-working.sqlite")
+        $obsolete = Get-ObsoleteTestAuthority $expectedAuthority $fixtureCommand
+        if ($config.ruleAssistance.authoritySha256 -cne $expectedAuthority.authoritySha256 -or $obsolete -ceq $expectedAuthority.authoritySha256) {
+            throw "$profile did not publish the same current authority as its independent worker"
+        }
+        $stale = Invoke-AssistanceModelHttp $http $url @{ operation = 'prepare-chat'; args = (New-AssistancePayload 'obsolete' $obsolete) } $config.operationToken -ExpectedStatus 409
+        if ($stale.error.code -cne 'context-changed') { throw "$profile accepted an obsolete runtime authority" }
+        $chatDurations = @()
+        foreach ($target in @(
+            @{ viewKind = 'candidate-sources'; targetKey = $key },
+            @{ viewKind = 'assessment-results'; targetKey = $key },
+            @{ viewKind = 'rule-issues'; targetKey = $storeContext.ruleIssues.issues[0].id }
+        )) {
+            $composerTimer = [Diagnostics.Stopwatch]::StartNew()
+            $chat = (Invoke-AssistanceModelHttp $http $url @{ operation = 'save-composer'; args = $target + @{
+                conversationId = $null; expectedRevision = 0; input = 'Previously saved input.'
+            } } $config.operationToken).value
+            $composerTimer.Stop()
+            if ($composerTimer.Elapsed.TotalMilliseconds -ge 1000) { throw "$profile targeted composer save exceeded one second" }
+            $arguments = $target + @{ conversationId = $chat.id; expectedRevision = $chat.revision; input = 'Latest unsent input.' }
+            $null = Invoke-AssistanceModelHttp $http $url @{ operation = 'new-chat'; args = $arguments } '' -ExpectedStatus 403
+            $clearTimer = [Diagnostics.Stopwatch]::StartNew()
+            $cleared = (Invoke-AssistanceModelHttp $http $url @{ operation = 'new-chat'; args = $arguments } $config.operationToken).value
+            $clearTimer.Stop()
+            $chatDurations += [Math]::Round($clearTimer.Elapsed.TotalMilliseconds)
+            if ($clearTimer.Elapsed.TotalMilliseconds -ge 1000) { throw "$profile targeted New Chat exceeded one second" }
+            if ($cleared.id -eq $chat.id -or $cleared.input -cne 'Latest unsent input.' -or $cleared.messages.Count) {
+                throw "$profile New Chat lost its confirmed replacement or unsent input"
+            }
+            $reloaded = (Invoke-AssistanceModelHttp $http $url @{ operation = 'get-chat'; args = $target } $config.operationToken).value
+            if (($reloaded | ConvertTo-Json -Depth 100 -Compress) -cne ($cleared | ConvertTo-Json -Depth 100 -Compress)) {
+                throw "$profile New Chat did not persist its confirmed result"
+            }
+        }
+        if (-not $Quiet) { Write-Host "  Targeted New Chat ($profile): $($chatDurations -join ', ') ms" }
         $unauthorized = (Send-AssistanceHttp $http $url (New-AssistancePayload 'unauthorized') '').GetAwaiter().GetResult()
         if ([int]$unauthorized.StatusCode -ne 403) { throw "$profile assistance was not authenticated" }
         $modelOptions = @{ operation = 'model-options'; args = @{} }
@@ -775,7 +769,21 @@ foreach ($profile in @('internal', 'production')) {
         $shutdown.Headers.Add('X-Workbench-Shutdown-Token', [string]$config.shutdownToken)
         $response = $http.SendAsync($shutdown).GetAwaiter().GetResult()
         if ([int]$response.StatusCode -ne 200 -or -not (Wait-Job $job -Timeout 10)) { throw "$profile startup fixture did not shut down" }
-        $null = Receive-Job $job -ErrorAction Stop
+        $launcherLines = @(Receive-Job $job -ErrorAction Stop)
+        if ($profile -ceq 'production') {
+            $availability = [Array]::IndexOf($launcherLines, 'LLM AVAILABILITY')
+            $discovery = [Array]::IndexOf($launcherLines, 'LLM DISCOVERY')
+            $nextSection = [Array]::IndexOf($launcherLines, 'NEW HOSTED RULE WORKBENCH')
+            if ($availability -lt 0 -or $discovery -le $availability -or $nextSection -le $discovery) {
+                throw 'Expected LLM Discovery between LLM Availability and the Workbench summary'
+            }
+            $choices = (Invoke-WorkbenchWorkingStore -DatabasePath $database -Operation 'cached-model-options').models
+            $expected = @($choices | ForEach-Object { "[FOUND] $($_.model) : $($_.reasoningEfforts -join '/'); CLI 1.0.102" })
+            $found = @($launcherLines[$discovery..($nextSection - 1)] -cmatch '^\[FOUND\]' -replace '\s+', ' ')
+            if (Compare-Object -ReferenceObject $expected -DifferenceObject $found -CaseSensitive -SyncWindow 0) {
+                throw 'LLM Discovery rows must match the picker order, supported efforts, and CLI version'
+            }
+        }
         Add-AssistanceTestResult -Name "assistance-$profile-startup" -Detail 'All three recovered panel profiles persisted and exposed by runtime configuration without changing required profiles'
     } finally {
         if ($job.State -notin @('Completed', 'Failed', 'Stopped') -and $null -ne $config) {

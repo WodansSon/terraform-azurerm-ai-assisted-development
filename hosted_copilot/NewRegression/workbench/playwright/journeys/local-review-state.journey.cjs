@@ -377,8 +377,8 @@ async function run({ page, baseUrl, assert, playback }) {
       setWorkspaceTab("rule-issues");
       renderRuleIssues();
       renderMetrics();
-      const actionLabel = document.querySelector(".rule-issue-recommendation-label");
-      const recommendation = document.querySelector(".rule-issue-recommendation");
+      const actionLabel = document.querySelector(".rule-issue-recommendation-section > .section-label");
+      const recommendation = document.querySelector(".rule-issue-recommendation-section > .issue-section-body");
       const planAction = document.querySelector("[data-rule-issue-plan]");
       const ruleReference = recommendation.querySelector(".rule-reference");
       const ruleReferenceStyle = getComputedStyle(ruleReference);

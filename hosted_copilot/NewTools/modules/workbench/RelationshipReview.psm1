@@ -43,57 +43,19 @@ function Get-RelationshipReviewRuntime {
     param(
         [Parameter(Mandatory)][string]$RepositoryRoot,
         [string]$DisplayPath,
-        [Parameter(Mandatory)][string]$WorkingDatabasePath
+        [Parameter(Mandatory)][string]$WorkingDatabasePath,
+        [ValidateNotNull()][object]$WorkingData,
+        [ValidateNotNull()][object]$ModelConfiguration
     )
-    $paths = @(
-        'hosted_copilot/NewTools/modules/workbench/RelationshipReview.psm1',
-        'hosted_copilot/NewTools/modules/workbench/RuleAssistance.psm1',
-        'hosted_copilot/NewTools/modules/workbench/SavedRuleEvaluation.psm1',
-        'hosted_copilot/NewTools/modules/workbench/WorkingStore.psm1',
-        'hosted_copilot/NewTools/modules/workbench/Workbench.Catalog.psm1',
-        'hosted_copilot/NewTools/modules/shared/HostedAdoption.psm1',
-        'hosted_copilot/NewTools/internal/workbench/Invoke-WorkingStore.mjs',
-        'hosted_copilot/NewTools/internal/workbench/SqliteWorkingStore.mjs',
-        'hosted_copilot/NewTools/modules/shared/HostedToolkit.Helpers.psm1',
-        'hosted_copilot/NewTools/modules/shared/HostedCli.psm1',
-        'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json',
-        'hosted_copilot/NewTools/internal/workbench/Invoke-RelationshipReview.ps1',
-        'hosted_copilot/NewTools/prompts/reconciliation/RelationshipReview-v1.md'
-    )
-    $profile = (Get-WorkbenchStoredProfiles -DatabasePath $WorkingDatabasePath).ruleEvaluation
-    $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
-    $authority = [ordered]@{
-        display = Get-JsonSnapshotSha256 -Value $working.display -Depth 100
-        files = @($paths | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot $_) } })
+    if (-not $PSBoundParameters.ContainsKey('WorkingData')) {
+        return (Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath -EvaluatorCommand 'copilot').runtime.relationshipReview
     }
-    return [ordered]@{ schemaVersion = 1; authoritySha256 = Get-JsonSnapshotSha256 -Value $authority; model = $profile.model; reasoningEffort = $profile.reasoningEffort; deadlineMilliseconds = 300000 }
-}
-
-function Start-RelationshipReviewRequest {
-    param(
-        [Parameter(Mandatory)][Management.Automation.Runspaces.RunspacePool]$RunspacePool,
-        [Parameter(Mandatory)][Net.Sockets.TcpClient]$Client,
-        [Parameter(Mandatory)][string]$RequestBody,
-        [Parameter(Mandatory)][Collections.IDictionary]$Parameters
-    )
-    Import-Module (Join-Path $PSScriptRoot 'SavedRuleEvaluation.psm1')
-    $directory = Join-Path ([IO.Path]::GetTempPath()) ('hosted-relationship-review-' + [guid]::NewGuid().ToString('N'))
-    $null = [IO.Directory]::CreateDirectory($directory)
-    try {
-        $envelope = $RequestBody | ConvertFrom-Json -Depth 5 -DateKind String
-        Assert-RelationshipReviewProperties $envelope @('payloadBase64')
-        $bytes = [Convert]::FromBase64String([string]$envelope.payloadBase64)
-        $json = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
-        $requestPath = Join-Path $directory 'request.json'
-        [IO.File]::WriteAllText($requestPath, $json, [Text.UTF8Encoding]::new($false))
-        $workerParameters = @{} + $Parameters
-        $workerParameters.RequestPath = $requestPath
-        $workerParameters.OutputPath = Join-Path $directory 'response.json'
-        return Start-SavedRuleEvaluationRequest -RunspacePool $RunspacePool -Client $Client -OperationName 'Relationship review' -CleanupDirectory $directory -ScriptPath (Join-Path $PSScriptRoot '../../internal/workbench/Invoke-RelationshipReview.ps1') -Parameters $workerParameters
-    } catch {
-        Remove-Item -LiteralPath $directory -Recurse -Force
-        throw (New-RelationshipReviewException 'invalid-request')
+    $parameters = @{
+        RepositoryRoot = $RepositoryRoot; WorkingDatabasePath = $WorkingDatabasePath
+        EvaluatorCommand = 'copilot'; WorkingData = $WorkingData
     }
+    if ($PSBoundParameters.ContainsKey('ModelConfiguration')) { $parameters.ModelConfiguration = $ModelConfiguration }
+    return (Get-WorkbenchRuntimeMetadata @parameters).relationshipReview
 }
 
 function Assert-RelationshipReviewProperties {
@@ -274,8 +236,16 @@ function Test-RelationshipReviewApproval {
         -ProtectedRulesPath (Join-Path $RepositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json')
     $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
     $display = $working.display
-    $null = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'validate-proposals' -Context $storeContext -Arguments @{
-        proposals = @(ConvertTo-RelationshipStoreProposals $Request.proposals)
+    $storeContext.authoritySha256 = $runtime.authoritySha256
+    try {
+        $receipts = @(Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'approval-checks' -Context $storeContext -Arguments @{
+            proposals = @(ConvertTo-RelationshipStoreProposals $Request.proposals); receipts = $Request.receipts
+        })
+    } catch {
+        if ($_.Exception.GetBaseException().Data['WorkingStoreCode'] -cin @('invalid-input', 'unknown-candidate')) {
+            throw (New-RelationshipReviewException 'invalid-request')
+        }
+        throw (New-RelationshipReviewException 'snapshot-changed')
     }
     $required = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $candidateRecords = @{}
@@ -287,31 +257,7 @@ function Test-RelationshipReviewApproval {
         $text = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String([string]$proposal.proposedTextBase64))
         if ($proposal.action -cin @('add', 'update', 'retire', 'restore') -or $text.Replace("`r`n", "`n") -cne ([string]$candidate.recommendation.ruleText).Replace("`r`n", "`n") -or @($proposal.retireHostedRuleIds).Count) { $null = $required.Add([string]$proposal.candidateKey) }
     }
-    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    $receipts = [Collections.Generic.List[object]]::new()
-    foreach ($entry in $Request.receipts) {
-        Assert-RelationshipReviewProperties $entry @('candidateKey', 'requestId')
-        $receiptId = [guid]::Empty
-        if (-not [guid]::TryParseExact([string]$entry.requestId, 'D', [ref]$receiptId) -or -not $seen.Add([string]$entry.candidateKey)) { throw (New-RelationshipReviewException 'invalid-request') }
-        $proposal = @($Request.proposals | Where-Object { $_.candidateKey -ceq $entry.candidateKey })
-        if ($proposal.Count -ne 1) { throw (New-RelationshipReviewException 'invalid-request') }
-        $check = @($working.relationshipChecks | Where-Object candidateKey -CEQ $entry.candidateKey)
-        $accepted = if ($check.Count -eq 1) { $check[0].accepted } else { $null }
-        $decision = @($working.decisions | Where-Object candidateKey -CEQ $entry.candidateKey)
-        $text = [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String($proposal[0].proposedTextBase64))
-        if ($check.Count -ne 1 -or $decision.Count -ne 1 -or $check[0].status -cne 'current' -or
-            $null -eq $accepted -or $accepted.validationState -cne 'backend-validated' -or
-            $accepted.requestId -cne $entry.requestId -or $accepted.authoritySha256 -cne $runtime.authoritySha256 -or
-            $accepted.sourceHash -cne $proposal[0].sourceHash -or $accepted.proposedText -cne $text -or
-            $accepted.catalogSha256 -cne $storeContext.catalogSha256 -or
-            $accepted.protectedRulesSha256 -cne $storeContext.protectedRulesSha256) {
-            throw (New-RelationshipReviewException 'snapshot-changed')
-        }
-        $receipt = [pscustomobject]@{
-            comparisonRules = @($accepted.comparisonRules)
-            result = [pscustomobject]@{ changedRuleIds = @($decision[0].proposedHostedRuleId); findings = @($accepted.findings) }
-        }
-        $receipts.Add($receipt)
+    foreach ($entry in $receipts) {
         $null = $required.Remove([string]$entry.candidateKey)
     }
     if ($required.Count) { throw (New-RelationshipReviewException 'snapshot-changed') }
@@ -325,15 +271,20 @@ function Test-RelationshipReviewApproval {
                 if ($related.id -ceq $ruleId) { continue }
                 $covered = $false
                 foreach ($receipt in $receipts) {
-                    $subjectId = [string]$receipt.result.changedRuleIds[0]
+                    $subjectId = [string]$receipt.subjectId
                     $subject = @($receipt.comparisonRules | Where-Object { $_.id -ceq $subjectId })[0]
-                    if ($subject.id -ceq $rule.id -and $subject.text -ceq $rule.text) {
+                    if ($subject.id -ceq $rule.id -and [string]::Equals($subject.text, $rule.text, [StringComparison]::Ordinal)) {
                         $target = $related
-                    } elseif ($subject.id -ceq $related.id -and $subject.text -ceq $related.text) {
+                    } elseif ($subject.id -ceq $related.id -and [string]::Equals($subject.text, $related.text, [StringComparison]::Ordinal)) {
                         $target = $rule
                     } else { continue }
-                    if (@($receipt.comparisonRules | Where-Object { $_.id -ceq $target.id -and $_.text -ceq $target.text }).Count -eq 0) { continue }
-                    if (@($receipt.result.findings | Where-Object { $_.relatedRuleId -ceq $target.id -and $_.relatedText -ceq $target.text }).Count) { throw (New-RelationshipReviewException 'snapshot-changed') }
+                    if (@($receipt.comparisonRules | Where-Object { $_.id -ceq $target.id -and [string]::Equals($_.text, $target.text, [StringComparison]::Ordinal) }).Count -eq 0) { continue }
+                    foreach ($finding in $receipt.findings) {
+                        if ($finding.relatedRuleId -cne $target.id -or -not [string]::Equals($finding.relatedText, $target.text, [StringComparison]::Ordinal)) { continue }
+                        if ($finding.relationship -ceq 'partial-overlap' -and $finding.PSObject.Properties['keepBoth'] -and
+                            $null -ne $finding.keepBoth -and $rule.status -cne 'protected' -and $related.status -cne 'protected') { continue }
+                        throw (New-RelationshipReviewException 'snapshot-changed')
+                    }
                     $covered = $true
                 }
                 if (-not $covered) { throw (New-RelationshipReviewException 'snapshot-changed') }
@@ -364,4 +315,4 @@ function Get-RelationshipReviewContextHash {
     })
 }
 
-Export-ModuleMember -Function New-RelationshipReviewException, Wait-RelationshipReviewTask, Get-RelationshipReviewFailure, Get-RelationshipReviewRuntime, Start-RelationshipReviewRequest, Get-RelationshipReviewInput, Get-RelationshipReviewResponseSchema, Test-RelationshipReviewResult, Test-RelationshipReviewApproval, Get-RelationshipReviewContextHash, ConvertTo-RelationshipStoreProposals
+Export-ModuleMember -Function New-RelationshipReviewException, Wait-RelationshipReviewTask, Get-RelationshipReviewFailure, Get-RelationshipReviewRuntime, Get-RelationshipReviewInput, Get-RelationshipReviewResponseSchema, Test-RelationshipReviewResult, Test-RelationshipReviewApproval, Get-RelationshipReviewContextHash, ConvertTo-RelationshipStoreProposals

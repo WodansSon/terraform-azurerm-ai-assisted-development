@@ -145,6 +145,55 @@ function fixture(t, data = workingData()) {
   };
 }
 
+test("production-sized startup loading preserves current work and measures SQL transport", t => {
+  const data = workingData();
+  const passage = "Synthetic source passage for startup performance measurements. ".repeat(220);
+  for (let index = 0; index < 182; index++) {
+    const rule = structuredClone(data.rules[0]);
+    const sourceId = `startup-source-${index}`;
+    rule.sourceId = sourceId;
+    rule.candidateKey = `maintainer:${sourceId}:example`;
+    rule.ruleId = `EXAMPLE-PERF-${String(index + 1).padStart(3, "0")}`;
+    rule.source.id = sourceId;
+    rule.source.text = passage;
+    rule.recommendation.hostedId = rule.ruleId;
+    rule.recommendation.sourceRelationships[0].sourceId = sourceId;
+    rule.members[0].source.id = sourceId;
+    rule.members[0].source.text = passage;
+    data.sourceFiles.push({ sourceDefinitionId: rule.sourceDefinitionId, sourceId, contentSha256: rule.baseline.sourceHash });
+    data.rules.push(rule);
+  }
+  data.issueSourceFiles = structuredClone(data.sourceFiles);
+  const f = fixture(t, data);
+  f.store.saveWording(firstKey, 0, "Preserve this saved synthetic wording.");
+  f.store.saveComposer({
+    viewKind: "candidate-sources", targetKey: firstKey, conversationId: null, expectedRevision: 0,
+    input: "Preserve this synthetic unsent question."
+  });
+  const started = performance.now();
+  const working = f.store.loadWorkingData();
+  const sqlMilliseconds = performance.now() - started;
+  assert.equal(working.displayEvidence.candidates.length, 184);
+  assert.ok(JSON.stringify(working.displayEvidence).length >= 4_000_000);
+  assert.equal(working.decisions.find(decision => decision.candidateKey === firstKey).proposedText,
+    "Preserve this saved synthetic wording.");
+  assert.equal(working.conversations[0].input, "Preserve this synthetic unsent question.");
+  const transportStarted = performance.now();
+  const loaded = spawnSync(process.execPath, [
+    fileURLToPath(new URL("../internal/workbench/Invoke-WorkingStore.mjs", import.meta.url)), f.path
+  ], {
+    input: JSON.stringify({ operation: "load", args: {}, context: currentContext }),
+    encoding: "utf8", maxBuffer: 32 * 1024 * 1024
+  });
+  const transportMilliseconds = performance.now() - transportStarted;
+  assert.equal(loaded.status, 0, loaded.stderr);
+  assert.deepEqual(JSON.parse(loaded.stdout).value, working);
+  f.store.saveWording(secondKey, 0, "A later read must observe this saved change.");
+  assert.equal(f.store.loadWorkingData().decisions.find(decision => decision.candidateKey === secondKey).proposedText,
+    "A later read must observe this saved change.");
+  t.diagnostic(`Production-sized startup: SQL ${Math.round(sqlMilliseconds)} ms; Node transport ${Math.round(transportMilliseconds)} ms`);
+});
+
 test("browser recovery accepts the actual sparse frontend save shape without inventing edits on untouched candidates", t => {
   const inputs = displayInputs();
   const context = createContext({
@@ -593,6 +642,47 @@ test("Node bridge enforces current backend bindings, revisions and non-overwriti
   assert.equal(f.store.getDecision(firstKey).proposedText, "Preserve the café scope.");
 });
 
+test("chat context validation reads only current bindings and still rejects changed catalog and intake", t => {
+  const f = fixture(t);
+  f.store.loadWorkingData = () => { throw new Error("Chat validation must not hydrate the entire Workbench"); };
+  f.store.validateContext(currentContext);
+  const display = { sourceFiles: workingData().sourceFiles };
+  f.store.validateContext({ ...currentContext, display });
+  assert.throws(() => f.store.validateContext({ ...currentContext, catalogSha256: "f".repeat(64) }), { code: "stale-context" });
+  assert.throws(() => f.store.validateContext({ ...currentContext, protectedRulesSha256: "f".repeat(64) }), { code: "stale-context" });
+  assert.throws(() => f.store.validateContext({ ...currentContext, display: { sourceFiles: [] } }), { code: "stale-context" });
+});
+
+test("New Chat bridge atomically keeps the latest unsent input and rejects stale, active and invalid clears", t => {
+  const f = fixture(t);
+  for (const [viewKind, targetKey] of [
+    ["candidate-sources", firstKey], ["assessment-results", firstKey], ["rule-issues", "example-overlap"]
+  ]) {
+    let chat = f.store.saveComposer({ viewKind, targetKey, conversationId: null, expectedRevision: 0, input: "First question." });
+    const request = f.store.beginChatRequest(chat.id, chat.revision, randomUUID(), "");
+    chat = f.store.getConversation(viewKind, targetKey);
+    const args = { viewKind, targetKey, conversationId: chat.id, expectedRevision: chat.revision, input: "Latest unsent question." };
+    assert.equal(invokeBridge(f.path, "new-chat", args).error.code, "conflict");
+    f.store.acceptChatAnswer({
+      conversationId: chat.id, requestId: request.requestId, message: "Saved answer.", suggestedWording: null,
+      elapsedMilliseconds: 10, model: request.model, reasoningEffort: request.reasoningEffort
+    });
+    const before = f.store.loadWorkingData();
+    assert.equal(invokeBridge(f.path, "new-chat", args, { ...currentContext, catalogSha256: "f".repeat(64) }).error.code, "stale-context");
+    assert.equal(invokeBridge(f.path, "new-chat", { ...args, expectedRevision: args.expectedRevision + 1 }).error.code, "conflict");
+    assert.equal(invokeBridge(f.path, "new-chat", { ...args, input: null }).error.code, "invalid-input");
+    assert.deepEqual(f.store.loadWorkingData(), before);
+    const cleared = invokeBridge(f.path, "new-chat", args);
+    assert.equal(cleared.ok, true);
+    assert.notEqual(cleared.value.id, chat.id);
+    assert.equal(cleared.value.input, args.input);
+    assert.deepEqual(cleared.value.messages, []);
+    assert.equal(invokeBridge(f.path, "new-chat", args).error.code, "conflict");
+    assert.deepEqual(f.store.loadWorkingData().conversations.filter(item => item.viewKind !== viewKind),
+      before.conversations.filter(item => item.viewKind !== viewKind));
+  }
+});
+
 test("PowerShell bridge preserves Unicode, typed failure codes and SQL-owned profile resolution", t => {
   const f = fixture(t);
   const modulePath = fileURLToPath(new URL("../modules/workbench/WorkingStore.psm1", import.meta.url));
@@ -602,11 +692,7 @@ test("PowerShell bridge preserves Unicode, typed failure codes and SQL-owned pro
     Import-Module $env:WORKING_STORE_TEST_MODULE -Force
     $request = [Console]::In.ReadToEnd() | ConvertFrom-Json -AsHashtable
     try {
-      $value = if ($request.operation -ceq 'public-request') {
-        Invoke-WorkbenchWorkingDataRequest -DatabasePath $env:WORKING_STORE_TEST_DATABASE -RequestBody $request.args.body -Context $request.context
-      } else {
-        Invoke-WorkbenchWorkingStore -DatabasePath $env:WORKING_STORE_TEST_DATABASE -Operation $request.operation -Arguments $request.args -Context $request.context
-      }
+      $value = Invoke-WorkbenchWorkingStore -DatabasePath $env:WORKING_STORE_TEST_DATABASE -Operation $request.operation -Arguments $request.args -Context $request.context
       @{ ok = $true; value = $value } | ConvertTo-Json -Depth 100 -Compress
     } catch {
       @{ ok = $false; code = $_.Exception.GetBaseException().Data['WorkingStoreCode'] } | ConvertTo-Json -Compress
@@ -621,30 +707,6 @@ test("PowerShell bridge preserves Unicode, typed failure codes and SQL-owned pro
   assert.deepEqual(invoke("save-wording", { candidateKey: firstKey, expectedRevision: 0, proposedText: "An obsolete draft." }),
     { ok: false, code: "conflict" });
   assert.deepEqual(invoke("model-configuration", {}).value.profiles, workingData().modelProfiles);
-  const envelope = request => ({ body: JSON.stringify({ payloadBase64: Buffer.from(JSON.stringify(request)).toString("base64") }) });
-  const updated = invoke("public-request", envelope({
-    operation: "save-wording", args: { candidateKey: firstKey, expectedRevision: 1, proposedText: "Keep the résumé context." }
-  }));
-  assert.equal(updated.value.result.proposedText, "Keep the résumé context.");
-  assert.equal(updated.value.working.decisions.find(decision => decision.candidateKey === firstKey).proposedText, "Keep the résumé context.");
-  const conversation = f.store.saveComposer({
-    viewKind: "candidate-sources", targetKey: firstKey, conversationId: null, expectedRevision: 0, input: "An unsent question."
-  });
-  assert.deepEqual(invoke("public-request", envelope({
-    operation: "get-chat", args: { viewKind: conversation.viewKind, targetKey: conversation.targetKey }
-  })), { ok: true, value: conversation });
-  const check = beginCheck(f.store);
-  f.store.acceptRelationshipResult(firstKey, check.requestId, check.result, currentContext);
-  assert.deepEqual(invoke("public-request", envelope({
-    operation: "get-check", args: { candidateKey: firstKey }
-  })), { ok: true, value: f.store.getRelationshipCheck(firstKey) });
-  assert.deepEqual(invoke("public-request", envelope({ operation: "accept-check", args: {} })),
-    { ok: false, code: "invalid-input" });
-  assert.deepEqual(invoke("public-request", envelope({
-    operation: "load", args: {}, context: { catalogSha256: "f".repeat(64) }
-  })), { ok: false, code: "invalid-input" });
-  assert.deepEqual(invoke("public-request", { body: JSON.stringify({ operation: "load", args: {} }) }),
-    { ok: false, code: "invalid-input" });
   const profileScript = `
     [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -1193,8 +1255,9 @@ test("model command describes a validated save without claiming identical model 
   assert.match(saved.stdout, /Reasoning effort unchanged: 'high'/);
   assert.doesNotMatch(saved.stdout, /Model changed:|Reasoning effort changed:/);
   f.reopen();
-  const { audits: originalAudits, ...originalWork } = original;
-  const { audits: savedAudits, ...savedWork } = f.store.loadWorkingData();
+  const { audits: originalAudits, modelConfiguration: originalConfiguration, ...originalWork } = original;
+  const { audits: savedAudits, modelConfiguration: savedConfiguration, ...savedWork } = f.store.loadWorkingData();
+  assert.deepEqual(savedConfiguration, { ...originalConfiguration, revision: originalConfiguration.revision + 1 });
   assert.deepEqual(savedWork, originalWork);
   assert.deepEqual(savedAudits.slice(0, originalAudits.length), originalAudits);
   assert.equal(savedAudits.length, originalAudits.length + 2);
@@ -1774,6 +1837,149 @@ test("findings reference comparisons from their own result and replacement clear
   assert.deepEqual(f.store.getRelationshipCheck(secondKey), other);
 });
 
+const overlapContext = { ...catalogContext, authoritySha256, identity: maintainerIdentity };
+
+function saveCheckedFindings(store, pairs, candidateKey = firstKey) {
+  const check = beginCheck(store, candidateKey);
+  const ruleId = check.result.changedRuleIds[0];
+  const ruleQuote = check.comparisons.find(rule => rule.id === ruleId).text;
+  check.result.findings = pairs.map(([relatedRuleId, relationship = "partial-overlap"]) => {
+    const relatedText = check.comparisons.find(rule => rule.id === relatedRuleId).text;
+    return { ruleId, relatedRuleId, relationship, ruleQuote, relatedQuote: relatedText, relatedText,
+      rationale: "These exact passages share this tested relationship." };
+  });
+  store.acceptRelationshipResult(candidateKey, check.requestId, check.result, currentContext);
+  const args = check.result.findings.map(({ relatedRuleId, relatedText }) =>
+    ({ candidateKey, requestId: check.requestId, ruleId, relatedRuleId, relatedText }));
+  return { ...check, args };
+}
+
+test("Keep Both retains exact evidence after restart without clearing another finding or missing coverage", t => {
+  const f = fixture(t);
+  f.store.saveDecisions([decisionChanges(f.store, firstKey), decisionChanges(f.store, secondKey)]);
+  const { args, result, comparisons } = saveCheckedFindings(f.store, [[relatedId], [secondId]]);
+  const verify = requiredRules => f.store.verifyRelationshipCheck({ ...currentContext, candidateKey: firstKey, requiredRules });
+  assert.throws(() => verify(comparisons), { code: "unresolved-findings" });
+  const first = invokeBridge(f.path, "accept-overlap", { ...args[0], note: "Keep both scopes explicit." }, overlapContext);
+  assert.equal(first.ok, true);
+  assert.throws(() => f.store.beginRelationshipCheck({
+    candidateKey: secondKey, requestId: result.requestId, authoritySha256, snapshotKey: result.snapshotKey,
+    inputSha256: result.inputSha256, comparisonRules: comparisons
+  }), { code: "conflict" });
+  const expected = [{ ...result.findings[0], keepBoth: { note: "Keep both scopes explicit." } }, result.findings[1]];
+  f.reopen();
+  assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings, expected);
+  assert.deepEqual(f.store.loadWorkingData().relationshipChecks[0].accepted.findings, expected);
+  assert.throws(() => verify(comparisons), { code: "unresolved-findings" });
+  assert.equal(verify(comparisons.filter(rule => rule.id !== secondId)).valid, true);
+  assert.throws(() => verify([...comparisons.filter(rule => rule.id !== secondId),
+    { id: secondId, text: "A new version not covered." }]), { code: "incomplete-check" });
+  f.store.acceptOverlap(args[1], overlapContext);
+  assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings[1].keepBoth, { note: "" });
+  assert.equal(verify(comparisons).valid, true);
+  const replacement = saveCheckedFindings(f.store, [[relatedId], [secondId]]);
+  assert.throws(() => f.store.acceptOverlap(args[0], overlapContext), { code: "conflict" });
+  assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings, replacement.result.findings);
+  assert.throws(() => verify(comparisons), { code: "unresolved-findings" });
+});
+
+test("Keep Both rejects stale, protected, non-overlap and unowned requests without changing evidence", t => {
+  const f = fixture(t);
+  f.store.saveDecisions([decisionChanges(f.store, firstKey)]);
+  const checked = saveCheckedFindings(f.store, [[relatedId, "conflicts"], [secondId, "equivalent"], [protectedId]]);
+  for (const args of checked.args) assert.throws(() => f.store.acceptOverlap(args, overlapContext));
+  assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings, checked.result.findings);
+  const { args: [exact] } = saveCheckedFindings(f.store, [[relatedId]]);
+  const before = f.store.loadWorkingData();
+  for (const [changes, context, code] of [
+    [{ requestId: randomUUID() }, overlapContext, "conflict"],
+    [{ candidateKey: secondKey }, overlapContext, "stale-check"],
+    [{ ruleId: secondId }, overlapContext, "conflict"],
+    [{ relatedText: `${exact.relatedText} ` }, overlapContext, "conflict"],
+    [{ note: "x".repeat(501) }, overlapContext, "invalid-input"],
+    [{ identity: maintainerIdentity }, overlapContext, "invalid-input"],
+    [{ relationship: "partial-overlap" }, overlapContext, "invalid-input"],
+    [{}, { ...overlapContext, identity: { ...maintainerIdentity, isCodeOwner: false } }, "unauthorized"],
+    [{}, { ...overlapContext, authoritySha256: "f".repeat(64) }, "stale-check"],
+    [{}, { ...overlapContext, rules: [] }, "context-changed"]
+  ]) {
+    assert.throws(() => f.store.acceptOverlap({ ...exact, ...changes }, context), { code });
+  }
+  assert.deepEqual(f.store.loadWorkingData(), before);
+  f.store.acceptOverlap(exact, overlapContext);
+  assert.throws(() => f.store.acceptOverlap({ ...exact, note: "Stale replacement." }, overlapContext), { code: "conflict" });
+  const pending = beginCheck(f.store);
+  assert.throws(() => f.store.acceptOverlap(exact, overlapContext), { code: "stale-check" });
+  f.store.failRelationshipCheck(firstKey, pending.requestId, "deadline");
+  assert.throws(() => f.store.verifyRelationshipCheck({ candidateKey: firstKey, ...currentContext,
+    requiredRules: pending.comparisons }), { code: "stale-check" });
+  assert.throws(() => f.store.acceptOverlap(exact, overlapContext), { code: "stale-check" });
+  assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings[0].keepBoth, { note: "" });
+});
+
+test("Keep Both requires both exact projected wordings including Plan additions and linked retirements", t => {
+  const f = fixture(t);
+  const { args: [catalogPair, planPair] } = saveCheckedFindings(f.store, [[relatedId], [secondId]]);
+  assert.throws(() => f.store.acceptOverlap(catalogPair, overlapContext), { code: "context-changed" });
+  const mutation = decisionChanges(f.store, firstKey);
+  mutation.decision.retireHostedRuleIds = [relatedId];
+  f.store.saveDecisions([mutation]);
+  assert.throws(() => f.store.acceptOverlap(catalogPair, overlapContext), { code: "context-changed" });
+  assert.throws(() => f.store.acceptOverlap(planPair, overlapContext), { code: "context-changed" });
+  f.store.saveDecisions([decisionChanges(f.store, secondKey)]);
+  f.store.saveWording(secondKey, f.store.getDecision(secondKey).revision, `${planPair.relatedText}\u00ad`);
+  assert.throws(() => f.store.acceptOverlap(planPair, overlapContext), { code: "context-changed" });
+  f.store.saveWording(firstKey, f.store.getDecision(firstKey).revision, "Changed subject.");
+  assert.throws(() => f.store.acceptOverlap(planPair, overlapContext), { code: "stale-check" });
+});
+
+test("final Plan approval honors only the accepted finding, including when both directions were checked", t => {
+  const f = fixture(t);
+  f.store.saveDecisions([decisionChanges(f.store, firstKey), decisionChanges(f.store, secondKey)]);
+  const forward = saveCheckedFindings(f.store, [[secondId]]);
+  const reverse = saveCheckedFindings(f.store, [[firstId]], secondKey);
+  const display = displayInputs().display;
+  const receipts = [forward, reverse].map(({ result: { candidateKey, requestId } }) => ({ candidateKey, requestId }));
+  const verify = () => {
+    const proposals = f.store.loadWorkingData().decisions.map(({ candidateKey, sourceHash, action, inPlan, proposedText, retireHostedRuleIds }) =>
+      ({ candidateKey, sourceHash, action, inPlan, proposedTextBase64: Buffer.from(proposedText).toString("base64"), retireHostedRuleIds }));
+    const request = { schemaVersion: 1, authoritySha256, sourceFiles: display.sourceFiles, proposals, receipts };
+    const script = `
+      $ErrorActionPreference = 'Stop'
+      $fixture = [Console]::In.ReadToEnd() | ConvertFrom-Json -Depth 100 -DateKind String
+      $module = Import-Module $fixture.module -PassThru -DisableNameChecking
+      & $module {
+        param($fixture)
+        function Get-RelationshipReviewRuntime { @{ authoritySha256 = $fixture.request.authoritySha256 } }
+        function Get-WorkbenchStoreContext { @{ catalogSha256 = $fixture.display.catalog.contentSha256; protectedRulesSha256 = $fixture.display.catalog.protectedRulesContentSha256 } }
+        function Get-WorkbenchRuntimeData { @{ display = $fixture.display } }
+        try {
+          (Test-RelationshipReviewApproval -Request $fixture.request -RepositoryRoot (Get-Location).Path -WorkingDatabasePath $fixture.path).valid
+        } catch {
+          if ($_.Exception.Data['RelationshipReviewCode'] -ne 'snapshot-changed') { throw }
+          'blocked'
+        }
+      } $fixture`;
+    const response = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      input: JSON.stringify({ display, request, path: f.path,
+        module: fileURLToPath(new URL("../modules/workbench/RelationshipReview.psm1", import.meta.url)) }),
+      encoding: "utf8", timeout: 30000
+    });
+    assert.ifError(response.error);
+    assert.equal(response.status, 0, response.stderr);
+    return response.stdout.trim();
+  };
+  assert.equal(verify(), "blocked");
+  f.store.acceptOverlap(forward.args[0], overlapContext);
+  assert.equal(verify(), "blocked");
+  f.store.acceptOverlap(reverse.args[0], overlapContext);
+  assert.equal(verify(), "True");
+  const conflict = saveCheckedFindings(f.store, [[firstId, "conflicts"]], secondKey);
+  assert.equal(verify(), "blocked");
+  receipts[1].requestId = conflict.requestId;
+  assert.equal(verify(), "blocked");
+});
+
 test("all controlled working values use typed lookup FKs and reject unknown choices without replacing saved data", t => {
   const f = fixture(t);
   const database = new DatabaseSync(f.path);
@@ -2201,6 +2407,7 @@ function schemaFiveFixture(t) {
   const database = new DatabaseSync(f.path);
   try {
     database.exec(`PRAGMA foreign_keys = ON;
+      DROP TABLE finding_keep_both;
       ALTER TABLE messages DROP COLUMN model_id;
       ALTER TABLE messages DROP COLUMN reasoning_effort_id;
       ALTER TABLE models DROP COLUMN retirement_status_id;
@@ -2235,8 +2442,10 @@ test("explicit schema upgrade preserves every existing row and records unknown o
   assert.deepEqual(savedSqlRows(f.path), before);
   const upgraded = invokeBridge(f.path, "upgrade-schema", {}, {});
   assert.equal(upgraded.ok, true);
-  assert.deepEqual(upgraded.value, { upgraded: true, previousVersion: 5, schemaVersion: 8, unattributedResponses: 1 });
+  assert.deepEqual(upgraded.value, { upgraded: true, previousVersion: 5, schemaVersion: 9, unattributedResponses: 1 });
   const after = savedSqlRows(f.path);
+  assert.deepEqual(after.finding_keep_both, []);
+  delete after.finding_keep_both;
   delete after.model_retirement_statuses;
   after.models = after.models.map(({ retirement_status_id, ...row }) => {
     assert.equal(retirement_status_id, 0);
@@ -2245,7 +2454,7 @@ test("explicit schema upgrade preserves every existing row and records unknown o
   const newAudit = after.audits.pop();
   assert.match(newAudit.comment, /Existing work.*preserved.*attribution remains unknown/);
   assert.equal(after.audit_actions.pop().name, "Upgrade Working Store");
-  assert.equal(after.audit_items.pop().item_key, "messages");
+  assert.equal(after.audit_items.pop().item_key, "check_findings");
   assert.equal(newAudit.action_id, savedSqlRows(f.path).audit_actions.at(-1).id);
   assert.deepEqual(after.model_reasoning_efforts, []);
   delete after.model_reasoning_efforts;
@@ -2271,7 +2480,7 @@ test("explicit schema upgrade preserves every existing row and records unknown o
   assert.equal(f.store.getConversation("assessment-results", firstKey).messages[0].status, "interrupted");
   const confirmed = f.store.loadWorkingData();
   assert.deepEqual(invokeBridge(f.path, "upgrade-schema", {}, {}).value,
-    { upgraded: false, previousVersion: 8, schemaVersion: 8, unattributedResponses: 1 });
+    { upgraded: false, previousVersion: 9, schemaVersion: 9, unattributedResponses: 1 });
   assert.deepEqual(f.store.loadWorkingData(), confirmed);
 });
 
@@ -2300,7 +2509,8 @@ test("schema 7 upgrade preserves every row and reference and is explicit, atomic
   f.store.saveModelProfile(0, "chat-details", { model: "grok-fixture-model", reasoningEffort: "medium" });
   const database = new DatabaseSync(f.path);
   try {
-    database.exec(`ALTER TABLE models DROP COLUMN retirement_status_id;
+    database.exec(`DROP TABLE finding_keep_both;
+      ALTER TABLE models DROP COLUMN retirement_status_id;
       DROP TABLE model_retirement_statuses; PRAGMA user_version = 7;`);
     const before = savedSqlRows(f.path);
     assert.equal(invokeBridge(f.path, "model-selections", {}, {}).error.code, "unsupported-schema");
@@ -2312,8 +2522,10 @@ test("schema 7 upgrade preserves every row and reference and is explicit, atomic
     assert.deepEqual(savedSqlRows(f.path), before);
     database.exec("DROP TRIGGER reject_upgrade_audit");
     assert.deepEqual(invokeBridge(f.path, "upgrade-schema", {}, {}).value,
-      { upgraded: true, previousVersion: 7, schemaVersion: 8, unattributedResponses: 0 });
+      { upgraded: true, previousVersion: 7, schemaVersion: 9, unattributedResponses: 0 });
     const after = savedSqlRows(f.path);
+    assert.deepEqual(after.finding_keep_both, []);
+    delete after.finding_keep_both;
     assert.deepEqual(after.model_retirement_statuses.map(row => row.name), ["None", "Retiring", "Retired"]);
     delete after.model_retirement_statuses;
     after.models = after.models.map(({ retirement_status_id, ...row }) => {
@@ -2332,6 +2544,36 @@ test("schema 7 upgrade preserves every row and reference and is explicit, atomic
   } finally { database.close(); }
 });
 
+test("schema 8 keeps checked overlaps unresolved until explicitly upgraded and individually accepted", t => {
+  const f = fixture(t);
+  f.store.saveDecisions([decisionChanges(f.store, firstKey)]);
+  const { args: [exact], result } = saveCheckedFindings(f.store, [[relatedId]]);
+  const database = new DatabaseSync(f.path);
+  try {
+    database.exec("DROP TABLE finding_keep_both; PRAGMA user_version = 8");
+    const before = savedSqlRows(f.path);
+    assert.equal(invokeBridge(f.path, "get-check", { candidateKey: firstKey }).error.code, "unsupported-schema");
+    assert.deepEqual(savedSqlRows(f.path), before);
+    assert.equal(invokeBridge(f.path, "upgrade-schema", {}, {}).value.schemaVersion, 9);
+    const after = savedSqlRows(f.path);
+    assert.deepEqual(after.finding_keep_both, []);
+    delete after.finding_keep_both;
+    after.audits.pop();
+    after.audit_items.pop();
+    assert.deepEqual(after, before);
+    f.reopen();
+    assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings, result.findings);
+    database.exec(`CREATE TRIGGER reject_overlap_save BEFORE INSERT ON audits
+      BEGIN SELECT RAISE(ABORT, 'synthetic write failure'); END;`);
+    const failed = invokeBridge(f.path, "accept-overlap", exact, overlapContext);
+    assert.equal(failed.error.code, "store-operation-failed");
+    assert.deepEqual(f.store.getRelationshipCheck(firstKey).accepted.findings, result.findings);
+    database.exec("DROP TRIGGER reject_overlap_save");
+    f.store.acceptOverlap(exact, overlapContext);
+    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
+  } finally { database.close(); }
+});
+
 test("schema 6 upgrade retains recorded response attribution and saved configuration without reseeding", t => {
   const f = fixture(t);
   const composer = f.store.saveComposer({ viewKind: "candidate-sources", targetKey: firstKey,
@@ -2342,7 +2584,8 @@ test("schema 6 upgrade retains recorded response attribution and saved configura
   const conversation = f.store.getConversation("candidate-sources", firstKey);
   const database = new DatabaseSync(f.path);
   try {
-    database.exec(`ALTER TABLE models DROP COLUMN retirement_status_id;
+    database.exec(`DROP TABLE finding_keep_both;
+      ALTER TABLE models DROP COLUMN retirement_status_id;
       DROP TABLE model_retirement_statuses;
       DROP TABLE model_reasoning_efforts;
       ALTER TABLE chat_view_kinds DROP COLUMN model_profile_kind_id;
@@ -2351,7 +2594,7 @@ test("schema 6 upgrade retains recorded response attribution and saved configura
   } finally { database.close(); }
   assert.equal(invokeBridge(f.path, "model-configuration", {}, {}).error.code, "unsupported-schema");
   assert.deepEqual(invokeBridge(f.path, "upgrade-schema", {}, {}).value,
-    { upgraded: true, previousVersion: 6, schemaVersion: 8, unattributedResponses: 0 });
+    { upgraded: true, previousVersion: 6, schemaVersion: 9, unattributedResponses: 0 });
   f.reopen();
   assert.deepEqual(f.store.getModelConfiguration(), configuration);
   assert.deepEqual(f.store.getConversation("candidate-sources", firstKey), conversation);
@@ -2381,7 +2624,7 @@ test("upgrade command requires explicit intent, preserves missing databases and 
   assert.equal(existsSync(missing), false);
   const upgraded = invoke(f.path, ["-Upgrade"]);
   assert.equal(upgraded.status, 0, upgraded.stderr);
-  assert.match(upgraded.stdout, /SQL schema upgraded: 5 -> 8/);
+  assert.match(upgraded.stdout, /SQL schema upgraded: 5 -> 9/);
   assert.match(upgraded.stdout, /unknown model attribution: 1/);
   const repeated = invoke(f.path, ["-Upgrade"]);
   assert.equal(repeated.status, 0, repeated.stderr);

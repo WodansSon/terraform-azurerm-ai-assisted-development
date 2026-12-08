@@ -280,6 +280,7 @@ foreach ($component in @($components | Sort-Object ComponentId)) {
         [ordered]@{
             candidateKey = [string]$_.CandidateKey
             ruleId = [string]$_.SourceRuleId
+            hostedApplicable = $_.Candidate.assessment.hostedApplicable
             action = [string]$_.Candidate.recommendation.action
             proposedText = [string]$_.Candidate.recommendation.ruleText
             retireHostedRuleIds = @($_.OperationRetirementRuleIds)

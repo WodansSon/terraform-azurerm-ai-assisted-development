@@ -217,7 +217,7 @@ async function exerciseResolutionDialog(page, assert, candidateKey) {
         && state.ruleIssues.length === 1 && document.querySelector('[data-resolution-status="resolved"]')
         && document.querySelector('.banner-success use').getAttribute('href').endsWith('#codicon-git-pull-request-done');
     }, fixture.key), "Resolved history vanished or the unvalidated retirement became approved");
-    assert(await page.locator("[data-rule-issue-rule], .rule-issue-recommendation").count() === 0
+    assert(await page.locator("[data-rule-issue-rule], .rule-issue-recommendation-section").count() === 0
       && await page.getByText("How This Issue Was Resolved:", { exact: true }).count() === 1
       && await page.getByText("Original Conflict:", { exact: true }).count() === 1,
     "Resolved issues still offer recommendation controls or omit their outcome evidence");

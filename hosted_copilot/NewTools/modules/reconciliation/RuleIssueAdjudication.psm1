@@ -220,6 +220,10 @@ function Test-RuleIssueAdjudicationDraft {
         $candidateOperationByKey = @{}
         foreach ($operation in @($Component.operations)) {
             $candidateOperationByKey[[string]$operation.candidateKey] = $operation
+            if (-not $isSavedEdit -and $issueRuleIds.Contains([string]$operation.ruleId) -and
+                -not $operation.hostedApplicable -and $dispositionByRuleId[[string]$operation.ruleId] -cne 'exclude') {
+                throw "Adjudication must preserve the assessment exclusion for $($operation.ruleId)"
+            }
         }
         $selectedOperations = @($issue.recommendedMaintainerAction.operations)
         $selectedCandidateKeys = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -229,6 +233,10 @@ function Test-RuleIssueAdjudicationDraft {
                 throw 'Adjudication operation contains an unknown or duplicate candidate key'
             }
             $candidateOperation = $candidateOperationByKey[$candidateKey]
+            if (-not $isSavedEdit -and -not $candidateOperation.hostedApplicable -and
+                ([string]$operation.action -cne 'exclude' -or @($operation.retireHostedRuleIds).Count -gt 0)) {
+                throw "Adjudication may only exclude $($candidateOperation.ruleId) without attached retirements"
+            }
             if ([string]$operation.ruleId -cne [string]$candidateOperation.ruleId -or -not $issueRuleIds.Contains([string]$operation.ruleId)) {
                 throw 'Adjudication operation changed candidate-owned rule identity or references a non-member rule'
             }

@@ -8,16 +8,16 @@
   "safetyMarginPercent": 25,
   "llmConfiguration": {
     "models": [
-      { "key": "sol", "providerCode": "github-copilot", "modelCode": "gpt-6.1-sol" },
-      { "key": "luna", "providerCode": "github-copilot", "modelCode": "gpt-6-luna" }
+      { "key": "astra", "providerCode": "github-copilot", "modelCode": "gpt-6.2-astra" },
+      { "key": "sol", "providerCode": "github-copilot", "modelCode": "gpt-6.2-sol" }
     ],
     "assignments": [
-      { "taskCode": "assessment", "modelKey": "sol", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
-      { "taskCode": "reconciliation", "modelKey": "sol", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
-      { "taskCode": "adjudication", "modelKey": "sol", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
-      { "taskCode": "chat", "modelKey": "sol", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
-      { "taskCode": "rule-reevaluation", "modelKey": "luna", "adapterCode": "copilot-cli", "reasoningEffort": "medium" },
-      { "taskCode": "relationship-review", "modelKey": "luna", "adapterCode": "copilot-cli", "reasoningEffort": "medium" }
+      { "taskCode": "assessment", "modelKey": "astra", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
+      { "taskCode": "reconciliation", "modelKey": "astra", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
+      { "taskCode": "adjudication", "modelKey": "astra", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
+      { "taskCode": "chat", "modelKey": "astra", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
+      { "taskCode": "rule-reevaluation", "modelKey": "sol", "adapterCode": "copilot-cli", "reasoningEffort": "high" },
+      { "taskCode": "relationship-review", "modelKey": "sol", "adapterCode": "copilot-cli", "reasoningEffort": "high" }
     ]
   },
   "provenanceCodes": [

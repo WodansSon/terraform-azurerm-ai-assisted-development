@@ -32,7 +32,7 @@
         <button class="titlebar-icon clickable" id="relationship-review-stop" type="button" hidden data-workbench-tooltip="Cancel relationship check" aria-label="Cancel relationship check">
           <svg class="codicon" aria-hidden="true"><use href="sprite/sprite.svg#codicon-stop-circle"></use></svg>
         </button>
-        <button class="titlebar-icon clickable" id="assist-panel-toggle" type="button" data-workbench-tooltip="Show AI assistance" aria-label="Show AI assistance" aria-controls="rule-assistance-panel" aria-expanded="false" aria-pressed="false">
+        <button class="titlebar-icon clickable" id="assist-panel-toggle" type="button" data-workbench-tooltip="Show AI assistance" aria-label="Show AI assistance" aria-controls="rule-assistance-panel" aria-expanded="false" aria-pressed="false" disabled>
           <svg class="codicon" aria-hidden="true"><use href="sprite/sprite.svg#codicon-layout-sidebar-right-off"></use></svg>
         </button>
         <button class="titlebar-icon clickable" id="close-button" type="button" data-workbench-tooltip="Close Workbench" aria-label="Close Workbench">
@@ -43,22 +43,22 @@
     </header>
 
     <aside class="stage-nav" aria-label="Workbench stages">
-      <button class="stage-link active clickable" type="button" data-view="catalog" data-workbench-tooltip="Show eligible candidates" aria-label="Eligible Candidates">
+      <button class="stage-link active clickable" type="button" data-view="catalog" data-workbench-tooltip="Show eligible candidates" aria-label="Eligible Candidates" disabled>
         <svg class="codicon" aria-hidden="true"><use href="sprite/sprite.svg#codicon-collection"></use></svg>
         <span class="sr-only">Eligible Candidates</span>
       </button>
-      <button class="stage-link clickable" id="promotion-plan-stage" type="button" data-view="plan" data-workbench-tooltip="Open promotion plan (0)" aria-label="Promotion Plan (0)">
+      <button class="stage-link clickable" id="promotion-plan-stage" type="button" data-view="plan" data-workbench-tooltip="Open promotion plan (0)" aria-label="Promotion Plan (0)" disabled>
         <svg class="codicon" aria-hidden="true"><use id="promotion-plan-stage-icon" href="sprite/sprite.svg#codicon-new-session"></use></svg>
         <span class="ui-badge count-badge count-badge--compact stage-count-badge" id="plan-activity-count" aria-hidden="true" hidden></span>
         <span class="sr-only">Promotion Plan</span>
       </button>
-      <button class="stage-link clickable" type="button" data-view="preview" data-workbench-tooltip="Open promotion preview" aria-label="Promotion Preview">
+      <button class="stage-link clickable" type="button" data-view="preview" data-workbench-tooltip="Open promotion preview" aria-label="Promotion Preview" disabled>
         <svg class="codicon" aria-hidden="true"><use href="sprite/sprite.svg#codicon-open-preview"></use></svg>
         <span class="sr-only">Promotion Preview</span>
       </button>
     </aside>
 
-    <main class="workspace icon-paint-pending" id="workspace">
+    <main class="workspace icon-paint-pending" id="workspace" inert aria-busy="true">
       <section class="view active" id="catalog-view" data-view-panel="catalog">
         <div class="catalog-toolbar">
           <label class="search-field">
@@ -164,7 +164,7 @@
               <div class="rule-issues-list scroll-surface" id="rule-issues-list"></div>
             </aside>
             <div class="rule-issues-list-resizer" id="rule-issues-list-resizer" role="separator" aria-label="Resize rule issues list" aria-orientation="vertical" aria-controls="rule-issues-list rule-issues-detail" tabindex="0"></div>
-            <article class="rule-issues-detail scroll-surface" id="rule-issues-detail" data-sidebar-enabled="true" aria-live="polite"></article>
+            <article class="rule-issues-detail" id="rule-issues-detail" data-sidebar-enabled="true" aria-live="polite"></article>
           </div>
         </div>
 
@@ -275,7 +275,7 @@
       </section>
     </main>
 
-    <aside class="rule-assistance-panel" id="rule-assistance-panel" aria-label="AI assistance" hidden>
+    <aside class="rule-assistance-panel" id="rule-assistance-panel" aria-label="AI assistance" inert hidden>
       <div class="assist-sidebar-resizer" id="assist-sidebar-resizer" role="separator" aria-label="Resize AI assistance panel" aria-orientation="vertical" aria-controls="rule-assistance-panel" aria-valuemin="320" aria-valuemax="680" aria-valuenow="420" tabindex="0"></div>
       <div class="assist-sidebar-content" id="assist-sidebar-content"></div>
     </aside>
@@ -287,7 +287,7 @@
     <div class="status-surface-tooltip type-compact" id="status-surface-tooltip" role="tooltip" popover="manual" aria-hidden="true"></div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+  <div class="toast frosted-glass" id="toast" role="status" aria-live="polite" aria-atomic="true">
     <span class="toast-message" id="toast-message"></span>
     <button class="toast-close clickable" id="toast-close" type="button" aria-label="Dismiss Notification" data-workbench-tooltip="Dismiss notification"><svg class="codicon" aria-hidden="true"><use href="sprite/sprite.svg#codicon-close"></use></svg></button>
   </div>

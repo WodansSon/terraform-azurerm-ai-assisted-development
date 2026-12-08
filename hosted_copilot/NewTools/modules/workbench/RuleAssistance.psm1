@@ -109,81 +109,20 @@ function Get-RuleAssistanceRuntime {
         [string]$DisplayPath,
         [string]$RuleIssuesPath,
         [Parameter(Mandatory)][string]$EvaluatorCommand,
-        [Parameter(Mandatory)][string]$WorkingDatabasePath
+        [Parameter(Mandatory)][string]$WorkingDatabasePath,
+        [ValidateNotNull()][object]$WorkingData,
+        [ValidateNotNull()][object]$ModelConfiguration
     )
 
-    $configuration = Invoke-WorkbenchWorkingStore -DatabasePath $WorkingDatabasePath -Operation 'model-selections'
-    $profile = $configuration.effectiveProfiles.default
-    $Model = $profile.model
-    $ReasoningEffort = $profile.reasoningEffort
-    $files = @(
-        'hosted_copilot/NewTools/prompts/chat/RuleAssistance.md',
-        'hosted_copilot/NewTools/prompts/chat/AssessmentAssistance.md',
-        'hosted_copilot/NewTools/prompts/chat/RuleIssueAssistance.md',
-        'hosted_copilot/NewContracts/workbench/rule-assistance-result.schema.json',
-        'hosted_copilot/NewContracts/workbench/workbench-display-v4.schema.json',
-        'hosted_copilot/NewContracts/workbench/workbench-rule-issues-v4.schema.json',
-        'hosted_copilot/NewTools/modules/workbench/RuleAssistance.psm1',
-        'hosted_copilot/NewTools/internal/workbench/Invoke-RuleAssistance.ps1'
-        'hosted_copilot/NewTools/modules/shared/HostedCli.psm1'
-        'hosted_copilot/NewTools/modules/shared/HostedToolkit.Helpers.psm1'
-        'hosted_copilot/NewTools/modules/workbench/WorkingStore.psm1'
-        'hosted_copilot/NewTools/modules/workbench/Workbench.Catalog.psm1'
-        'hosted_copilot/NewTools/modules/shared/HostedAdoption.psm1'
-        'hosted_copilot/NewTools/internal/workbench/Invoke-WorkingStore.mjs'
-        'hosted_copilot/NewTools/internal/workbench/SqliteWorkingStore.mjs'
-    ) | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $RepositoryRoot $_) } }
-    $working = Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath
-    $display = $working.display
-    $displaySha256 = Get-JsonSnapshotSha256 -Value $display -Depth 100
-    $ruleIssuesSha256 = Get-JsonSnapshotSha256 -Value $working.ruleIssues -Depth 100
-    return [ordered]@{
-        model = $Model
-        reasoningEffort = $ReasoningEffort
-        profiles = $configuration.chatProfiles
-        maximumPromptBytes = 393216
-        displaySha256 = $displaySha256
-        catalogSha256 = $display.catalog.contentSha256
-        protectedRulesSha256 = $display.catalog.protectedRulesContentSha256
-        ruleIssuesSha256 = $ruleIssuesSha256
-        authoritySha256 = Get-JsonSnapshotSha256 -Value ([ordered]@{
-            files = @($files); display = $displaySha256
-            ruleIssues = $ruleIssuesSha256
-            evaluator = $EvaluatorCommand
-        })
+    if (-not $PSBoundParameters.ContainsKey('WorkingData')) {
+        return (Get-WorkbenchRuntimeData -RepositoryRoot $RepositoryRoot -DatabasePath $WorkingDatabasePath -EvaluatorCommand $EvaluatorCommand).runtime.ruleAssistance
     }
+    $parameters = @{
+        RepositoryRoot = $RepositoryRoot; WorkingDatabasePath = $WorkingDatabasePath
+        EvaluatorCommand = $EvaluatorCommand; WorkingData = $WorkingData
+    }
+    if ($PSBoundParameters.ContainsKey('ModelConfiguration')) { $parameters.ModelConfiguration = $ModelConfiguration }
+    return (Get-WorkbenchRuntimeMetadata @parameters).ruleAssistance
 }
 
-function Start-RuleAssistanceRequest {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][Management.Automation.Runspaces.RunspacePool]$RunspacePool,
-        [Parameter(Mandatory)][Net.Sockets.TcpClient]$Client,
-        [Parameter(Mandatory)][string]$RequestBody,
-        [Parameter(Mandatory)][Collections.IDictionary]$Parameters
-    )
-
-    $envelope = $RequestBody | ConvertFrom-Json -Depth 100 -DateKind String
-    if (@($envelope.PSObject.Properties.Name).Count -ne 1 -or $null -eq $envelope.PSObject.Properties['payloadBase64']) {
-        throw (New-RuleAssistanceException -Message 'Rule assistance request envelope is invalid' -Code 'invalid-request')
-    }
-    $bytes = [Convert]::FromBase64String([string]$envelope.payloadBase64)
-    if ($bytes.Length -lt 1 -or $bytes.Length -gt 524288) { throw (New-RuleAssistanceException -Message 'Rule assistance request exceeds its input limit' -Code 'invalid-request') }
-    $null = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
-    $directory = Join-Path ([IO.Path]::GetTempPath()) "hosted-rule-assistance-$([Guid]::NewGuid().ToString('N'))"
-    $null = New-Item -ItemType Directory -Path $directory
-    try {
-        $workerParameters = @{} + $Parameters
-        $workerParameters.RequestPath = Join-Path $directory 'request.json'
-        $workerParameters.OutputPath = Join-Path $directory 'response.json'
-        [IO.File]::WriteAllBytes($workerParameters.RequestPath, $bytes)
-        $scriptPath = Join-Path $Parameters.RepositoryRoot 'hosted_copilot/NewTools/internal/workbench/Invoke-RuleAssistance.ps1'
-        return Start-SavedRuleEvaluationRequest -RunspacePool $RunspacePool -ScriptPath $scriptPath -Parameters $workerParameters -Client $Client -OperationName 'Rule assistance' -CleanupDirectory $directory
-    }
-    catch {
-        Remove-Item -LiteralPath $directory -Recurse -Force
-        throw
-    }
-}
-
-Export-ModuleMember -Function Get-RuleAssistanceRuntime, Start-RuleAssistanceRequest, New-RuleAssistanceException, ConvertTo-RuleAssistanceError, Get-RuleAssistanceCliAnswer
+Export-ModuleMember -Function Get-RuleAssistanceRuntime, New-RuleAssistanceException, ConvertTo-RuleAssistanceError, Get-RuleAssistanceCliAnswer

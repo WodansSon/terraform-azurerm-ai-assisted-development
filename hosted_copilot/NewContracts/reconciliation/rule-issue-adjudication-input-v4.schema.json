@@ -165,6 +165,7 @@
           "candidateKey": { "type": "string", "minLength": 1 },
           "ruleId": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$" },
           "action": { "enum": ["add", "update", "no-change", "retire", "restore", "exclude", "defer"] },
+          "hostedApplicable": { "type": "boolean" },
           "proposedText": { "type": "string", "minLength": 1 },
           "retireHostedRuleIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$" } }
         }
@@ -172,6 +173,10 @@
     }
   },
   "allOf": [
+    {
+      "if": { "not": { "anyOf": [{ "required": ["evaluationPhase"] }, { "required": ["editContext"] }] } },
+      "then": { "properties": { "operations": { "items": { "required": ["hostedApplicable"] } } } }
+    },
     {
       "if": { "properties": { "evaluationPhase": { "const": "relationships" } }, "required": ["evaluationPhase"] },
       "then": { "required": ["evaluationContextSha256"], "not": { "required": ["editContext"] } },

@@ -10,6 +10,11 @@
       "journey": "playwright/journeys/storage-isolation.journey.cjs"
     },
     {
+      "id": "WB-UX-STARTUP-001",
+      "title": "Data-dependent controls remain unavailable until initialization completes, with Close and explicit failure recovery preserved",
+      "journey": "playwright/journeys/storage-isolation.journey.cjs"
+    },
+    {
       "id": "WB-UX-RELATIONSHIPS-001",
       "title": "One snapshot-bound review owner keeps Details, Plan readiness, approval gates, explicit recovery, and cancellation consistent",
       "journey": "playwright/journeys/relationship-review.journey.cjs"

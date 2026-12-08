@@ -1,43 +1,65 @@
 import { SqliteWorkingStore, WorkingStoreError } from "./SqliteWorkingStore.mjs";
-import { isDeepStrictEqual } from "node:util";
+import { pathToFileURL } from "node:url";
 
-let store;
-try {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of process.stdin) {
-    size += chunk.length;
-    if (size > 16777216) throw new WorkingStoreError("invalid-input", "The working-data request exceeds its limit");
-    chunks.push(chunk);
+async function main() {
+  let store;
+  try {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of process.stdin) {
+      size += chunk.length;
+      if (size > 16777216) throw new WorkingStoreError("invalid-input", "The working-data request exceeds its limit");
+      chunks.push(chunk);
+    }
+    const request = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (!request || typeof request.operation !== "string" || !request.args || !request.context
+      || typeof request.args !== "object" || Array.isArray(request.args)
+      || typeof request.context !== "object" || Array.isArray(request.context)) {
+      throw new WorkingStoreError("invalid-input", "A named working-data operation and backend context are required");
+    }
+    let runtime;
+    if (["load-runtime", "runtime-summary", "runtime-metadata"].includes(request.operation)) {
+      const { WorkbenchRuntime } = await import("./WorkbenchRuntime.mjs");
+      runtime = new WorkbenchRuntime(request.args.repositoryRoot, process.argv[2]);
+    }
+    store = runtime?.store ?? new SqliteWorkingStore(process.argv[2], {
+      initialize: request.operation === "initialize-schema", allowUpgrade: request.operation === "upgrade-schema"
+    });
+    const value = runWorkingOperation(store, request, runtime);
+    process.stdout.write(JSON.stringify({ ok: true, value: value ?? null }));
+  } catch (error) {
+    process.stdout.write(JSON.stringify({ ok: false, error: storeFailure(error) }));
+    process.exitCode = 1;
+  } finally {
+    store?.close();
   }
-  const request = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  if (!request || typeof request.operation !== "string" || !request.args || !request.context
-    || typeof request.args !== "object" || Array.isArray(request.args)
-    || typeof request.context !== "object" || Array.isArray(request.context)) {
-    throw new WorkingStoreError("invalid-input", "A named working-data operation and backend context are required");
-  }
-  store = new SqliteWorkingStore(process.argv[2], {
-    initialize: request.operation === "initialize-schema", allowUpgrade: request.operation === "upgrade-schema"
-  });
+}
+
+export function storeFailure(error) {
+  return error instanceof WorkingStoreError ? { code: error.code, message: error.message }
+    : { code: "store-operation-failed", message: "The SQL operation could not be completed; inspect saved state before retrying" };
+}
+
+export function runWorkingOperation(store, request, runtime) {
   const args = request.args;
   const context = request.context;
   if (!["initialize-schema", "upgrade-schema", "initialize", "initialize-configuration", "model-configuration",
-    "model-selections", "cached-model-options", "model-families", "save-supported-model-efforts", "refresh-startup-models", "save-configuration", "save-model-profile", "recover-requests", "settle-request"].includes(request.operation)) {
-    const working = store.loadWorkingData();
-    if (working.catalogSha256 !== context.catalogSha256 || working.protectedRulesSha256 !== context.protectedRulesSha256) {
-      throw new WorkingStoreError("stale-context", "The catalog changed; saved working data has not been replaced");
-    }
-    if (context.display) {
-      const ordered = sources => sources.toSorted((left, right) =>
-        left.sourceDefinitionId.localeCompare(right.sourceDefinitionId) || left.sourceId.localeCompare(right.sourceId));
-      if (!Array.isArray(context.display.sourceFiles)
-        || !isDeepStrictEqual(ordered(working.displayEvidence.sourceFiles), ordered(context.display.sourceFiles))) {
-        throw new WorkingStoreError("stale-context", "The intake changed; saved working data has not been replaced");
-      }
-    }
+    "model-selections", "cached-model-options", "model-families", "save-supported-model-efforts", "refresh-startup-models", "save-configuration", "save-model-profile", "recover-requests", "settle-request",
+    "startup-model-inputs", "load-runtime", "runtime-summary", "runtime-metadata"].includes(request.operation)) {
+    store.validateContext(context);
   }
   let value;
   switch (request.operation) {
+    case "load-runtime": value = runtime.load(args.evaluatorCommand); break;
+    case "runtime-summary": {
+      const { display, ruleIssues } = runtime.load();
+      value = { candidateCount: display.candidates.length, issueCount: ruleIssues.issues.length,
+        protectedIssueCount: ruleIssues.issues.filter(issue => issue.protectedRuleIds.length).length,
+        blockingIssueCount: ruleIssues.issues.filter(issue => issue.blocking).length,
+        reconciliationStatus: display.reconciliation.status, capacityReportCount: display.guidanceCapacity.reports.length };
+      break;
+    }
+    case "runtime-metadata": value = runtime.metadata(args.working, args.evaluatorCommand, args.modelConfiguration); break;
     case "initialize-schema": value = { initialized: false }; break;
     case "upgrade-schema": value = store.upgradeSchema(); break;
     case "initialize":
@@ -59,12 +81,14 @@ try {
       }
       const working = store.loadWorkingData();
       value = { ...working, display: { ...context.display, ...working.displayEvidence } };
+      delete value.displayEvidence;
       break;
     }
     case "model-configuration": value = store.getModelConfiguration(); break;
     case "model-selections": value = store.getModelSelections(); break;
     case "cached-model-options": value = store.getModelOptions(); break;
     case "model-families": value = store.getSupportedModelFamilies(); break;
+    case "startup-model-inputs": value = { configuration: store.getModelSelections(), families: store.getSupportedModelFamilies() }; break;
     case "save-supported-model-efforts": value = store.saveSupportedModelEfforts(args.models, args.retirementStatuses); break;
     case "refresh-startup-models": value = store.refreshStartupModels(args.expectedRevision, args.models, args.retirementStatuses); break;
     case "initialize-configuration": value = store.initializeModelConfiguration(args.profiles); break;
@@ -73,6 +97,7 @@ try {
     case "save-wording": value = store.saveWording(args.candidateKey, args.expectedRevision, args.proposedText); break;
     case "save-decisions": value = store.saveDecisions(args.entries); break;
     case "save-resolution": value = store.saveResolution(args.entries); break;
+    case "accept-overlap": value = store.acceptOverlap(args, context); break;
     case "restore": value = store.restoreOriginalBaseline(args.candidateKey, args.expectedRevision); break;
     case "reset": value = store.resetCandidate(args.candidateKey, args.expectedRevision); break;
     case "save-override": value = store.saveApplicabilityOverride(args, context.identity); break;
@@ -81,7 +106,7 @@ try {
     case "undo-bulk": value = store.undoBulkOperation(args.operationId, args.expectedRevision, args.storeId); break;
     case "undo-plan": value = store.undoPlan(args); break;
     case "save-composer": value = store.saveComposer(args); break;
-    case "new-chat": value = store.clearConversation(args.viewKind, args.targetKey, args.expectedRevision, args.conversationId); break;
+    case "new-chat": value = store.clearConversation(args.viewKind, args.targetKey, args.expectedRevision, args.conversationId, args.input); break;
     case "get-chat": value = store.getConversation(args.viewKind, args.targetKey); break;
     case "get-check": value = store.getRelationshipCheck(args.candidateKey); break;
     case "prepare-chat": {
@@ -113,6 +138,7 @@ try {
       value = store.beginRelationshipCheck(args);
       break;
     case "validate-proposals": value = store.validateRelationshipProposals(args.proposals); break;
+    case "approval-checks": value = store.getApprovalChecks(args.proposals, args.receipts, context); break;
     case "accept-check": value = store.acceptRelationshipResult(args.candidateKey, args.requestId, args.result, context); break;
     case "fail-check": value = store.failRelationshipCheck(args.candidateKey, args.requestId, args.failureCode, args.status); break;
     case "verify-check": value = store.verifyRelationshipCheck({ ...args, ...context }); break;
@@ -122,15 +148,7 @@ try {
     case "recover-requests": value = store.recoverInterruptedRequests(); break;
     default: throw new WorkingStoreError("invalid-input", "The working-data operation is not supported");
   }
-  process.stdout.write(JSON.stringify({ ok: true, value: value ?? null }));
-} catch (error) {
-  process.stdout.write(JSON.stringify({
-    ok: false,
-    error: error instanceof WorkingStoreError
-      ? { code: error.code, message: error.message }
-      : { code: "store-operation-failed", message: "The SQL operation could not be completed; inspect saved state before retrying" }
-  }));
-  process.exitCode = 1;
-} finally {
-  store?.close();
+  return value;
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

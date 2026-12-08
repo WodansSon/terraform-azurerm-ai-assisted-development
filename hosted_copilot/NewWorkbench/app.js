@@ -137,6 +137,7 @@ let llmBrandMap = [];
 const expandedEvidencePanels = new Set();
 const sourceRuleDisclosureStates = new Map();
 const activeRuleIssueRecommendations = new Set();
+const recheckEditors = new Map();
 const activeRelationshipReviews = new Map();
 const dismissedRelationshipFailures = new Set();
 const shimmerHeadingAnimations = new Set();
@@ -611,7 +612,7 @@ function bindEvents() {
   document.querySelector(".ide-statusbar").addEventListener("click", handleStatusNavigation);
   elements["rule-issues-filters"].addEventListener("click", (event) => {
     const filter = event.target.closest("[data-rule-issue-filter]")?.dataset.ruleIssueFilter;
-    if (!filter) return;
+    if (!filter || filter === state.ruleIssueFilter) return;
     if (state.activeRuleIssueKey) rememberRuleIssueSelection(state.activeRuleIssueKey);
     state.ruleIssueFilter = filter;
     state.activeRuleIssueKey = state.ruleIssueSelections[filter]?.issueId || null;
@@ -629,12 +630,13 @@ function bindEvents() {
   ruleIssuePagerObserver.observe(elements["rule-issue-tab-pager"]);
   elements["rule-issues-list"].addEventListener("click", (event) => {
     const key = event.target.closest("[data-rule-issue-key]")?.dataset.ruleIssueKey;
-    if (!key) return;
+    if (!key || key === state.activeRuleIssueKey) return;
     state.activeRuleIssueKey = key;
     rememberRuleIssueSelection(key);
     renderRuleIssues();
   });
   elements["rule-issues-detail"].addEventListener("click", handleRuleIssueDetailClick);
+  elements["rule-issues-detail"].addEventListener("input", handleRecheckInput);
   elements["bulk-actions"].addEventListener("click", handleBulkActionsClick);
   elements["bulk-actions"].addEventListener("mouseleave", handleBulkActionsMouseLeave);
   document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
@@ -1057,7 +1059,26 @@ async function validateCandidateDecorationIcons(sprites) {
   await validateIconSpriteReferences(references, sprites);
 }
 
+function setWorkbenchLoadState(status) {
+  if (!["loading", "ready", "failed"].includes(status)) throw new Error("Invalid Workbench load state");
+  const ready = status === "ready";
+  const loading = status === "loading";
+  elements.workspace.inert = loading;
+  elements.workspace.setAttribute("aria-busy", String(loading));
+  elements["rule-assistance-panel"].inert = !ready;
+  document.querySelectorAll("[data-view], [data-status-navigation], [data-workspace-tab], [data-candidate-pane], [data-assessment-pane], #search-input, #assist-panel-toggle")
+    .forEach(control => { control.disabled = !ready; });
+  if (loading) {
+    performance.clearMeasures("workbench-startup");
+    performance.mark("workbench-load-start");
+  } else if (ready) {
+    performance.mark("workbench-load-ready");
+    performance.measure("workbench-startup", "workbench-load-start", "workbench-load-ready");
+  }
+}
+
 async function loadBundle() {
+  setWorkbenchLoadState("loading");
   setSaveIndicator("Loading display", { kind: "standard", icon: "ellipsis" });
   try {
     const iconSprites = await preloadIconSprites();
@@ -1065,7 +1086,7 @@ async function loadBundle() {
     if (!waitingPhrasesResponse.ok) throw new Error(`Assistance waiting phrases request failed with ${waitingPhrasesResponse.status}`);
     ruleAssistanceWaitingPhrases = validateRuleAssistanceWaitingPhrases(await waitingPhrasesResponse.json());
     ruleAssistanceWaitingPhraseBag = [];
-    await loadWorkbenchRuntimeConfig();
+    await loadWorkbenchRuntimeConfig(undefined, true);
     const working = await requestWorkingData("load-workbench");
     const display = working.display;
     const ruleIssueBundle = working.ruleIssues;
@@ -1074,6 +1095,13 @@ async function loadBundle() {
     if (!sourceFilesEqual(display.sourceFiles, ruleIssueBundle.sourceFiles)) {
       throw new Error("The Workbench display and Rule Issues source files do not match.");
     }
+    const runtime = working.runtime;
+    if (!isLlmProfile(runtime?.ruleAssistance) || !isLlmProfile(runtime?.relationshipReview)
+      || !/^[0-9a-f]{64}$/.test(runtime.ruleAssistance.authoritySha256)
+      || !/^[0-9a-f]{64}$/.test(runtime.relationshipReview.authoritySha256)) {
+      throw new Error("The Workbench startup runtime metadata is incomplete");
+    }
+    globalThis.__HOSTED_RULE_WORKBENCH__ = { ...globalThis.__HOSTED_RULE_WORKBENCH__, ...runtime, workingDataInitialized: true };
     sqlWorkingData = working;
     state.bundle = display;
     state.ruleIssueBundle = ruleIssueBundle;
@@ -1117,6 +1145,7 @@ async function loadBundle() {
     showAssessmentPane("assessments");
     await validateCandidateDecorationIcons(iconSprites);
     elements.workspace.classList.remove("icon-paint-pending");
+    setWorkbenchLoadState("ready");
     showToast("Saved Workbench loaded");
   } catch (error) {
     renderFatalError(error);
@@ -1276,15 +1305,13 @@ function normalizeDisplayCandidates(display) {
 }
 
 function getRuleIssues() {
-  const issues = structuredClone(state.ruleIssues);
-  const projection = getProjectedRuleCatalog().rules;
+  const issues = [];
   for (const candidate of state.assessedCandidates) {
     const review = state.session.relationshipReviews?.[candidate.key];
     if (!Array.isArray(review?.result?.findings)) continue;
     const subjectId = getEffectiveHostedRuleId(candidate);
-    const subject = review.result.comparisonRules?.find(rule => rule.id === subjectId);
-    if (!subject) continue;
-    for (const finding of review.result.findings) {
+    const subject = { id: subjectId, text: review.checkedWording };
+    for (const [index, finding] of review.result.findings.entries()) {
       const classification = { conflicts: "contradiction", equivalent: "duplicate", "partial-overlap": "overlap" }[finding.relationship];
       const label = { contradiction: "Contradiction", duplicate: "Duplicate", overlap: "Overlap" }[classification];
       const rules = [subject, { id: finding.relatedRuleId, text: finding.relatedText }].map(rule => {
@@ -1292,55 +1319,40 @@ function getRuleIssues() {
           .find(item => item.id === rule.id && item.text === rule.text);
         return {
           id: rule.id, text: rule.text, status: baseline?.status || "proposed", disposition: "review",
-          candidateKeys: state.assessedCandidates.filter(item => getEffectiveHostedRuleId(item) === rule.id).map(item => item.key)
+          candidateKeys: rule.id === subjectId ? [candidate.key] : state.assessedCandidates.filter(item =>
+            getEffectiveHostedRuleId(item) === rule.id && getDecision(item).proposedText === rule.text).map(item => item.key)
         };
       });
-      let issue = issues.find(item => !item.blocking && item.classification === classification
-        && item.ruleIds.some(id => id === subjectId || id === finding.relatedRuleId));
-      if (!issue) {
-        issue = {
-          id: `relationship-review:${candidate.key}:${classification}`,
-          classification, label, title: `${label} Between Rules`, bannerTitle: label,
-          bannerMessage: finding.rationale, blocking: false, ruleIds: [], protectedRuleIds: [], candidateKeys: [],
-          rules: [], relationships: [], assessmentSummary: finding.rationale.slice(0, 600),
-          wording: { status: "unresolved", label: "Consolidated Wording Unresolved", presentation: "section",
-            reason: "The relationship check identifies an issue but does not supply approved resolution wording." },
-          recommendedMaintainerAction: { summary: "Review the conflicting wording or remove the affected proposal from the Plan.", operations: [] }
-        };
-        issues.push(issue);
-      }
-      for (const rule of rules) {
-        const index = issue.rules.findIndex(item => item.id === rule.id);
-        if (index < 0) issue.rules.push(rule);
-        else if (rule.text === projection.get(rule.id)?.text || issue.rules[index].text !== projection.get(rule.id)?.text) {
-          issue.rules[index] = rule;
-        }
-      }
-      const relationship = {
-        sourceRuleId: subjectId, relatedRuleId: finding.relatedRuleId, relationship: finding.relationship,
-        kind: classification, rationale: finding.rationale, candidateKey: candidate.key
-      };
-      const index = issue.relationships.findIndex(pair =>
-        pair.sourceRuleId === subjectId && pair.relatedRuleId === finding.relatedRuleId
-        || pair.sourceRuleId === finding.relatedRuleId && pair.relatedRuleId === subjectId);
-      if (index < 0) issue.relationships.push(relationship);
-      else issue.relationships[index] = relationship;
-      issue.ruleIds = issue.rules.map(rule => rule.id);
-      issue.protectedRuleIds = issue.rules.filter(rule => rule.status === "protected").map(rule => rule.id);
-      issue.candidateKeys = [...new Set(issue.rules.flatMap(rule => rule.candidateKeys))];
+      issues.push({
+        id: `relationship-review:${review.result.requestId}:${index}`,
+        classification, label, title: `${label} Found on Recheck`,
+        bannerTitle: label, bannerMessage: finding.rationale, assessmentSummary: finding.rationale,
+        blocking: false, rules, ruleIds: rules.map(rule => rule.id),
+        protectedRuleIds: rules.filter(rule => rule.status === "protected").map(rule => rule.id),
+        candidateKeys: [...new Set(rules.flatMap(rule => rule.candidateKeys))],
+        relationships: [{ sourceRuleId: subjectId, relatedRuleId: finding.relatedRuleId, relationship: finding.relationship,
+          kind: classification, rationale: finding.rationale, candidateKey: candidate.key }],
+        recheck: { candidateKey: candidate.key, requestId: review.result.requestId, finding }
+      });
     }
   }
-  return issues;
+  return issues.concat(state.ruleIssues);
+}
+
+function matchesRuleIssueSearch(issue, search) {
+  const query = search.trim().toLowerCase();
+  if (!query) return true;
+  return [issue.title, issue.label, getRuleIssueState(issue).label, issue.bannerTitle, issue.bannerMessage, issue.assessmentSummary, issue.wording?.text, getRuleIssueRecommendation(issue)?.summary, ...issue.ruleIds, ...issue.rules.map((rule) => rule.text)]
+    .some((value) => String(value || "").toLowerCase().includes(query));
 }
 
 function getFilteredRuleIssues(filterKey = state.ruleIssueFilter, search = state.queries["rule-issues"]) {
-  const query = search.trim().toLowerCase();
   const activeFilter = RULE_ISSUE_FILTERS.find((filter) => filter.key === filterKey);
   return getRuleIssues().filter((issue) => {
     if (!activeFilter?.classifications.includes(issue.classification)) return false;
-    if (!query) return true;
-    return [issue.title, issue.label, getRuleIssueState(issue).label, issue.bannerTitle, issue.bannerMessage, issue.assessmentSummary, issue.wording?.text, issue.recommendedMaintainerAction.summary, ...issue.ruleIds, ...issue.rules.map((rule) => rule.text)]
-      .some((value) => String(value || "").toLowerCase().includes(query));
+    if (issue.recheck && issue.id !== state.activeRuleIssueKey && !recheckEditors.get(issue.id)?.buffers.size
+      && getRuleIssueState(issue).status === "outside-plan") return false;
+    return matchesRuleIssueSearch(issue, search);
   });
 }
 
@@ -1480,17 +1492,49 @@ function changeRuleIssueTabPage(direction) {
   renderRuleIssueTabPagination();
 }
 
+const renderedRuleIssueMarkup = new WeakMap();
+
+function syncRuleIssueMarkup(target, markup, keyAttribute = null) {
+  if (renderedRuleIssueMarkup.get(target) === markup) return false;
+  const template = document.createElement("template");
+  template.innerHTML = markup;
+  if (keyAttribute) {
+    const existing = new Map([...target.children].map((child) => [child.getAttribute(keyAttribute), child]));
+    [...template.content.children].forEach((source, index) => {
+      const key = source.getAttribute(keyAttribute);
+      const current = existing.get(key);
+      const node = current && current.tagName === source.tagName ? current : source;
+      const itemMarkup = source.outerHTML;
+      if (node === current && renderedRuleIssueMarkup.get(node) !== itemMarkup) WorkbenchHierarchicalView.patchNode(node, source, false);
+      if (target.children[index] !== node) target.insertBefore(node, target.children[index] || null);
+      renderedRuleIssueMarkup.set(node, itemMarkup);
+      if (node === current) existing.delete(key);
+    });
+    existing.forEach((node) => node.remove());
+  } else {
+    const source = target.cloneNode(false);
+    source.appendChild(template.content);
+    WorkbenchHierarchicalView.patchNode(target, source, false);
+  }
+  renderedRuleIssueMarkup.set(target, markup);
+  return true;
+}
+
 function renderRuleIssueFilters() {
-  const openIssues = getOpenRuleIssues();
-  const counts = Object.fromEntries(RULE_ISSUE_FILTERS.map((filter) => [filter.key, openIssues.filter((issue) => filter.classifications.includes(issue.classification)).length]));
-  const visibleFilters = RULE_ISSUE_FILTERS.filter((filter) => getRuleIssues().some(issue => filter.classifications.includes(issue.classification)));
+  const issues = getRuleIssues();
+  const projection = getProjectedRuleCatalog();
+  const statuses = new Map(issues.map(issue => [issue.id, getRuleIssueState(issue, projection).status]));
+  const counts = Object.fromEntries(RULE_ISSUE_FILTERS.map(filter => [filter.key, issues.filter(issue =>
+    filter.classifications.includes(issue.classification) && ["unresolved", "needs-review"].includes(statuses.get(issue.id))).length]));
+  const visibleFilters = RULE_ISSUE_FILTERS.filter(filter => issues.some(issue => filter.classifications.includes(issue.classification)
+    && (statuses.get(issue.id) !== "outside-plan" || issue.id === state.activeRuleIssueKey || recheckEditors.get(issue.id)?.buffers.size)));
   if (!visibleFilters.some((filter) => filter.key === state.ruleIssueFilter)) {
     state.ruleIssueFilter = visibleFilters[0]?.key || RULE_ISSUE_FILTERS[0].key;
   }
-  elements["rule-issues-filters"].innerHTML = visibleFilters.map((filter) => `
+  const markup = visibleFilters.map((filter) => `
     <button class="candidate-pane-tab clickable ${state.ruleIssueFilter === filter.key ? "active" : ""}" type="button" role="tab" data-rule-issue-filter="${filter.key}" aria-selected="${state.ruleIssueFilter === filter.key}">${escapeHtml(filter.label)} <span class="ui-badge count-badge count-badge--compact count-badge--warning">${formatNumber(counts[filter.key])}</span></button>
   `).join("");
-  renderRuleIssueTabPagination(true);
+  if (syncRuleIssueMarkup(elements["rule-issues-filters"], markup, "data-rule-issue-filter")) renderRuleIssueTabPagination(true);
 }
 
 function renderRuleReferences(value, ruleIds, referenceClass = "rule-reference") {
@@ -1521,7 +1565,27 @@ function renderRuleIssueIds(ruleIds) {
 }
 
 function getRuleIssueOperations(issue) {
-  return issue.recommendedMaintainerAction.operations;
+  return issue.recheck ? [] : getRuleIssueRecommendation(issue).operations;
+}
+
+function getRuleIssueRecommendation(issue) {
+  if (issue.recheck) return null;
+  const recommendation = issue.recommendedMaintainerAction;
+  const isExcluded = key => {
+    const candidate = state.assessedCandidates.find(item => item.key === key);
+    return candidate && !getEffectiveHostedApplicability(candidate);
+  };
+  const excludedRuleIds = [...new Set([
+    ...issue.rules.filter(rule => rule.disposition !== "exclude" && rule.candidateKeys.some(isExcluded)).map(rule => rule.id),
+    ...recommendation.operations.filter(operation => (operation.action !== "exclude" || operation.retireHostedRuleIds.length)
+      && isExcluded(operation.candidateKey)).map(operation => operation.ruleId)
+  ])];
+  if (!excludedRuleIds.length) return recommendation;
+  return {
+    excludedRuleIds,
+    operations: [],
+    summary: `The saved recommendation conflicts with the assessment exclusion for ${excludedRuleIds.join(", ")}. No part of this recommendation can be applied. Review the exclusion in Assessment Results.`
+  };
 }
 
 function getRuleIssueAncillaryRetirements(operation) {
@@ -1591,21 +1655,51 @@ function getRuleIssuePairs(issue, projection = getProjectedRuleCatalog()) {
       return candidate && getDecision(candidate).inPlan;
     });
   }).map(rule => projection.rules.get(rule.id));
-  const pairs = [];
-  for (let first = 0; first < rules.length; first += 1) {
-    for (let second = first + 1; second < rules.length; second += 1) pairs.push([rules[first], rules[second]]);
-  }
-  return pairs;
+  return issue.relationships.flatMap(pair => {
+    const first = rules.find(rule => rule.id === pair.sourceRuleId);
+    const second = rules.find(rule => rule.id === pair.relatedRuleId);
+    return first && second ? [[first, second, pair]] : [];
+  });
 }
 
 function isRuleIssueSupersededByReview(issue, projection = getProjectedRuleCatalog()) {
   if (issue.blocking || issue.classification === "protected-integrity" || !issue.relationships?.length) return false;
   const pairs = getRuleIssuePairs(issue, projection);
-  return pairs.length > 0 && pairs.every(([first, second]) => {
+  return pairs.length > 0 && pairs.every(([first, second, pair]) => {
     const review = getRelationshipPairReview(first, second);
-    return review.covered && !review.findings.some(finding =>
-      issue.relationships.some(pair => pair.relationship === finding.relationship));
+    const sameWording = [first, second].every(rule => issue.rules.some(original => original.id === rule.id && original.text === rule.text));
+    return review.covered && (!sameWording || !review.findings.some(finding =>
+      pair.relationship === finding.relationship && !isAcceptedOverlap(finding)));
   });
+}
+
+function isAcceptedOverlap(finding) {
+  return finding.relationship === "partial-overlap" && typeof finding.keepBoth?.note === "string";
+}
+
+function canKeepRecheckWording(issue, issueState) {
+  return issueState.status === "unresolved" && issue.recheck.finding.relationship === "partial-overlap" && !issue.protectedRuleIds.length;
+}
+
+function getRecheckIssueState(issue, projection) {
+  const { candidateKey, finding } = issue.recheck;
+  const candidate = state.assessedCandidates.find(item => item.key === candidateKey);
+  const needsCheck = { status: "needs-review", label: "Recheck Required" };
+  const outside = { status: "outside-plan", label: "Outside Plan" };
+  if (issue.ruleIds.some(id => projection.ambiguousIds.has(id))) return needsCheck;
+  const [subject, related] = issue.rules.map(rule => projection.rules.get(rule.id));
+  if (!subject || !related) return outside;
+  if (!getDecision(candidate).inPlan && subject.text !== issue.rules[0].text) return outside;
+  if (related.text !== finding.relatedText && state.session.relationshipReviews[candidateKey].result.comparisonRules
+    .some(rule => rule.id === related.id && rule.text === related.text)) return outside;
+  const current = getCurrentRelationshipReview(candidate);
+  if (!current || activeRelationshipReviews.has(candidateKey)) return needsCheck;
+  if (subject.text !== issue.rules[0].text) return getDecision(candidate).inPlan ? needsCheck : outside;
+  if (related.text !== finding.relatedText) {
+    return getRelationshipPairReview(subject, related).covered ? outside : needsCheck;
+  }
+  if (isAcceptedOverlap(finding)) return { status: "resolved", label: "Resolved" };
+  return { status: "unresolved", label: "Needs Review" };
 }
 
 function getProjectedRuleCatalog() {
@@ -1631,6 +1725,7 @@ function getProjectedRuleCatalog() {
 
 function getRuleIssueState(issue, projection = getProjectedRuleCatalog()) {
   if (issue.blocking || issue.classification === "protected-integrity") return { status: "unresolved", label: issue.label };
+  if (issue.recheck) return getRecheckIssueState(issue, projection);
   if (issue.relationships?.length) {
     const pairs = getRuleIssuePairs(issue, projection);
     if (!pairs.length) {
@@ -1647,20 +1742,14 @@ function getRuleIssueState(issue, projection = getProjectedRuleCatalog()) {
       return pendingConflict ? { status: "unresolved", label: issue.label } : { status: "resolved", label: "Resolved" };
     }
     if (issue.ruleIds.some(id => projection.ambiguousIds.has(id))) return { status: "needs-review", label: "Needs Review" };
-    if (pairs.some(([first, second]) => getRelationshipPairReview(first, second).findings.some(finding =>
-      issue.relationships.some(pair => pair.relationship === finding.relationship)))) {
-      return { status: "unresolved", label: issue.label };
-    }
     if (isRuleIssueSupersededByReview(issue, projection)) return { status: "resolved", label: "Resolved" };
-    const unchangedConflict = pairs.some(([first, second]) => issue.relationships.some(pair =>
-      (pair.sourceRuleId === first.id && pair.relatedRuleId === second.id
-        || pair.sourceRuleId === second.id && pair.relatedRuleId === first.id)
-      && [first, second].every(rule => issue.rules.some(original => original.id === rule.id && original.text === rule.text))
-      && !getRelationshipPairReview(first, second).covered));
+    const unchangedConflict = pairs.some(([first, second, pair]) => {
+      if (![first, second].every(rule => issue.rules.some(original => original.id === rule.id && original.text === rule.text))) return false;
+      const review = getRelationshipPairReview(first, second);
+      return !review.covered || review.findings.some(finding => finding.relationship === pair.relationship && !isAcceptedOverlap(finding));
+    });
     if (unchangedConflict) return { status: "unresolved", label: issue.label };
-    return isRuleIssueRecommendationStaged(issue)
-      ? { status: "resolved", label: "Resolved" }
-      : { status: "needs-review", label: "Needs Review" };
+    return { status: "needs-review", label: "Needs Review" };
   }
   const explicit = issue.candidateKeys.some(key => {
     const candidate = state.assessedCandidates.find(item => item.key === key);
@@ -1679,7 +1768,7 @@ function getRuleIssueState(issue, projection = getProjectedRuleCatalog()) {
 
 function getOpenRuleIssues() {
   const projection = getProjectedRuleCatalog();
-  return getRuleIssues().filter(issue => getRuleIssueState(issue, projection).status !== "resolved");
+  return getRuleIssues().filter(issue => ["unresolved", "needs-review"].includes(getRuleIssueState(issue, projection).status));
 }
 
 function getCandidateOpenRuleIssues(candidate) {
@@ -1688,12 +1777,14 @@ function getCandidateOpenRuleIssues(candidate) {
   return getOpenRuleIssues().filter(issue => {
     if (!issue.candidateKeys.includes(candidate.key)) return false;
     if (!issue.relationships?.length) return true;
-    return getRuleIssuePairs(issue, projection).some(pair => {
-      if (!pair.some(rule => rule.id === ruleId)) return false;
-      const ruleIds = pair.map(rule => rule.id);
+    if (issue.recheck) return issue.ruleIds.includes(ruleId);
+    return getRuleIssuePairs(issue, projection).some(([first, second, relationship]) => {
+      const ruleIds = [first.id, second.id];
+      if (!ruleIds.includes(ruleId)) return false;
       return getRuleIssueState({
         ...issue,
         ruleIds,
+        relationships: [relationship],
         rules: issue.rules.filter(rule => ruleIds.includes(rule.id))
       }, projection).status !== "resolved";
     });
@@ -1703,7 +1794,7 @@ function getCandidateOpenRuleIssues(candidate) {
 function getProjectedCatalogIssues() {
   const projection = getProjectedRuleCatalog();
   return getOpenRuleIssues().filter(issue => {
-    if (issue.blocking || issue.classification === "protected-integrity") return true;
+    if (issue.blocking || issue.classification === "protected-integrity" || issue.recheck) return true;
     if (issue.relationships?.length) {
       return getRuleIssuePairs(issue, projection).length > 0;
     }
@@ -1733,6 +1824,13 @@ function renderRuleIssuePlanAction(issue) {
 }
 
 async function stageRuleIssueRecommendation(issue) {
+  const recommendation = getRuleIssueRecommendation(issue);
+  if (recommendation?.excludedRuleIds) {
+    const ids = recommendation.excludedRuleIds.join(", ");
+    showToast(`The Workbench could not apply the recommended actions because the assessment excludes ${ids}. Your Promotion Plan has not changed. To review the exclusion, open Assessment Results and select ${ids}.`,
+      true, [...recommendation.excludedRuleIds, "Assessment Results"]);
+    return;
+  }
   const identity = getValidatedCodeOwnerIdentity();
   if (!identity) {
     showToast(globalThis.__HOSTED_RULE_WORKBENCH__?.maintainerIdentity?.reason || "A validated Hosted CODEOWNER identity is required.", true);
@@ -1749,7 +1847,7 @@ async function stageRuleIssueRecommendation(issue) {
     return { candidate, operation };
   });
   activeRuleIssueRecommendations.add(issue.id);
-  renderRuleIssues();
+  if (state.activeRuleIssueKey === issue.id) renderRuleIssueDetail(issue);
   try {
     const editorIsSaved = () => {
       const active = getActiveCandidate();
@@ -1795,7 +1893,6 @@ async function stageRuleIssueRecommendation(issue) {
     syncCandidateTreeRows();
     renderBulkActions();
     renderDecisionOutputs();
-    renderRuleIssues();
     renderAssessment();
     showToast(`${formatCountLabel(operations.length, "Resolution")} added to the promotion plan.`);
   }
@@ -1809,15 +1906,20 @@ async function stageRuleIssueRecommendation(issue) {
 }
 
 async function handleRuleIssueDetailClick(event) {
+  const action = event.target.closest("[data-recheck-action]");
+  if (action) {
+    await handleRecheckAction(action);
+    return;
+  }
   const open = event.target.closest("[data-rule-issue-open]");
   if (open) {
     const issue = getRuleIssues().find(item => item.id === open.dataset.ruleIssueOpen);
     if (!issue) return;
     state.ruleIssueFilter = getRuleIssueFilterKey(issue);
     state.activeRuleIssueKey = issue.id;
+    if (!matchesRuleIssueSearch(issue, state.queries["rule-issues"])) state.queries["rule-issues"] = "";
     switchView("catalog");
     setWorkspaceTab("rule-issues");
-    renderRuleIssues();
     return;
   }
   const copy = event.target.closest("[data-copy-consolidated-wording]");
@@ -1845,19 +1947,24 @@ async function handleRuleIssueDetailClick(event) {
   if (issue) await stageRuleIssueRecommendation(issue);
 }
 
-function renderRuleIssueRule(rule, issue, resolutionControls = true) {
+function renderRuleIssueRule(rule, issue, resolutionControls = true, recommendation = getRuleIssueRecommendation(issue)) {
   const isProtected = rule.status === "protected" || state.protectedRules.some((item) => item.id === rule.id);
-  const operation = getRuleIssueOperations(issue).find((item) => item.ruleId === rule.id);
+  const operation = recommendation.operations.find((item) => item.ruleId === rule.id);
+  let disposition = rule.disposition;
+  if (recommendation.excludedRuleIds) {
+    if (recommendation.excludedRuleIds.includes(rule.id)) disposition = "exclude";
+    else if (!["keep", "exclude"].includes(disposition)) disposition = "review";
+  }
   const candidateKeys = operation ? [operation.candidateKey] : rule.candidateKeys;
   const candidate = state.assessedCandidates.find(item => candidateKeys.includes(item.key));
   const saved = candidate && state.session.decisions[candidate.key];
   const action = candidate && saved?.sourceHash === candidate.hash ? getDecision(candidate).action
-    : operation?.action || ({ promote: "add", replace: "update", retire: "retire", exclude: "exclude", defer: "defer" })[rule.disposition];
+    : operation?.action || ({ promote: "add", replace: "update", retire: "retire", exclude: "exclude", defer: "defer" })[disposition];
   const actionBadge = isProtected
     ? `<span class="ui-badge status-capsule recommendation-badge immutable"><span>Immutable</span></span>`
     : action
       ? `<span class="ui-badge status-capsule decision-badge ${escapeHtml(action)}"><span>${escapeHtml(formatRecommendation(action))}</span></span>`
-      : `<span class="ui-badge status-capsule decision-badge ${rule.disposition === "keep" ? "no-change" : "defer"}"><span>${escapeHtml(capitalize(rule.disposition))}</span></span>`;
+      : `<span class="ui-badge status-capsule decision-badge ${disposition === "keep" ? "no-change" : "defer"}"><span>${escapeHtml(capitalize(disposition))}</span></span>`;
   return renderRuleTextPanel({
     id: `rule-issue-${issue.id}-${rule.id}`,
     title: rule.id,
@@ -1865,7 +1972,7 @@ function renderRuleIssueRule(rule, issue, resolutionControls = true) {
     text: rule.text,
     ruleIds: issue.ruleIds,
     statusMarkup: `<span class="ui-badge status-capsule catalog-status ${isProtected ? "protected" : escapeHtml(rule.status)}"><span>${isProtected ? "Protected" : escapeHtml(capitalize(rule.status))}</span></span>${actionBadge}`,
-    accent: ({ keep: "success", promote: "success", retire: "danger", replace: "danger", exclude: "danger" })[rule.disposition] || "none",
+    accent: ({ keep: "success", promote: "success", retire: "danger", replace: "danger", exclude: "danger" })[disposition] || "none",
     disabled: isProtected,
     className: isProtected ? "protected-reference" : "",
     sectionLabel: isProtected ? `Protected rule ${rule.id}` : "",
@@ -2191,6 +2298,158 @@ function renderRuleIssueResolutionPreview(issue, proposedText) {
   </section>`;
 }
 
+function getRecheckWordingOwner(issue, id) {
+  if (!issue.ruleIds.includes(id) || issue.protectedRuleIds.includes(id) || state.protectedRules.some(rule => rule.id === id)) return null;
+  const owners = state.candidates.filter(candidate => getEffectiveHostedRuleId(candidate) === id
+    && (id !== issue.recheck.finding.ruleId || candidate.key === issue.recheck.candidateKey));
+  if (owners.length === 1) return owners[0];
+  const projectedOwners = owners.filter(candidate => {
+    const decision = getDecision(candidate);
+    return decision.inPlan && ["add", "update", "restore"].includes(decision.action) && decision.proposedText === issue.recheck.finding.relatedText;
+  });
+  return projectedOwners.length === 1 ? projectedOwners[0] : null;
+}
+
+function renderComparedPassages(issue, showRoles = false) {
+  const { finding } = issue.recheck;
+  const quotes = issue.ruleIds.map((id, index) => renderRuleTextPanel({
+    id: `${showRoles ? "dialog-" : ""}${issue.id}-${index}`, title: id, titleClassName: "rule-reference",
+    statusMarkup: showRoles ? `<span class="comparison-role">${index === 0 ? "Checked rule" : "Compared rule"}</span>` : "",
+    text: index === 0 ? finding.ruleQuote : finding.relatedQuote, ruleIds: issue.ruleIds
+  })).join("");
+  return `<div class="rule-issue-comparison" role="group" aria-label="Compared passages">${quotes}</div>`;
+}
+
+function renderIssueSection(title, body, className = "") {
+  return `<section class="section-block issue-section ${className}"><h3 class="section-label">${escapeHtml(title)}</h3><div class="issue-section-body">${body}</div></section>`;
+}
+
+function renderRecheckIssue(issue, issueState, candidateDetails) {
+  const { finding } = issue.recheck;
+  const evidence = renderIssueSection("Relationship Check:", `<p>${renderRuleReferences(finding.rationale, issue.ruleIds)}</p>${renderComparedPassages(issue)}`);
+  if (candidateDetails) return evidence;
+  if (issueState.status === "resolved") {
+    const note = finding.keepBoth.note;
+    return renderIssueSection("How This Issue Was Resolved:", "<p>Kept Both as Written</p>")
+      + (note ? renderIssueSection("Decision Note:", `<p class="decision-note">${escapeHtml(note)}</p>`) : "") + evidence;
+  }
+  const editor = recheckEditors.get(issue.id);
+  const pending = Boolean(editor?.pending);
+  const keep = canKeepRecheckWording(issue, issueState);
+  const button = (action, label, variant, disabled = false, ruleId = "") => `<button type="button" class="button ${variant} neutral clickable" data-recheck-action="${action}"${ruleId ? ` data-rule-id="${escapeHtml(ruleId)}"` : ""}${pending || disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`;
+  const tool = (action, glyph, label, disabled = false) => `<button type="button" class="titlebar-icon clickable${action === "save" ? " proposed-rule-save" : ""}" data-recheck-action="${action}" aria-label="${label}" data-workbench-tooltip="${label}"${pending || disabled ? " disabled" : ""}>${icon(glyph)}</button>`;
+  let tools = "";
+  let content;
+  const owner = editor?.ruleId && getRecheckWordingOwner(issue, editor.ruleId);
+  if (editor?.view === "wording" && owner && owner.key === editor.candidateKey) {
+    const saved = getDecision(owner).proposedText;
+    const draft = editor.buffers.get(owner.key);
+    const text = draft?.text ?? saved;
+    tools = tool("pick", "arrow-left", "Back to rule selection") + tool("undo", "discard", "Undo wording changes", text === saved)
+      + tool("save", "save", "Save wording", text === saved || !text.trim());
+    content = `<label class="control-subtitle">Full Wording: <strong class="rule-reference">${escapeHtml(editor.ruleId)}</strong>
+      <textarea class="evidence-box proposed-rule scroll-surface" data-recheck-wording aria-label="Full wording for ${escapeHtml(editor.ruleId)}"${pending ? " readonly" : ""}>${escapeHtml(text)}</textarea></label>`;
+  } else if (editor?.view === "picker") {
+    tools = tool("home", "arrow-left", "Back to maintainer decision");
+    content = `<p>Select the rule whose full wording you want to edit.</p><div class="rule-recommendation-actions">${issue.ruleIds.map(id => button("edit", id, "primary", !getRecheckWordingOwner(issue, id), id)).join("")}</div>`;
+  } else if (editor?.view === "confirm" && keep) {
+    tools = tool("home", "arrow-left", "Back to maintainer decision");
+    content = `<p>Keep both rules with this wording. This records your decision about the overlap; it does not approve the Plan.</p>
+      ${renderRationaleField({ id: "recheck-decision-note", label: "Decision note (optional)", value: editor.note, disabled: pending, textareaAttributes: { "data-recheck-note": "" } })}
+      <div class="rule-recommendation-actions">${button("accept", "Confirm Decision", "review", !getValidatedCodeOwnerIdentity())}</div>`;
+  } else {
+    const message = {
+      "outside-plan": "This comparison is outside the current Plan.",
+      "needs-review": "This evidence does not establish a current decision. Check the saved wording again.",
+      unresolved: keep ? "Keep both rules if the overlap is useful, or edit the wording to distinguish their scopes." : "Review the compared passages and edit the affected wording."
+    }[issueState.status];
+    content = `<p>${escapeHtml(message)}</p>${isAcceptedOverlap(finding) && finding.keepBoth.note ? `<p>Decision note: ${escapeHtml(finding.keepBoth.note)}</p>` : ""}
+      ${keep && !getValidatedCodeOwnerIdentity() ? "<p>A validated Hosted CODEOWNER is required to confirm this decision.</p>" : ""}
+      <div class="rule-recommendation-actions">${keep ? button("confirm", "Keep Both as Written", "review", !getValidatedCodeOwnerIdentity()) : ""}${button("pick", "Edit Wording…", "primary", !issue.ruleIds.some(id => getRecheckWordingOwner(issue, id)))}</div>`;
+  }
+  return `${evidence}<section class="section-block issue-section recheck-decision" data-recheck-issue="${escapeHtml(issue.id)}"><div class="proposed-rule-heading"><h3 class="section-label">Maintainer Decision:</h3>
+    <span class="proposed-rule-actions">${tools}</span></div><div class="issue-section-body">${content}</div></section>`;
+}
+
+function handleRecheckInput(event) {
+  const input = event.target;
+  const panel = input.closest("[data-recheck-issue]");
+  const editor = panel && recheckEditors.get(panel.dataset.recheckIssue);
+  if (!editor || editor.pending) return;
+  if (input.matches("[data-recheck-note]")) {
+    editor.note = input.value;
+    syncRationaleCounter(input);
+  } else if (input.matches("[data-recheck-wording]")) {
+    const candidate = state.candidates.find(item => item.key === editor.candidateKey);
+    const saved = getDecision(candidate).proposedText;
+    if (input.value === saved) editor.buffers.delete(candidate.key);
+    else editor.buffers.set(candidate.key, { base: editor.buffers.get(candidate.key)?.base ?? saved, text: input.value });
+    panel.querySelector('[data-recheck-action="undo"]').disabled = input.value === saved;
+    panel.querySelector('[data-recheck-action="save"]').disabled = input.value === saved || !input.value.trim();
+  }
+}
+
+async function handleRecheckAction(button) {
+  const issue = getRuleIssues().find(item => item.id === button.closest("[data-recheck-issue]")?.dataset.recheckIssue);
+  if (!issue?.recheck || button.disabled || getRuleIssueState(issue).status === "resolved") return;
+  const editor = recheckEditors.get(issue.id) || { view: "home", buffers: new Map(), note: "" };
+  recheckEditors.set(issue.id, editor);
+  if (editor.pending) return;
+  const { candidateKey, requestId, finding } = issue.recheck;
+  const action = button.dataset.recheckAction;
+  const owner = getRecheckWordingOwner(issue, button.dataset.ruleId || editor.ruleId);
+  if (action === "edit" && owner) {
+    editor.ruleId = button.dataset.ruleId;
+    editor.candidateKey = owner.key;
+    editor.view = "wording";
+  } else if (action === "undo" && owner && owner.key === editor.candidateKey) {
+    editor.buffers.delete(owner.key);
+  } else if (action === "save" && owner && owner.key === editor.candidateKey) {
+    const draft = editor.buffers.get(owner.key);
+    if (!draft?.text.trim()) return;
+    const otherEditor = elements["assessment-panel"].querySelector("[data-proposed-candidate-key]");
+    if (getDecision(owner).proposedText !== draft.base || (otherEditor?.dataset.proposedCandidateKey === owner.key && otherEditor.value !== draft.base)) {
+      showToast("The wording changed in another editor. Review the saved wording before replacing it.", true);
+      return;
+    }
+    editor.pending = true;
+    renderRuleIssueDetail(issue);
+    try {
+      if (await persistProposedRuleText(owner, draft.text)) {
+        editor.buffers.delete(owner.key);
+        if (otherEditor?.isConnected && otherEditor.dataset.proposedCandidateKey === owner.key && otherEditor.value === draft.base) otherEditor.value = draft.text;
+        renderDecisionOutputs();
+        showToast("Rule wording saved. No relationship check was run.");
+      }
+    } finally { editor.pending = false; }
+  } else if (action === "accept" || action === "confirm") {
+    if (!canKeepRecheckWording(issue, getRuleIssueState(issue)) || !getValidatedCodeOwnerIdentity()) return;
+    if (editor.buffers.size) {
+      showToast("Save or undo your wording edits before keeping both rules as written.", true);
+      return;
+    }
+    if (action === "confirm") editor.view = "confirm";
+    else {
+      editor.pending = true;
+      renderRuleIssueDetail(issue);
+      const next = structuredClone(state.session);
+      try {
+        await persistSession(next, null, { operation: "accept-overlap", candidateKey, requestId, ruleId: finding.ruleId,
+          relatedRuleId: finding.relatedRuleId, relatedText: finding.relatedText, note: editor.note.trim() });
+        state.session = next;
+        editor.view = "home";
+        renderDecisionOutputs();
+        showToast("Decision saved: both rules kept as written.");
+      } catch {
+        // persistSession reports the save failure and retains the unconfirmed note.
+      } finally { editor.pending = false; }
+    }
+  } else if (action === "pick" || action === "home") editor.view = action === "pick" ? "picker" : "home";
+  renderRuleIssues();
+  const detail = elements["rule-issues-detail"];
+  if (state.activeRuleIssueKey === issue.id && action === "edit") detail.querySelector("[data-recheck-wording]")?.focus({ preventScroll: true });
+}
+
 function renderRuleIssueContent(issue, { candidateDetails = false, proposedText = null } = {}) {
   const visibleRules = getVisibleRuleIssueRules(issue);
   const issueState = getRuleIssueState(issue);
@@ -2201,19 +2460,29 @@ function renderRuleIssueContent(issue, { candidateDetails = false, proposedText 
   const ordinaryRelationship = candidateDetails && !issue.blocking && !issue.classification.includes("conflict") && issue.classification !== "contradiction";
   const bannerTitle = resolved ? "Resolved" : issueState.status === "needs-review" ? "Relationships Need Review"
     : ordinaryRelationship ? `Rule Relationship Review / ${formatRuleIssueTitle(issue.classification)}` : formatRuleIssueTitle(issue.bannerTitle);
-  const bannerMessage = resolved ? "The current Plan addresses this relationship. Catalog validation remains separate."
-    : issueState.status === "needs-review" ? "The current draft differs from the original relationship evidence. Check the current projected catalog." : issue.bannerMessage;
+  const bannerMessage = resolved && issue.recheck ? "The maintainer kept both rules as written."
+    : resolved ? "The current Plan addresses this relationship. Catalog validation remains separate."
+    : issueState.status === "needs-review" ? "The current draft differs from the original relationship evidence. Check the current projected catalog."
+    : issue.recheck ? issueState.status === "outside-plan" ? "These versions would not be published together." : "Review the compared passages before deciding how to address this finding."
+    : issue.bannerMessage;
   const bannerIcon = resolved ? "git-pull-request-done" : ordinaryRelationship ? "info"
     : issue.blocking || issue.classification.includes("conflict") || issue.classification === "contradiction" ? "chat-sparkle-error" : "warning";
   const banner = state.dismissedRuleIssueBannerKeys.has(`${issue.id}:${issueState.status}`) ? "" : `
     <div class="rule-issue-banner ${resolved ? "banner-success" : escapeHtml(issue.classification)}${ordinaryRelationship && !resolved ? " relationship-review" : ""}"${resolved ? ' role="status" aria-live="polite"' : ""}>${icon(bannerIcon)}<div>${renderBannerHeading(bannerTitle)}<p>${renderRuleReferences(bannerMessage, issue.ruleIds, "rule-issue-banner-reference")}</p></div><button class="rule-issue-banner-dismiss clickable" type="button" data-dismiss-rule-issue-banner="${escapeHtml(issue.id)}:${issueState.status}" aria-label="Dismiss issue message" data-workbench-tooltip="Dismiss">${icon("close")}</button></div>`;
 
+  const frame = content => candidateDetails ? banner + content : `${banner}<div class="rule-issue-frame">
+    <header class="assessment-title"><div><div class="source-line detail-identity"><span>Rule Issue</span><span>/</span><span>${escapeHtml(issue.label)}</span></div>
+      <h2 class="detail-rule-title">${renderRuleReferences(formatRuleIssueTitle(issue.title), issue.ruleIds)}</h2></div></header>
+    <div class="assessment-content scroll-surface">${content}</div></div>`;
+  if (issue.recheck) return frame(renderRecheckIssue(issue, issueState, candidateDetails));
   if (resolved) {
     const projection = getProjectedRuleCatalog();
     const pairs = issue.relationships?.length ? getRuleIssuePairs(issue, projection) : [];
     const reviewCleared = Boolean(issue.relationships?.length) && isRuleIssueSupersededByReview(issue, projection);
-    const resolutionBasis = reviewCleared
-      ? "The current relationship review no longer reports this issue for the current rule wording."
+    const resolutionBasis = isRuleIssueRecommendationStaged(issue)
+      ? "Recommended Actions Applied. The saved Plan addresses the original issue."
+      : reviewCleared
+      ? "The original relationship has been addressed in the current Plan. Findings for the checked wording are shown separately."
       : issue.relationships?.length && !pairs.length
         ? "The affected rules no longer form a pair in the current projected catalog."
         : "Recorded decisions address this issue.";
@@ -2269,44 +2538,79 @@ function renderRuleIssueContent(issue, { candidateDetails = false, proposedText 
     const originalTitle = typeof issue.title === 'string' && issue.title.trim() ? renderRuleReferences(issue.title, issue.ruleIds) : 'The captured issue title is unavailable.';
     const originalAssessment = typeof issue.assessmentSummary === 'string' && issue.assessmentSummary.trim() ? renderRuleReferences(issue.assessmentSummary, issue.ruleIds) : 'The captured original assessment is unavailable.';
     const originalScope = issue.ruleIds.length > visibleRules.length ? '<p>This captured assessment covers the full original issue; the records below show the selected rules.</p>' : '';
-    const originalConflict = '<section class="rule-issue-original-conflict"><h4 class="section-label">Original Conflict:</h4><div class="rule-issue-assessment"><p class="rule-issue-original-title">' + originalTitle + '</p><p class="rule-issue-original-assessment">' + originalAssessment + '</p>' + originalScope + '</div></section>';
-    return banner + '<section class="rule-issue-resolution-outcome"><h3 class="section-label">How This Issue Was Resolved:</h3><p class="rule-issue-resolution-basis">' + escapeHtml(resolutionBasis) + '</p>' + originalConflict + records + '</section>';
+    const outcome = renderIssueSection("How This Issue Was Resolved:", `<p class="rule-issue-resolution-basis">${escapeHtml(resolutionBasis)}</p>`);
+    const conflict = renderIssueSection("Original Conflict:", `<p class="rule-issue-original-title">${originalTitle}</p><p class="rule-issue-original-assessment">${originalAssessment}</p>${originalScope}`, "rule-issue-original-conflict");
+    return frame(`<div class="rule-issue-resolution-outcome">${outcome}${conflict}${renderIssueSection("Affected Rules:", records, "rule-issue-resolution-records")}</div>`);
   }
 
-  return `
-    ${banner}
-    ${protectedNotice}
-    <div class="rule-issue-comparison">${visibleRules.map((rule) => renderRuleIssueRule(rule, issue, !candidateDetails)).join("")}</div>
-    ${candidateDetails && proposedText !== null ? renderRuleIssueResolutionPreview(issue, proposedText) : ""}
-    ${candidateDetails ? "" : `<span class="section-label rule-issue-assessment-label">Assessment:</span>
-    <section class="rule-issue-assessment"><p>${renderRuleReferences(issue.assessmentSummary, issue.ruleIds)}</p></section>
-    ${renderRuleIssueWording(issue.wording, issue.ruleIds, issue.id)}
-    ${resolved ? "" : '<span class="section-label rule-issue-recommendation-label">Recommended Maintainer Action:</span>'}`}
-    ${resolved ? "" : `<section class="rule-issue-recommendation">${candidateDetails ? renderInformationPanel(`<p>${renderRuleReferences(issue.recommendedMaintainerAction.summary, issue.ruleIds)}</p>`, { iconMarkup: fluentIcon("info-20-regular") }) : `<p>${renderRuleReferences(issue.recommendedMaintainerAction.summary, issue.ruleIds)}</p>`}${renderRuleIssuePlanAction(issue)}</section>`}
-  `;
+  const recommendation = getRuleIssueRecommendation(issue);
+  const recommendationText = `<p>${renderRuleReferences(recommendation.summary, issue.ruleIds)}</p>`;
+  const affected = `<div class="rule-issue-comparison">${visibleRules.map(rule => renderRuleIssueRule(rule, issue, !candidateDetails, recommendation)).join("")}</div>`;
+  if (candidateDetails) return frame(protectedNotice + affected
+    + (proposedText !== null && !recommendation.excludedRuleIds ? renderRuleIssueResolutionPreview(issue, proposedText) : "")
+    + renderInformationPanel(recommendationText, { iconMarkup: fluentIcon("info-20-regular") }));
+  return frame(protectedNotice + renderIssueSection("Affected Rules:", affected)
+    + renderIssueSection("Original Assessment:", `<p>${renderRuleReferences(issue.assessmentSummary, issue.ruleIds)}</p>`, "issue-original-assessment")
+    + (recommendation.excludedRuleIds ? "" : renderRuleIssueWording(issue.wording, issue.ruleIds, issue.id))
+    + renderIssueSection("Recommended Maintainer Action:", recommendationText + (recommendation.excludedRuleIds ? "" : renderRuleIssuePlanAction(issue)), "rule-issue-recommendation-section"));
 }
 
 function renderRuleIssueDetail(issue) {
-  elements["rule-issues-detail"].innerHTML = issue
+  const markup = issue
     ? renderRuleIssueContent(issue)
     : renderPreviewEmptyState("warning-compact", "Select a Rule Issue", "Relationship evidence, affected rules, consolidated wording, and advisory actions will appear here.");
+  const changed = syncRuleIssueMarkup(elements["rule-issues-detail"], markup);
+  const editor = issue && recheckEditors.get(issue.id);
+  const textarea = elements["rule-issues-detail"].querySelector("[data-recheck-wording]");
+  if (textarea && editor) {
+    const candidate = state.candidates.find(item => item.key === editor.candidateKey);
+    const value = editor.buffers.get(candidate.key)?.text ?? getDecision(candidate).proposedText;
+    if (textarea.value !== value) textarea.value = value;
+    const dirty = value !== getDecision(candidate).proposedText;
+    elements["rule-issues-detail"].querySelector('[data-recheck-action="undo"]').disabled = editor.pending || !dirty;
+    elements["rule-issues-detail"].querySelector('[data-recheck-action="save"]').disabled = editor.pending || !dirty || !value.trim();
+  }
   if (state.workspaceTab === "rule-issues") setRuleAssistanceIssue(issue);
-  scheduleTruncationTooltips();
+  if (changed) scheduleTruncationTooltips();
+  return changed;
 }
 
-function renderRuleIssueHistory(candidate, scope = "") {
+function renderRelatedRuleIssues(candidate, scope = "") {
   const issues = getRuleIssues().filter(issue => issue.candidateKeys.includes(candidate.key));
   if (!issues.length) return "";
-  const content = issues.map(issue => {
-    const current = getRuleIssueState(issue);
-    const message = current.status === "resolved" ? "The current Plan addresses this relationship. Catalog validation remains separate."
-      : current.status === "needs-review" ? "The current draft needs a fresh relationship check." : issue.bannerMessage;
-    return renderInformationPanel(`<div><div class="evidence-disclosure-heading">${renderBannerHeading(issue.title)}<button type="button" class="titlebar-icon clickable" data-rule-issue-open="${escapeHtml(issue.id)}" aria-label="Open Rule Issue" data-workbench-tooltip="Open Rule Issue">${icon("open-in-window")}</button></div><p><strong>${escapeHtml(current.label)}:</strong> ${escapeHtml(message)}</p></div>`, {
-      iconMarkup: icon(current.status === "resolved" ? "git-pull-request-done" : "git-branch-conflicts"),
-      className: current.status === "resolved" ? "banner-success" : "warning"
-    });
-  }).join("");
-  return renderEvidenceDisclosure(candidate, "rule-issues", "Rule Issue History", issues.length, content, scope);
+  const projection = getProjectedRuleCatalog();
+  const related = [], comparisons = [];
+  for (const issue of issues) {
+    const current = getRuleIssueState(issue, projection);
+    if (issue.recheck && current.status === "outside-plan") comparisons.push(issue);
+    else related.push({ issue, current });
+  }
+  const subjectId = getEffectiveHostedRuleId(candidate);
+  const rows = related.sort((a, b) => Number(a.current.status === "resolved") - Number(b.current.status === "resolved")).map(({issue, current}) => {
+    const others = issue.ruleIds.filter(id => id !== subjectId);
+    const ids = others.length ? others : issue.ruleIds;
+    return `<li class="related-issue-row"><span class="comparison-row-label"><strong>${escapeHtml(issue.label)}</strong> ${renderRuleIssueIds(ids)}</span>
+      <span class="ui-badge status-capsule status-badge ${current.status === "resolved" ? "success" : "warning"}"><span>${escapeHtml(current.label)}</span></span>
+      <button type="button" class="titlebar-icon clickable" data-rule-issue-open="${escapeHtml(issue.id)}" aria-label="Open ${escapeHtml(issue.label)}: ${escapeHtml(ids.join(", "))}" data-workbench-tooltip="Open Rule Issue">${icon("open-in-window")}</button></li>`;
+  });
+  const relatedSection = rows.length ? renderEvidenceDisclosure(candidate, "rule-issues", "Related Rule Issues", rows.length,
+    `<ul class="comparison-rows">${rows.join("")}</ul>`, scope) : "";
+  if (!comparisons.length) return relatedSection;
+  const counts = new Map();
+  const findings = comparisons.map(issue => {
+    const kind = issue.label.toLowerCase();
+    counts.set(kind, (counts.get(kind) || 0) + 1);
+    const pair = escapeHtml(issue.ruleIds.join(" ↔ "));
+    return `<li><div class="comparison-row-heading"><span class="comparison-row-label"><strong>${escapeHtml(issue.label)}</strong> <span class="rule-reference">${pair}</span></span>
+      <button type="button" class="titlebar-icon clickable" aria-haspopup="dialog" data-view-comparison="${escapeHtml(issue.id)}" aria-label="View comparison: ${escapeHtml(issue.label)} — ${pair}" data-workbench-tooltip="View comparison">${icon("open-preview")}</button></div>
+      <p>${escapeHtml(issue.recheck.finding.rationale)}</p></li>`;
+  });
+  const phrases = [...counts].sort((a, b) => b[1] - a[1]).map(([kind, count]) => formatCountLabel(count, kind));
+  const breakdown = new Intl.ListFormat("en").formatToParts(phrases).map(part => part.type === "element"
+    ? `<strong class="type-emphasis">${escapeHtml(part.value)}</strong>` : escapeHtml(part.value)).join("");
+  const summary = `<p class="comparison-summary">The AI found ${breakdown} when it compared this rule with other rules in the catalog, including saved drafts. With your selected changes, the versions in each pair would not be published together. ${findings.length === 1 ? "This comparison is" : "These comparisons are"} shown for reference, not as open Rule Issues.</p>`;
+  return relatedSection + renderEvidenceDisclosure(candidate, "comparisons", "AI-Detected Duplicates, Overlaps, and Conflicts", findings.length,
+    `<ul class="comparison-rows">${findings.join("")}</ul>`, scope, summary);
 }
 
 function formatRuleIssueTitle(value) {
@@ -2327,6 +2631,7 @@ function formatRuleIssueTitle(value) {
 
 function renderRuleIssues() {
   if (!elements["rule-issues-list"]) return;
+  const displayedIssueKey = elements["rule-issues-list"].querySelector(".rule-issue-row.active")?.dataset.ruleIssueKey;
   const requestedFilter = state.ruleIssueFilter;
   renderRuleIssueFilters();
   if (state.ruleIssueFilter !== requestedFilter) {
@@ -2340,26 +2645,30 @@ function renderRuleIssues() {
     state.activeRuleIssueKey = rememberedIssue?.id || issues[fallbackIndex]?.id || null;
   }
   if (!issues.length) {
-    elements["rule-issues-list"].innerHTML = renderPreviewEmptyState("pass-compact", "No Rule Issues", "No rule relationships match the current filter and search.");
+    syncRuleIssueMarkup(elements["rule-issues-list"], renderPreviewEmptyState("pass-compact", "No Rule Issues", "No rule relationships match the current filter and search."), "data-rule-issue-key");
     renderRuleIssueDetail(null);
     return;
   }
-  elements["rule-issues-list"].innerHTML = issues.map((issue) => {
+  const markup = issues.map((issue) => {
     const issueState = getRuleIssueState(issue);
     const tone = issueState.status === "resolved" ? "resolved" : issueState.status === "needs-review" ? "warning"
       : issue.blocking || issue.classification.includes("conflict") || issue.classification === "contradiction" ? "excluded" : "warning";
     return `
-    <button class="rule-issue-row clickable ${issueState.status === "resolved" ? "resolved" : ""} ${issue.id === state.activeRuleIssueKey ? "active" : ""}" type="button" data-rule-issue-key="${escapeHtml(issue.id)}" data-resolution-status="${issueState.status}" aria-pressed="${issue.id === state.activeRuleIssueKey}">
+    <button class="rule-issue-row clickable ${issueState.status === "resolved" ? "resolved" : ""} ${issue.id === state.activeRuleIssueKey ? "active" : ""}" type="button" data-rule-issue-key="${escapeHtml(issue.id)}"${issue.recheck ? " data-recheck-row" : ""} data-resolution-status="${issueState.status}" aria-pressed="${issue.id === state.activeRuleIssueKey}">
       <span class="rule-issue-row-heading"><strong>${renderRuleReferences(formatRuleIssueTitle(issue.title), issue.ruleIds, "rule-reference type-emphasis")}</strong><span class="ui-badge status-capsule rule-issue-kind ${escapeHtml(issue.classification)} status-badge ${tone} type-compact"><span>${escapeHtml(issueState.label)}</span></span></span>
       <span class="rule-issue-ids">${renderRuleIssueIds(getVisibleRuleIssueRules(issue).map((rule) => rule.id))}</span>
     </button>
   `;
   }).join("");
-  renderRuleIssueDetail(issues.find((issue) => issue.id === state.activeRuleIssueKey));
+  const listChanged = syncRuleIssueMarkup(elements["rule-issues-list"], markup, "data-rule-issue-key");
+  const detailChanged = renderRuleIssueDetail(issues.find((issue) => issue.id === state.activeRuleIssueKey));
+  if (listChanged && !detailChanged) scheduleTruncationTooltips();
   if (!state.queries["rule-issues"].trim() && state.activeRuleIssueKey && !remembered) {
     rememberRuleIssueSelection(state.activeRuleIssueKey);
   }
-  scrollApprovalTargetIntoView(elements["rule-issues-list"].querySelector(`[data-rule-issue-key="${CSS.escape(state.activeRuleIssueKey)}"]`), elements["rule-issues-list"]);
+  if (displayedIssueKey !== state.activeRuleIssueKey) {
+    scrollApprovalTargetIntoView(elements["rule-issues-list"].querySelector(`[data-rule-issue-key="${CSS.escape(state.activeRuleIssueKey)}"]`), elements["rule-issues-list"]);
+  }
 }
 
 function getSessionId(display) {
@@ -2646,9 +2955,9 @@ function syncProposedRuleControls(candidate) {
 
 let runtimeConfigurationRequest = 0;
 
-async function loadWorkbenchRuntimeConfig(signal) {
+async function loadWorkbenchRuntimeConfig(signal, startup = false) {
   const request = ++runtimeConfigurationRequest;
-  const response = await fetch("/runtime-config", { cache: "no-store", signal });
+  const response = await fetch(startup ? "/runtime-config?startup=1" : "/runtime-config", { cache: "no-store", signal });
   if (!response.ok) throw new Error(`Workbench runtime configuration failed with ${response.status}`);
   const config = await response.json();
   if (!/^[0-9a-f]{64}$/.test(config?.operationToken || "")) throw new Error("Workbench runtime configuration is invalid");
@@ -2693,7 +3002,7 @@ function getApplicableRelationshipFindings(candidate, result) {
   if (decision.inPlan && (!rule || rule.text !== decision.proposedText)) return [];
   return result.findings.filter(finding => {
     const related = catalog.get(finding.relatedRuleId);
-    return related && related.text === finding.relatedText;
+    return related && related.text === finding.relatedText && !isAcceptedOverlap(finding);
   });
 }
 
@@ -2779,10 +3088,9 @@ function renderRelationshipReviewPanel(candidate, proposedText = getRelationship
     return `<div class="error-banner" role="alert" aria-atomic="true">${icon("error").replace('class="codicon"', 'class="codicon error-banner-icon"')}<div class="error-banner-message">${renderBannerHeading("Relationship Check Failed")} <span>${escapeHtml(failure.message)}</span><details data-relationship-review-failure-details><summary>Failure details</summary><p>Failure code: <code>${escapeHtml(failure.code)}</code></p><p>Recovery: <code>${escapeHtml(failure.recovery)}</code></p></details></div><div class="banner-actions" role="group" aria-label="Error banner actions">${failure.retryable ? `<button class="banner-action error-banner-dismiss clickable" type="button" data-relationship-review-run aria-label="Retry relationship check" data-workbench-tooltip="Retry relationship check">${icon("debug-restart")}</button>` : ""}<button class="banner-action error-banner-dismiss clickable" type="button" data-relationship-review-dismiss aria-label="Dismiss relationship check error" data-workbench-tooltip="Dismiss error">${icon("close")}</button></div></div>`;
   }
   const openIssues = getCandidateOpenRuleIssues(candidate);
-  const issue = openIssues.find(item => item.id === state.activeRuleIssueKey) || openIssues[0]
-    || (current.status === "findings" ? getRuleIssues().find(item => item.candidateKeys.includes(candidate.key)
-      && item.relationships?.some(pair => current.findings.some(finding =>
-        pair.sourceRuleId === finding.ruleId && pair.relatedRuleId === finding.relatedRuleId && pair.relationship === finding.relationship))) : null);
+  const findingIssue = current.status === "findings" && getRuleIssues().find(item => item.recheck?.candidateKey === candidate.key
+    && current.findings.includes(item.recheck.finding));
+  const issue = findingIssue || openIssues.find(item => item.id === state.activeRuleIssueKey) || openIssues[0];
   return issue ? `<div class="rule-issues-action"><button class="button error-action clickable" type="button" data-rule-issue-open="${escapeHtml(issue.id)}" aria-label="Open Rule Issues" data-workbench-tooltip="Open Rule Issues">${icon("git-branch-conflicts")}Rule Issues</button></div>` : "";
 }
 
@@ -2825,6 +3133,12 @@ function isRelationshipReviewResponse(result, request, runtime) {
 
 async function checkRuleRelationships(candidate) {
   if (activeRelationshipReviews.has(candidate.key)) return;
+  for (const [issueId, editor] of recheckEditors) {
+    if (editor.buffers.size && (editor.buffers.has(candidate.key) || issueId.startsWith(`relationship-review:${state.session.relationshipReviews[candidate.key]?.result?.requestId}:`))) {
+      showToast("Save or undo the wording edits in Rule Issues before checking relationships.", true);
+      return;
+    }
+  }
   const editor = elements["assessment-panel"].querySelector('[data-decision-field="proposedText"]');
   if (getActiveCandidate()?.key === candidate.key && editor && editor.value !== getDecision(candidate).proposedText) {
     showToast("Save the current wording before checking relationships.", true);
@@ -2902,9 +3216,24 @@ function isActionableDecision(decision) {
 }
 
 function formatPlanAction(decision) {
-  const primaryAction = isPromotionAction(decision.action) ? formatRecommendation(decision.action) : "";
-  const retirementAction = decision.retireHostedRuleIds.length ? `Retire ${formatNumber(decision.retireHostedRuleIds.length)}` : "";
-  return [primaryAction, retirementAction].filter(Boolean).join(" + ") || formatRecommendation(decision.action);
+  return formatRecommendation(decision.action) || "Not selected";
+}
+
+function getPlanRows(candidates = getPlanCandidates()) {
+  return candidates.flatMap(candidate => [
+    { candidate, linkedRule: null },
+    ...getAncillaryRetirementRules(getDecision(candidate)).map(linkedRule => ({ candidate, linkedRule }))
+  ]);
+}
+
+function getPlanLinkTooltip(candidate, decision = getDecision(candidate)) {
+  const ids = getAncillaryRetirementRules(decision).map(rule => rule.id);
+  const linkedIds = ids.length > 2 ? `${ids.slice(0, -1).join(", ")}, and ${ids.at(-1)}` : ids.join(" and ");
+  const retirement = `retire the linked ${linkedIds} ${ids.length === 1 ? "rule" : "rules"}`;
+  const ownerId = getEffectiveHostedRuleId(candidate);
+  const primary = decision.action === "no-change" ? `Leave ${ownerId} unchanged`
+    : decision.action ? `${formatRecommendation(decision.action)} ${ownerId}` : "";
+  return primary ? `${primary} and ${retirement}.` : `${capitalize(retirement)} for the ${ownerId} decision.`;
 }
 
 function getAncillaryRetirementRules(decision) {
@@ -4283,7 +4612,7 @@ function renderAssessmentResultDetail() {
     <div class="assessment-content scroll-surface">
       ${renderEvidenceDisclosure(candidate, "sources", "Source Rules", candidate.members.length, `${renderContributingRules(candidate)}${candidate.sourceRationale ? `<div class="assessment-rationale proposal-rationale"><strong>Proposal rationale</strong><p>${escapeHtml(candidate.sourceRationale)}</p></div>` : ""}`, "results")}
       ${renderRelatedHostedCoverage(candidate, assessment, "results")}
-      ${renderRuleIssueHistory(candidate, "results")}
+      ${renderRelatedRuleIssues(candidate, "results")}
       <div class="section-block" data-assessment-evidence>${renderAssessmentEvidence(candidate, assessment, decision)}</div>
       <div class="section-block"><span class="section-label">Applicability Decision:</span><p class="coverage-summary">${assessment ? "" : "<strong>Original assessment:</strong> "}${escapeHtml(evidence.applicabilityRationale)}</p></div>
       <div class="section-block hosted-rule-comparison">${renderCurrentHostedRules(catalogStatus)}
@@ -4499,18 +4828,32 @@ function renderProtectedRuleDetails(rule) {
   scheduleTruncationTooltips();
 }
 
-function renderEvidenceDisclosure(candidate, kind, title, count, content, view = "details") {
+function renderEvidenceDisclosure(candidate, kind, title, count, content, view = "details", summary = "") {
   const key = `${view}:${candidate.key}:${kind}`;
   const id = `evidence-${encodeURIComponent(key)}`;
   const expanded = expandedEvidencePanels.has(key);
-  const action = `${expanded ? "Collapse" : "Expand"} ${title === "Source Rules" ? "source rules" : "related Hosted coverage"}`;
+  const subject = kind === "coverage" ? "related Hosted coverage" : title.toLowerCase();
+  const action = `${expanded ? "Collapse" : "Expand"} ${subject}`;
   return `<section class="section-block evidence-disclosure" data-evidence-disclosure="${escapeHtml(key)}" data-evidence-kind="${escapeHtml(kind)}">
     <div class="evidence-disclosure-heading"><span class="section-label evidence-disclosure-label">${escapeHtml(title)}${count === null ? "" : `<span class="ui-badge count-badge count-badge--compact type-compact">${formatNumber(count)}</span>`}</span>
-      <button class="titlebar-icon clickable evidence-disclosure-toggle" type="button" data-evidence-toggle="${escapeHtml(key)}" data-evidence-title="${escapeHtml(title)}" aria-controls="${escapeHtml(id)}" aria-expanded="${expanded}" aria-label="${action}" data-workbench-tooltip="${action}">${icon(expanded ? "chevron-up" : "chevron-down")}</button>
-    </div><div id="${escapeHtml(id)}" class="evidence-disclosure-body" ${expanded ? "" : "hidden"}>${content}</div></section>`;
+      <button class="titlebar-icon clickable evidence-disclosure-toggle" type="button" data-evidence-toggle="${escapeHtml(key)}" data-evidence-title="${escapeHtml(subject)}" aria-controls="${escapeHtml(id)}" aria-expanded="${expanded}" aria-label="${escapeHtml(action)}" data-workbench-tooltip="${escapeHtml(action)}">${icon(expanded ? "chevron-up" : "chevron-down")}</button>
+    </div>${summary}<div id="${escapeHtml(id)}" class="evidence-disclosure-body" ${expanded ? "" : "hidden"}>${content}</div></section>`;
 }
 
 function handleEvidenceDisclosureClick(event) {
+  const trigger = event.target.closest("[data-view-comparison]");
+  if (trigger) {
+    const issue = getRuleIssues().find(item => item.id === trigger.dataset.viewComparison);
+    if (!issue?.recheck) {
+      showToast("This comparison is no longer available.", true);
+      return;
+    }
+    openWorkbenchDialog({ name: "saved-comparison", title: `AI Comparison: ${issue.label}`, iconMarkup: icon("open-preview"),
+      trigger, closeLabel: "Close comparison", bodyHtml:
+        renderIssueSection("What the AI Found", `<p>${renderRuleReferences(issue.recheck.finding.rationale, issue.ruleIds)}</p>`)
+        + renderIssueSection("Compared Passages", renderComparedPassages(issue, true)) });
+    return;
+  }
   const summary = event.target.closest(".contributing-rule > summary");
   if (summary) {
     const details = summary.parentElement;
@@ -4524,8 +4867,7 @@ function handleEvidenceDisclosureClick(event) {
   if (expanded) expandedEvidencePanels.add(key);
   else expandedEvidencePanels.delete(key);
   button.setAttribute("aria-expanded", String(expanded));
-  const title = button.dataset.evidenceTitle === "Source Rules" ? "source rules" : "related Hosted coverage";
-  const action = `${expanded ? "Collapse" : "Expand"} ${title}`;
+  const action = `${expanded ? "Collapse" : "Expand"} ${button.dataset.evidenceTitle}`;
   button.setAttribute("aria-label", action);
   setWorkbenchTooltip(button, action);
   button.innerHTML = icon(expanded ? "chevron-up" : "chevron-down");
@@ -4640,7 +4982,7 @@ function setRuleAssistanceCandidate(candidate, viewKind = state.workspaceTab) {
 }
 
 function setRuleAssistanceIssue(issue) {
-  setRuleAssistanceContext(issue, "rule-issues");
+  setRuleAssistanceContext(issue?.recheck ? null : issue, "rule-issues");
 }
 
 function setRuleAssistanceContext(target, viewKind) {
@@ -4696,21 +5038,33 @@ function restoreSqlConversations(conversations) {
   }
 }
 
-function persistChatComposer(chat, input = chat.input) {
+async function reconcileChatComposer(chat) {
+  if (!chat.persistenceError) return;
+  const saved = await requestWorkingData("get-chat", {
+    viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey
+  });
+  if (chat.conversationId !== null && saved?.id !== chat.conversationId) {
+    throw new Error("The conversation was replaced. Preserve current input before loading its saved history.");
+  }
+  chat.conversationId = saved?.id ?? null;
+  chat.composerRevision = saved?.revision ?? 0;
+}
+
+function persistChatComposer(chat, input = chat.input, coalesce = false) {
+  if (coalesce && chat.pendingComposerSave) {
+    chat.pendingComposerSave.input = input;
+    return chat.persistence;
+  }
+  const pending = { input };
+  chat.pendingComposerSave = coalesce ? pending : null;
   const save = async () => {
-    if (chat.persistenceError) {
-      const working = await requestWorkingData("load-workbench");
-      const saved = working.conversations.find(item => item.viewKind === chat.viewKind
-        && item.targetKey === (chat.ruleIssueId || chat.candidateKey));
-      if (chat.conversationId !== null && saved?.id !== chat.conversationId) {
-        throw new Error("The conversation was replaced. Preserve current input before loading its saved history.");
-      }
-      chat.conversationId = saved?.id ?? null;
-      chat.composerRevision = saved?.revision ?? 0;
+    if (chat.pendingComposerSave === pending) {
+      chat.pendingComposerSave = null;
     }
+    await reconcileChatComposer(chat);
     const saved = await requestWorkingData("save-composer", {
       viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
-      conversationId: chat.conversationId, expectedRevision: chat.composerRevision, input
+      conversationId: chat.conversationId, expectedRevision: chat.composerRevision, input: pending.input
     });
     chat.conversationId = saved.id;
     chat.composerRevision = saved.revision;
@@ -4909,8 +5263,7 @@ function createRuleAssistanceError(message, code = "rule-assistance-failed", dia
 }
 
 function renderAssistanceModelProfile(profile) {
-  const model = profile?.model === "gpt-6.1-sol" ? "GPT-6.1 Sol"
-    : profile?.model === "gpt-5.4" ? "GPT-5.4" : profile?.model || "Unavailable";
+  const model = assistanceModelLabel(profile?.model);
   return `${renderLlmModelIcon(profile?.model)}${escapeHtml(model)}${profile?.reasoningEffort ? ` · ${escapeHtml(capitalize(profile.reasoningEffort))}` : ""}`;
 }
 
@@ -5284,7 +5637,7 @@ function syncAssistanceModelPicker() {
         const retirement = model.retirementStatusId === 1 ? "Retiring" : model.retirementStatusId === 2 ? "Retired" : "";
         const retirementId = `assist-model-retirement-${index}`;
         return `<div class="assist-model-row${model.retirementStatusId === 1 ? " llm-status-retiring" : ""}" data-retirement-status="${model.retirementStatusId}" data-assist-picker-row="${escapeHtml(model.model)}">
-          <button type="button" role="menuitemradio" aria-checked="false" data-assist-picker-model="${escapeHtml(model.model)}"${retirement ? ` aria-describedby="${retirementId}"` : ""}><span class="assist-model-check"></span>${model.retirementStatusId === 1 ? `<span class="llm-retirement-warning">${icon("warning")}</span>` : ""}<span class="assist-model-name" title="${escapeHtml(model.model)}">${escapeHtml(assistanceModelLabel(model.model))}</span>${retirement ? `<span class="ui-badge status-capsule status-capsule--compact llm-retirement-status" id="${retirementId}" title="The CLI reports that this model ${model.retirementStatusId === 1 ? "is scheduled for retirement" : "is retired"}."><span>${retirement}</span></span>` : ""}<span class="assist-model-detail"></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-assist-picker-model="${escapeHtml(model.model)}"${retirement ? ` aria-describedby="${retirementId}"` : ""}><span class="assist-model-check"></span>${model.retirementStatusId === 1 ? `<span class="llm-retirement-warning">${icon("warning")}</span>` : ""}<span class="assist-model-name" title="${escapeHtml(model.model)}">${escapeHtml(assistanceModelLabel(model.model))}</span>${retirement ? `<span class="ui-badge status-capsule${model.retirementStatusId === 2 ? " status-capsule--compact" : ""} llm-retirement-status" id="${retirementId}" title="The CLI reports that this model ${model.retirementStatusId === 1 ? "is scheduled for retirement" : "is retired"}."><span>${retirement}</span></span>` : ""}<span class="assist-model-detail"></span></button>
           <button type="button" tabindex="-1" data-assist-picker-configure="${escapeHtml(model.model)}" aria-label="Configure ${escapeHtml(assistanceModelLabel(model.model))}" title="Configure model">${icon("chevron-right-compact")}</button></div>`;
       }).join("")
         || (assistanceModelOptions ? '<p class="assist-model-list-empty" role="status">No models match your search.</p>' : "");
@@ -5763,6 +6116,38 @@ function positionNewRuleAssistanceDialog(event) {
   }
 }
 
+async function startNewRuleAssistanceChat(chat) {
+  if (ruleAssistanceChats.get(chat.contextKey) !== chat || chat.active || chat.clearing) return;
+  chat.clearing = true;
+  chat.pendingComposerSave = null;
+  syncRuleAssistance();
+  const clear = async () => {
+    await reconcileChatComposer(chat);
+    const saved = await requestWorkingData("new-chat", {
+      viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
+      conversationId: chat.conversationId, expectedRevision: chat.composerRevision, input: chat.input
+    });
+    chat.conversationId = saved.id;
+    chat.composerRevision = saved.revision;
+    chat.persistenceError = null;
+    chat.turns = [];
+    chat.followOutput = true;
+    chat.scrollTop = 0;
+  };
+  chat.persistence = chat.persistence.then(clear, clear);
+  try {
+    await chat.persistence;
+    confirmSavedChanges();
+    showToast("New chat started.");
+  } catch (error) {
+    chat.persistenceError = error;
+    showToast(`Chat was not cleared: ${error.message}`, true);
+  } finally {
+    chat.clearing = false;
+    if (ruleAssistance === chat) syncRuleAssistance();
+  }
+}
+
 function openNewRuleAssistanceDialog(chat, trigger) {
   if (chat.active || chat.clearing || !chat.turns.length) return;
   if (newRuleAssistanceDialog?.chat === chat) {
@@ -5799,29 +6184,7 @@ function openNewRuleAssistanceDialog(chat, trigger) {
       closeNewRuleAssistanceDialog();
     } else if (event.target.closest("[data-assist-new-chat-confirm]")) {
       closeNewRuleAssistanceDialog();
-      if (ruleAssistanceChats.get(chat.contextKey) !== chat || chat.active || chat.clearing) return;
-      try {
-        chat.clearing = true;
-        syncRuleAssistance();
-        chat.persistence = persistChatComposer(chat).then(async () => {
-          const saved = await requestWorkingData("new-chat", {
-            viewKind: chat.viewKind, targetKey: chat.ruleIssueId || chat.candidateKey,
-            conversationId: chat.conversationId, expectedRevision: chat.composerRevision
-          });
-          chat.conversationId = saved.id;
-          chat.composerRevision = saved.revision;
-          chat.turns = [];
-          chat.followOutput = true;
-          chat.scrollTop = 0;
-        });
-        await chat.persistence;
-        confirmSavedChanges();
-      } catch (error) {
-        showToast(`Chat was not cleared: ${error.message}`, true);
-      } finally {
-        chat.clearing = false;
-        if (ruleAssistance === chat) syncRuleAssistance();
-      }
+      await startNewRuleAssistanceChat(chat);
     }
   });
   document.body.append(element);
@@ -5928,7 +6291,7 @@ function renderAssessment() {
 
     <div class="assessment-content scroll-surface">
       ${renderEvidenceDisclosure(candidate, "sources", "Source Rules", candidate.members.length, renderContributingRules(candidate))}
-      ${renderRuleIssueHistory(candidate)}
+      ${renderRelatedRuleIssues(candidate)}
       <div class="section-block" data-assessment-evidence>${renderAssessmentEvidence(candidate, assessment, decision)}</div>
 
       <div class="section-block hosted-rule-comparison">
@@ -6058,7 +6421,7 @@ function undoDecision(candidate) {
 function handleRuleAssistanceInput(event) {
   if (event.target.matches(".assist-goal") && ruleAssistance) {
     ruleAssistance.input = event.target.value;
-    persistChatComposer(ruleAssistance);
+    persistChatComposer(ruleAssistance, ruleAssistance.input, true);
     const button = event.target.closest("[data-rule-assistance]").querySelector("[data-assist-send]");
     const ready = Boolean(event.target.value.trim() && isLlmProfile(getAssistanceModelProfile()) && !ruleAssistance.active
       && !ruleAssistance.modelSelectionDraft && !ruleAssistance.modelSelectionSaving);
@@ -6351,6 +6714,7 @@ function syncAssessmentEvaluation(candidate, decision = getDecision(candidate)) 
 function renderPlan() {
   const allPlanCandidates = sortPlanCandidates(getPlanCandidates(), state.planSort);
   const attentionCandidates = allPlanCandidates.filter((candidate) => !getPlanReadiness(candidate).ready);
+  const attentionCount = getPlanRows(attentionCandidates).length;
   if (!attentionCandidates.length) state.planAttentionOnly = false;
   const attentionTooltip = !attentionCandidates.length
     ? "No promotion plan items need attention"
@@ -6359,13 +6723,13 @@ function renderPlan() {
       : "Show only promotion plan items needing attention";
   elements["plan-attention-filter"].disabled = attentionCandidates.length === 0;
   elements["plan-attention-filter"].setAttribute("aria-pressed", String(state.planAttentionOnly));
-  elements["plan-attention-filter"].setAttribute("aria-label", attentionCandidates.length ? `${attentionTooltip}, ${formatCountLabel(attentionCandidates.length, "Item")}` : attentionTooltip);
+  elements["plan-attention-filter"].setAttribute("aria-label", attentionCandidates.length ? `${attentionTooltip}, ${formatCountLabel(attentionCount, "Item")}` : attentionTooltip);
   setWorkbenchTooltip(elements["plan-attention-filter"], attentionTooltip);
   elements["plan-attention-count"].hidden = attentionCandidates.length === 0;
-  elements["plan-attention-count"].textContent = formatNumber(attentionCandidates.length);
+  elements["plan-attention-count"].textContent = formatNumber(attentionCount);
   const planCandidates = state.planAttentionOnly ? attentionCandidates : allPlanCandidates;
   const undoCounts = Object.fromEntries(["all", "manual", "bulk", "override"].map((scope) => [scope, getPlanUndoCandidates(scope).length]));
-  const undoLabel = undoCounts.all ? `Undo promotion plan items, ${formatCountLabel(undoCounts.all, "Item")}` : "No plan items to undo";
+  const undoLabel = undoCounts.all ? `Undo promotion plan decisions, ${formatCountLabel(undoCounts.all, "Decision")}` : "No plan items to undo";
   elements["plan-undo-trigger"].setAttribute("aria-disabled", String(undoCounts.all === 0));
   elements["plan-undo-trigger"].setAttribute("aria-label", undoLabel);
   elements["plan-undo-trigger"].tabIndex = undoCounts.all ? 0 : -1;
@@ -6374,32 +6738,39 @@ function renderPlan() {
   ["all", "manual", "bulk", "override"].forEach((scope) => {
     const button = elements["plan-undo-menu"].querySelector(`[data-plan-undo-scope="${scope}"]`);
     button.disabled = undoCounts[scope] === 0;
-    elements[`plan-undo-${scope}-count`].textContent = formatCountLabel(undoCounts[scope], "Item");
+    elements[`plan-undo-${scope}-count`].textContent = formatCountLabel(undoCounts[scope], "Decision");
   });
   elements["plan-table-head"].innerHTML = renderPlanHeader();
   elements["empty-plan"].hidden = planCandidates.length > 0;
-  elements["plan-table-body"].innerHTML = planCandidates.map((candidate) => {
+  elements["plan-table-body"].innerHTML = getPlanRows(planCandidates).map(({ candidate, linkedRule }) => {
     const decision = getDecision(candidate);
     const assessment = getAssessment(candidate, decision);
-    const impact = assessment ? calculateImpact(assessment.factors) : null;
-    const cost = getPlanTokenDisplay(candidate);
+    const impact = !linkedRule && assessment ? calculateImpact(assessment.factors) : "&mdash;";
+    const cost = getPlanTokenDisplay(candidate, linkedRule);
     const readiness = getPlanReadiness(candidate);
-    const displayId = getEffectiveHostedRuleId(candidate);
+    const ownerId = getEffectiveHostedRuleId(candidate);
+    const displayId = linkedRule ? linkedRule.id : ownerId;
+    const action = linkedRule ? "retire" : decision.action;
+    const actionTooltip = action === "no-change" ? "Leave this candidate unchanged."
+      : action ? `${formatRecommendation(action)} this ${["exclude", "defer"].includes(action) ? "candidate" : "rule"}.` : "No primary action selected.";
+    const title = linkedRule ? `Retirement linked to ${ownerId}` : candidate.title;
+    const linkTooltip = linkedRule ? getPlanLinkTooltip(candidate, decision) : "";
+    const rowLabel = linkedRule ? `Open the ${ownerId} decision that retires ${displayId}` : `Open ${displayId} candidate`;
     const readinessLabel = readiness.attention?.actionLabel || readiness.label;
     const readinessIcon = readiness.attention?.actionIcon;
-    const detailLabel = `${readiness.attention?.reason === "pending" ? "Checking rule relationships" : readinessLabel} for ${displayId}`;
-    const detailTooltip = `Open candidate: ${readiness.attention?.reason === "pending" ? "Checking rule relationships" : readiness.label}`;
-    const undoLabel = "Undo this candidate";
+    const detailLabel = `${readiness.attention?.reason === "pending" ? "Checking rule relationships" : readinessLabel} for ${ownerId}`;
+    const detailTooltip = `Open ${linkedRule ? `owning decision ${ownerId}` : "candidate"}: ${readiness.attention?.reason === "pending" ? "Checking rule relationships" : readiness.label}`;
+    const undoLabel = `Undo the ${ownerId} decision${decision.retireHostedRuleIds.length ? " and all linked changes" : ""}.`;
     return `
-      <tr class="plan-candidate-row clickable" tabindex="0" data-plan-row="${escapeHtml(candidate.key)}" aria-label="Open ${escapeHtml(displayId)} candidate">
-        <td class="plan-candidate"><span class="candidate-link">${escapeHtml(displayId)}</span><br><span class="plan-candidate-title">${escapeHtml(candidate.title)}</span></td>
+      <tr class="plan-candidate-row clickable${linkedRule ? " plan-linked-row" : ""}" tabindex="0" data-plan-row="${escapeHtml(candidate.key)}" data-plan-rule-id="${escapeHtml(displayId)}"${linkedRule ? ` data-plan-linked="${escapeHtml(ownerId)}"` : ""} aria-label="${escapeHtml(rowLabel)}">
+        <td class="plan-candidate"><span class="plan-candidate-heading">${linkedRule ? `<span class="plan-linked-icon" role="img" tabindex="0" aria-label="${escapeHtml(linkTooltip)}" data-workbench-tooltip="${escapeHtml(linkTooltip)}" data-workbench-tooltip-case="preserve">${icon("link")}</span>` : ""}<span class="candidate-link">${escapeHtml(displayId)}</span></span><br><span class="plan-candidate-title">${escapeHtml(title)}</span></td>
         <td class="plan-source"><span class="ui-badge status-capsule status-badge neutral plan-source-pill type-compact"><span>${escapeHtml(formatTitleCase(candidate.sourceLabel))}</span></span></td>
         <td class="plan-type"><span class="ui-badge status-capsule status-badge neutral plan-membership-badge"><span>${escapeHtml(formatTitleCase(decision.planMembershipSource))}</span></span></td>
-        <td class="plan-action"><span class="ui-badge status-capsule recommendation-badge ${escapeHtml(isPromotionAction(decision.action) ? decision.action : decision.retireHostedRuleIds.length ? "retire" : decision.action)}"><span>${escapeHtml(formatPlanAction(decision))}</span></span></td>
+        <td class="plan-action"><span class="ui-badge status-capsule recommendation-badge ${escapeHtml(action)}" data-workbench-tooltip="${escapeHtml(actionTooltip)}"><span>${escapeHtml(linkedRule ? "Retire" : formatPlanAction(decision))}</span></span></td>
         <td class="mono">${impact}</td>
         <td class="mono">${cost}</td>
-        <td>${readiness.ready ? `<span class="ui-badge status-capsule status-badge success"><span>${readiness.label}</span></span>` : readiness.actionRequired ? `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-action="${escapeHtml(candidate.key)}" aria-label="Choose a rule action for ${escapeHtml(displayId)}" data-workbench-tooltip="Open candidate and choose a rule action">${icon("edit")}<span>${readiness.label}</span></button>` : `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-detail="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(detailLabel)}" data-workbench-tooltip="${escapeHtml(detailTooltip)}">${icon(readinessIcon)}<span>${readinessLabel}</span></button>`}</td>
-        <td class="plan-actions"><span class="plan-action-controls"><button class="titlebar-icon clickable" type="button" data-plan-undo="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(undoLabel)}" data-workbench-tooltip="${escapeHtml(undoLabel)}">${icon("discard")}</button></span></td>
+        <td>${readiness.ready ? `<span class="ui-badge status-capsule status-badge success"><span>${readiness.label}</span></span>` : readiness.actionRequired ? `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-action="${escapeHtml(candidate.key)}" aria-label="Choose a rule action for ${escapeHtml(ownerId)}" data-workbench-tooltip="Open candidate and choose a rule action">${icon("edit")}<span>${readiness.label}</span></button>` : `<button class="ui-badge status-capsule status-badge warning plan-detail-link clickable" type="button" data-plan-detail="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(detailLabel)}" data-workbench-tooltip="${escapeHtml(detailTooltip)}">${icon(readinessIcon)}<span>${readinessLabel}</span></button>`}</td>
+        <td class="plan-actions">${linkedRule ? "" : `<span class="plan-action-controls"><button class="titlebar-icon clickable" type="button" data-plan-undo="${escapeHtml(candidate.key)}" aria-label="${escapeHtml(undoLabel)}" data-workbench-tooltip="${escapeHtml(undoLabel)}" data-workbench-tooltip-case="preserve">${icon("discard")}</button></span>`}</td>
       </tr>
     `;
   }).join("");
@@ -6407,12 +6778,12 @@ function renderPlan() {
 
 function renderPlanHeader() {
   const columns = [
-    ["candidate", "Candidate", "Candidate", "Rule ID and title."],
-    ["source", "Source", "Source", "Origin of the candidate rule."],
-    ["type", "Type", "Type", "How the candidate entered the promotion plan."],
+    ["candidate", "Rule", "Rule", "Rule ID and title. Linked mutations stay beneath their owning decision."],
+    ["source", "Source", "Source", "Origin of the owning candidate decision."],
+    ["type", "Type", "Type", "How the owning decision entered the promotion plan."],
     ["action", "Action", "Action", "Selected promotion action."],
     ["impact", "Impact", "Impact", "Priority score for the candidate."],
-    ["cost", "Draft Cost", "Draft Cost", "Estimated guarded-token change."],
+    ["cost", "Draft Cost", "Draft Cost", "Estimated guarded-token change. Groups sort by their combined decision delta."],
     ["readiness", "Readiness", "Readiness", "Remaining work before approval."]
   ];
   const headers = columns.map((column) => {
@@ -6478,8 +6849,9 @@ function getPlanTokenValue(candidate) {
   return getPlanTokenDelta(candidate);
 }
 
-function getPlanTokenDisplay(candidate) {
-  return formatSignedNumber(getPlanTokenValue(candidate));
+function getPlanTokenDisplay(candidate, linkedRule = null) {
+  const decision = getDecision(candidate);
+  return formatSignedNumber(linkedRule ? -estimateGuardedTokens(linkedRule.text) : getActionTokenDelta(candidate, decision.action, decision));
 }
 
 function scrollCandidateDetailTargetIntoView(target) {
@@ -7391,7 +7763,13 @@ function diffTextLines(beforeText, afterText) {
 function getUnsavedApprovalEditor() {
   const candidate = getActiveCandidate();
   const editor = elements["assessment-panel"].querySelector('[data-decision-field="proposedText"]');
-  return candidate && editor && editor.value !== getDecision(candidate).proposedText ? { candidate, editor } : null;
+  if (candidate && editor && editor.value !== getDecision(candidate).proposedText) return { candidate, editor };
+  for (const [issueId, recheck] of recheckEditors) {
+    if (!recheck.buffers.size) continue;
+    const issue = getRuleIssues().find(item => item.id === issueId);
+    if (issue) return { kind: "issue-wording", issue, candidateKey: recheck.buffers.keys().next().value };
+  }
+  return null;
 }
 
 function getCandidateMutationRuleIds(candidate) {
@@ -7490,9 +7868,10 @@ function renderApprovalRequirements(readiness) {
 
 function getApprovalRepairTarget(requirementId, readiness = getPreviewReadiness()) {
   if (requirementId === "rule-issues") {
+    const open = getProjectedCatalogIssues();
     const filters = [...new Set([state.ruleIssueFilter, ...RULE_ISSUE_FILTERS.map((filter) => filter.key)])];
     for (const filter of filters) {
-      const issue = getFilteredRuleIssues(filter, "")[0];
+      const issue = open.find(item => getRuleIssueFilterKey(item) === filter);
       if (issue) return { kind: "issue", issue, filter };
     }
     return null;
@@ -7554,15 +7933,22 @@ async function navigateApprovalRequirement(requirementId) {
   }
   elements["preview-review-popover"].hidden = true;
   hideStatusTooltip();
-  if (target.kind === "issue") {
+  if (target.kind === "issue" || target.kind === "issue-wording") {
     state.queries["rule-issues"] = "";
-    state.ruleIssueFilter = target.filter;
+    state.ruleIssueFilter = getRuleIssueFilterKey(target.issue);
     state.activeRuleIssueKey = target.issue.id;
+    if (target.kind === "issue-wording") {
+      const editor = recheckEditors.get(target.issue.id);
+      const candidate = state.candidates.find(item => item.key === target.candidateKey);
+      editor.view = "wording";
+      editor.ruleId = getEffectiveHostedRuleId(candidate);
+      editor.candidateKey = candidate.key;
+    }
     switchView("catalog");
     setWorkspaceTab("rule-issues");
     const row = elements["rule-issues-list"].querySelector(`[data-rule-issue-key="${CSS.escape(target.issue.id)}"]`);
     scrollApprovalTargetIntoView(row, elements["rule-issues-list"], true);
-    row?.focus({ preventScroll: true });
+    (target.kind === "issue-wording" ? elements["rule-issues-detail"].querySelector("[data-recheck-wording]") : row)?.focus({ preventScroll: true });
     return target;
   }
   if (target.kind === "sources") {
@@ -7604,7 +7990,7 @@ async function navigateApprovalRequirement(requirementId) {
 }
 
 function renderCounts() {
-  const planCount = getPlanCandidates().length;
+  const planCount = getPlanRows().length;
   workbenchStatusBar.update("eligible", { text: formatNumber(state.candidates.length) });
   workbenchStatusBar.update("plan", { text: formatNumber(planCount) });
   elements["plan-activity-count"].textContent = planCount > 999 ? "999+" : formatNumber(planCount);
@@ -7952,7 +8338,7 @@ async function approveAndExport() {
       const response = await fetch("/verify-relationship-reviews", { method: "POST", headers: { "Content-Type": "application/json", "X-Workbench-Operation-Token": config.operationToken }, body: JSON.stringify({ payloadBase64: encodeBase64Utf8(JSON.stringify(request)) }) });
       const verification = await response.json();
       if (!response.ok || verification.valid !== true || getRelationshipReviewSnapshot(subject) !== snapshot) {
-        reviewedCandidates.forEach(candidate => { delete state.session.relationshipReviews[candidate.key]; });
+        reviewedCandidates.forEach(candidate => { state.session.relationshipReviews[candidate.key].status = "stale"; });
         if (getActiveCandidate()) syncRelationshipReviewControls(getActiveCandidate());
         renderDecisionOutputs();
         showToast("The relationship review is no longer valid. Run a fresh check before exporting.", true);
@@ -8049,6 +8435,7 @@ function sessionFromSql(working) {
     };
     if (accepted) {
       const decision = working.decisions.find(item => item.candidateKey === candidateKey);
+      review.checkedWording = accepted.proposedText;
       const snapshot = {
         authoritySha256: accepted.authoritySha256, candidateKey, sourceFiles: working.display.sourceFiles,
         catalog: working.display.catalog, sourceHash: accepted.sourceHash, proposedText: accepted.proposedText
@@ -8177,6 +8564,7 @@ function setSaveIndicator(text, { kind = "success", icon, tooltip = "Save Status
 }
 
 function renderFatalError(error) {
+  setWorkbenchLoadState("failed");
   elements.workspace.classList.remove("icon-paint-pending");
   elements["candidate-list"].innerHTML = "";
   elements["assessment-panel"].innerHTML = `<div class="empty-state"><h2>Workbench Could Not Load</h2><p>${escapeHtml(error.message)}</p></div>`;
@@ -8214,9 +8602,11 @@ function dismissNotification() {
   elements.toast.classList.remove("visible");
 }
 
-function showToast(message, error = false) {
+function showToast(message, error = false, emphasis = []) {
   dismissNotification();
-  elements["toast-message"].textContent = message;
+  const content = elements["toast-message"];
+  if (emphasis.length) content.innerHTML = renderRuleReferences(message, emphasis, "type-emphasis");
+  else content.textContent = message;
   elements.toast.classList.toggle("error", error);
   elements.toast.setAttribute("role", error ? "alert" : "status");
   elements.toast.setAttribute("aria-live", error ? "assertive" : "polite");

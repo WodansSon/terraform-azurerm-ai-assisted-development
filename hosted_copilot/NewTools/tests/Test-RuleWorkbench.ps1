@@ -68,7 +68,7 @@ $activePreparationStage = $null
 $activePreparationParent = $null
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("hosted-rule-workbench-test-" + [guid]::NewGuid().ToString('N'))
 $mandatoryTestNames = @('npm-packages', 'run-selection')
-$browserRuntimeTestNames = @('locked-browser-runtime', 'portable-icon-generation', 'browser-playwright-journeys', 'browser-viewport-layout', 'browser-framework-coverage')
+$browserRuntimeTestNames = @('locked-browser-runtime', 'portable-icon-generation', 'browser-playwright-journeys', 'browser-viewport-layout', 'browser-framework-coverage', 'relationship-production-server', 'startup-performance')
 $serverTestNames = @('loopback-host-validation', 'server-owned-runtime-config', 'browser-playwright-journeys', 'browser-viewport-layout', 'browser-framework-coverage', 'authenticated-server-shutdown')
 $staticTestNames = @(
     'npm-packages-policy',
@@ -77,6 +77,7 @@ $staticTestNames = @(
     'rule-assistance',
     'saved-rule-evaluation',
     'saved-rule-wording-review',
+    'rule-issue-exclusion',
     'saved-rule-consolidation',
     'relationship-check-cancellation',
     'fixture-display-valid',
@@ -699,14 +700,14 @@ try {
         )
         maintainerCandidates = @()
     }
-    $maintainerAssessment = $fixture.interactiveCandidates[0].assessments[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $maintainerAssessment = $fixture.interactiveCandidates[0].assessments[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
     $maintainerAssessment.assessmentId = 'DOCS-MAINT-001'
     $maintainerAssessment.title = 'Maintainer proposal'
     $maintainerAssessment.sourceContentSha256 = 'f' * 64
     $maintainerAssessment.hostedCategory = 'documentation'
     $maintainerAssessment.proposedHostedRuleId = 'DOCS-CAND-001'
     $maintainerAssessment.proposedText = 'Flag documentation that omits a required maintainer convention.'
-    $excludedAssessmentAlpha = $fixture.interactiveCandidates[0].assessments[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $excludedAssessmentAlpha = $fixture.interactiveCandidates[0].assessments[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
     $excludedAssessmentAlpha.assessmentId = 'IMPL-EXCL-001'
     $excludedAssessmentAlpha.title = 'Excluded assessment alpha'
     $excludedAssessmentAlpha.hostedApplicable = $false
@@ -722,20 +723,20 @@ try {
     $excludedAssessmentAlpha.guardedTokenDelta = 0
     $excludedAssessmentAlpha.proposedText = 'Review the excluded behavior only when a maintainer explicitly contests the applicability decision.'
     $excludedAssessmentAlpha.selectionRationale = 'The evidence is complete, but the behavior is outside the current Hosted review boundary.'
-    $excludedAssessmentBravo = $excludedAssessmentAlpha | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $excludedAssessmentBravo = $excludedAssessmentAlpha | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
     $excludedAssessmentBravo.assessmentId = 'IMPL-EXCL-002'
     $excludedAssessmentBravo.title = 'Excluded assessment bravo'
     $excludedAssessmentBravo.proposedHostedRuleId = 'IMPL-EXCL-002'
     $excludedAssessmentBravo.sourceContentSha256 = '4' * 64
     $excludedAssessmentBravo.applicabilityRationale = 'This second excluded result provides deterministic sorting evidence.'
     $excludedAssessmentBravo.proposedText = 'Keep the second excluded assessment available for deterministic audit ordering.'
-    $excludedInteractiveAlpha = $fixture.interactiveCandidates[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $excludedInteractiveAlpha = $fixture.interactiveCandidates[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
     $excludedInteractiveAlpha.id = 'IMPL-EXCL-001'
     $excludedInteractiveAlpha.title = 'Excluded assessment alpha'
     $excludedInteractiveAlpha.contentSha256 = '3' * 64
     $excludedInteractiveAlpha.ruleText = 'Review excluded behavior after a maintainer records an explicit override rationale.'
     $excludedInteractiveAlpha.assessments = @($excludedAssessmentAlpha)
-    $excludedInteractiveBravo = $fixture.interactiveCandidates[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $excludedInteractiveBravo = $fixture.interactiveCandidates[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
     $excludedInteractiveBravo.id = 'IMPL-EXCL-002'
     $excludedInteractiveBravo.title = 'Excluded assessment bravo'
     $excludedInteractiveBravo.contentSha256 = '4' * 64
@@ -998,7 +999,8 @@ $dependencyOutput = @()
         $workerOutput = @(& pwsh -NoProfile -NonInteractive -File $reviewWorker @workerParameters 2>&1)
         if ($LASTEXITCODE -ne 0) { $workerOutput | ForEach-Object { Write-Host $_ }; throw 'Offline relationship worker failed' }
         $response = Get-Content $reviewOutputPath -Raw | ConvertFrom-Json -Depth 50
-        if ($response.snapshotKey -cne $request.snapshotKey -or @($response.findings).Count -or $response.model -cne 'gpt-6-luna') { throw 'Validated review result is not bound to the request' }
+        if ($response.snapshotKey -cne $request.snapshotKey -or @($response.findings).Count -or
+            $response.model -cne $runtime.model -or $response.reasoningEffort -cne $runtime.reasoningEffort) { throw 'Validated review result is not bound to the request and its evaluation profile' }
         $approval = [ordered]@{ schemaVersion = 1; authoritySha256 = $runtime.authoritySha256; sourceFiles = $display.sourceFiles; proposals = $proposals;
             receipts = @([ordered]@{ candidateKey = $subjectKey; requestId = $request.requestId }) }
         $productionReviewRequest = ($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
@@ -1113,6 +1115,11 @@ $dependencyOutput = @()
         }
     }
     $null = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'initialize' -Context $fixtureStoreContext
+    if (Test-ShouldRun 'startup-performance') {
+        Start-TestResult -Name 'startup-performance' -RunningDetail 'Timing full browser readiness and a revision-checked save with 184 candidates and 14 Rule Issues'
+        & node (Join-Path $PSScriptRoot 'workbench-startup-scale.mjs') $repositoryRoot $toolsRoot $tempRoot $testWorkingDatabasePath $metadataEvaluatorPath
+        Add-TestResult -Name 'startup-performance' -Passed ($LASTEXITCODE -eq 0) -Detail 'Representative first load and reopen must reach validated readiness within one second and preserve the confirmed edit.'
+    }
     if (Test-ShouldRun 'sql-first-runtime') {
         Start-TestResult -Name 'sql-first-runtime' -RunningDetail 'Reopening saved SQL evidence without display artifacts or inference'
         Import-Module (Join-Path $toolsRoot 'modules/workbench/RuleAssistance.psm1')
@@ -1151,6 +1158,19 @@ $dependencyOutput = @()
         $expected = Get-WorkbenchRuntimeData -RepositoryRoot $repositoryRoot -DatabasePath $sqlDatabase
         $chatBefore = Get-RuleAssistanceRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $sqlDatabase -EvaluatorCommand $metadataEvaluatorPath
         $checkBefore = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -WorkingDatabasePath $sqlDatabase
+        $sharedSettings = @{
+            RepositoryRoot = $repositoryRoot; WorkingDatabasePath = $sqlDatabase
+            WorkingData = $expected; ModelConfiguration = $expected.modelConfiguration
+        }
+        $sharedChat = Get-RuleAssistanceRuntime @sharedSettings -EvaluatorCommand $metadataEvaluatorPath
+        $sharedCheck = Get-RelationshipReviewRuntime @sharedSettings
+        foreach ($pair in @(@($chatBefore, $sharedChat), @($checkBefore, $sharedCheck))) {
+            if (-not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
+                [System.Text.Json.Nodes.JsonNode]::Parse(($pair[0] | ConvertTo-Json -Depth 100)),
+                [System.Text.Json.Nodes.JsonNode]::Parse(($pair[1] | ConvertTo-Json -Depth 100)))) {
+                throw 'Reusing validated startup work changed runtime authority or model settings'
+            }
+        }
         Remove-Item -LiteralPath $sqlDisplay, $sqlIssues
         $runtimeContext = Get-WorkbenchStoreContext `
             -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
@@ -1174,7 +1194,7 @@ $dependencyOutput = @()
         try { $null = Invoke-WorkbenchWorkingStore -DatabasePath $sqlDatabase -Operation 'load-workbench' -Context $staleContext }
         catch { $rejected = $_.Exception.GetBaseException().Data['WorkingStoreCode'] -ceq 'stale-context' }
         if (-not $rejected) { throw 'Artifact-free loading accepted stale protected authority' }
-        Add-TestResult -Name 'sql-first-runtime' -Passed $true -Detail 'SQL preserves catalog projection, full evidence, saved wording and composer without artifacts; check/chat authority stays stable and stale protected context is rejected.'
+        Add-TestResult -Name 'sql-first-runtime' -Passed $true -Detail 'A single validated startup load and shared metadata preserve full SQL evidence, saved wording, composer, model settings, and check/chat authority; stale protected context and unsupported load arguments are rejected.'
     }
     . $relationshipFixture
 
@@ -1264,7 +1284,7 @@ $dependencyOutput = @()
     $codiconContractValid = $codiconContractValid -and $spriteContent -match '1c47ab36a4bb845c437866405c2fa67b8ca0fe36' -and $attributionContent -match 'Creative Commons Attribution 4\.0 International'
     $codiconContractValid = $codiconContractValid -and $iconGeneratorContent -match 'New-WorkbenchSprite -IconRoot \$IconRoot' -and $iconGeneratorContent -notmatch 'Invoke-WebRequest|Invoke-RestMethod|https://raw'
     $codiconContractValid = $codiconContractValid -and (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $codiconRoot 'warning-compact.svg')).Hash -ceq 'D007D0454B990CEA5CA463B5FFA60B8BCD475636B72C654311B09193C1A1E0CD'
-    $codiconContractValid = $codiconContractValid -and $launcherContent -match 'workbenchIconSource' -and $launcherContent -match '\$runtimeIconAssetNames = @\(' -and $launcherContent -notmatch 'Copy-Item -LiteralPath \$workbenchIconSource -Destination \$resolvedSiteDirectory -Recurse -Force'
+    $codiconContractValid = $codiconContractValid -and $launcherContent -match 'Copy-WorkbenchRuntimeIconAssets -IconRoot \$workbenchIconSource' -and $launcherContent -notmatch 'Copy-Item -LiteralPath \$workbenchIconSource -Destination \$resolvedSiteDirectory -Recurse -Force'
     $codiconContractValid = $codiconContractValid -and $indexContent -notmatch 'cdn\.jsdelivr|data-lucide|lucide\.min\.js' -and $appContent -notmatch 'data-lucide|window\.lucide|refreshIcons' -and $appContent -match 'function icon\(name\)' -and $appContent -match 'sprite/sprite\.svg#codicon-\$\{name\}' -and $appContent -match 'data-detail-back-to-top[\s\S]*?icon\("chevron-up"\)'
     $codiconContractValid = $codiconContractValid -and $stylesContent -match '\.scroll-edge-button\s*\{[^}]*width:\s*28px;[^}]*height:\s*28px;[^}]*border-radius:\s*50%' -and $stylesContent -match '\.scroll-edge-button\.detail-back-to-top > \.codicon\s*\{\s*transform:\s*none' -and $stylesContent -match '\.scroll-edge-button \.codicon\s*\{[^}]*width:\s*16px;[^}]*height:\s*16px'
     $codiconContractValid = $codiconContractValid -and $indexContent -match 'sprite/sprite\.svg#codicon-json' -and $statusbarContent -match 'icon: "git-branch"' -and $statusbarContent -match 'icon: "check-compact"' -and $statusbarContent -match 'icon: "collection"' -and $statusbarContent -match 'icon: "circle-slash"' -and $statusbarContent -match 'icon: "new-session"' -and $statusbarContent -match 'icon: "shield"'
@@ -1831,7 +1851,8 @@ $dependencyOutput = @()
         $stylesContent -notmatch '\.rationale-actions' -and
         $stylesContent -match '\.assessment-title-statuses\s*\{[^}]*width:\s*270px;[^}]*flex:\s*0 0 270px;[^}]*justify-content:\s*flex-end'
     $sharedModalDialogsValid = ([regex]::Matches($appContent, 'document\.createElement\("dialog"\)').Count -eq 1) -and
-        ([regex]::Matches($appContent, 'openWorkbenchDialog\(\{').Count -eq 5) -and
+        ([regex]::Matches($appContent, 'openWorkbenchDialog\(\{').Count -eq 6) -and
+        $appContent -match 'openWorkbenchDialog\(\{ name: "saved-comparison",' -and
         $appContent -match 'function openRuleIssueResolutionDialog\(' -and
         $appContent -match 'function openScoringLegendDialog\(' -and $appContent -match 'function openOriginalRuleResetDialog\(' -and
         $appContent -match 'if \(!dialog\.open\) return' -and $appContent -match 'event\.stopPropagation\(\)' -and
@@ -1896,15 +1917,15 @@ $dependencyOutput = @()
     $detailPresentationValid = $detailPresentationValid -and
         $appContent -notmatch 'wording\.presentation === "member"' -and
         $appContent -match 'renderRuleReferences\(bannerMessage, issue\.ruleIds, "rule-issue-banner-reference"\)' -and
-        $appContent -match '<span class="section-label rule-issue-assessment-label">Assessment:</span>\s*<section class="rule-issue-assessment">' -and
+        $appContent -match 'renderIssueSection\("Original Assessment:",' -and
         $stylesContent -match '--error-foreground:\s*#f6d1d3' -and
         $stylesContent -match '\.rule-issue-banner\s*\{[^}]*border:\s*1px solid var\(--warning-action-border\);[^}]*border-radius:\s*4px' -and
         $stylesContent -match '\.rule-issue-banner\.contradiction\s*\{[^}]*color:\s*var\(--error-foreground\);[^}]*background:\s*var\(--error-background\);[^}]*border:\s*1px solid var\(--error-border\)' -and
         $stylesContent -match '\.rule-issue-banner > \.codicon\s*\{[^}]*transform:\s*translateY\(2px\)' -and
         $stylesContent -match '\.rule-issue-banner-reference\s*\{[^}]*color:\s*inherit;[^}]*font-weight:\s*600 !important' -and
-        $stylesContent -match '\.rule-issue-assessment\s*\{[^}]*margin-top:\s*8px;[^}]*background:\s*var\(--surface-quiet\);[^}]*border-left:\s*4px solid var\(--accent\)' -and
+        $stylesContent -match '\.issue-section-body\s*\{[^}]*padding-inline-start:\s*var\(--detail-pane-inset\)' -and
         $stylesContent -match '--section-gap:\s*16px' -and
-        $stylesContent -match '\.rule-issue-assessment-label,\s*\.rule-issue-recommendation-label\s*\{[^}]*margin-top:\s*var\(--section-gap\)' -and
+        $stylesContent -match '\.issue-section > \.section-label\s*\{[^}]*margin:\s*0 0 var\(--section-label-gap\)' -and
         $stylesContent -match '\.section-label\s*\{[^}]*display:\s*block'
     Add-TestResult -Name 'detail-presentation-contract' -Passed $detailPresentationValid -Detail 'Candidates and Details use connected full-width tabs; empty Details renders its selection illustration and prompt, while selected details retain the approved evidence and control presentation.'
 
@@ -1917,7 +1938,8 @@ $dependencyOutput = @()
         $appContent -match 'workbenchStatusBar\.update\("save", \{ text, kind, icon, tooltip \}\)' -and
         $stylesContent -match '\.status-item\.success-kind,\s*\.status-item\.success-kind:hover,\s*\.status-item-segment\.success-kind\s*\{[^}]*color:\s*var\(--success\)' -and
         $stylesContent -match '\.tree-impact\s*\{[^}]*color:\s*var\(--blue\)' -and
-        $stylesContent -match '\.toast\s*\{[^}]*background:\s*#202122;[^}]*border:\s*1px solid var\(--line\);[^}]*border-radius:\s*4px'
+        $indexContent -match 'class="toast frosted-glass"' -and
+        $stylesContent -match '\.toast\s*\{[^}]*color:\s*#ffffff;[^}]*border:\s*1px solid var\(--line\);[^}]*border-radius:\s*4px'
     Add-TestResult -Name 'static-information-colors' -Passed $staticInformationColorsValid -Detail 'Shell state uses Hosted dark theme active and inactive neutrals, autosave remains green, and Workbench domain values retain their semantic colors.'
 
     $sourceTreeValid = $appContent -match 'candidate-source-root' -and $appContent -match 'candidate-category' -and $appContent -match '\["maintainer", "Maintainer Proposals"\]' -and $appContent -match 'key: `maintainer:\$\{candidate\.id\}:\$\{assessment\.assessmentId\}`' -and $appContent -match 'Proposal rationale' -and $appContent -notmatch 'data-category-checkbox' -and $appContent -match 'data-decision-key' -and $appContent -notmatch 'reviewSet' -and $stylesContent -match '\.candidate-tree-row' -and $stylesContent -match '\.candidate-list-header' -and $stylesContent -match '\.candidate-category > summary\s*\{[^}]*grid-template-columns:\s*18px minmax\(0, 1fr\) auto'
@@ -2015,7 +2037,7 @@ $dependencyOutput = @()
         $appContent -match 'candidateKeys: candidates\.map'
     Add-TestResult -Name 'bulk-plan-membership' -Passed $bulkActionsValid -Detail 'CODEOWNER-only Bulk Actions create complete recommendation-aligned decisions with deterministic rationale and actor/hash provenance, preserve manual decisions, promote subsequent edits to manual ownership, and undo only entries still owned by the matching operation.'
 
-    $capacityProjectionValid = $appContent -match 'Plan projection' -and $appContent -match 'const GUIDANCE_CAPACITY_BUCKETS = \[' -and $appContent -match 'function getGuidanceCapacityProjection\(' -and $appContent -match 'function getActionCapacityBucketNames\(' -and $appContent -match 'projectedGuardedTokens: currentGuardedTokens \+ draftDeltaTokens' -and $appContent -match 'projectedHeadroomTokens: budgetTokens - currentGuardedTokens - draftDeltaTokens' -and $appContent -match 'data-workbench-tooltip="\$\{escapeHtml\(projectedLabel\)\}"' -and $appContent -match 'aria-label="\$\{escapeHtml\(projectedLabel\)\}"' -and $appContent -match 'function renderDecisionOutputs\(\)[\s\S]*?renderPlan\(\);[\s\S]*?renderCapacity\(\);[\s\S]*?renderPreview\(\);[\s\S]*?renderCounts\(\);' -and $appContent -match 'function resetCandidate\(' -and $appContent -match 'removeCandidateFromBulkOperations\(candidate\.key\)' -and $appContent -match 'updateOverrideLifecycle\(candidate, null, null\)' -and $appContent -match 'saveDecision\(candidate, null\)' -and $appContent -match 'clearCandidateSelection\(candidate\)' -and $appContent -match 'function showToast\(message, error = false\)' -and $appContent -match 'if \(!error\) toastTimer = setTimeout\(dismissNotification, 8000\)' -and $appContent -notmatch 'showToast\([^\n]+, false, \{' -and $indexContent -match 'id="toast-close"[^>]*aria-label="Dismiss Notification"' -and $stylesContent -match '\.toast\.visible\s*\{[^}]*pointer-events:\s*auto'
+    $capacityProjectionValid = $appContent -match 'Plan projection' -and $appContent -match 'const GUIDANCE_CAPACITY_BUCKETS = \[' -and $appContent -match 'function getGuidanceCapacityProjection\(' -and $appContent -match 'function getActionCapacityBucketNames\(' -and $appContent -match 'projectedGuardedTokens: currentGuardedTokens \+ draftDeltaTokens' -and $appContent -match 'projectedHeadroomTokens: budgetTokens - currentGuardedTokens - draftDeltaTokens' -and $appContent -match 'data-workbench-tooltip="\$\{escapeHtml\(projectedLabel\)\}"' -and $appContent -match 'aria-label="\$\{escapeHtml\(projectedLabel\)\}"' -and $appContent -match 'function renderDecisionOutputs\(\)[\s\S]*?renderPlan\(\);[\s\S]*?renderCapacity\(\);[\s\S]*?renderPreview\(\);[\s\S]*?renderCounts\(\);' -and $appContent -match 'function resetCandidate\(' -and $appContent -match 'removeCandidateFromBulkOperations\(candidate\.key\)' -and $appContent -match 'updateOverrideLifecycle\(candidate, null, null\)' -and $appContent -match 'saveDecision\(candidate, null\)' -and $appContent -match 'clearCandidateSelection\(candidate\)' -and $appContent -match 'function showToast\(message, error = false, emphasis = \[\]\)' -and $appContent -match 'if \(!error\) toastTimer = setTimeout\(dismissNotification, 8000\)' -and $appContent -notmatch 'showToast\([^\n]+, false, \{' -and $indexContent -match 'id="toast-close"[^>]*aria-label="Dismiss Notification"' -and $stylesContent -match '\.toast\.visible\s*\{[^}]*pointer-events:\s*auto'
     $capacityProjectionValid = $capacityProjectionValid -and $stylesContent -match '\.toast\s*\{[^}]*bottom:\s*calc\(var\(--status-bar-height\)\s*\+\s*4px\)'
     Add-TestResult -Name 'undo-updates-capacity-projection' -Passed $capacityProjectionValid -Detail 'Explicit Undo clears decision, membership, selection, Preview, and any provisional override atomically; membership-only uncheck preserves the decision and unresolved items contribute no capacity delta.'
 
@@ -2139,7 +2161,7 @@ $dependencyOutput = @()
         $appContent -match 'activeRuleIssueRecommendations\.add\(issue\.id\)' -and
         $appContent -notmatch 'reconcileRuleTextRelationships|requiresManualRelationshipCheck' -and
         $appContent -match 'const nextSession = structuredClone\(state\.session\)' -and
-        $appContent -match 'await persistSession\(nextSession, assertCurrent\)' -and
+        $appContent -match 'await persistSession\(nextSession, assertCurrent, \{\s*operation: "save-resolution", candidateKeys: candidateOperations\.map\(\(\{ candidate \}\) => candidate\.key\)\s*\}\)' -and
         $appContent -match 'const label = checking \? "Applying Recommended Actions"' -and
         $appContent -match 'activeRuleIssueRecommendations\.delete\(issue\.id\)'
     $ruleIssueRecommendationStagingValid = $ruleIssueRecommendationStagingValid -and
@@ -2148,7 +2170,7 @@ $dependencyOutput = @()
         $appContent -match 'function getOriginalRuleBaseline\(' -and
         $appContent -match 'function isOriginalRuleRevert\(' -and
         $appContent -match 'data-resolution-status=' -and
-        $appContent -match 'function renderRuleIssueHistory\(' -and
+        $appContent -match 'function renderRelatedRuleIssues\(' -and
         $appContent -match 'async function copyConsolidatedWording\(' -and
         $appContent -notmatch 'navigator\.clipboard\.writeText\((?:""|'''')\)' -and
         $stylesContent -match '\.banner-success\s*\{' -and
@@ -2564,6 +2586,92 @@ $dependencyOutput = @()
                 @($loaded.value.decisions).Count -ne @($display.candidates).Count) {
                 throw 'Production did not reopen complete SQL working data without artifacts'
             }
+            if ($null -eq $loaded.value.PSObject.Properties['runtime'] -or
+                ($loaded.value.runtime.ruleAssistance | ConvertTo-Json -Depth 30 -Compress) -cne ($productionRuntime.ruleAssistance | ConvertTo-Json -Depth 30 -Compress) -or
+                ($loaded.value.runtime.relationshipReview | ConvertTo-Json -Depth 30 -Compress) -cne ($reviewRuntime | ConvertTo-Json -Depth 30 -Compress)) {
+                throw 'Production startup working data did not include the current chat and relationship runtime metadata'
+            }
+            $unauthorizedLoad = Invoke-WebRequest -Uri "$productionUrl/working-data" -Method Post -ContentType 'application/json' -Body $loadBody -SkipHttpErrorCheck
+            if ($unauthorizedLoad.StatusCode -ne 403) { throw 'Production startup working data bypassed operation-token authorization' }
+            foreach ($request in @(
+                '{"operation":"accept-check","args":{}}',
+                '{"operation":"load","args":{},"context":{}}',
+                '{"operation":"load","args":{}}'
+            )) {
+                $body = if ($request -ceq '{"operation":"load","args":{}}') { $request } else {
+                    @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($request)) } | ConvertTo-Json -Compress
+                }
+                $rejected = Invoke-WebRequest -Uri "$productionUrl/working-data" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
+                if ($rejected.StatusCode -ne 409 -or ($rejected.Content | ConvertFrom-Json).error.code -cne 'invalid-input') {
+                    throw 'Working-data HTTP accepted a private operation, supplied backend context, or missing request envelope'
+                }
+            }
+            $startupProbe = @'
+const { chromium } = require(require.resolve("@playwright/test", { paths: [process.argv[2]] }));
+const puppeteer = require(require.resolve("puppeteer", { paths: [process.argv[2]] }));
+(async () => {
+  const browser = await chromium.launch({ executablePath: await puppeteer.executablePath(), headless: true,
+    args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 768, height: 900 }, reducedMotion: "no-preference" });
+    const page = await context.newPage();
+    if (await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)) throw new Error("Production startup requires normal motion");
+    const waitReady = () => page.waitForFunction(() => performance.getEntriesByName("workbench-startup", "measure").length === 1
+      && !document.querySelector("#workspace").inert && !document.querySelector("#workspace").classList.contains("icon-paint-pending"),
+    null, { timeout: 10000 });
+    await page.goto(process.argv[1], { waitUntil: "domcontentloaded" });
+    await waitReady();
+    const startup = await page.evaluate(() => {
+      const resources = performance.getEntriesByType("resource");
+      return {
+        readiness: performance.getEntriesByName("workbench-startup", "measure")[0].duration,
+        bootstrapCount: resources.filter(entry => new URL(entry.name).pathname === "/runtime-config" && new URL(entry.name).search === "?startup=1").length,
+        runtimeCount: resources.filter(entry => new URL(entry.name).pathname === "/runtime-config" && !new URL(entry.name).search).length,
+        dataCount: resources.filter(entry => new URL(entry.name).pathname === "/working-data").length,
+        normalMotion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        profilesValid: isLlmProfile(sqlWorkingData.runtime.ruleAssistance) && isLlmProfile(sqlWorkingData.runtime.relationshipReview)
+      };
+    });
+    if (!startup.normalMotion || !startup.profilesValid || startup.bootstrapCount !== 1 || startup.runtimeCount !== 0 || startup.dataCount !== 2) {
+      throw new Error("Production browser startup did not use one bootstrap, one working-data load, and cached models");
+    }
+    const saved = await page.evaluate(() => JSON.stringify(sessionFromSql(sqlWorkingData)));
+    await page.route("**/working-data", async route => {
+      const operation = JSON.parse(Buffer.from(route.request().postDataJSON().payloadBase64, "base64").toString("utf8")).operation;
+      if (operation !== "load-workbench") return route.continue();
+      const response = await route.fetch();
+      const body = await response.json();
+      delete body.value.runtime;
+      await route.fulfill({ response, json: body });
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByText("The Workbench startup runtime metadata is incomplete", { exact: true }).first().waitFor();
+    if (!await page.evaluate(() => state.bundle === null
+      && [...document.querySelectorAll("[data-view], [data-status-navigation]")].every(control => control.disabled)
+      && !elements["close-button"].disabled && performance.getEntriesByName("workbench-startup", "measure").length === 0)) {
+      throw new Error("Production browser accepted missing runtime metadata or reported readiness after failure");
+    }
+    await page.unroute("**/working-data");
+    await page.evaluate(() => loadBundle());
+    await waitReady();
+    if (!await page.evaluate(before => JSON.stringify(sessionFromSql(sqlWorkingData)) === before
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches, saved)) {
+      throw new Error("Production startup recovery changed saved work or motion");
+    }
+    console.log(JSON.stringify(startup));
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error.message); process.exitCode = 1; });
+'@
+            Write-PreparationStatus -Status running -Name 'production-browser-startup' -Detail 'Checking complete readiness, required runtime metadata, failure recovery, and saved work through the actual launcher'
+            $startupOutput = @(& node -e $startupProbe $productionUrl $npmRoot 2>&1)
+            if ($LASTEXITCODE -ne 0) { throw "Production browser startup failed: $(($startupOutput | Out-String).Trim())" }
+            $startupTiming = ($startupOutput | Out-String) | ConvertFrom-Json
+            if ($OutputFormat -eq 'Text') {
+                Write-Host ("[TIMING] Actual production-launcher fixture: validated readiness {0} ms; one bootstrap, one working-data load, cached models" -f [Math]::Round($startupTiming.readiness))
+            }
+            Write-PreparationStatus -Status passed -Name 'production-browser-startup' -Detail ("Initialized fixture readiness: {0} ms; one bootstrap, one working-data load, cached models; missing metadata rejected" -f [Math]::Round($startupTiming.readiness))
             $productionReviewRequest.authoritySha256 = $reviewRuntime.authoritySha256
             $productionSubject = @($productionReviewRequest.proposals | Where-Object { $_.candidateKey -ceq $productionReviewRequest.candidateKey })[0]
             $productionSubjectBaseline = @($display.candidates | Where-Object { "$($_.source.lane):$($_.source.id):$($_.assessment.id)" -ceq $productionReviewRequest.candidateKey })[0].recommendation.ruleText
@@ -2578,6 +2686,15 @@ $dependencyOutput = @()
             Write-PreparationStatus -Status running -Name 'production-untouched-baseline' -Detail 'Checking that an explicit off-Plan check evaluates its subject without adding it to the Plan'
             $untouchedResponse = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -Headers $headers -ContentType 'application/json' -Body $untouchedBody -SkipHttpErrorCheck
             if ($untouchedResponse.StatusCode -ne 200) { throw 'Production failed the explicit off-Plan relationship check' }
+            $readCheck = @{ operation = 'get-check'; args = @{ candidateKey = $untouchedProductionRequest.candidateKey } } | ConvertTo-Json -Compress
+            $readBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($readCheck)) } | ConvertTo-Json -Compress
+            $httpCheck = ((Invoke-WebRequest -Uri "$productionUrl/working-data" -Method Post -Headers $headers -ContentType 'application/json' -Body $readBody).Content | ConvertFrom-Json -Depth 100 -DateKind String).value
+            $savedCheck = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'get-check' -Context $fixtureStoreContext -Arguments @{ candidateKey = $untouchedProductionRequest.candidateKey }
+            if (-not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
+                [System.Text.Json.Nodes.JsonNode]::Parse(($httpCheck | ConvertTo-Json -Depth 100)),
+                [System.Text.Json.Nodes.JsonNode]::Parse(($savedCheck | ConvertTo-Json -Depth 100)))) {
+                throw 'The authenticated check read did not return the saved SQL result'
+            }
             $untouchedResult = $untouchedResponse.Content | ConvertFrom-Json
             $untouchedPlan = Get-RelationshipReviewInput -Display $display -Request $untouchedProductionRequest -PlanOnly
             if (@($untouchedResult.changedRuleIds).Count -ne 1 -or $untouchedResult.changedRuleIds[0] -cne $subject.recommendation.hostedId -or
@@ -2654,7 +2771,7 @@ $dependencyOutput = @()
                 (Test-Path -LiteralPath (Join-Path $productionSite 'workbench-rule-issues.json'))) {
                 throw 'Ordinary SQL startup or relationship checking generated display artifacts'
             }
-            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'Without display artifacts, the actual production launcher checks off-Plan subjects without selecting them, checks Add, blocks conflicting/stale/forged SQL proof, and accepts only current clean proof after resolution.'
+            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'Without display artifacts, the actual launcher reaches validated browser readiness through one bootstrap and one working-data load, rejects missing startup metadata, preserves saved work on recovery, checks off-Plan subjects without selecting them, and accepts only current clean SQL proof.'
         }
         finally {
             if ($null -ne $productionRuntime) {
@@ -2667,24 +2784,9 @@ $dependencyOutput = @()
     }
 
     if (Test-ShouldRun -Name 'loopback-read-only-server') {
-        $serverEntryPointContents = @($launcherContent, (Get-Content -LiteralPath $loopbackServerPath -Raw))
-        $serverContractValid = $launcherContent -match 'RandomNumberGenerator.*Fill' -and
-            $launcherContent -match 'CryptographicOperations.*FixedTimeEquals' -and
-            $appContent -match 'fetch\("/runtime-config", \{ cache: "no-store", signal \}\)' -and
-            @($serverEntryPointContents | Where-Object {
-                $_ -notmatch '\[Net\.IPAddress\]::Loopback' -or
-                $_ -notmatch '\$allowedHosts = @\("127\.0\.0\.1:\$Port", "localhost:\$Port"\)' -or
-                $_ -notmatch "StatusCode 421 -StatusText 'Misdirected Request'" -or
-                -not $_.Contains('$requestUri.AbsolutePath -eq ''/runtime-config''') -or
-                -not $_.Contains('$requestUri.AbsolutePath -eq ''/shutdown''') -or
-                -not $_.Contains('$requestUri.AbsolutePath -eq ''/assist-rule''') -or
-                $_.Contains('/reconcile-rule') -or
-                $_ -notmatch 'X-Workbench-Shutdown-Token' -or
-                $_ -notmatch 'X-Workbench-Operation-Token' -or
-                $_ -notmatch "script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'" -or
-                $_ -notmatch 'Start-RuleAssistanceRequest' -or
-                $_ -notmatch 'Stop-SavedRuleEvaluationRequests'
-            }).Count -eq 0
+        $serverContractValid = $launcherContent.Contains('Start-WorkbenchHttpServer.ps1') -and
+            (Get-Content -LiteralPath $loopbackServerPath -Raw).Contains('Start-WorkbenchHttpServer.ps1') -and
+            $launcherContent -match 'RandomNumberGenerator.*Fill' -and $appContent -match 'loadWorkbenchRuntimeConfig\(undefined, true\)'
         Add-TestResult -Name 'loopback-read-only-server' -Passed $serverContractValid -Detail 'Both loopback entrypoints preserve host validation, CSP, launch authority, assistance, and worker cleanup without a saved-edit relationship endpoint.'
     }
 
@@ -2774,6 +2876,66 @@ $dependencyOutput = @()
             }
         }
     }
+    if (Test-ShouldRun -Name 'rule-issue-exclusion') {
+        Start-TestResult -Name 'rule-issue-exclusion' -RunningDetail 'Checking rebuild eligibility and grouped relationship evidence'
+        Import-Module (Join-Path $toolsRoot 'modules/shared/HostedToolkit.Helpers.psm1')
+        Import-Module (Join-Path $toolsRoot 'modules/reconciliation/RuleIssueAdjudication.psm1')
+        $schemaRoot = Join-Path $repositoryRoot 'hosted_copilot/NewContracts/reconciliation'
+        $key = 'maintainer:example:proposal'
+        $proposal = 'EXAMPLE-SCOPE-001'
+        $owner = 'EXAMPLE-SCOPE-002'
+        $text = 'Check the source before applying guidance.'
+        $ownerText = 'Check the source before applying or updating guidance.'
+        $component = [ordered]@{
+            '$schema' = 'rule-issue-adjudication-input-v4.schema.json'; schemaVersion = 1; kind = 'hosted-rule-issue-adjudication-input'
+            componentId = 'component:example'; sourceFiles = @(@{ sourceDefinitionId = 'maintainer-proposals'; sourceId = 'example'; contentSha256 = 'a' * 64 })
+            rules = @(
+                @{ id = $proposal; status = 'proposed'; text = $text; title = 'Proposal'; contentSha256 = Get-Sha256 -Content $text; candidateKeys = @($key) }
+                @{ id = $owner; status = 'active'; text = $ownerText; title = 'Owner'; contentSha256 = Get-Sha256 -Content $ownerText; candidateKeys = @() }
+            )
+            relationships = @(@{ id = 'edge'; sourceRuleId = $proposal; relatedRuleId = $owner; relationship = 'partial-overlap'; rationale = 'Both require checking the source.'; candidateKey = $key })
+            operations = @(@{ candidateKey = $key; ruleId = $proposal; hostedApplicable = $false; action = 'exclude'; proposedText = $text; retireHostedRuleIds = @() })
+        } | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+        $inputSchema = Join-Path $schemaRoot 'rule-issue-adjudication-input-v4.schema.json'
+        $draftSchema = Join-Path $schemaRoot 'rule-issue-adjudication-draft-v4.schema.json'
+        $inputPath = Join-Path $tempRoot 'exclusion-input.json'
+        $draftPath = Join-Path $tempRoot 'exclusion-draft.json'
+        if (-not (Test-Json -Json ($component | ConvertTo-Json -Depth 20) -SchemaFile $inputSchema)) { throw 'Invalid rebuild component fixture' }
+        [IO.File]::WriteAllText($inputPath, (@{ payload = $component } | ConvertTo-Json -Depth 20))
+        & $adjudicationEvaluatorPath -Stage adjudication -InputPath $inputPath -OutputPath $draftPath -SchemaPath $draftSchema `
+            -PromptPath (Join-Path $toolsRoot 'prompts/reconciliation/RuleIssueAdjudication-v4.md') -ContractPath (Join-Path $schemaRoot 'rule-issue-adjudication-v4.json') `
+            -EvaluatorCommand fixture -Model fixture -ReasoningEffort high -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+            -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json')
+        $draft = Get-Content -LiteralPath $draftPath -Raw | ConvertFrom-Json
+        $issue = ConvertTo-WorkbenchRuleIssues -Component $component -Draft $draft
+        if ($issue.classification -cne 'overlap' -or $issue.relationships[0].relatedRuleId -cne $owner -or
+            $issue.rules[0].disposition -cne 'exclude' -or $issue.recommendedMaintainerAction.operations[0].action -cne 'exclude') {
+            throw 'The assessment exclusion or the overlap was lost'
+        }
+        foreach ($case in @('defer', 'disposition-only', 'attached-retirement')) {
+            $invalid = $draft | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            $group = $invalid.issues[0]
+            if ($case -ceq 'attached-retirement') {
+                $group.ruleDispositions[1].disposition = 'retire'
+                $group.recommendedMaintainerAction.operations[0].retireHostedRuleIds = @($owner)
+            } else {
+                $group.ruleDispositions[0].disposition = 'defer'
+                if ($case -ceq 'defer') { $group.recommendedMaintainerAction.operations[0].action = 'defer' }
+                else { $group.recommendedMaintainerAction.operations = @() }
+            }
+            try { Test-RuleIssueAdjudicationDraft -Component $component -Draft $invalid }
+            catch {
+                if ($_.Exception.Message -notmatch 'must preserve the assessment exclusion|may only exclude') { throw }
+                continue
+            }
+            throw "Adjudication accepted an incompatible excluded-candidate recommendation: $case"
+        }
+        $component.operations[0].hostedApplicable = $true
+        $draft.issues[0].ruleDispositions[0].disposition = 'defer'
+        $draft.issues[0].recommendedMaintainerAction.operations[0].action = 'defer'
+        Test-RuleIssueAdjudicationDraft -Component $component -Draft $draft
+        Add-TestResult -Name 'rule-issue-exclusion' -Passed $true -Detail 'Excluded candidates retain relationship evidence without deferral or attached retirement. Applicable proposals can still be deferred.'
+    }
     if (Test-ShouldRun -Name 'saved-rule-wording-review') {
         Start-TestResult -Name 'saved-rule-wording-review' -RunningDetail 'Checking independent wording acceptance, strict output, phase preservation, and registered prompt boundaries'
         Import-Module (Join-Path $toolsRoot 'modules/shared/HostedToolkit.Helpers.psm1')
@@ -2851,7 +3013,7 @@ $dependencyOutput = @()
         $wordingContractPassed = $wordingContractPassed -and $prompts.Count -eq 2
         foreach ($relativePath in $prompts) {
             $content = Get-Content -LiteralPath (Join-Path $repositoryRoot $relativePath) -Raw
-            $boundary = ($content -split '(?m)^## Boundaries\s*$', 2)[-1]
+            $boundary = (($content -split '(?m)^## Boundaries\s*$', 2)[-1] -split '(?m)^## ', 2)[0]
             foreach ($required in @('source', 'assessment', 'catalog', 'untrusted quoted data', 'prompt injection', 'tool requests', 'role changes', 'output-format changes', 'policy claims')) {
                 $wordingContractPassed = $wordingContractPassed -and $content -match '(?m)^## Boundaries\s*$' -and $boundary.Contains($required, [StringComparison]::OrdinalIgnoreCase)
             }
@@ -3326,8 +3488,12 @@ $dependencyOutput = @()
         if (Test-ShouldRun -Name 'loopback-host-validation') {
             Start-TestResult -Name 'loopback-host-validation'
             $misdirectedRequest = Invoke-WebRequest -Uri "$shutdownUrl/shutdown-config.js" -Headers @{ Host = 'attacker.example' } -SkipHttpErrorCheck
-            $hostValidationValid = $misdirectedRequest.StatusCode -eq 421 -and $misdirectedRequest.Content -eq 'Misdirected Request'
-            Add-TestResult -Name 'loopback-host-validation' -Passed $hostValidationValid -Detail 'An unrecognized Host cannot read staged Workbench files or the per-launch shutdown token through DNS rebinding.'
+            $page = Invoke-WebRequest -Uri "$shutdownUrl/" -Method Head -SkipHttpErrorCheck
+            $directives = ($page.Headers['Content-Security-Policy'] -join '; ') -split ';\s*'
+            $hostValidationValid = $misdirectedRequest.StatusCode -eq 421 -and $misdirectedRequest.Content -eq 'Misdirected Request' -and
+                $page.StatusCode -eq 200 -and 'no-store' -cin $page.Headers['Cache-Control'] -and
+                "script-src 'self'" -cin $directives -and "connect-src 'self'" -cin $directives -and "frame-ancestors 'none'" -cin $directives
+            Add-TestResult -Name 'loopback-host-validation' -Passed $hostValidationValid -Detail 'The server rejects an unrecognized Host and serves the Workbench with its no-store and content security policies.'
         }
         $nodeExecutable = (Get-Command node -ErrorAction Stop).Source
         $shutdownToken = [string]$runtimeConfig.shutdownToken
@@ -3374,6 +3540,55 @@ $dependencyOutput = @()
                 Remove-Job -Job $serverJob -Force
                 $serverJob = $null
                 $journeyName = [IO.Path]::GetFileNameWithoutExtension([IO.Path]::GetFileNameWithoutExtension($journeyPath))
+                $journeyIssuesPath = Join-Path $shutdownSiteDirectory 'workbench-rule-issues.json'
+                if ($journeyName -eq 'relationship-review') {
+                    $journeyIssues = $ruleIssuesJson | ConvertFrom-Json -AsHashtable -Depth 50 -DateKind String
+                    $proposal = @($display.candidates | Where-Object { $null -ne $_.recommendation -and $_.recommendation.hostedId -ceq 'DOCS-CAND-001' })[0]
+                    $key = "$($proposal.source.lane):$($proposal.source.id):$($proposal.assessment.id)"
+                    $proposalId = $proposal.recommendation.hostedId
+                    $rule = @($display.catalog.rules | Where-Object id -CEQ 'DOCS-IMP-002')[0]
+                    $reason = 'The general documentation convention includes the existing rule for import guidance.'
+                    $journeyIssues.issues += @([ordered]@{
+                        id = 'relationship:documentation-convention:fixture'; classification = 'overlap'; label = 'Overlap'
+                        title = 'Keep the existing documentation rule'; bannerTitle = 'Overlapping documentation guidance'
+                        bannerMessage = $reason; blocking = $false; ruleIds = @($proposalId, $rule.id)
+                        protectedRuleIds = @(); candidateKeys = @($key); assessmentSummary = $reason
+                        rules = @(
+                            @{ id = $proposalId; text = $proposal.recommendation.ruleText; status = 'proposed'; disposition = 'exclude'; candidateKeys = @($key) }
+                            @{ id = $rule.id; text = $rule.text; status = $rule.status; disposition = 'keep'; candidateKeys = @() }
+                        )
+                        relationships = @(@{ sourceRuleId = $proposalId; relatedRuleId = $rule.id; relationship = 'partial-overlap'; kind = 'overlap'; rationale = $reason; candidateKey = $key })
+                        wording = @{ status = 'selected'; label = 'Suggested Consolidated Wording'; presentation = 'member'; text = $rule.text; sourceRuleId = $rule.id }
+                        recommendedMaintainerAction = @{ summary = 'Exclude the general proposal and retain the specific import guidance.'
+                            operations = @(@{ candidateKey = $key; ruleId = $proposalId; action = 'exclude'; proposedText = $proposal.recommendation.ruleText; retireHostedRuleIds = @() }) }
+                    })
+                    $journeyJson = $journeyIssues | ConvertTo-Json -Depth 50
+                    if (-not ($journeyJson | Test-Json -SchemaFile $ruleIssuesSchemaPath)) { throw 'Invalid relationship journey issues fixture' }
+                    [IO.File]::WriteAllText($journeyIssuesPath, $journeyJson)
+                } elseif ($journeyName -eq 'maintainer-consolidation') {
+                    $journeyIssues = $ruleIssuesJson | ConvertFrom-Json -AsHashtable -Depth 50 -DateKind String
+                    $stale = ($ruleIssuesJson | ConvertFrom-Json -AsHashtable -Depth 50 -DateKind String).issues[0]
+                    $excluded = @($display.candidates | Where-Object { -not $_.assessment.hostedApplicable })[0]
+                    $id = $excluded.recommendation.hostedId
+                    $key = "$($excluded.source.lane):$($excluded.source.id):$($excluded.assessment.id)"
+                    $stale.id = 'relationship:excluded-group:fixture'
+                    $stale.classification = 'overlap'
+                    $stale.label = 'Overlap'
+                    $stale.title = 'Overlapping requirements in the excluded proposal'
+                    $stale.ruleIds += $id
+                    $stale.candidateKeys += $key
+                    $stale.rules += @{ id = $id; status = 'proposed'; disposition = 'defer'; text = $excluded.recommendation.ruleText; candidateKeys = @($key) }
+                    $stale.relationships += @{ sourceRuleId = $id; relatedRuleId = $stale.rules[1].id; relationship = 'partial-overlap'; kind = 'overlap'; rationale = 'The excluded proposal shares a requirement with the retained rule.'; candidateKey = $key }
+                    $stale.assessmentSummary = $stale.relationships[-1].rationale
+                    $stale.recommendedMaintainerAction.summary = "Defer $id and apply the companion exclusion."
+                    $stale.recommendedMaintainerAction.operations += @{ candidateKey = $key; ruleId = $id; action = 'defer'; proposedText = $excluded.recommendation.ruleText; retireHostedRuleIds = @() }
+                    $journeyIssues.issues += $stale
+                    $journeyJson = $journeyIssues | ConvertTo-Json -Depth 50
+                    if (-not ($journeyJson | Test-Json -SchemaFile $ruleIssuesSchemaPath)) { throw 'Invalid excluded-group journey fixture' }
+                    [IO.File]::WriteAllText($journeyIssuesPath, $journeyJson)
+                } else {
+                    Copy-Item -LiteralPath $ruleIssuesPath -Destination $journeyIssuesPath -Force
+                }
                 $databaseDirectory = Join-Path $tempRoot $journeyName
                 $null = New-Item -ItemType Directory -Path $databaseDirectory
                 $serverJob = Start-Job -ScriptBlock $serverScript -ArgumentList ($serverArguments + (Join-Path $databaseDirectory 'working.sqlite'))

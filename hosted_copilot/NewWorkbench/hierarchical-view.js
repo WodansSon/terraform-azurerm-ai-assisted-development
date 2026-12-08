@@ -5,12 +5,12 @@
   const MAX_STICKY_ROW_COUNT = 7;
   const ROW_HEIGHT_GRID = 40;
 
-  function syncAttributes(target, source) {
+  function syncAttributes(target, source, preserveStyle) {
     Array.from(target.attributes).forEach((attribute) => {
-      if (attribute.name !== "style" && !source.hasAttribute(attribute.name)) target.removeAttribute(attribute.name);
+      if ((!preserveStyle || attribute.name !== "style") && !source.hasAttribute(attribute.name)) target.removeAttribute(attribute.name);
     });
     Array.from(source.attributes).forEach((attribute) => {
-      if (attribute.name !== "style" && target.getAttribute(attribute.name) !== attribute.value) {
+      if ((!preserveStyle || attribute.name !== "style") && target.getAttribute(attribute.name) !== attribute.value) {
         target.setAttribute(attribute.name, attribute.value);
       }
     });
@@ -20,7 +20,7 @@
     }
   }
 
-  function patchNode(target, source) {
+  function patchNode(target, source, preserveStyle = true) {
     const replace = target.nodeType !== source.nodeType
       || target.nodeType === Node.ELEMENT_NODE && (target.tagName !== source.tagName || target.namespaceURI !== source.namespaceURI);
     if (replace) {
@@ -32,11 +32,11 @@
       return;
     }
     if (target.nodeType !== Node.ELEMENT_NODE) return;
-    syncAttributes(target, source);
+    syncAttributes(target, source, preserveStyle);
     const targetChildren = Array.from(target.childNodes);
     const sourceChildren = Array.from(source.childNodes);
     const commonLength = Math.min(targetChildren.length, sourceChildren.length);
-    for (let index = 0; index < commonLength; index += 1) patchNode(targetChildren[index], sourceChildren[index]);
+    for (let index = 0; index < commonLength; index += 1) patchNode(targetChildren[index], sourceChildren[index], preserveStyle);
     for (let index = targetChildren.length - 1; index >= sourceChildren.length; index -= 1) targetChildren[index].remove();
     for (let index = commonLength; index < sourceChildren.length; index += 1) {
       target.appendChild(sourceChildren[index].cloneNode(true));
@@ -610,6 +610,7 @@
     HierarchicalView,
     HierarchicalViewLayout,
     HierarchicalViewModel,
+    patchNode,
     transitionStickyMembership
   };
 })();

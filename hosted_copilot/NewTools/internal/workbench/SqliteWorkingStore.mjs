@@ -50,6 +50,15 @@ function requireFields(value, required, optional = []) {
   "Evidence contains missing or unsupported fields");
 }
 
+const overlapDecisionSchema = `
+CREATE TABLE finding_keep_both (
+  id INTEGER PRIMARY KEY,
+  finding_id INTEGER NOT NULL UNIQUE REFERENCES check_findings(id) ON DELETE CASCADE,
+  recorded_by_id INTEGER NOT NULL REFERENCES maintainer_identities(id),
+  note TEXT NOT NULL
+) STRICT;
+`;
+
 const schema = `
 CREATE TABLE rule_statuses (
   id INTEGER PRIMARY KEY,
@@ -776,11 +785,13 @@ CREATE TABLE audit_items (
   item_key TEXT NOT NULL,
   UNIQUE (audit_id, position)
 ) STRICT;
-PRAGMA user_version = 8;
+${overlapDecisionSchema}
+PRAGMA user_version = 9;
 `;
 
 export class SqliteWorkingStore {
   #database;
+  #statements = new Map();
 
   constructor(path, { initialize = false, allowUpgrade = false } = {}) {
     requireText(path, "Database path", 32768);
@@ -796,8 +807,8 @@ export class SqliteWorkingStore {
       this.#database.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
       if (initialize) this.#transaction(() => this.#database.exec(schema));
       const version = this.#one("PRAGMA user_version").user_version;
-      requireValue(version === 8 || (allowUpgrade && [5, 6, 7].includes(version)),
-        [5, 6, 7].includes(version)
+      requireValue(version === 9 || (allowUpgrade && [5, 6, 7, 8].includes(version)),
+        [5, 6, 7, 8].includes(version)
           ? `Schema ${version} requires an explicit upgrade with Update-WorkbenchWorkingStore.ps1 -Upgrade; saved work has not been changed`
           : "The SQL working store version is not supported", "unsupported-schema");
     } catch (error) {
@@ -807,6 +818,7 @@ export class SqliteWorkingStore {
   }
 
   close() {
+    this.#statements.clear();
     this.#database.close();
   }
 
@@ -816,9 +828,9 @@ export class SqliteWorkingStore {
     try {
       return this.#transaction(() => {
         const previousVersion = this.#one("PRAGMA user_version").user_version;
-        requireValue([5, 6, 7, 8].includes(previousVersion),
-          "Only schemas 5, 6 and 7 can be upgraded to schema 8", "unsupported-schema");
-        if (previousVersion !== 8) {
+        requireValue([5, 6, 7, 8, 9].includes(previousVersion),
+          "Only schemas 5, 6, 7 and 8 can be upgraded to schema 9", "unsupported-schema");
+        if (previousVersion !== 9) {
           requireValue(this.#rows("PRAGMA foreign_key_check").length === 0,
             "The SQL working store has invalid references; no schema upgrade was performed", "invalid-schema");
           if (previousVersion === 5) this.#database.exec(`
@@ -839,7 +851,7 @@ export class SqliteWorkingStore {
               UNIQUE (model_id, reasoning_effort_id)
             ) STRICT;
           `);
-          this.#database.exec(`
+          if (previousVersion < 8) this.#database.exec(`
             CREATE TABLE model_retirement_statuses (
               id INTEGER PRIMARY KEY,
               name TEXT NOT NULL UNIQUE
@@ -847,33 +859,42 @@ export class SqliteWorkingStore {
             INSERT INTO model_retirement_statuses VALUES (0, 'None'), (1, 'Retiring'), (2, 'Retired');
             ALTER TABLE models ADD COLUMN retirement_status_id INTEGER NOT NULL DEFAULT 0
               REFERENCES model_retirement_statuses(id);
-            PRAGMA user_version = 8;
           `);
+          this.#database.exec(`${overlapDecisionSchema} PRAGMA user_version = 9;`);
           requireValue(this.#rows("PRAGMA foreign_key_check").length === 0,
             "The SQL working store has invalid references; no schema upgrade was performed", "invalid-schema");
           this.#audit("Upgrade Working Store", "Succeeded",
-            `Schema ${previousVersion} upgraded to 8. Existing work, configuration, checks, conversations and request states preserved. Model retirement defaults to None. Unset chat profiles inherit default. Earlier response attribution remains unknown; no requests replayed.`,
-            ["messages"]);
+            `Schema ${previousVersion} upgraded to 9. Existing work, configuration, checks, conversations and request states preserved. No overlaps accepted by the upgrade. Earlier unknown response attribution remains unknown; no requests replayed.`,
+            ["check_findings"]);
         }
         const unattributedResponses = this.#one(`SELECT COUNT(*) AS count FROM messages m
           JOIN message_roles r ON r.id = m.role_id WHERE r.name = 'assistant' AND m.model_id IS NULL`).count;
-        return { upgraded: previousVersion !== 8, previousVersion, schemaVersion: 8, unattributedResponses };
+        return { upgraded: previousVersion !== 9, previousVersion, schemaVersion: 9, unattributedResponses };
       });
     } finally {
       this.#database.exec("PRAGMA foreign_keys = ON");
     }
   }
 
+  #statement(sql) {
+    let statement = this.#statements.get(sql);
+    if (!statement) {
+      statement = this.#database.prepare(sql);
+      this.#statements.set(sql, statement);
+    }
+    return statement;
+  }
+
   #one(sql, ...parameters) {
-    return this.#database.prepare(sql).get(...parameters);
+    return this.#statement(sql).get(...parameters);
   }
 
   #rows(sql, ...parameters) {
-    return this.#database.prepare(sql).all(...parameters);
+    return this.#statement(sql).all(...parameters);
   }
 
   #run(sql, ...parameters) {
-    return this.#database.prepare(sql).run(...parameters);
+    return this.#statement(sql).run(...parameters);
   }
 
   #transaction(action, write = true) {
@@ -1559,14 +1580,33 @@ export class SqliteWorkingStore {
     });
   }
 
+  #sourceFiles() {
+    return this.#rows(`SELECT f.*, d.name AS definition FROM source_files f
+      JOIN source_definitions d ON d.id = f.source_definition_id ORDER BY f.position`).map(row => ({
+      sourceDefinitionId: row.definition, sourceId: row.source_id, contentSha256: row.content_sha256
+    }));
+  }
+
+  validateContext(context) {
+    return this.#transaction(() => {
+      const working = this.#initialized();
+      requireValue(working.catalog_sha256 === context.catalogSha256 && working.protected_sha256 === context.protectedRulesSha256,
+        "The catalog changed; saved working data has not been replaced", "stale-context");
+      if (context.display) {
+        const ordered = sources => sources.toSorted((left, right) =>
+          left.sourceDefinitionId.localeCompare(right.sourceDefinitionId) || left.sourceId.localeCompare(right.sourceId));
+        requireValue(Array.isArray(context.display.sourceFiles)
+          && isDeepStrictEqual(ordered(this.#sourceFiles()), ordered(context.display.sourceFiles)),
+        "The intake changed; saved working data has not been replaced", "stale-context");
+      }
+    }, false);
+  }
+
   loadWorkingData() {
     return this.#transaction(() => {
       const working = this.#initialized();
       const baselines = this.#rows("SELECT * FROM rule_baselines ORDER BY position");
-      const sources = this.#rows(`SELECT f.*, d.name AS definition FROM source_files f
-        JOIN source_definitions d ON d.id = f.source_definition_id ORDER BY f.position`).map(row => ({
-        sourceDefinitionId: row.definition, sourceId: row.source_id, contentSha256: row.content_sha256
-      }));
+      const sources = this.#sourceFiles();
       return {
         createdAt: working.created_at, approverName: working.approver_name,
         catalogSha256: working.catalog_sha256, protectedRulesSha256: working.protected_sha256,
@@ -1600,6 +1640,7 @@ export class SqliteWorkingStore {
           issues: this.#rows("SELECT id FROM rule_issues ORDER BY position").map(row => this.#readIssue(row.id))
         },
         modelProfiles: this.getModelProfiles(),
+        modelConfiguration: this.#modelSelections(),
         decisions: baselines.map(row => this.getDecision(row.candidate_key)),
         originalBaselines: baselines.map(row => ({ candidateKey: row.candidate_key, ...this.getOriginalBaseline(row.candidate_key) })),
         applicabilityOverrides: baselines.map(row => ({
@@ -2466,6 +2507,9 @@ export class SqliteWorkingStore {
         "The check subject does not match saved wording", "context-changed");
       const active = this.#attempt(decisionId);
       requireValue(active?.status !== "checking", "A relationship check is already active", "conflict");
+      requireValue(!this.#one(`SELECT id FROM check_attempts WHERE request_id = ?
+        UNION ALL SELECT id FROM check_results WHERE request_id = ? LIMIT 1`, requestId, requestId),
+      "The request identity already belongs to a saved relationship check", "conflict");
       const profile = this.getModelProfiles().ruleEvaluation;
       this.#run(`INSERT INTO check_attempts
         (decision_id, request_id, status_id, source_hash, proposed_text, catalog_sha256, protected_sha256,
@@ -2621,31 +2665,106 @@ export class SqliteWorkingStore {
           JOIN rule_references r ON r.id = c.rule_reference_id JOIN comparison_statuses s ON s.id = c.status_id
           WHERE c.check_result_id = ? ORDER BY c.position`, result.id)
           .map(rule => ({ id: rule.rule_id, status: rule.status, text: rule.text })),
-        findings: this.#rows(`SELECT f.*, k.name AS relationship, subject.rule_id, related.rule_id AS related_rule_id, c.text AS related_text
+        findings: this.#rows(`SELECT f.*, k.name AS relationship, subject.rule_id, related.rule_id AS related_rule_id,
+          c.text AS related_text, d.note AS keep_both_note
           FROM check_findings f JOIN check_comparisons s ON s.id = f.subject_comparison_id
           JOIN rule_references subject ON subject.id = s.rule_reference_id
           JOIN check_comparisons c ON c.id = f.related_comparison_id
           JOIN rule_references related ON related.id = c.rule_reference_id
           JOIN relationship_kinds k ON k.id = f.relationship_kind_id
+          LEFT JOIN finding_keep_both d ON d.finding_id = f.id
           WHERE f.check_result_id = ? ORDER BY f.position`, result.id).map(row => ({
           ruleId: row.rule_id, relatedRuleId: row.related_rule_id, relationship: row.relationship,
-          ruleQuote: row.rule_quote, relatedQuote: row.related_quote, relatedText: row.related_text, rationale: row.rationale
+          ruleQuote: row.rule_quote, relatedQuote: row.related_quote, relatedText: row.related_text, rationale: row.rationale,
+          ...(row.keep_both_note !== null ? { keepBoth: { note: row.keep_both_note } } : {})
         }))
       } : null
     };
   }
 
-  verifyRelationshipCheck({ candidateKey, authoritySha256, catalogSha256, protectedRulesSha256, requiredRules }) {
+  #currentRelationshipCheck(candidateKey, { authoritySha256, catalogSha256, protectedRulesSha256 }) {
     requireHash(authoritySha256, "Current checker authority");
     requireHash(catalogSha256, "Current catalog binding");
     requireHash(protectedRulesSha256, "Current protected-rule binding");
     const decision = this.getDecision(candidateKey);
     const check = this.getRelationshipCheck(candidateKey);
     const accepted = check?.accepted;
-    requireValue(check?.status === "current" && accepted?.validationState === "backend-validated" && accepted.sourceHash === decision.sourceHash
+    requireValue(check?.status === "current" && accepted?.validationState === "backend-validated"
+      && check.requestId === accepted.requestId && accepted.sourceHash === decision.sourceHash
       && accepted.proposedText === decision.proposedText && accepted.authoritySha256 === authoritySha256
       && accepted.catalogSha256 === catalogSha256 && accepted.protectedRulesSha256 === protectedRulesSha256,
     "No current backend-validated check supports approval", "stale-check");
+    return { decision, accepted };
+  }
+
+  #projectedOverlapText(ruleId, rules) {
+    const reference = this.#ruleReference(ruleId);
+    requireValue(reference.status !== "protected", "A protected rule cannot receive an overlap exception");
+    const mutations = this.#rows(`SELECT a.name AS action, d.proposed_text AS text FROM decisions d
+      JOIN rule_baselines b ON b.id = d.baseline_id JOIN membership_sources m ON m.id = d.membership_source_id
+      JOIN rule_actions a ON a.id = d.action_id WHERE b.rule_reference_id = ? AND m.is_selected = 1
+      AND a.name IN ('add', 'update', 'restore', 'retire')
+      UNION ALL SELECT 'retire', NULL FROM decision_retirements r JOIN decisions d ON d.id = r.decision_id
+      JOIN membership_sources m ON m.id = d.membership_source_id WHERE r.rule_reference_id = ? AND m.is_selected = 1`,
+    reference.id, reference.id);
+    requireValue(mutations.length <= 1, "The projected rule has competing Plan operations", "conflict");
+    if (mutations.length) return mutations[0].action === "retire" ? null : mutations[0].text;
+    return rules.find(rule => rule.id === ruleId && rule.status === "active")?.text;
+  }
+
+  getApprovalChecks(proposals, receipts, context) {
+    return this.#transaction(() => {
+      this.validateRelationshipProposals(proposals);
+      requireValue(Array.isArray(receipts), "Saved check references are required");
+      const seen = new Set();
+      return receipts.map(receipt => {
+        requireFields(receipt, ["candidateKey", "requestId"]);
+        const { candidateKey, requestId } = receipt;
+        requireRequestId(requestId);
+        requireValue(!seen.has(candidateKey), "A candidate has more than one approval reference");
+        seen.add(candidateKey);
+        const { decision, accepted } = this.#currentRelationshipCheck(candidateKey, context);
+        requireValue(accepted.requestId === requestId, "The referenced check was replaced", "stale-check");
+        return { candidateKey, subjectId: decision.proposedHostedRuleId,
+          comparisonRules: accepted.comparisonRules, findings: accepted.findings };
+      });
+    }, false);
+  }
+
+  acceptOverlap(args, context) {
+    requireFields(args, ["candidateKey", "requestId", "ruleId", "relatedRuleId", "relatedText"], ["note"]);
+    const { candidateKey, requestId, ruleId, relatedRuleId, relatedText, note = "" } = args;
+    requireText(candidateKey, "Candidate key", 2000);
+    requireRequestId(requestId);
+    requireId(ruleId, "Subject rule");
+    requireId(relatedRuleId, "Related rule");
+    requireText(relatedText, "Related wording");
+    requireText(note, "Keep Both note", 500, true);
+    requireValue(Array.isArray(context.rules), "The current Hosted catalog is required");
+    return this.#transaction(() => {
+      const { decision, accepted } = this.#currentRelationshipCheck(candidateKey, context);
+      requireValue(accepted.requestId === requestId, "The saved relationship check was replaced", "conflict");
+      const position = accepted.findings.findIndex(finding => finding.ruleId === ruleId && finding.relatedRuleId === relatedRuleId
+        && finding.relatedText === relatedText && finding.relationship === "partial-overlap");
+      requireValue(position !== -1, "The saved check has no matching partial overlap", "conflict");
+      requireValue(!accepted.findings[position].keepBoth, "This overlap already has a saved decision", "conflict");
+      requireValue(this.#projectedOverlapText(ruleId, context.rules) === decision.proposedText
+        && this.#projectedOverlapText(relatedRuleId, context.rules) === relatedText,
+      "Both compared wordings must be present in the current Plan projection", "context-changed");
+      const actorId = this.#identityId(context.identity);
+      const saved = this.#run(`INSERT INTO finding_keep_both (finding_id, recorded_by_id, note)
+        SELECT f.id, ?, ? FROM check_findings f JOIN check_results r ON r.id = f.check_result_id
+        WHERE r.decision_id = ? AND r.request_id = ? AND f.position = ?`,
+      actorId, note.trim(), this.#decisionId(candidateKey), requestId, position);
+      requireValue(saved.changes === 1, "The saved relationship finding changed", "conflict");
+      this.#audit("Save Decisions", "Succeeded", "Keep Both as Written saved for the exact checked overlap; its evidence was preserved.",
+        [candidateKey, ruleId, relatedRuleId, requestId]);
+      return this.getRelationshipCheck(candidateKey);
+    });
+  }
+
+  verifyRelationshipCheck({ candidateKey, requiredRules, ...context }) {
+    const { decision, accepted } = this.#currentRelationshipCheck(candidateKey, context);
     requireValue(Array.isArray(requiredRules) && requiredRules.length > 0
       && new Set(requiredRules.map(rule => rule.id)).size === requiredRules.length, "Current comparison coverage is required");
     const subjectId = this.#baseline(candidateKey).rule_id;
@@ -2660,7 +2779,8 @@ export class SqliteWorkingStore {
       }
       requireValue(accepted.comparisonRules.some(compared => compared.id === rule.id && compared.text === rule.text),
         "A required comparison is not covered by the saved check", "incomplete-check");
-      requireValue(!accepted.findings.some(finding => finding.relatedRuleId === rule.id && finding.relatedText === rule.text),
+      requireValue(!accepted.findings.some(finding => finding.relatedRuleId === rule.id && finding.relatedText === rule.text
+        && !(finding.relationship === "partial-overlap" && finding.keepBoth)),
         "Saved findings affect the current output", "unresolved-findings");
     }
     return { valid: true, requestId: accepted.requestId };
@@ -2846,14 +2966,20 @@ export class SqliteWorkingStore {
     });
   }
 
-  clearConversation(viewKind, targetKey, expectedRevision, conversationId) {
+  clearConversation(viewKind, targetKey, expectedRevision, conversationId, input) {
     return this.#transaction(() => {
-      const current = this.getConversation(viewKind, targetKey);
-      requireValue(current && current.id === conversationId && current.revision === expectedRevision,
+      const target = this.#conversationTarget(viewKind, targetKey);
+      const current = this.#one(`SELECT id, composer, composer_revision FROM conversations
+        WHERE view_kind_id = ? AND baseline_id IS ? AND issue_reference_id IS ?`,
+      target.viewKindId, target.baselineId, target.issueId);
+      requireValue(current && current.id === conversationId && current.composer_revision === expectedRevision,
         "The conversation changed", "conflict");
-      requireValue(!current.messages.some(message => message.status === "pending"), "An active chat cannot be cleared", "conflict");
+      requireValue(!this.#one(`SELECT id FROM messages WHERE conversation_id = ? AND status_id = ? LIMIT 1`,
+        current.id, this.#lookup("message_statuses", "pending").id), "An active chat cannot be cleared", "conflict");
+      const composer = input === undefined ? current.composer : input;
+      requireText(composer, "Chat composer", 20000, true);
       this.#run("DELETE FROM conversations WHERE id = ?", current.id);
-      this.#createConversation(viewKind, targetKey, current.input, 0);
+      this.#createConversation(viewKind, targetKey, composer, 0);
       this.#audit("New Chat", "Succeeded", "Current conversation cleared; unsent input and unrelated conversations preserved.", [targetKey]);
       return this.getConversation(viewKind, targetKey);
     });

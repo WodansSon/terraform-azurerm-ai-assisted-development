@@ -67,6 +67,18 @@ Use normalized tables with integer primary keys and integer foreign keys for ent
 
 Store controlled values such as statuses, actions, roles, relationship types, membership sources, implementation models, and reasoning efforts in domain-specific lookup tables. Working rows reference their integer IDs instead of repeating labels or embedding text enums in `CHECK` constraints. Define each lookup vocabulary once, validate against it, and join its readable labels for presentation. Keep free-form wording and external identifiers as text; lookup normalization must not move review procedure into SQL.
 
+### Runtime And Command Boundaries
+
+The running New Workbench uses a Node-owned HTTP and SQLite backend. PowerShell retains launch, explicit maintenance commands, and the worker boundaries below. This agreement does not authorize live restaging, database migration, or a restart.
+
+- Use one running Node backend with direct access to the existing SQLite working store.
+- Share backend operation implementations between the running server and standalone commands. Do not maintain a second PowerShell implementation of those operations.
+- Retain the important PowerShell launcher, configuration, and explicit maintenance commands, including their existing argument, help, `-WhatIf`, and confirmation behavior. Standalone commands must remain usable without a running Workbench server.
+- Remove repeated PowerShell/Node crossings and intermediate document reconstruction from ordinary working-data reads and writes. JSON remains appropriate for genuine process and HTTP boundaries, not serialization between internal helpers merely to recreate document-shaped state.
+- Preserve the [ownership split](#ownership), authorization, necessary boundary validation, protected-rule restrictions, stale-write protection, and [LLM configuration guarantees](#llm-configuration-and-existing-data). Runtime consolidation must not weaken these safeguards or change fresh-versus-cached model validation.
+
+Map existing collectors, AI workers, and deterministic generator entry points before deciding which implementations to retain or simplify. Choosing the server runtime does not authorize rewriting every PowerShell script, and removing process crossings alone does not prove the startup performance target.
+
 ### LLM Configuration And Existing Data
 
 - Use five assignable SQL profiles: `default` for assessment/rebuild and reconciliation/adjudication, `ruleEvaluation` for evaluation and bounded relationship checks, and independent `chat-details`, `assessment-details`, and `rule-issue` chat-panel profiles. Unset chat profiles inherit the current default pair; explicit overrides remain independent and are not conversation-specific.
@@ -107,8 +119,37 @@ The UI initiates reevaluation using current review context and saved data retrie
 - Keep existing catalog rules in the output projection unless the maintainer selects their retirement or replacement. Unselecting a proposal does not remove its published baseline.
 - Keep a grouped issue open while any of its conflicting relationships remain. Removing one participant does not resolve other conflicts in the group.
 - Accepting a complete applicable recommendation marks its issue Resolved unless known current conflicts or a genuine remaining validation need prevent that outcome. Findings about A/B and A/C do not establish a B/C conflict or invent a new comparison requirement. Keep actual unchanged conflicts and current checker findings open; issue resolution does not establish publication readiness.
+- Give a newly reported relationship its own Rule Issue, with the checker's compared passages and rationale. Do not reopen an addressed issue just because the two issues share a rule. A maintainer can explicitly keep both rules as written for a current partial overlap. Record that decision separately from the finding and only for the checked pair and wording; it neither approves publication nor waives another finding or a missing check.
 - Preserve saved checks across selection changes. A successful wording edit invalidates only that subject's check while retaining its last relationship evidence for review; restoring earlier wording does not make an invalidated check current again.
 - Present saved checker findings and explanations in Rule Issues. Details presents check status and a right-aligned Rule Issues navigation button instead of repeating the explanation. A failed check preserves prior evidence and reports the failure; it must not make an issue appear resolved.
+
+## Startup Readiness And Navigation
+
+- Keep data-dependent navigation and workspace controls unavailable until the complete SQL-backed Workbench state, model settings, and required assets are validated and initialized. Visible loading controls must not render Plan, Preview, capacity, or other data-dependent views against absent or partial state.
+- Keep Close available during loading. A failed load must expose its error and explicit initialization or recovery controls without enabling normal navigation. Enable normal controls only after a successful load or recovery, preserving their existing context-specific disabled states.
+- Preserve saved work, validation requirements, and capacity calculations. Do not substitute empty data or fabricated capacity values to conceal incomplete initialization.
+
+The maintainer approved implementing this startup gate in the New Workbench source and validating delayed initialization and recovery with disposable fixtures. Live restaging and reload remain separate operations.
+
+### Startup Performance
+
+- Reopening initialized local work should feel nearly instantaneous. Use full validated readiness around one second or less as the optimization target, not early display of an empty shell or moving the wait into server launch.
+- Prepare the current startup working set once and reuse it within that initialization. Preserve current SQL data, catalog and source authority, model settings, required validation, failure recovery, and the readiness gate.
+- Remove measured redundant processing and transfer rather than add persistent caches, alternate authorities, background polling, or deferred validation. Later requests must continue to observe current work and settings.
+- Measure complete readiness and backend preparation with disposable, representative fixtures. Keep the live instance and its saved work untouched unless the maintainer separately authorizes live operations.
+
+The maintainer approved source implementation and focused performance and behavioral validation.
+
+## Promotion Plan Ownership And Linked Mutations
+
+- Show every planned Hosted rule mutation regardless of origin, including retirements attached to another candidate's saved decision. Retain the owning decision row even when its primary action is Exclude, Defer, No Change, or still needs an explicit choice.
+- Render attached mutations as always-visible, indented children immediately beneath their owning decision. Each child shows its affected catalog rule ID and action, not a separate candidate decision or a borrowed assessment title or score.
+- Use the leading shared Codicon link glyph only on children, with the logo's yellow, a `20px` size, an `8px` title gap, and the accepted optical alignment. Keep standard dividers between every row, including parents and children. Describe the linked actions in the relationship tooltip, using singular/plural wording and the Oxford comma.
+- Put Undo only on the parent. It cancels that saved decision and all its attached changes; its tooltip states that scope. Preserve unique decision ownership in All, Manual, Bulk, and Override Undo, readiness checks, and persistence. Child navigation and correction controls return to the owning decision.
+- Display primary and child token deltas separately without repeating the whole-decision total. Show no invented child impact score. Sort decision groups together, retaining the combined decision delta for cost sorting; attention filtering includes the owner's complete group. Plan and attention counts describe displayed entries, while Undo counts describe unique decisions.
+- Preserve pending decisions, conflicting mutation requests, current relationship evidence, protected-rule restrictions, and all existing approval gates. This is a presentation correction, not a new persistence model, partial Undo operation, or publication authority.
+
+The maintainer approved implementing this design in the New Workbench source and running focused regressions. Restaging or reloading the live Workbench, changing saved work, and legacy cutover remain separately authorized operations.
 
 ## Durable Relationship Checks And Restart Recovery
 
@@ -254,7 +295,6 @@ If the audit cannot be saved, report that failure through the existing toast con
 
 Existing guidance needs deliberate alignment with this agreement:
 
-- [Maintainer guardrails](../../AGENTS.md) currently place the accepted catalog in SQL, describe updating it together with cleanup in one database transaction, and express a narrower frontend responsibility split.
 - [Hosted tools documentation](../tools/README.md) describes publication and completed-analysis startup requirements that need reassessment against the intended UI experience.
 - [Catalog documentation](../copilot-rule-catalog/README.md) describes staged and fork-publication roles inherited from the earlier design.
 - [The UI specification](HOSTED_RULE_WORKBENCH_UI_SPEC.md) and [implementation guide](HOSTED_COPILOT_CODE_REVIEW_IMPLEMENTATION.md) remain evidence of existing behavior, not automatic requirements to retain every historical gate or mechanism.

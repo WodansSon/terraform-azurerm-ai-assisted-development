@@ -30,7 +30,7 @@ else {
     $modePath = Join-Path $control 'relationship-mode'
     $mode = if (Test-Path -LiteralPath $modePath) { [IO.File]::ReadAllText($modePath) } else { 'success' }
     $findings = @()
-    if ($mode -cin @('conflict', 'grouped-conflict')) {
+    if ($mode -cin @('conflict', 'grouped-conflict', 'partial-overlap')) {
         $subject = @($context.effectiveCatalog | Where-Object id -CEQ $context.changedRuleIds[0])[0]
         $relatedIds = @('IMPL-PATCH-001')
         if ($mode -ceq 'grouped-conflict') { $relatedIds += [IO.File]::ReadAllText((Join-Path $control 'relationship-third-rule')) }
@@ -38,9 +38,12 @@ else {
             $relatedId = $_
             $related = @($context.effectiveCatalog | Where-Object { $_.id -ceq $relatedId -and $_.status -ceq 'active' })[0]
             @{
-                ruleId = $subject.id; relatedRuleId = $related.id; relationship = 'conflicts'
-                ruleQuote = $subject.text; relatedQuote = $related.text; relatedText = $related.text
-                rationale = 'Synthetic relationship finding for readiness coverage.'
+                ruleId = $subject.id; relatedRuleId = $related.id
+                relationship = if ($mode -ceq 'partial-overlap') { 'partial-overlap' } else { 'conflicts' }
+                ruleQuote = if ($mode -ceq 'partial-overlap') { $subject.text.Split('. ')[0] } else { $subject.text }
+                relatedQuote = if ($mode -ceq 'partial-overlap') { $related.text.Split('. ')[0] } else { $related.text }
+                relatedText = $related.text
+                rationale = if ($mode -ceq 'partial-overlap') { 'Both passages require explicit clearing when an update would otherwise preserve omitted properties.' } else { 'Synthetic relationship finding for readiness coverage.' }
             }
         })
     }

@@ -23,6 +23,8 @@ The inventory includes all 21 `layout` family glyphs at the pinned commit, inclu
 
 `open-in-window.svg` is included in the generated sprite. `link-external.svg` is retained as source artwork only and is not included in the sprite or runtime staging. Both preserve the pinned upstream geometry.
 
+The pinned `link` glyph is included in the shared runtime sprite, preserving its native 16px viewBox and upstream geometry.
+
 The pinned `git-pull-request-done` glyph is included in the runtime sprite for success-banner presentation, preserving its native 16px viewBox and upstream geometry.
 
 The pinned `chat-sparkle` glyph is included in the shared runtime sprite for the New Workbench's New Chat confirmation, preserving its native 16px viewBox and upstream geometry.

@@ -192,7 +192,10 @@ if (-not $independent) {
         ruleDispositions = $dispositions
         assessmentSummary = if ($invalidReference) { 'IMPL-FAKE-999 must remain the owner.' } else { 'The fixture rules require one coherent maintainer decision.' }
         wording = $wording
-        recommendedMaintainerAction = [ordered]@{ summary = 'Review the fixture operations.'; operations = @($request.operations | Where-Object action -ne 'no-change') }
+        recommendedMaintainerAction = [ordered]@{
+            summary = 'Review the fixture operations.'
+            operations = @($request.operations | Where-Object action -ne 'no-change' | Select-Object candidateKey, ruleId, action, proposedText, retireHostedRuleIds)
+        }
     })
 }
 $result = [ordered]@{

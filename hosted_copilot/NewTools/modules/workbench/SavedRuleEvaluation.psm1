@@ -52,6 +52,7 @@ function Invoke-SavedRuleEvaluationProcess {
         [Parameter(Mandatory = $true)][string]$ScriptPath,
         [Parameter(Mandatory = $true)][Collections.IDictionary]$Parameters,
         [Net.Sockets.Socket]$ClientSocket,
+        [Threading.Tasks.Task]$Disconnect,
         [string]$OperationName = 'Scoped relationship check'
     )
 
@@ -78,6 +79,7 @@ function Invoke-SavedRuleEvaluationProcess {
         Import-Module (Join-Path $PSScriptRoot 'RelationshipReview.psm1') -DisableNameChecking
     }
     try {
+        if ($null -ne $Disconnect -and $Disconnect.IsCompleted) { throw [OperationCanceledException]::new() }
         if ($null -ne $ClientSocket -and $ClientSocket.Poll(0, [Net.Sockets.SelectMode]::SelectRead) -and $ClientSocket.Available -eq 0) {
             throw [OperationCanceledException]::new("$OperationName cancelled before its worker started")
         }
@@ -86,6 +88,7 @@ function Invoke-SavedRuleEvaluationProcess {
         $stderr = $process.StandardError.ReadToEndAsync()
         do {
             $completed = $process.WaitForExit(100)
+            if ($null -ne $Disconnect -and $Disconnect.IsCompleted) { throw [OperationCanceledException]::new() }
             if ($OperationName -ceq 'Relationship review' -and $deadlineWatch.ElapsedMilliseconds -gt 300000) {
                 $exception = [InvalidOperationException]::new('Relationship review deadline reached')
                 $exception.Data['RelationshipReviewError'] = Get-RelationshipReviewFailure 'deadline'
@@ -160,178 +163,4 @@ function Invoke-SavedRuleEvaluationProcess {
     }
 }
 
-function Start-SavedRuleEvaluationRequest {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory = $true)][Management.Automation.Runspaces.RunspacePool]$RunspacePool,
-        [Parameter(Mandatory = $true)][string]$ScriptPath,
-        [Parameter(Mandatory = $true)][Collections.IDictionary]$Parameters,
-        [Parameter(Mandatory = $true)][Net.Sockets.TcpClient]$Client,
-        [string]$OperationName = 'Scoped relationship check',
-        [string]$CleanupDirectory
-    )
-
-    $worker = [Management.Automation.PowerShell]::Create()
-    try {
-        $worker.RunspacePool = $RunspacePool
-        $null = $worker.AddScript({
-            param($ModulePath, $ScriptPath, $Parameters, $ClientSocket, $OperationName)
-            Set-StrictMode -Version Latest
-            $ErrorActionPreference = 'Stop'
-            Import-Module $ModulePath
-            Invoke-SavedRuleEvaluationProcess -ScriptPath $ScriptPath -Parameters $Parameters -ClientSocket $ClientSocket -OperationName $OperationName
-        }).AddArgument($MyInvocation.MyCommand.Module.Path).AddArgument($ScriptPath).AddArgument($Parameters).AddArgument($Client.Client).AddArgument($OperationName)
-        return [pscustomobject]@{
-            Worker = $worker
-            Completion = $worker.BeginInvoke()
-            Client = $Client
-            RequestPath = $Parameters.RequestPath
-            OutputPath = $Parameters.OutputPath
-            OperationName = $OperationName
-            CleanupDirectory = $CleanupDirectory
-            WorkingDatabasePath = $Parameters['WorkingDatabasePath']
-            Settled = $false
-        }
-    }
-    catch {
-        $worker.Dispose()
-        throw
-    }
-}
-
-function Remove-SavedRuleEvaluationRequest {
-    param([Parameter(Mandatory = $true)][object]$Request)
-
-    try { Complete-SavedRuleEvaluationPersistence -Request $Request }
-    finally {
-        $Request.Worker.Dispose()
-        $Request.Client.Dispose()
-        foreach ($path in @($Request.RequestPath, $Request.OutputPath)) {
-            if ([IO.File]::Exists($path)) { [IO.File]::Delete($path) }
-        }
-        if ($Request.CleanupDirectory -and [IO.Directory]::Exists($Request.CleanupDirectory)) {
-            Remove-Item -LiteralPath $Request.CleanupDirectory -Recurse -Force
-        }
-    }
-}
-
-function Complete-SavedRuleEvaluationPersistence {
-    param([Parameter(Mandatory)][object]$Request)
-    if ($Request.Settled -or $Request.OperationName -cnotin @('Rule assistance', 'Relationship review')) { return }
-    $payload = Get-Content -LiteralPath $Request.RequestPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100 -DateKind String
-    $requestId = [guid]::Empty
-    if ($payload -isnot [Collections.IDictionary] -or
-        -not [guid]::TryParseExact([string]$payload['requestId'], 'D', [ref]$requestId)) {
-        $Request.Settled = $true
-        return
-    }
-    $arguments = if ($Request.OperationName -ceq 'Rule assistance') {
-        $viewKind = if ($payload.Keys -ccontains 'viewKind') { $payload['viewKind'] } else { 'candidate-sources' }
-        $targetKey = if ($viewKind -ceq 'rule-issues') { $payload['ruleIssueId'] } else { $payload['candidateKey'] }
-        if ($payload['conversationId'] -isnot [long] -and $payload['conversationId'] -isnot [int] -or
-            $payload['conversationId'] -lt 1 -or $targetKey -isnot [string] -or
-            $viewKind -cnotin @('candidate-sources', 'assessment-results', 'rule-issues')) {
-            $Request.Settled = $true
-            return
-        }
-        @{
-            kind = 'chat'; viewKind = $viewKind; conversationId = $payload['conversationId']; requestId = $payload['requestId']
-            targetKey = $targetKey
-        }
-    } else {
-        if ($payload['candidateKey'] -isnot [string]) { $Request.Settled = $true; return }
-        @{ kind = 'check'; candidateKey = $payload['candidateKey']; requestId = $payload['requestId'] }
-    }
-    Import-Module (Join-Path $PSScriptRoot 'WorkingStore.psm1')
-    $null = Invoke-WorkbenchWorkingStore -DatabasePath $Request.WorkingDatabasePath -Operation 'settle-request' -Arguments $arguments
-    $Request.Settled = $true
-}
-
-function Receive-SavedRuleEvaluationRequests {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory = $true)][AllowEmptyCollection()][Collections.Generic.List[object]]$Requests,
-        [Parameter(Mandatory = $true)][scriptblock]$WriteResponse
-    )
-
-    for ($index = $Requests.Count - 1; $index -ge 0; $index--) {
-        $request = $Requests[$index]
-        if (-not $request.Completion.IsCompleted) { continue }
-        try {
-            $response = $null
-            try {
-                $null = $request.Worker.EndInvoke($request.Completion)
-                $response = @{
-                    StatusCode = 200
-                    StatusText = 'OK'
-                    Body = [IO.File]::ReadAllBytes($request.OutputPath)
-                }
-            }
-            catch {
-                $exception = $_.Exception.GetBaseException()
-                if ($exception -is [OperationCanceledException]) {
-                    Write-Verbose $exception.Message
-                }
-                else {
-                    if ($request.OperationName -ceq 'Relationship review') {
-                        Import-Module (Join-Path $PSScriptRoot 'RelationshipReview.psm1') -DisableNameChecking
-                        $failure = $exception.Data['RelationshipReviewError']
-                        if ($null -eq $failure) { $failure = Get-RelationshipReviewFailure 'unexpected-failure' }
-                        Write-Warning "Relationship review failed: $($failure.code)"
-                        $failureBody = [ordered]@{ error = $failure } | ConvertTo-Json -Depth 5 -Compress
-                    }
-                    elseif ($request.OperationName -cin @('Rule assistance', 'Model configuration')) {
-                        $failure = $exception.Data['RuleAssistanceError']
-                        if ($null -eq $failure) {
-                            $failure = if ($request.OperationName -ceq 'Model configuration') {
-                                [ordered]@{ code = 'model-configuration-failed'; message = 'Model configuration could not be confirmed. Read saved settings before retrying; no fallback was selected.'; diagnosticId = $null }
-                            } else {
-                                [ordered]@{ code = 'rule-assistance-failed'; message = 'The AI chat request could not be completed.'; diagnosticId = $null }
-                            }
-                        }
-                        Write-Warning "$($request.OperationName) failed: $($failure.code). Diagnostic reference: $($failure.diagnosticId)"
-                        $failureBody = [ordered]@{ error = $failure } | ConvertTo-Json -Depth 5 -Compress
-                    }
-                    else {
-                        Write-Warning "$($request.OperationName) failed: $($exception.Message)"
-                        $failureBody = [ordered]@{ error = [string]$exception.Message } | ConvertTo-Json -Compress
-                    }
-                    $response = @{
-                        StatusCode = 500
-                        StatusText = 'Internal Server Error'
-                        Body = [Text.Encoding]::UTF8.GetBytes($failureBody)
-                    }
-                }
-            }
-            Complete-SavedRuleEvaluationPersistence -Request $request
-            if ($null -ne $response) {
-                try {
-                    & $WriteResponse -Stream $request.Client.GetStream() @response -ContentType 'application/json; charset=utf-8' -IncludeBody $true
-                }
-                catch [IO.IOException] {
-                    Write-Verbose "Scoped relationship response connection closed: $($_.Exception.Message)"
-                }
-                catch [Net.Sockets.SocketException] {
-                    Write-Verbose "Scoped relationship response connection closed: $($_.Exception.Message)"
-                }
-            }
-        }
-        finally {
-            Remove-SavedRuleEvaluationRequest -Request $request
-            $Requests.RemoveAt($index)
-        }
-    }
-}
-
-function Stop-SavedRuleEvaluationRequests {
-    [CmdletBinding()]
-    param([Parameter(Mandatory = $true)][AllowEmptyCollection()][Collections.Generic.List[object]]$Requests)
-
-    foreach ($request in $Requests) {
-        try { $request.Worker.Stop() }
-        finally { Remove-SavedRuleEvaluationRequest -Request $request }
-    }
-    $Requests.Clear()
-}
-
-Export-ModuleMember -Function Get-SavedRuleAuthoritySha256, Invoke-SavedRuleEvaluationProcess, Start-SavedRuleEvaluationRequest, Receive-SavedRuleEvaluationRequests, Stop-SavedRuleEvaluationRequests
+Export-ModuleMember -Function Get-SavedRuleAuthoritySha256, Invoke-SavedRuleEvaluationProcess

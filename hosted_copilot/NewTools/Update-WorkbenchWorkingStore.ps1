@@ -3,8 +3,10 @@
 Explicitly upgrades an existing New Hosted Workbench SQL database.
 
 .DESCRIPTION
-Upgrades schema 5, 6, or 7 to schema 8 in one transaction, adding advisory model
-retirement statuses. Schemas 5 and 6 also gain named chat profiles and supported
+Upgrades schema 5, 6, 7, or 8 to schema 9 in one transaction, allowing maintainers
+to record Keep Both as Written for individual checked overlaps without accepting
+any existing findings. Schemas before 8 also gain advisory model retirement
+statuses. Schemas 5 and 6 also gain named chat profiles and supported
 model/effort combinations. Schema 5 also gains chat attribution
 references while preserving existing work, configuration, checks,
 conversations, composer input, and request states. Older responses retain unknown
@@ -14,11 +16,11 @@ Stop the New Workbench server and its workers before upgrading. This command doe
 not stop processes, initialize or replace databases, recover browser drafts,
 restage assets, reload browsers, rebuild assessments, or invoke AI.
 Ordinary reads and model-configuration listing never perform this upgrade.
-Schema 8 is already current and produces a confirmed no-change result.
+Schema 9 is already current and produces a confirmed no-change result.
 Other schema versions are rejected without replacement.
 
 .PARAMETER Upgrade
-Explicitly requests the additive upgrade to schema 8. Without this option the
+Explicitly requests the additive upgrade to schema 9. Without this option the
 command displays help without opening SQL.
 
 .PARAMETER WorkingDatabasePath
@@ -79,7 +81,7 @@ if ($PSCmdlet.ParameterSetName -cne 'Upgrade') {
     return
 }
 if (-not $Upgrade) { throw 'Upgrade must be explicitly enabled; SQL was not opened.' }
-if (-not $PSCmdlet.ShouldProcess('New Hosted Workbench SQL database', 'Upgrade schema 5, 6, or 7 to 8 while preserving saved work')) {
+if (-not $PSCmdlet.ShouldProcess('New Hosted Workbench SQL database', 'Upgrade schema 5, 6, 7, or 8 to 9 while preserving saved work')) {
     Write-Output 'No SQL schema update was performed; SQL was not opened.'
     return
 }

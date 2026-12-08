@@ -20,6 +20,7 @@ trap {
     [Console]::Error.WriteLine((@{ error = @{ code = $code; message = $message; diagnosticId = $null } } | ConvertTo-Json -Compress))
     exit 1
 }
-$value = Invoke-WorkbenchWorkingDataRequest -DatabasePath $WorkingDatabasePath -EvaluatorCommand $EvaluatorCommand `
-    -RequestBody ([IO.File]::ReadAllText($RequestPath)) -Context @{}
+$request = [IO.File]::ReadAllText($RequestPath) | ConvertFrom-Json -AsHashtable
+if ($request.operation -cne 'model-options' -or $request.args.Count -ne 0) { throw 'Expected an explicit model refresh' }
+$value = Update-WorkbenchModelOptions -DatabasePath $WorkingDatabasePath -EvaluatorCommand $EvaluatorCommand
 [IO.File]::WriteAllText($OutputPath, (@{ value = $value } | ConvertTo-Json -Depth 100 -Compress), [Text.UTF8Encoding]::new($false))

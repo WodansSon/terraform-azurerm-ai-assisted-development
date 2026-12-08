@@ -108,19 +108,34 @@ async function run({ page, baseUrl, assert }) {
     "Shared diff counted paired blank context or unchanged wording as added and removed lines");
   const fixture = await page.evaluate(async () => {
     globalThis.__previewReviewSessionSnapshot = structuredClone(state.session);
-    const selected = state.candidates.filter((candidate) => {
+    const candidates = state.candidates.filter((candidate) => {
       const decision = defaultDecision(candidate);
       return getAllowedActions(candidate, decision.proposedText).some((action) => isPromotionAction(action));
-    }).slice(0, 4);
+    });
+    const issues = getRuleIssues();
+    const issueRuleIds = new Set(issues.flatMap(issue => issue.ruleIds));
+    const proposedIssueKeys = new Set(issues.flatMap(issue => issue.rules
+      .filter(rule => rule.status === "proposed").flatMap(rule => rule.candidateKeys)));
+    const issueCandidate = candidates.find(candidate => proposedIssueKeys.has(candidate.key));
+    if (!issueCandidate) throw new Error("Preview fixture requires a promotable proposal with an unresolved Rule Issue");
+    const retirementCandidate = candidates.find((candidate) => !issueRuleIds.has(getEffectiveHostedRuleId(candidate))
+      && getAllowedActions(candidate, defaultDecision(candidate).proposedText).includes("retire"));
+    if (!retirementCandidate) throw new Error("Preview fixture requires a retireable active mapped candidate outside its Rule Issues");
+    const retirementRule = getCatalogStatus(retirementCandidate).rules[0];
+    if (!retirementRule.placements[0]) throw new Error("Preview retirement fixture requires an active placement");
+    const selected = [issueCandidate, retirementCandidate, ...candidates
+      .filter(candidate => ![issueCandidate.key, retirementCandidate.key].includes(candidate.key)).slice(0, 2)];
     for (const candidate of selected) {
       const decision = defaultDecision(candidate);
       const allowed = getAllowedActions(candidate, decision.proposedText);
-      const action = allowed.includes(candidate.assessment.recommendation) && isPromotionAction(candidate.assessment.recommendation)
-        ? candidate.assessment.recommendation
-        : allowed.find((item) => isPromotionAction(item));
+      const action = candidate.key === retirementCandidate.key ? "retire"
+        : allowed.includes(candidate.assessment.recommendation) && isPromotionAction(candidate.assessment.recommendation)
+          ? candidate.assessment.recommendation
+          : allowed.find((item) => isPromotionAction(item));
       state.session.decisions[candidate.key] = {
         ...decision,
         action,
+        retireHostedRuleIds: [],
         rationale: `Review ${candidate.id} in the promotion preview.`,
         ...createPlanMembership("manual"),
         sourceHash: candidate.hash,
@@ -134,7 +149,10 @@ async function run({ page, baseUrl, assert }) {
     switchView("preview");
     return {
       selectedCount: selected.length,
+      retirementId: retirementRule.id,
+      retirementPlacement: retirementRule.placements[0],
       mutations: buildApprovedRules().mutations.map((mutation) => ({
+        id: mutation.rule.id,
         action: mutation.action,
         status: mutation.rule.status,
         retirementReason: mutation.rule.retirementReason,
@@ -144,8 +162,10 @@ async function run({ page, baseUrl, assert }) {
     };
   });
   assert(fixture.selectedCount === 4, "Preview fixture did not create four reviewable plan items");
-  const retireMutation = fixture.mutations.find((mutation) => mutation.action === "retire");
-  assert(retireMutation?.status === "retired" && retireMutation.retirementReason && retireMutation.lastPlacement && retireMutation.placementCount === 0, "Approved Retire mutation does not preserve retirement history while clearing active placement");
+  const retireMutation = fixture.mutations.find((mutation) => mutation.action === "retire" && mutation.id === fixture.retirementId);
+  assert(retireMutation?.status === "retired" && retireMutation.retirementReason
+    && JSON.stringify(retireMutation.lastPlacement) === JSON.stringify(fixture.retirementPlacement)
+    && retireMutation.placementCount === 0, "Approved Retire mutation does not preserve retirement history while clearing active placement");
 
   const contextAppearance = await page.locator("#preview-view .preview-diff-cell.context").first().evaluate((cell) => {
     const style = getComputedStyle(cell);

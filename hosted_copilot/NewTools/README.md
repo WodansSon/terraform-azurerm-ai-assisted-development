@@ -2,6 +2,10 @@
 
 This is the isolated, temporary successor to the legacy Workbench. Work on the new implementation here; keep the legacy runtime unchanged as a behavioral reference until an explicitly approved cutover.
 
+## Agreed Runtime Direction
+
+The [process agreement](../docs/WORKBENCH_PROCESS_AGREEMENT.md#runtime-and-command-boundaries) defines which operations the Node backend owns and which commands and workers stay in PowerShell.
+
 ## Source Owners
 
 - [NewWorkbench](../NewWorkbench/) owns the client.
@@ -36,6 +40,9 @@ Ordinary launch reopens initialized SQL working data, even into an empty site. D
 ```powershell
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1
 node --test .\hosted_copilot\NewTools\tests\new-workbench.test.mjs .\hosted_copilot\NewTools\tests\workbench-editing.test.mjs
+node --test .\hosted_copilot\NewTools\tests\sqlite-working-store.test.mjs
+pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run browser-playwright-journeys -Journey plan-undo-menu,promotion-preview-review
+pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run browser-playwright-journeys -Journey storage-isolation,plan-undo-menu,promotion-preview-review
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run browser-playwright-journeys -Journey manual-rule-editing,maintainer-consolidation,relationship-review,storage-isolation
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run relationship-production-server
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Run rule-assistance
@@ -43,6 +50,10 @@ pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1 -Ru
 ```
 
 The prototype port preserves explicit acceptance, atomic decision saves, protected rules, stale-write checks, and separate publication validation. Working-data initialization requires an explicit action; source updates do not migrate live saved work, publish catalog changes, or archive the legacy runtime. The retained prior SQL implementation is not part of this copy.
+
+Both launchers start the same [Node HTTP server](internal/workbench/WorkbenchHttpServer.mjs). An initialized browser requests a small bootstrap, then one authenticated working-data load with the validated display, runtime metadata, and saved work. Ordinary reads and saves use one open SQLite connection and the same named operations as standalone commands. The server reuses prepared statements and compiled schemas, not query results. Explicit model discovery, AI checks, and approval verification retain their separate workers.
+
+Run `.\Test-RuleWorkbench.ps1 -Run startup-performance` from the `tests` directory to measure the production launcher with 184 synthetic candidates, 14 Rule Issues, and at least 4.6 MB of evidence. It reports launcher phases, elapsed time from process start to a usable page, and navigation time against the running server. The one-second assertion covers browser navigation, not cold launch. The test also saves wording, rejects a stale write, and verifies the edit after reopening. It uses an offline model-discovery fixture and skips GitHub authorization; it does not measure live network services. `relationship-production-server` checks missing-metadata recovery and approval verification; `rule-assistance` checks both launchers and worker cancellation.
 
 The complete suite must pass both browser frameworks, their coverage parity check, backend checks, and authenticated shutdown. Focused journey passes do not replace this gate. Each independent Playwright journey gets a disposable server and SQL database: browser contexts alone do not isolate saved backend checks. Successful readiness checks use the real worker and SQL acceptance with an offline evaluator. Fixture-local GitHub dependencies supply a synthetic user and CODEOWNERS result to the backend's normal identity resolver; browser identity is not authorization proof. Capacity assertions use the policy-bound fixture, including reserved guidance, rather than obsolete fixed limits. Visual checks retain normal motion and wait for real paint or animation completion.
 
@@ -79,6 +90,7 @@ node --test .\hosted_copilot\NewTools\tests\sqlite-working-store.test.mjs
 - Recover existing New browser work transactionally during explicit initialization. Retained browser check evidence is not backend approval proof. Capture memory-only chats from the originating open page before any live reload; a fresh page refuses initialization over existing browser work.
 - Save composer input and prepare each chat request in order, capturing its model assignment in SQL. Workers accept validated answers before delivering them. Interrupted work is recorded without replay; lost delivery can recover the exact accepted answer.
 - Preserve one continuous conversation per item/view until explicit New Chat. New Chat preserves unsent input and unrelated chats; applying catalog changes or clearing completed decisions must not clear chat history.
+- Reset the current conversation and preserve the latest unsent input in one revision-checked transaction. Composer saves, New Chat, and targeted chat recovery validate current catalog bindings without rebuilding the Workbench display, assessment evidence, or guidance-capacity projection. Queued composer edits coalesce to the latest input without replacing an in-flight save. Clear visible history and show `New chat started.` only after confirmed completion; failures preserve history and input.
 - Treat failed or unconfirmed saves explicitly. Preserve attempted edits and the last confirmed state, and block further decision writes when a successful save cannot be hydrated.
 
 ### Repairing A Newline-Only Protected Catalog Binding
@@ -124,6 +136,8 @@ pwsh -NoProfile -File .\hosted_copilot\NewTools\Update-WorkbenchWorkingStore.ps1
 
 The New UI reads `cached-model-options` during initialization: supported efforts, retirement metadata, and current panel profiles come from one read-only SQL transaction. Opening the picker never invokes CLI discovery or updates SQL. During picker use, only explicit Refresh invokes `model-options` to rediscover and commit verified choices. Selection saves use the existing runtime authorization and one revision-guarded SQL transaction that validates the effective pair against the cached supported choices, without a metadata worker or CLI launch. The selected controls update immediately; confirmed saves update the shared statusbar without routine saving or success toasts. Failures remain explicit and preserve the draft for retry. No second persistent catalog is introduced.
 
+The launcher's text output shows the effective model and effort for each profile under `LLM AVAILABILITY`. The following `LLM DISCOVERY` section prints selectable models in the same model ID order as the picker. Each `[FOUND]` row lists that model's supported efforts and the CLI version from the same startup check.
+
 V1 has five independently assignable SQL model/effort profiles:
 
 | SQL profile | Workflows using its model and reasoning effort |
@@ -134,7 +148,7 @@ V1 has five independently assignable SQL model/effort profiles:
 | `assessment-details` | Assessment Details AI chat |
 | `rule-issue` | Rule Issue AI chat |
 
-An unset chat profile inherits the current SQL `default` model/effort pair; an explicit chat override remains independent. These are panel profiles, not conversation-specific overrides. Initial SQL configuration retains GPT-6.1 Sol/high for `default` and GPT-6 Luna/medium for `ruleEvaluation`; existing databases are never reseeded.
+An unset chat profile inherits the current SQL `default` model/effort pair; an explicit chat override remains independent. These are panel profiles, not conversation-specific overrides. Initial SQL configuration uses GPT-6.2 Astra/high for `default` and GPT-6.2 Sol/high for `ruleEvaluation`; existing databases are never reseeded.
 
 The shared `models` and `reasoning_efforts` lookups identify selections. `model_reasoning_efforts` stores verified CLI-supported pairs using integer foreign keys. Each successful server startup refreshes those associations without deleting configured or historical model identities. Startup and explicit Refresh establish the picker cache from CLI availability, not branding; ordinary selections use that cache. Standalone configuration updates and inference retain their fresh CLI checks. Policy is optional: omitted or `unconfigured` policy does not add a restriction to a CLI-listed model; an explicit `disabled` policy prevents selection, and malformed or unknown supplied policy fails explicitly. The Workbench does not change policy or infer enterprise defaults.
 

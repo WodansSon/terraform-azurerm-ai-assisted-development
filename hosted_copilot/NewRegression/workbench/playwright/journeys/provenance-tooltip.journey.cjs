@@ -279,14 +279,15 @@ async function run({ page, baseUrl, assert, playback }) {
     const warning = probe.querySelector(".rule-issue-banner");
     const notice = probe.querySelector(".protected-rule-information");
     const expectedInset = getWorkbenchPixelMetric("--detail-pane-inset");
-    const expectedSectionGap = getWorkbenchPixelMetric("--section-gap");
+    const frame = probe.querySelector(".rule-issue-frame");
     const expectedLabelGap = getWorkbenchPixelMetric("--section-label-gap");
-    const headingGaps = [...probe.querySelectorAll(":scope > .section-label")].every(node =>
-      Math.abs(node.getBoundingClientRect().top - node.previousElementSibling.getBoundingClientRect().bottom - expectedSectionGap) < 1
-      && Math.abs(node.nextElementSibling.getBoundingClientRect().top - node.getBoundingClientRect().bottom - expectedLabelGap) < 1);
+    const headings = [...frame.querySelectorAll(".issue-section > .section-label")];
+    const headingGaps = headings.length >= 3 && headings.every(node =>
+      Math.abs(node.nextElementSibling.getBoundingClientRect().top - node.getBoundingClientRect().bottom - expectedLabelGap) < 1
+      && Math.abs(node.nextElementSibling.firstElementChild.getBoundingClientRect().left - node.getBoundingClientRect().left - expectedInset) < 1);
     const content = notice.textContent;
-    const adjacent = warning.nextElementSibling === notice;
-    const matchingGap = Math.abs(notice.getBoundingClientRect().top - warning.getBoundingClientRect().bottom - expectedInset) < 1;
+    const adjacent = warning.nextElementSibling === frame && frame.querySelector(".assessment-content").firstElementChild === notice;
+    const matchingGap = Math.abs(notice.getBoundingClientRect().top - frame.querySelector("header").getBoundingClientRect().bottom - expectedInset) < 1;
     const allProtected = RULE_ISSUE_FILTERS.find(filter => filter.key === "protected").classifications.every(classification => {
       const template = document.createElement("template");
       template.innerHTML = renderRuleIssueContent({ ...issue, classification });
@@ -300,7 +301,7 @@ async function run({ page, baseUrl, assert, playback }) {
     try {
       probe.innerHTML = renderRuleIssueContent(issue);
       const remaining = probe.querySelector(".protected-rule-information");
-      dismissed = probe.firstElementChild === remaining && getComputedStyle(remaining).marginTop === "0px";
+      dismissed = !probe.querySelector(".rule-issue-banner") && probe.querySelector(".assessment-content").firstElementChild === remaining;
     } finally { state.dismissedRuleIssueBannerKeys.delete(dismissKey); }
     const lineHeight = getComputedStyle(probe.querySelector(".protected-rule-information p")).lineHeight;
     probe.hidden = true;
@@ -338,23 +339,27 @@ async function run({ page, baseUrl, assert, playback }) {
     const tooltip = document.querySelector("#status-surface-tooltip");
     const rect = tooltip.getBoundingClientRect();
     const style = getComputedStyle(pill);
-    const outline = [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset].join("|");
+    const outline = [style.outlineStyle, style.outlineWidth, style.outlineColor].join("|");
+    const focusRingInset = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth) <= 0;
     const reference = document.querySelector("button.workspace-tab");
     reference.focus({ preventScroll: true });
     const referenceStyle = getComputedStyle(reference);
-    const expectedOutline = [referenceStyle.outlineStyle, referenceStyle.outlineWidth, referenceStyle.outlineColor, referenceStyle.outlineOffset].join("|");
+    const expectedOutline = [referenceStyle.outlineStyle, referenceStyle.outlineWidth, referenceStyle.outlineColor].join("|");
     pill.focus({ preventScroll: true });
     return {
       focused: document.activeElement === pill && pill.matches(":focus-visible"),
       matchingFocus: outline === expectedOutline,
+      focusRingInset,
       belowGap: rect.top - pill.getBoundingClientRect().bottom,
       correctExplanation: tooltip.textContent === pill.dataset.workbenchTooltip,
       borderColor: getComputedStyle(tooltip).borderColor,
       noLargeFade: getComputedStyle(tooltip, "::after").content === "none"
     };
   });
-  assert(keyboard.focused && keyboard.matchingFocus && keyboard.correctExplanation && keyboard.belowGap >= 5 && keyboard.belowGap <= 6, "Keyboard tooltips or protected-reference focus no longer use the shared element-anchored treatment");
+  assert(keyboard.focused && keyboard.matchingFocus && keyboard.focusRingInset, "The titlebar icon did not draw the shared keyboard-focus ring inside its bounds");
+  assert(keyboard.correctExplanation && keyboard.belowGap >= 5 && keyboard.belowGap <= 6, "The keyboard tooltip lost its explanation or its gap below the focused control");
   assert(keyboard.borderColor === await getCssTokenColor(page, "--muted") && keyboard.noLargeFade, "Shared tooltips lost the lighter border or restored the oversized fade");
+  await waitForWorkbenchTooltip(page);
   await page.keyboard.press("Escape");
   assert(await page.evaluate(() => {
     const pill = document.querySelector("#shared-keyboard-tooltip-probe");

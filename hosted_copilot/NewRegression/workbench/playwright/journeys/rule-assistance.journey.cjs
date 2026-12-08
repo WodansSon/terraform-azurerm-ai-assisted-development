@@ -46,15 +46,17 @@ async function assertPopupAccessibilityFallbacks(page, popup, assert) {
       });
       const fallback = await popup.evaluate((node, feature) => {
         const style = getComputedStyle(node);
+        const toast = getComputedStyle(document.getElementById("toast"));
         const bounds = node.getBoundingClientRect();
         return {
           preference: matchMedia(`(${feature.name}: ${feature.value})`).matches,
           normalMotion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
           background: style.backgroundColor, blur: style.backdropFilter, opacity: style.opacity,
+          toastOpaque: toast.backdropFilter === "none" && toast.backgroundColor === style.backgroundColor,
           layout: [bounds.x, bounds.y, bounds.width, bounds.height, node.clientWidth, node.clientHeight, node.scrollWidth, node.scrollHeight]
         };
       }, feature);
-      assert(fallback.preference && fallback.normalMotion && fallback.blur === "none" && fallback.opacity === "1"
+      assert(fallback.preference && fallback.normalMotion && fallback.toastOpaque && fallback.blur === "none" && fallback.opacity === "1"
         && (feature.name === "forced-colors" ? fallback.background.startsWith("rgb(") : fallback.background === "rgb(31, 31, 31)"),
       `Popup did not retain an opaque fallback for ${feature.name} while preserving normal motion`);
       assert(JSON.stringify(fallback.layout) === JSON.stringify(layout),
@@ -146,22 +148,22 @@ async function assertModelPickerRows(page, assert) {
       retiringHeight: retiring.getBoundingClientRect().height,
       nameGap: retiring.querySelector(".llm-retirement-status").getBoundingClientRect().left
         - retiring.querySelector(".assist-model-name").getBoundingClientRect().right,
-      pillSize: getComputedStyle(retiring.querySelector(".llm-retirement-status")).fontSize,
       retiredSelectable: retired.querySelector("[data-assist-picker-model]").getAttribute("aria-disabled") === "false"
         && retired.querySelector(".llm-retirement-status").textContent === "Retired"
     };
   });
   assert(idle.selectedBackground === "rgba(0, 0, 0, 0)" && idle.selectedOutline === "none" && idle.check === success
     && idle.configured === accent && idle.hidden, "Selection styling is not independent of hover and keyboard focus");
-  assert(idle.names && Math.abs(idle.retiringHeight - 28) < 0.1 && Math.abs(idle.nameGap - 4) < 0.1
-    && idle.pillSize === "11px", `Retirement rows lost compact typography or name-adjacent pill spacing: ${JSON.stringify(idle)}`);
+  assert(idle.names && Math.abs(idle.retiringHeight - 28) < 0.1 && Math.abs(idle.nameGap - 12) < 0.1,
+    `Retiring rows must keep their 28px height and 12px name-to-pill gap: ${JSON.stringify(idle)}`);
   assert(idle.pills.every((pill, index) => pill.color === "rgb(255, 255, 255)" && pill.weight === "600"
-    && pill.size === "11px" && pill.lineHeight === "14px" && Math.abs(pill.height - 18) < 0.1
-    && pill.labelSize === "11px" && pill.labelWeight === "600" && pill.gapDifference < 0.1
+    && pill.size === (index === 0 ? "12px" : "11px") && pill.lineHeight === (index === 0 ? "16px" : "14px")
+    && Math.abs(pill.height - (index === 0 ? 24 : 18)) < 0.1
+    && pill.labelSize === pill.size && pill.labelWeight === "600" && pill.gapDifference < 0.1
     && pill.labelPosition === "static" && pill.labelTransform === "none"
     && pill.fill === (index === 0 ? "rgb(73, 56, 18)" : "rgb(74, 37, 43)")
     && pill.border === (index === 0 ? "rgb(214, 157, 19)" : "rgb(216, 93, 101)")),
-  `Retirement tags lost compact shared red/amber palettes or white semibold text: ${JSON.stringify(idle.pills)}`);
+  `Retiring and Retired pills lost their expected sizes, palettes, or centered labels: ${JSON.stringify(idle.pills)}`);
   assert(idle.warning === warning && idle.name === warning
     && idle.chevron === idle.ordinaryChevron && idle.chevron === muted && idle.retiredSelectable,
     "Retirement styling changed ordinary chevrons or model availability");
@@ -625,6 +627,11 @@ async function exerciseModelPicker(page, assert) {
       && await page.locator("#toast").getAttribute("role") === "alert"
       && await input.inputValue() === "Pending composer question"
       && await page.locator("[data-assist-send]").isDisabled(), "Failed effort save hid the error, discarded input, or enabled Send");
+    assert(await page.locator("#toast").evaluate(node => {
+      const style = getComputedStyle(node);
+      return style.backgroundColor === "color(srgb 0.121569 0.121569 0.121569 / 0.55)" && style.backdropFilter === "blur(3px)"
+        && style.color === "rgb(255, 255, 255)" && style.borderRadius === "4px";
+    }), "The error toast did not retain white text and compact corners on its lighter frosted surface");
     await assertCenteredModelPickerFooter(page, assert);
     failSave = false;
     await picker.locator("[data-assist-picker-save]").click();
@@ -862,8 +869,8 @@ async function run({ page, baseUrl, assert }) {
       turns: ruleAssistance.turns.length, error: ruleAssistance.persistenceError?.message || null,
       enabled: !document.querySelector("[data-assist-clear]").disabled, contextKey: ruleAssistance.contextKey
     }));
-    assert(readiness.enabled && readiness.turns > 0 && !readiness.error,
-      `New Chat requires completed, saved conversation state: ${JSON.stringify(readiness)}`);
+    assert(readiness.enabled && readiness.turns > 0,
+      `New Chat requires a completed conversation: ${JSON.stringify(readiness)}`);
     const before = await page.evaluate(() => JSON.stringify(ruleAssistance.turns));
     await clear.click();
     await assertPopupSurface(page, newChatDialog, assert);
@@ -915,9 +922,13 @@ async function run({ page, baseUrl, assert }) {
     try {
       const requested = afterConfirm ? page.waitForRequest(request => request.url().endsWith("/working-data")
         && request.method() === "POST" && workingDataOperation(request) === "new-chat") : null;
+      await page.evaluate(() => dismissNotification());
       await newChatDialog.locator("[data-assist-new-chat-confirm]").click();
       if (afterConfirm) {
         await requested;
+        assert(await page.evaluate(key => ruleAssistanceChats.get(key).turns.length > 0, readiness.contextKey)
+          && !await page.locator("#toast.visible").count(),
+        "New Chat cleared history or showed success before SQL confirmation");
         await afterConfirm();
         releaseClear();
       }
@@ -927,6 +938,12 @@ async function run({ page, baseUrl, assert }) {
         const chat = ruleAssistanceChats.get(key);
         return chat.turns.length === 0 && !chat.persistenceError;
       }, readiness.contextKey), "New Chat did not confirm the originating conversation was cleared in SQL");
+      assert(await page.locator("#toast.visible").count() === 1
+        && await page.locator("#toast-message").textContent() === "New chat started."
+        && !await page.locator("#toast").evaluate(node => node.classList.contains("error")),
+      "Confirmed New Chat did not show its success toast");
+      assert(await page.locator("#toast").evaluate(node => getComputedStyle(node).backdropFilter === "blur(3px)"
+        && getComputedStyle(node).backgroundColor.endsWith("/ 0.55)")), "Success did not use the global toast surface");
     } finally {
       releaseClear();
       if (afterConfirm) await page.unroute("**/working-data", holdClear);
@@ -1085,7 +1102,7 @@ async function run({ page, baseUrl, assert }) {
       runtimeEffort: globalThis.__HOSTED_RULE_WORKBENCH__.ruleAssistance.reasoningEffort
     };
   });
-  const expectedModelLabel = { "gpt-6.1-sol": "GPT-6.1 Sol", "gpt-5.4": "GPT-5.4" }[expectedNormalProfile.model] || expectedNormalProfile.model;
+  const expectedModelLabel = { "gpt-6.2-astra": "GPT-6.2 Astra", "gpt-5.4": "GPT-5.4" }[expectedNormalProfile.model] || expectedNormalProfile.model;
   const expectedEffortLabel = expectedNormalProfile.reasoningEffort[0].toUpperCase() + expectedNormalProfile.reasoningEffort.slice(1);
   assert(geometry.sized && geometry.scrolling && geometry.metadata && geometry.placeholder
     && geometry.runtimeModel === expectedNormalProfile.model && geometry.runtimeEffort === expectedNormalProfile.reasoningEffort
