@@ -107,16 +107,15 @@ async function assertRuleActionPreservesContext(page, width) {
     return {
       controlAvailable: true,
       action: control.dataset.ruleAction,
+      radioTop: control.getBoundingClientRect().top,
       scrollTop: body.scrollTop,
-      scrollHeight: body.scrollHeight,
-      clientHeight: body.clientHeight,
     };
   });
 
   assert(before.controlAvailable, `${width}px Rule Action: no alternative action is available`);
   await page.click(`.action-options [data-rule-action="${before.action}"]`);
 
-  const result = await page.evaluate(({ action, scrollTop }) => {
+  const result = await page.evaluate((action) => {
     const currentBody = document.querySelector("#candidate-sources-panel .assessment-panel > .assessment-content");
     const control = document.querySelector(`.action-options [data-rule-action="${action}"]`);
     const selectedBadge = document.querySelector("#candidate-sources-panel .assessment-title .decision-badge");
@@ -124,18 +123,15 @@ async function assertRuleActionPreservesContext(page, width) {
     delete currentBody.dataset.ruleActionContextProbe;
     return {
       bodyPreserved,
-      scrollPreserved: Math.abs(currentBody.scrollTop - scrollTop) < 0.1,
-      scrollTopBefore: scrollTop,
-      scrollTopAfter: currentBody.scrollTop,
-      scrollHeightAfter: currentBody.scrollHeight,
-      clientHeightAfter: currentBody.clientHeight,
+      radioTop: control.getBoundingClientRect().top,
+      scrollTop: currentBody.scrollTop,
       focusPreserved: document.activeElement === control,
       selectionPreserved: control.checked && selectedBadge?.textContent.trim().toLowerCase().replaceAll(" ", "-") === control.dataset.ruleAction,
     };
-  }, before);
+  }, before.action);
 
   assert(result.bodyPreserved, `${width}px Rule Action: Details body was replaced`);
-  assert(result.scrollPreserved, `${width}px Rule Action ${before.action}: Details scroll position changed from ${result.scrollTopBefore}/${before.scrollHeight}/${before.clientHeight} to ${result.scrollTopAfter}/${result.scrollHeightAfter}/${result.clientHeightAfter}`);
+  assertRadioPosition(before, result, `${width}px Rule Action ${before.action}`);
   assert(result.focusPreserved, `${width}px Rule Action: selected radio lost focus`);
   assert(result.selectionPreserved, `${width}px Rule Action: selected action and header badge diverged`);
 
@@ -153,7 +149,8 @@ async function assertRuleActionPreservesContext(page, width) {
     body.dataset.noChangeContextProbe = "true";
     await Promise.all(body.getAnimations().map(animation => animation.finished));
     return {
-      detailScrollTop: body.scrollTop,
+      radioTop: control.getBoundingClientRect().top,
+      scrollTop: body.scrollTop,
       shellScrollTop: shell.scrollTop,
       shellScrollLeft: shell.scrollLeft,
       thumbColor: getComputedStyle(body, "::-webkit-scrollbar-thumb").backgroundColor,
@@ -171,7 +168,8 @@ async function assertRuleActionPreservesContext(page, width) {
     const statePill = document.querySelector("#candidate-sources-panel .assessment-title .candidate-state");
     const catalogPill = document.querySelector("#candidate-sources-panel .assessment-title .catalog-status");
     return {
-      detailScrollTop: body.scrollTop,
+      radioTop: control.getBoundingClientRect().top,
+      scrollTop: body.scrollTop,
       shellScrollTop: shell.scrollTop,
       shellScrollLeft: shell.scrollLeft,
       focused: document.activeElement === control,
@@ -184,12 +182,17 @@ async function assertRuleActionPreservesContext(page, width) {
   });
 
   assert(noChangeAfter.bodyPreserved, `${width}px No Change: Details body was replaced`);
-  assert(Math.abs(noChangeAfter.detailScrollTop - noChangeBefore.detailScrollTop) < 0.1, `${width}px No Change: Details scroll position changed from ${noChangeBefore.detailScrollTop} to ${noChangeAfter.detailScrollTop}`);
+  assertRadioPosition(noChangeBefore, noChangeAfter, `${width}px No Change`);
   assert(noChangeAfter.shellScrollTop === noChangeBefore.shellScrollTop && noChangeAfter.shellScrollLeft === noChangeBefore.shellScrollLeft, `${width}px No Change: app shell scroll position changed`);
   assert(noChangeAfter.focused, `${width}px No Change: selected radio lost focus`);
   assert(noChangeAfter.rationaleDisabled, `${width}px No Change: Decision Rationale remained enabled`);
   assert(noChangeAfter.thumbColor === noChangeBefore.thumbColor, `${width}px No Change: Details scrollbar paint changed`);
   assert(noChangeAfter.stateColor === noChangeBefore.stateColor && noChangeAfter.catalogColor === noChangeBefore.catalogColor, `${width}px No Change: unrelated header pills repainted to different colors`);
+}
+
+function assertRadioPosition(before, after, label) {
+  assert(Math.abs(after.radioTop - before.radioTop) < 0.1,
+    `${label}: radio moved on screen from ${before.radioTop}px to ${after.radioTop}px (Details scrollTop: ${before.scrollTop} to ${after.scrollTop})`);
 }
 
 async function assertRationaleSaveLayout(page, width) {
@@ -245,10 +248,43 @@ async function assertRationaleSaveLayout(page, width) {
   assert(result.contained, `${width}px Decision Rationale save: label and action overlap or overflow (${JSON.stringify(result.containmentMetrics)})`);
 }
 
+async function probeUnusedCandidates(page, keys, probe) {
+  let probeError;
+  try {
+    return await page.evaluate(probe, keys);
+  } catch (error) {
+    probeError = error;
+    throw error;
+  } finally {
+    try {
+      await page.evaluate(async keys => {
+        await Promise.allSettled([persistencePromise]);
+        sqlWorkingData = await requestWorkingData("load-workbench");
+        state.session = sessionFromSql(sqlWorkingData);
+        for (const key of keys) {
+          if (state.session.decisions[key] || state.session.applicabilityOverrides[key]) {
+            await resetCandidate(state.assessedCandidates.find(candidate => candidate.key === key));
+          }
+        }
+        const saved = await readSession();
+        if (keys.some(key => saved.applicabilityOverrides[key] || saved.decisions[key])
+          || saved.bulkOperations.some(op => op.candidateKeys.some(key => keys.includes(key)))) {
+          throw new Error("Viewport fixture left saved decisions, overrides, or bulk membership");
+        }
+      }, keys);
+    } catch (cleanupError) {
+      if (probeError) throw new Error(`${probeError.message}; fixture cleanup also failed: ${cleanupError.message}`);
+      throw cleanupError;
+    }
+  }
+}
+
 async function assertOverridesDecoration(page, width) {
-  const result = await page.evaluate(async () => {
-    const sessionSnapshot = structuredClone(state.session);
-    const candidate = state.assessedCandidates.find((item) => !item.assessment.hostedApplicable) || state.candidates[0];
+  const key = await page.evaluate(() => state.assessedCandidates.find(item =>
+    !item.assessment.hostedApplicable && !state.session.decisions[item.key] && !getApplicabilityOverride(item))?.key);
+  assert(key, `${width}px Overrides decorations: no unused excluded assessment`);
+  const result = await probeUnusedCandidates(page, [key], async ([key]) => {
+    const candidate = state.assessedCandidates.find(item => item.key === key);
     const assessment = getAssessment(candidate, getDecision(candidate));
     const protectedOnlyInitially = candidateHierarchicalView.model.nodesById.has("candidate:source:overrides")
       && state.candidates.filter((item) => getApplicabilityOverride(item)).length === 0
@@ -262,59 +298,44 @@ async function assertOverridesDecoration(page, width) {
       return color;
     };
 
-    try {
-      state.session.applicabilityOverrides[candidate.key] = {
-        state: "provisional",
-        sourceContentSha256: candidate.hash,
-        originalHostedApplicable: false,
-        effectiveHostedApplicable: true,
-        rationale: "Viewport regression override.",
-        recordedAt: new Date().toISOString(),
-        recordedBy: { type: "github-cli", login: "fixture-codeowner" }
-      };
-      state.session.decisions[candidate.key] = { ...defaultDecision(candidate), ...createPlanMembership("override") };
-      refreshEffectiveCandidates();
-      renderCandidateList();
+    await updateOverrideLifecycle(candidate, {
+      state: "provisional", sourceContentSha256: candidate.hash, originalHostedApplicable: false,
+      effectiveHostedApplicable: true, rationale: "Viewport regression override.", recordedAt: toUtcTimestamp(),
+      recordedBy: { type: "github-cli", login: getValidatedCodeOwnerIdentity().login }
+    }, { ...defaultDecision(candidate), ...createPlanMembership("override") });
+    elements["candidate-list"].scrollTop = 0;
+    revealCandidateInTree(candidate.key);
+    const root = document.querySelector('#candidate-list [data-node-id="candidate:source:overrides"]');
+    const row = document.querySelector(`[data-candidate-key="${CSS.escape(candidate.key)}"]`);
+    const summary = root;
+    const needsInputColor = resolveColor("--modified-resource");
+    const needsInputValid = root.classList.contains("candidate-aggregate-needs-input")
+      && row.classList.contains("candidate-decoration-needs-input")
+      && !summary.hasAttribute("data-workbench-tooltip")
+      && summary.querySelector(".count-badge").dataset.workbenchTooltip === "1 selected, 1 needs input"
+      && summary.querySelector(".candidate-decoration-description").textContent === "1 selected, 1 needs input"
+      && [summary.querySelector(".candidate-parent-label > strong"), summary.querySelector(".candidate-parent-decoration-icon"), row.querySelector(".candidate-tree-copy strong"), row.querySelector(".candidate-decoration-icon")]
+        .every((node) => getComputedStyle(node).color === needsInputColor);
 
-      revealCandidateInTree(candidate.key);
-      const root = document.querySelector('#candidate-list [data-node-id="candidate:source:overrides"]');
-      const row = document.querySelector(`[data-candidate-key="${CSS.escape(candidate.key)}"]`);
-      const summary = root;
-      const needsInputColor = resolveColor("--modified-resource");
-      const needsInputValid = root.classList.contains("candidate-aggregate-needs-input")
-        && row.classList.contains("candidate-decoration-needs-input")
-        && !summary.hasAttribute("data-workbench-tooltip")
-        && summary.querySelector(".count-badge").dataset.workbenchTooltip === "1 selected, 1 needs input"
-        && summary.querySelector(".candidate-decoration-description").textContent === "1 selected, 1 needs input"
-        && [summary.querySelector(".candidate-parent-label > strong"), summary.querySelector(".candidate-parent-decoration-icon"), row.querySelector(".candidate-tree-copy strong"), row.querySelector(".candidate-decoration-icon")]
-          .every((node) => getComputedStyle(node).color === needsInputColor);
+    saveDecision(candidate, {
+      ...state.session.decisions[candidate.key],
+      action: getDefaultPlanAction(candidate, assessment.recommendation),
+      rationale: "Viewport regression override is ready for promotion."
+    });
+    await persistencePromise;
+    await checkRuleRelationships(candidate);
+    const { status, review } = getRelationshipReviewState(candidate);
+    if (status !== "current") throw new Error(`Override readiness check failed: ${review?.failure?.code || status}`);
+    syncCandidateTreeRows();
+    const readyColor = resolveColor("--added-resource");
+    const readyValid = root.classList.contains("candidate-aggregate-ready")
+      && row.classList.contains("candidate-decoration-ready")
+      && !summary.hasAttribute("data-workbench-tooltip")
+      && summary.querySelector(".count-badge").dataset.workbenchTooltip === "1 selected, all ready for promotion"
+      && [summary.querySelector(".candidate-parent-label > strong"), summary.querySelector(".candidate-parent-decoration-icon"), row.querySelector(".candidate-tree-copy strong"), row.querySelector(".candidate-decoration-icon")]
+        .every((node) => getComputedStyle(node).color === readyColor);
 
-      state.session.decisions[candidate.key] = {
-        ...state.session.decisions[candidate.key],
-        action: getDefaultPlanAction(candidate, assessment.recommendation),
-        proposedHostedRuleId: "IMPL-OVERRIDE-999",
-        rationale: "Viewport regression override is ready for promotion."
-      };
-      await checkRuleRelationships(candidate);
-      if (getRelationshipReviewState(candidate).status !== "current") {
-        throw new Error(`Override readiness check failed: ${JSON.stringify(getRelationshipReviewState(candidate))}`);
-      }
-      syncCandidateTreeRows();
-      const readyColor = resolveColor("--added-resource");
-      const readyValid = root.classList.contains("candidate-aggregate-ready")
-        && row.classList.contains("candidate-decoration-ready")
-        && !summary.hasAttribute("data-workbench-tooltip")
-        && summary.querySelector(".count-badge").dataset.workbenchTooltip === "1 selected, all ready for promotion"
-        && [summary.querySelector(".candidate-parent-label > strong"), summary.querySelector(".candidate-parent-decoration-icon"), row.querySelector(".candidate-tree-copy strong"), row.querySelector(".candidate-decoration-icon")]
-          .every((node) => getComputedStyle(node).color === readyColor);
-
-      return { protectedOnlyInitially, needsInputValid, readyValid };
-    } finally {
-      state.session = sessionSnapshot;
-      await persistSession();
-      refreshEffectiveCandidates();
-      renderCandidateList();
-    }
+    return { protectedOnlyInitially, needsInputValid, readyValid };
   });
 
   assert(result.protectedOnlyInitially, `${width}px Overrides decorations: the initial Overrides hierarchy is not protected-only`);
@@ -364,20 +385,19 @@ async function assertBulkActionsPreserveContext(page, width) {
   await page.mouse.move(Math.max(0, menuBox.x - 40), menuBox.y + menuBox.height + 40);
   const closedAfterLeave = await page.$eval("#bulk-actions", (node) => !node.open);
 
-  const result = await page.evaluate(async () => {
+  const keys = await page.evaluate(() => getBulkActionCandidates("actionable").map(candidate => candidate.key));
+  assert(keys.length >= 2, `${width}px Bulk Actions: expected a manual seed and at least one bulk candidate`);
+  const result = await probeUnusedCandidates(page, keys, async ([manualKey]) => {
     const candidateList = document.querySelector("#candidate-list");
     const firstRow = candidateList.querySelector(".hierarchical-view-row");
-    const sessionSnapshot = structuredClone(state.session);
-    state.session.decisions = {};
-    state.session.bulkOperations = [];
-    renderBulkSelectionOutputs();
-    const manualCandidate = getBulkActionCandidates("actionable")[0];
-    state.session.decisions[manualCandidate.key] = {
+    const manualCandidate = state.candidates.find(candidate => candidate.key === manualKey);
+    saveDecision(manualCandidate, {
       ...defaultDecision(manualCandidate),
       action: "defer",
       rationale: "Manual decision retained during bulk selection.",
       ...createPlanMembership()
-    };
+    });
+    await persistencePromise;
     const manualDecisionBefore = JSON.stringify(state.session.decisions[manualCandidate.key]);
     let rootChildReplacements = 0;
     const observer = new MutationObserver((records) => {
@@ -394,6 +414,7 @@ async function assertBulkActionsPreserveContext(page, width) {
     candidateHierarchicalView.renderNaturalRows();
     const planCountBefore = Object.values(state.session.decisions).filter((decision) => decision.inPlan).length;
     document.querySelector('#bulk-actions [data-bulk-scope="actionable"]').click();
+    await persistencePromise;
     const remainedCollapsedAfterAdd = candidateHierarchicalView.model.nodes.filter((node) => node.children.length).every((node) => !node.expanded);
     const firstRowPreservedAfterAdd = candidateList.querySelector(".hierarchical-view-row") === firstRow;
     const disabledCursor = getComputedStyle(document.querySelector('#bulk-actions [data-bulk-scope="actionable"]')).cursor;
@@ -417,7 +438,8 @@ async function assertBulkActionsPreserveContext(page, width) {
       const candidate = state.candidates.find(item => item.key === key);
       await checkRuleRelationships(candidate);
       if (getRelationshipReviewState(candidate).required) {
-        throw new Error(`Bulk readiness check failed for ${candidate.id}: ${JSON.stringify(getRelationshipReviewState(candidate))}`);
+        const { status, review } = getRelationshipReviewState(candidate);
+        throw new Error(`Bulk readiness check failed for ${candidate.id}: ${review?.failure?.code || status}`);
       }
     }
     const decoratedKey = operation.candidateKeys.find((key) => candidateHierarchicalView.model.nodes.some((node) => node.data?.candidate?.key === key));
@@ -467,8 +489,8 @@ async function assertBulkActionsPreserveContext(page, width) {
       && categorySummary.querySelector(".count-badge").dataset.workbenchTooltip.endsWith("all ready for promotion")
       && sourceSummary.querySelector(".count-badge").dataset.workbenchTooltip.endsWith("all ready for promotion");
 
-    const originalRationale = state.session.decisions[decoratedCandidate.key].rationale;
-    state.session.decisions[decoratedCandidate.key].rationale = "";
+    const originalRationale = state.session.decisions[decoratedKey].rationale;
+    state.session.decisions[decoratedKey].rationale = "";
     syncCandidateTreeRows();
     const needsInputWins = decoratedRow.classList.contains("candidate-decoration-needs-input")
       && decoratedCategory.classList.contains("candidate-aggregate-needs-input")
@@ -478,7 +500,7 @@ async function assertBulkActionsPreserveContext(page, width) {
       && leafIcon.dataset.workbenchTooltip === "Selected, needs input before promotion"
       && categorySummary.querySelector(".count-badge").dataset.workbenchTooltip.endsWith("1 needs input")
       && sourceSummary.querySelector(".count-badge").dataset.workbenchTooltip.endsWith("1 needs input");
-    state.session.decisions[decoratedCandidate.key].rationale = originalRationale;
+    state.session.decisions[decoratedKey].rationale = originalRationale;
     syncCandidateTreeRows();
 
     decoratedSourceNode.expanded = true;
@@ -498,16 +520,20 @@ async function assertBulkActionsPreserveContext(page, width) {
     const restoredCategory = candidateHierarchicalView.model.nodesById.get(categoryId);
     const toast = document.querySelector("#toast").getBoundingClientRect();
     const statusbar = document.querySelector(".ide-statusbar").getBoundingClientRect();
-    const planRestored = Object.values(state.session.decisions).filter((decision) => decision.inPlan).length === planCountBefore;
+    const afterUndo = await readSession();
+    const planRestored = operation.candidateKeys.every(key => !afterUndo.decisions[key])
+      && Object.values(afterUndo.decisions).filter(decision => decision.inPlan).length === planCountBefore;
 
-    const verifyManualPromotion = (change) => {
+    const verifyManualPromotion = async (change) => {
       const candidate = getBulkActionCandidates("actionable")[0];
       const recommendation = getAssessment(candidate, getDecision(candidate)).recommendation;
       state.queries["candidate-sources"] = candidate.id;
       renderCandidateList();
       applyBulkSelection(recommendation);
+      await persistencePromise;
       const bulkDecision = getDecision(candidate);
       updateDecision(candidate, change(bulkDecision));
+      await persistencePromise;
       const decision = getDecision(candidate);
       const row = document.querySelector(`[data-plan-row="${candidate.key}"]`);
       const promoted = decision.planMembershipSource === "manual"
@@ -515,18 +541,14 @@ async function assertBulkActionsPreserveContext(page, width) {
         && state.session.bulkOperations.length === 0
         && elements["bulk-undo"].disabled
         && row?.querySelector(".plan-membership-badge")?.textContent.trim() === "Manual";
-      delete state.session.decisions[candidate.key];
-      state.session.bulkOperations = [];
+      await resetCandidate(candidate);
       state.queries["candidate-sources"] = "";
       renderCandidateList();
       return promoted;
     };
-    const rationaleEditPromotedToManual = verifyManualPromotion((decision) => ({ rationale: `${decision.rationale} Maintainer confirmed.` }));
-    const actionEditPromotedToManual = verifyManualPromotion(() => ({ action: "defer" }));
+    const rationaleEditPromotedToManual = await verifyManualPromotion((decision) => ({ rationale: `${decision.rationale} Maintainer confirmed.` }));
+    const actionEditPromotedToManual = await verifyManualPromotion(() => ({ action: "defer" }));
 
-    state.session = sessionSnapshot;
-    await persistSession();
-    renderBulkSelectionOutputs();
     return {
       remainedCollapsedAfterAdd,
       disabledCursor,

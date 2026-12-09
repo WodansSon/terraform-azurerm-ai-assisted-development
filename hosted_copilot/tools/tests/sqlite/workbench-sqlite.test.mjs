@@ -3964,20 +3964,33 @@ test('assessment execution guard bridge audits its typed busy refusal without ra
 
 test('assessment execution guard cancels owned children and blocks late database writes', async context => {
   const { connection, databasePath } = nativeAssessmentFixture(context, { fileBacked: true });
-  let child;
   await assert.rejects(withAssessmentExecutionLock(databasePath, async control => {
     const guarded = withExecutionCancellation(connection, control);
-    child = spawn(process.execPath, ['--input-type=module', '-e', "process.on('message', () => {}); process.send({ ready: true });"],
+    const grandchildScript = `import { existsSync } from 'node:fs';
+      setInterval(() => { if (!existsSync(process.argv[1])) process.exit(0); }, 100);
+      process.send({ ready: true });`;
+    const childScript = `import { spawn } from 'node:child_process';
+      const grandchild = spawn(process.execPath, ['--input-type=module', '-e', ${JSON.stringify(grandchildScript)}, process.argv[1]],
+        { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+      grandchild.once('message', () => process.send({ ready: true }));`;
+    const child = spawn(process.execPath, ['--input-type=module', '-e', childScript, databasePath + '.assessment.lock'],
       { stdio: ['pipe', 'pipe', 'pipe', 'ipc'] });
     try {
-      await once(child, 'message');
-      const closed = once(child, 'exit');
+      await once(child, 'message', { signal: AbortSignal.timeout(10000) });
+      // close waits for the output pipes inherited by the grandchild as well as direct child exit.
+      const closed = once(child, 'close', { signal: AbortSignal.timeout(10000) });
       process.emit('SIGTERM');
-      await closed;
+      assert.notDeepEqual(await closed, [0, null]);
       assert.equal(control.cancelled, true);
       assert.throws(() => guarded.run("UPDATE analysis_runs SET outcome = 'failed' WHERE id = 1"), /Execution cancelled/);
       assert.equal(connection.get('SELECT outcome FROM analysis_runs WHERE id = 1').outcome, 'running');
-    } finally { if (child.exitCode === null && child.signalCode === null) child.kill(); }
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        const closed = once(child, 'exit', { signal: AbortSignal.timeout(10000) });
+        child.kill();
+        await closed;
+      }
+    }
   }), /Execution cancelled/);
   assert.equal(existsSync(databasePath + '.assessment.lock'), false);
   assert.equal(connection.get('SELECT count(*) AS count FROM workspace_analysis_head').count, 0);

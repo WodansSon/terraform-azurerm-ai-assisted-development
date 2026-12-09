@@ -318,6 +318,9 @@ async function run({ page, baseUrl, assert }) {
     await page.waitForFunction(() => activeRelationshipReviews.size === 0);
     releasePending?.();
     assert(await page.evaluate(key => !getPlanReadiness(state.assessedCandidates.find(candidate => candidate.key === key)).ready, fixture.key), "Cancellation left a false Ready state");
+    await page.locator('[data-view="catalog"]').click();
+    await page.locator('[data-workspace-tab="candidate-sources"]').click();
+    await page.locator('[data-candidate-pane="details"]').click();
     groupedRelatedRuleId = await page.evaluate(({ id, relatedRuleId }) => {
       const rule = state.bundle.catalog.rules.find(rule => rule.status === "active" && rule.id !== id && rule.id !== relatedRuleId
         && state.candidates.some(candidate => getEffectiveHostedRuleId(candidate) === rule.id));

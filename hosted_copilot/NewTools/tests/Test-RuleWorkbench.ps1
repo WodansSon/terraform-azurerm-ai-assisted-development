@@ -451,6 +451,20 @@ function New-CapacityReport {
     }
 }
 
+function New-WorkbenchFixtureDatabase {
+    param([Parameter(Mandatory)][string]$DatabasePath)
+
+    if (Test-Path -LiteralPath $DatabasePath) { throw 'Fixture setup requires a new scenario-owned database' }
+    $null = Initialize-WorkbenchModelConfiguration -DatabasePath $DatabasePath
+    $context = Get-WorkbenchStoreContext `
+        -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
+        -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
+        -DisplayPath $displayPath -RuleIssuesPath $ruleIssuesPath -DatabasePath $DatabasePath `
+        -Identity @{ status = 'validated'; login = 'fixture-codeowner'; isCodeOwner = $true }
+    $null = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'initialize' -Context $context
+    return $context
+}
+
 function Test-PngFile {
     param([Parameter(Mandatory = $true)][string]$Path)
 
@@ -479,8 +493,6 @@ try {
     else {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
     Import-Module (Join-Path $toolsRoot 'modules/workbench/WorkingStore.psm1')
-    $testWorkingDatabasePath = Join-Path $tempRoot 'working.sqlite'
-    $null = Initialize-WorkbenchModelConfiguration -DatabasePath $testWorkingDatabasePath
     $nodePackageConfig = Get-Content -LiteralPath $nodePackageManifestPath -Raw | ConvertFrom-Json
     $npmCommandName = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
     $npmCommand = Get-Command $npmCommandName -ErrorAction Stop
@@ -914,7 +926,7 @@ $dependencyOutput = @()
                 if ($response.StatusCode -ne 200) { throw "Relationship fixture SQL operation $Operation returned HTTP $($response.StatusCode)" }
                 return ($response.Content | ConvertFrom-Json -Depth 100 -DateKind String).value
             }
-            Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation $Operation -Context $fixtureStoreContext -Arguments $Arguments
+            Invoke-WorkbenchWorkingStore -DatabasePath $reviewDatabasePath -Operation $Operation -Context $reviewStoreContext -Arguments $Arguments
         }
         $working = & $invoke 'load-workbench' @{}
         $entries = @($working.decisions | ForEach-Object {
@@ -969,8 +981,10 @@ $dependencyOutput = @()
             [ordered]@{ candidateKey = $key; sourceHash = [string]$_.source.contentSha256; action = if ($key -ceq $subjectKey) { 'add' } else { 'no-change' };
                 inPlan = $key -ceq $subjectKey; proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)); retireHostedRuleIds = @() }
         } | Sort-Object { $_.candidateKey } -CaseSensitive)
+        $reviewDatabasePath = Join-Path $tempRoot 'relationship-review.sqlite'
+        $reviewStoreContext = New-WorkbenchFixtureDatabase -DatabasePath $reviewDatabasePath
         Save-RelationshipFixtureProposals -Proposals $proposals
-        $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $displayPath -WorkingDatabasePath $testWorkingDatabasePath
+        $runtime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath $displayPath -WorkingDatabasePath $reviewDatabasePath
         $request = [ordered]@{ schemaVersion = 1; requestId = [guid]::NewGuid().ToString(); authoritySha256 = $runtime.authoritySha256; snapshotKey = 'c' * 64;
             candidateKey = $subjectKey; sourceFiles = $display.sourceFiles; proposals = $proposals }
         $untouchedRequest = $request | ConvertTo-Json -Depth 50 | ConvertFrom-Json -Depth 50
@@ -995,7 +1009,7 @@ $dependencyOutput = @()
         [IO.File]::WriteAllText($reviewRequestPath, ($request | ConvertTo-Json -Depth 50), [Text.UTF8Encoding]::new($false))
         $inputData = Get-RelationshipReviewInput -Display ($displayJson | ConvertFrom-Json -Depth 50) -Request (($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50)
         if (@($inputData.effectiveCatalog | Where-Object { $_.status -ceq 'protected' }).Count -ne @($display.catalog.protectedRules).Count) { throw 'Projection dropped protected evidence' }
-        $workerParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; RequestPath = $reviewRequestPath; OutputPath = $reviewOutputPath; ReceiptDirectory = $reviewReceipts; EvaluatorScriptPath = $reviewEvaluator; WorkingDatabasePath = $testWorkingDatabasePath }
+        $workerParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; RequestPath = $reviewRequestPath; OutputPath = $reviewOutputPath; ReceiptDirectory = $reviewReceipts; EvaluatorScriptPath = $reviewEvaluator; WorkingDatabasePath = $reviewDatabasePath }
         $workerOutput = @(& pwsh -NoProfile -NonInteractive -File $reviewWorker @workerParameters 2>&1)
         if ($LASTEXITCODE -ne 0) { $workerOutput | ForEach-Object { Write-Host $_ }; throw 'Offline relationship worker failed' }
         $response = Get-Content $reviewOutputPath -Raw | ConvertFrom-Json -Depth 50
@@ -1006,7 +1020,7 @@ $dependencyOutput = @()
         $productionReviewRequest = ($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
         $productionReviewApproval = ($approval | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
         $approvalObject = ($approval | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
-        $approvalParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; ReceiptDirectory = $reviewReceipts; WorkingDatabasePath = $testWorkingDatabasePath }
+        $approvalParameters = @{ RepositoryRoot = $repositoryRoot; DisplayPath = $displayPath; ReceiptDirectory = $reviewReceipts; WorkingDatabasePath = $reviewDatabasePath }
         if (-not (Test-RelationshipReviewApproval -Request $approvalObject @approvalParameters).valid) { throw 'A valid server receipt was rejected' }
         $selectionRequest = ($request | ConvertTo-Json -Depth 50) | ConvertFrom-Json -Depth 50
         $selectionSubject = @($selectionRequest.proposals | Where-Object candidateKey -CEQ $subjectKey)[0]
@@ -1026,7 +1040,7 @@ $dependencyOutput = @()
         try { $null = Test-RelationshipReviewResult -Json (@{ findings = @($finding) } | ConvertTo-Json -Depth 10) -InputData $inputData }
         catch { $wrongTextRejected = $_.Exception.Data['RelationshipReviewCode'] -ceq 'invalid-response' }
         if (-not $wrongTextRejected) { throw 'An unreviewed related text version was accepted' }
-        $savedCheck = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'get-check' -Context $fixtureStoreContext -Arguments @{ candidateKey = $subjectKey }
+        $savedCheck = Invoke-WorkbenchWorkingStore -DatabasePath $reviewDatabasePath -Operation 'get-check' -Context $reviewStoreContext -Arguments @{ candidateKey = $subjectKey }
         if ($savedCheck.accepted.validationState -cne 'backend-validated' -or
             -not @($savedCheck.accepted.comparisonRules | Where-Object { $_.id -ceq $pairRelated.id -and $_.text -ceq $pairRelated.text }).Count -or
             (Test-Path -LiteralPath $reviewReceipts)) { throw 'Relationship proof was not retained exclusively in SQL with its exact comparisons' }
@@ -1096,11 +1110,6 @@ $dependencyOutput = @()
     }
     [IO.File]::WriteAllText($ruleIssuesPath, $ruleIssuesJson + "`n", [Text.UTF8Encoding]::new($false))
     Write-PreparationStatus -Status passed -Name 'rule-issues-fixture'
-    $fixtureStoreContext = Get-WorkbenchStoreContext `
-        -CatalogPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/instruction-catalog.json') `
-        -ProtectedRulesPath (Join-Path $repositoryRoot 'hosted_copilot/copilot-rule-catalog/protected-rules.json') `
-        -DisplayPath $displayPath -RuleIssuesPath $ruleIssuesPath -DatabasePath $testWorkingDatabasePath `
-        -Identity @{ status = 'validated'; login = 'fixture-codeowner'; isCodeOwner = $true }
     foreach ($candidate in $display.candidates) {
         foreach ($source in @($candidate.source) + @($candidate.members | ForEach-Object source)) {
             $definition = switch ($source.lane) {
@@ -1114,10 +1123,11 @@ $dependencyOutput = @()
             }
         }
     }
-    $null = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'initialize' -Context $fixtureStoreContext
+    $launcherDatabasePath = Join-Path $tempRoot 'launcher.sqlite'
+    $null = New-WorkbenchFixtureDatabase -DatabasePath $launcherDatabasePath
     if (Test-ShouldRun 'startup-performance') {
         Start-TestResult -Name 'startup-performance' -RunningDetail 'Timing full browser readiness and a revision-checked save with 184 candidates and 14 Rule Issues'
-        & node (Join-Path $PSScriptRoot 'workbench-startup-scale.mjs') $repositoryRoot $toolsRoot $tempRoot $testWorkingDatabasePath $metadataEvaluatorPath
+        & node (Join-Path $PSScriptRoot 'workbench-startup-scale.mjs') $repositoryRoot $toolsRoot $tempRoot $launcherDatabasePath $metadataEvaluatorPath
         Add-TestResult -Name 'startup-performance' -Passed ($LASTEXITCODE -eq 0) -Detail 'Representative first load and reopen must reach validated readiness within one second and preserve the confirmed edit.'
     }
     if (Test-ShouldRun 'sql-first-runtime') {
@@ -2336,7 +2346,7 @@ $dependencyOutput = @()
     Write-PreparationStatus -Status passed -Name 'copy-and-hash' -Parent 'launcher-fixtures'
     Write-PreparationStatus -Status running -Name 'display-reuse' -Parent 'launcher-fixtures' -Detail 'Running the launcher against the validated display and checking staged runtime files'
     $reuseStopwatch = [Diagnostics.Stopwatch]::StartNew()
-    $reuseOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $reuseOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $launcherDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $reuseExitCode = $LASTEXITCODE
     $reuseStopwatch.Stop()
     $reuseResult = if ($reuseExitCode -eq 0) { ($reuseOutput | Out-String) | ConvertFrom-Json } else { $null }
@@ -2358,7 +2368,7 @@ $dependencyOutput = @()
     foreach ($assetName in $sharedStaticAssetNames) {
         [IO.File]::WriteAllText((Join-Path $reuseSiteDirectory $assetName), 'Synthetic stale shared asset')
     }
-    $iconRestageOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+    $iconRestageOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $launcherDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
     $iconRestageExitCode = $LASTEXITCODE
     $restagedRuntimeIcons = @(Get-ChildItem -LiteralPath $stagedIconDirectory -Recurse -File | ForEach-Object {
         [IO.Path]::GetRelativePath($stagedIconDirectory, $_.FullName).Replace('\', '/')
@@ -2387,7 +2397,7 @@ $dependencyOutput = @()
     $stagedIconLink = Join-Path $stagedIconDirectory 'linked-source'
     $null = New-Item -ItemType $linkType -Path $stagedIconLink -Target $linkTargetDirectory
     try {
-        $linkedIconOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+        $linkedIconOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $launcherDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
         $runtimeIconStagingValid = $runtimeIconStagingValid -and $LASTEXITCODE -ne 0 -and
             ($linkedIconOutput | Out-String) -match 'must not contain links or junctions' -and
             [IO.File]::ReadAllText($linkSentinelPath) -ceq 'Synthetic protected link target'
@@ -2396,7 +2406,7 @@ $dependencyOutput = @()
     $linkedSiteDirectory = Join-Path $tempRoot 'linked-icon-site'
     $null = New-Item -ItemType $linkType -Path $linkedSiteDirectory -Target $linkTargetDirectory
     try {
-        $linkedSiteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $linkedSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
+        $linkedSiteOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $linkedSiteDirectory -WorkingDatabasePath $launcherDatabasePath -EvaluatorCommand $metadataEvaluatorPath -SkipGitHubAuthorization -StageOnly -NoLaunch -OutputFormat Json 2>&1)
         $runtimeIconStagingValid = $runtimeIconStagingValid -and $LASTEXITCODE -ne 0 -and
             ($linkedSiteOutput | Out-String) -match 'SiteDirectory must not use links or junctions' -and
             @(Get-ChildItem -LiteralPath $linkTargetDirectory -Recurse -File).Count -eq 1 -and
@@ -2406,7 +2416,7 @@ $dependencyOutput = @()
     Write-PreparationStatus -Status passed -Name 'linked-path-rejection' -Parent 'launcher-fixtures'
 
     Write-PreparationStatus -Status running -Name 'force-rejection' -Parent 'launcher-fixtures' -Detail 'Running the invalid Force-without-Rebuild scenario'
-    $invalidForceOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $testWorkingDatabasePath -SkipGitHubAuthorization -StageOnly -NoLaunch -Force -OutputFormat Json 2>&1)
+    $invalidForceOutput = @(& pwsh -NoProfile -File $launcherPath -SiteDirectory $reuseSiteDirectory -WorkingDatabasePath $launcherDatabasePath -SkipGitHubAuthorization -StageOnly -NoLaunch -Force -OutputFormat Json 2>&1)
     $invalidForceExitCode = $LASTEXITCODE
     Write-PreparationStatus -Status passed -Name 'force-rejection' -Parent 'launcher-fixtures'
 
@@ -2553,6 +2563,8 @@ $dependencyOutput = @()
         Start-TestResult -Name 'relationship-production-server' -RunningDetail 'Checking real production runtime, relationship worker, authentication, and server-held receipts'
         $productionSite = Join-Path $tempRoot 'relationship-production-site'
         $null = New-Item -ItemType Directory -Path $productionSite
+        $productionDatabasePath = Join-Path $tempRoot 'relationship-production.sqlite'
+        $productionStoreContext = New-WorkbenchFixtureDatabase -DatabasePath $productionDatabasePath
         $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
         $portProbe.Start()
         $productionPort = ([Net.IPEndPoint]$portProbe.LocalEndpoint).Port
@@ -2565,7 +2577,7 @@ $dependencyOutput = @()
             [Environment]::SetEnvironmentVariable('HOSTED_RELATIONSHIP_FIXTURE_MODE', 'by-wording')
             [Environment]::SetEnvironmentVariable('HOSTED_RELATIONSHIP_FIXTURE_MARKER', $Marker)
             & pwsh -NoProfile -File $Launcher -SiteDirectory $Site -WorkingDatabasePath $Database -Port $Port -EvaluatorCommand $Evaluator -SkipGitHubAuthorization -NoLaunch
-        } -ArgumentList $launcherPath, $productionSite, $productionPort, $reviewEvaluator, $productionMarker, $testWorkingDatabasePath
+        } -ArgumentList $launcherPath, $productionSite, $productionPort, $reviewEvaluator, $productionMarker, $productionDatabasePath
         try {
             $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)
             while ($null -eq $productionRuntime -and [DateTimeOffset]::UtcNow -lt $deadline -and $productionJob.State -eq 'Running') {
@@ -2576,7 +2588,7 @@ $dependencyOutput = @()
             }
             if ($null -eq $productionRuntime -or $null -eq $productionRuntime.PSObject.Properties['relationshipReview']) { throw 'Production launcher did not publish relationship runtime metadata' }
             $reviewRuntime = $productionRuntime.relationshipReview
-            $expectedProductionRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath (Join-Path $productionSite 'workbench-display.json') -WorkingDatabasePath $testWorkingDatabasePath
+            $expectedProductionRuntime = Get-RelationshipReviewRuntime -RepositoryRoot $repositoryRoot -DisplayPath (Join-Path $productionSite 'workbench-display.json') -WorkingDatabasePath $productionDatabasePath
             if ($reviewRuntime.authoritySha256 -cne $expectedProductionRuntime.authoritySha256 -or $reviewRuntime.model -cne $expectedProductionRuntime.model -or $reviewRuntime.reasoningEffort -cne $expectedProductionRuntime.reasoningEffort) { throw 'Production relationship runtime differs from its configured authority' }
             $headers = @{ 'X-Workbench-Operation-Token' = [string]$productionRuntime.operationToken }
             $loadBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"operation":"load-workbench","args":{}}')) } | ConvertTo-Json -Compress
@@ -2665,6 +2677,7 @@ const puppeteer = require(require.resolve("puppeteer", { paths: [process.argv[2]
 })().catch(error => { console.error(error.message); process.exitCode = 1; });
 '@
             Write-PreparationStatus -Status running -Name 'production-browser-startup' -Detail 'Checking complete readiness, required runtime metadata, failure recovery, and saved work through the actual launcher'
+            Save-RelationshipFixtureProposals -Proposals $productionReviewRequest.proposals -Url $productionUrl -Headers $headers
             $startupOutput = @(& node -e $startupProbe $productionUrl $npmRoot 2>&1)
             if ($LASTEXITCODE -ne 0) { throw "Production browser startup failed: $(($startupOutput | Out-String).Trim())" }
             $startupTiming = ($startupOutput | Out-String) | ConvertFrom-Json
@@ -2689,7 +2702,7 @@ const puppeteer = require(require.resolve("puppeteer", { paths: [process.argv[2]
             $readCheck = @{ operation = 'get-check'; args = @{ candidateKey = $untouchedProductionRequest.candidateKey } } | ConvertTo-Json -Compress
             $readBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($readCheck)) } | ConvertTo-Json -Compress
             $httpCheck = ((Invoke-WebRequest -Uri "$productionUrl/working-data" -Method Post -Headers $headers -ContentType 'application/json' -Body $readBody).Content | ConvertFrom-Json -Depth 100 -DateKind String).value
-            $savedCheck = Invoke-WorkbenchWorkingStore -DatabasePath $testWorkingDatabasePath -Operation 'get-check' -Context $fixtureStoreContext -Arguments @{ candidateKey = $untouchedProductionRequest.candidateKey }
+            $savedCheck = Invoke-WorkbenchWorkingStore -DatabasePath $productionDatabasePath -Operation 'get-check' -Context $productionStoreContext -Arguments @{ candidateKey = $untouchedProductionRequest.candidateKey }
             if (-not [System.Text.Json.Nodes.JsonNode]::DeepEquals(
                 [System.Text.Json.Nodes.JsonNode]::Parse(($httpCheck | ConvertTo-Json -Depth 100)),
                 [System.Text.Json.Nodes.JsonNode]::Parse(($savedCheck | ConvertTo-Json -Depth 100)))) {
@@ -3451,7 +3464,9 @@ const puppeteer = require(require.resolve("puppeteer", { paths: [process.argv[2]
         & $ServerPath -SiteDirectory $SiteDirectory -Port $Port -ShutdownToken $ShutdownToken -OperationToken $OperationToken -RepositoryRoot $RepositoryRoot -EvaluatorCommand $RelationshipEvaluatorPath -WorkingDatabasePath $DatabasePath -NoLaunch
     }
     $serverArguments = @($loopbackServerPath, $shutdownSiteDirectory, $shutdownPort, $shutdownToken, $operationToken, $repositoryRoot, $browserEvaluatorPath, $workbenchGitHubContextPath)
-    $serverJob = Start-Job -ScriptBlock $serverScript -ArgumentList ($serverArguments + (Join-Path $tempRoot 'working.sqlite'))
+    $viewportDatabasePath = Join-Path $tempRoot 'puppeteer/working.sqlite'
+    $null = New-WorkbenchFixtureDatabase -DatabasePath $viewportDatabasePath
+    $serverJob = Start-Job -ScriptBlock $serverScript -ArgumentList ($serverArguments + $viewportDatabasePath)
     try {
         $shutdownUrl = "http://127.0.0.1:$shutdownPort"
         $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)
@@ -3530,6 +3545,7 @@ const puppeteer = require(require.resolve("puppeteer", { paths: [process.argv[2]
             $journeyResults = [Collections.Generic.List[object]]::new()
             $playwrightExitCode = 0
             $playwrightOutput = @()
+            $playwrightDirectory = New-Item -ItemType Directory -Path (Join-Path $tempRoot 'playwright')
             foreach ($journeyPath in $selectedJourneyPaths) {
                 if ($serverJob.State -ne 'Completed') {
                     $response = Invoke-WebRequest -Uri "$shutdownUrl/shutdown" -Method Post -Headers @{ 'X-Workbench-Shutdown-Token' = $shutdownToken } -SkipHttpErrorCheck
@@ -3589,7 +3605,7 @@ const puppeteer = require(require.resolve("puppeteer", { paths: [process.argv[2]
                 } else {
                     Copy-Item -LiteralPath $ruleIssuesPath -Destination $journeyIssuesPath -Force
                 }
-                $databaseDirectory = Join-Path $tempRoot $journeyName
+                $databaseDirectory = Join-Path $playwrightDirectory.FullName $journeyName
                 $null = New-Item -ItemType Directory -Path $databaseDirectory
                 $serverJob = Start-Job -ScriptBlock $serverScript -ArgumentList ($serverArguments + (Join-Path $databaseDirectory 'working.sqlite'))
                 $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)

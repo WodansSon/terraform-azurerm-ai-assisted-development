@@ -37,6 +37,8 @@ Ordinary launch reopens initialized SQL working data, even into an empty site. D
 
 ## Validation
 
+Hosted CI runs the full New Workbench suite on pull requests, pushes, and manual dispatches selected for Hosted validation. SQLite and source-ingestion checks remain required. The legacy Workbench suite is no longer a CI gate; run it on demand with `pwsh -NoProfile -File .\hosted_copilot\tools\tests\Test-RuleWorkbench.ps1`.
+
 ```powershell
 pwsh -NoProfile -File .\hosted_copilot\NewTools\tests\Test-RuleWorkbench.ps1
 node --test .\hosted_copilot\NewTools\tests\new-workbench.test.mjs .\hosted_copilot\NewTools\tests\workbench-editing.test.mjs
@@ -55,7 +57,9 @@ Both launchers start the same [Node HTTP server](internal/workbench/WorkbenchHtt
 
 Run `.\Test-RuleWorkbench.ps1 -Run startup-performance` from the `tests` directory to measure the production launcher with 184 synthetic candidates, 14 Rule Issues, and at least 4.6 MB of evidence. It reports launcher phases, elapsed time from process start to a usable page, and navigation time against the running server. The one-second assertion covers browser navigation, not cold launch. The test also saves wording, rejects a stale write, and verifies the edit after reopening. It uses an offline model-discovery fixture and skips GitHub authorization; it does not measure live network services. `relationship-production-server` checks missing-metadata recovery and approval verification; `rule-assistance` checks both launchers and worker cancellation.
 
-The complete suite must pass both browser frameworks, their coverage parity check, backend checks, and authenticated shutdown. Focused journey passes do not replace this gate. Each independent Playwright journey gets a disposable server and SQL database: browser contexts alone do not isolate saved backend checks. Successful readiness checks use the real worker and SQL acceptance with an offline evaluator. Fixture-local GitHub dependencies supply a synthetic user and CODEOWNERS result to the backend's normal identity resolver; browser identity is not authorization proof. Capacity assertions use the policy-bound fixture, including reserved guidance, rather than obsolete fixed limits. Visual checks retain normal motion and wait for real paint or animation completion.
+The complete suite must pass both browser frameworks, their coverage parity check, backend checks, and authenticated shutdown. Focused journey passes do not replace this gate. Independent scenarios share input evidence, not writable SQL. The launcher, relationship worker, production server, and Puppeteer viewport suite each get a fresh database. Each Playwright journey gets its own server, database, and control directory, separate from the backend tests. The browser initializes working data from that journey's display and Rule Issues. Saves, reloads, recovery, and undo within a scenario use the same database.
+
+Successful readiness checks use the real worker and SQL acceptance with an offline evaluator. Fixture-local GitHub dependencies supply a synthetic user and CODEOWNERS result to the backend's normal identity resolver; browser identity is not authorization proof. Capacity assertions use the policy-bound fixture, including reserved guidance, rather than obsolete fixed limits. Visual checks retain normal motion and wait for real paint or animation completion.
 
 The mixed-sibling lifecycle journey restores earlier wording, verifies that stale evidence cannot establish readiness, and completes a fresh explicit check through the actual backend with the offline evaluator. It checks the outgoing wording, new request identity, persisted result, and readiness while preserving the other sibling's pending state. This does not establish live-model semantic correctness.
 

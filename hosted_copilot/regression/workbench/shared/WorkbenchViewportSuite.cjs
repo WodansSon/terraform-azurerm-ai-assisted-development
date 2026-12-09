@@ -139,7 +139,7 @@ async function assertRuleActionPreservesContext(page, width) {
   assert(result.focusPreserved, `${width}px Rule Action: selected radio lost focus`);
   assert(result.selectionPreserved, `${width}px Rule Action: selected action and header badge diverged`);
 
-  const noChangeBefore = await page.evaluate(() => {
+  const noChangeBefore = await page.evaluate(async () => {
     const shell = document.querySelector(".app-shell");
     const body = document.querySelector("#candidate-sources-panel .assessment-panel > .assessment-content");
     const control = document.querySelector('.action-options [data-rule-action="no-change"]');
@@ -151,6 +151,7 @@ async function assertRuleActionPreservesContext(page, width) {
     body.scrollTop = Math.max(0, controlTop - (body.clientHeight - controlRect.height) / 2);
     control.focus({ preventScroll: true });
     body.dataset.noChangeContextProbe = "true";
+    await Promise.all(body.getAnimations().map(animation => animation.finished));
     return {
       detailScrollTop: body.scrollTop,
       shellScrollTop: shell.scrollTop,
@@ -245,7 +246,7 @@ async function assertRationaleSaveLayout(page, width) {
 }
 
 async function assertOverridesDecoration(page, width) {
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const sessionSnapshot = structuredClone(state.session);
     const candidate = state.assessedCandidates.find((item) => !item.assessment.hostedApplicable) || state.candidates[0];
     const assessment = getAssessment(candidate, getDecision(candidate));
@@ -294,6 +295,8 @@ async function assertOverridesDecoration(page, width) {
         proposedHostedRuleId: "IMPL-OVERRIDE-999",
         rationale: "Viewport regression override is ready for promotion."
       };
+      await checkRuleRelationships(candidate);
+      if (!getPlanReadiness(candidate).ready) throw new Error(`Override is not ready: ${getPlanReadiness(candidate).label}`);
       syncCandidateTreeRows();
       const readyColor = resolveColor("--added-resource");
       const readyValid = root.classList.contains("candidate-aggregate-ready")
@@ -306,6 +309,7 @@ async function assertOverridesDecoration(page, width) {
       return { protectedOnlyInitially, needsInputValid, readyValid };
     } finally {
       state.session = sessionSnapshot;
+      await persistSession();
       refreshEffectiveCandidates();
       renderCandidateList();
     }
@@ -407,6 +411,11 @@ async function assertBulkActionsPreserveContext(page, width) {
     const manualDecisionPreserved = !operation.candidateKeys.includes(manualCandidate.key)
       && JSON.stringify(state.session.decisions[manualCandidate.key]) === manualDecisionBefore;
 
+    for (const key of operation.candidateKeys) {
+      const candidate = state.candidates.find(item => item.key === key);
+      await checkRuleRelationships(candidate);
+      if (!getPlanReadiness(candidate).ready) throw new Error(`Bulk candidate ${candidate.id} is not ready: ${getPlanReadiness(candidate).label}`);
+    }
     const decoratedKey = operation.candidateKeys.find((key) => candidateHierarchicalView.model.nodes.some((node) => node.data?.candidate?.key === key));
     revealCandidateInTree(decoratedKey);
     const decoratedRow = candidateList.querySelector(`[data-candidate-key="${CSS.escape(decoratedKey)}"]`);
@@ -621,6 +630,7 @@ async function assertSourceProvenanceTooltip(page, width) {
 
   async function enterAt(entryX) {
     await page.mouse.move(box.x - 12, box.y + box.height / 2);
+    await page.waitForFunction(() => !document.querySelector("#status-surface-tooltip").classList.contains("visible"));
     await page.mouse.move(entryX, box.y + box.height / 2);
     await waitForWorkbenchTooltip(page);
     return page.evaluate((anchorX) => {

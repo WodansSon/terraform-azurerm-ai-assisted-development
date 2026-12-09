@@ -25,7 +25,9 @@ param(
 
     [switch]$SkipInteractiveUpstreamDrift,
 
-    [switch]$SkipHostedUpstreamDrift
+    [switch]$SkipHostedUpstreamDrift,
+
+    [switch]$SkipHostedLegacyRuleWorkbench
 )
 
 Set-StrictMode -Version Latest
@@ -401,6 +403,7 @@ if (-not $PlanOnly -and $unknownPaths.Count -eq 0) {
     if ($runHosted) {
         $hostedArguments = @()
         if ($SkipHostedUpstreamDrift) { $hostedArguments += '-SkipUpstreamDrift' }
+        if ($SkipHostedLegacyRuleWorkbench) { $hostedArguments += '-SkipRuleWorkbench' }
 
         $executions.Add((Invoke-ProfileValidator -Name 'Hosted Toolkit' -Path $hostedValidatorPath -Arguments $hostedArguments))
     }

@@ -1,4 +1,5 @@
 const { runViewportSuite } = require("../../shared/WorkbenchViewportSuite.cjs");
+const { openWorkbench } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-VIEWPORT-001",
@@ -14,6 +15,7 @@ const behaviorIds = [
 ];
 
 async function run({ page, baseUrl, playback }) {
+  await openWorkbench(page, baseUrl);
   const result = await runViewportSuite(page, baseUrl, {
     setViewport: async (targetPage, viewport) => {
       if (playback.headed) {

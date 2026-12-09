@@ -69,6 +69,14 @@ if (-not $ciDriftRoutingPresent) {
     $issues.Add('required CI must skip both live upstream drift audits in pull-request, push, and workflow-dispatch validation paths')
 }
 
+$hostedJob = [regex]::Match($workflowContent, '(?ms)^  hosted:\r?\n.*?(?=^  \w+:|\z)').Value
+if ($hostedJob -notmatch 'Test-HostedRules\.ps1[^\r\n]* -SkipRuleWorkbench\b' -or
+    $hostedJob -notmatch '-ValidationTarget Hosted[^\r\n]* -SkipHostedLegacyRuleWorkbench\b' -or
+    $dispatcherContent -notmatch 'if \(\$SkipHostedLegacyRuleWorkbench\) \{ \$hostedArguments \+= ''-SkipRuleWorkbench'' \}' -or
+    $hostedJob -notmatch '(?m)^        run: pwsh -NoProfile -File \./hosted_copilot/NewTools/tests/Test-RuleWorkbench\.ps1\r?$') {
+    $issues.Add('Hosted CI must skip the legacy Workbench on both event paths and require the unfiltered New Workbench suite')
+}
+
 $productBoundaryPresent = $agentsContent -match 'Only the Interactive Toolkit may build a versioned release bundle, archive, or published release' -and
     $agentsContent -match 'Hosted Workbench assessment or display bundle as ephemeral local workflow data' -and
     $agentsContent -match 'Do not invoke Interactive review agents or workflows' -and

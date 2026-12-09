@@ -7,7 +7,7 @@ at commit `1c47ab36a4bb845c437866405c2fa67b8ca0fe36`.
 Copyright Microsoft Corporation. Licensed under the
 [Creative Commons Attribution 4.0 International license](LICENSE.txt).
 
-The adjacent `runtime.json` declares the exact symbols included in `sprite.svg` and the runtime legal notices. `preview.png` shows all adjacent source SVGs. The shared [New-WorkbenchSprite.ps1](../New-WorkbenchSprite.ps1) generates both assets for legacy and New Workbench consumers.
+The adjacent `runtime.json` declares the exact symbols included in `sprite.svg` and the runtime legal notices. `preview.png` shows all adjacent source SVGs. The shared [New-WorkbenchSprite.ps1](../../../../tools/internal/icons/New-WorkbenchSprite.ps1) generates both assets for legacy and New Workbench consumers.
 
 The source inventory includes all 14 Copilot-family icons present at the pinned commit. Their native 12px, 16px, and 50px viewBoxes and source geometry are preserved in the preview; only manifest-declared runtime icons enter the sprite.
 
@@ -29,6 +29,6 @@ The pinned `git-pull-request-done` glyph is included in the runtime sprite for s
 
 The pinned `chat-sparkle` glyph is included in the shared runtime sprite for the New Workbench's New Chat confirmation, preserving its native 16px viewBox and upstream geometry.
 
-The Workbench-authored `discard-all` and `collection-issues-compact` derivatives live in the separate [custom family](../custom/ATTRIBUTION.md), not this upstream inventory or sprite.
+The Workbench-authored `discard-all` and `collection-issues-compact` derivatives live in the separate [custom family](../../../../tools/internal/icons/custom/ATTRIBUTION.md), not this upstream inventory or sprite.
 
 All adjacent source SVG files preserve the selected upstream geometry.

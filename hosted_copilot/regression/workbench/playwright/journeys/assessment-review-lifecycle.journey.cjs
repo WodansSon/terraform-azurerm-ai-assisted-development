@@ -149,6 +149,10 @@ async function run({ page, baseUrl, assert, playback }) {
       && !document.querySelector('#candidate-list [data-node-id="candidate:source:upstream"]'));
     assert(gatedBeforeSprites, "Candidate roots rendered before cold icon sprites were ready");
     await page.waitForFunction(() => Number(document.querySelector("#catalog-count")?.textContent) > 0 && !document.querySelector("#workspace")?.classList.contains("icon-paint-pending"));
+    await page.waitForFunction(() => ["candidate:source:overrides", "candidate:source:upstream"].every(id => {
+      const bounds = document.querySelector(`#candidate-list [data-node-id="${id}"] .candidate-parent-decoration-icon use`)?.getBBox();
+      return bounds?.width > 0 && bounds?.height > 0;
+    }));
     const coldDecorations = await page.evaluate(() => ["candidate:source:overrides", "candidate:source:upstream"].map((id) => {
       const row = document.querySelector(`#candidate-list [data-node-id="${id}"]`);
       const icon = row?.querySelector(".candidate-parent-decoration-icon");

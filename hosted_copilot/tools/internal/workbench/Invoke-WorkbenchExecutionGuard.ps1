@@ -11,10 +11,16 @@ $databasePath = [IO.Path]::GetFullPath([string]$request.databasePath)
 $lockPath = $databasePath + '.assessment.lock'
 if (-not [IO.Path]::IsPathRooted($request.databasePath) -or $databasePath.StartsWith('\\')) { throw 'Execution lock requires an absolute local database path' }
 $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+if ($IsLinux -and $Action -ne 'release') { Add-Type -Path (Join-Path $PSScriptRoot 'WorkbenchLinuxProcess.cs') }
 
 function Get-OwnerStart {
     param([int]$ProcessId)
 
+    if ($IsLinux) {
+        $identity = [WorkbenchLinuxProcess]::OwnerStart($ProcessId)
+        if ($identity) { return $identity }
+        return $null
+    }
     try { $owner = [Diagnostics.Process]::GetProcessById($ProcessId) }
     catch [ArgumentException] { return $null }
     try { return $owner.StartTime.ToUniversalTime().Ticks.ToString([Globalization.CultureInfo]::InvariantCulture) }
@@ -32,7 +38,8 @@ function Read-LockRecord {
     if (($names -join ',') -cne 'databasePath,kind,nonce,pid,processStartTicks,schemaVersion' -or
         $record.kind -cne 'hosted-workbench-execution-lock' -or $record.schemaVersion -ne 1 -or
         $record.pid -lt 1 -or $record.pid -gt [int]::MaxValue -or $record.nonce -cnotmatch '^[a-f0-9]{32}$' -or
-        $record.processStartTicks -cnotmatch '^\d+$' -or -not [string]::Equals($record.databasePath, $databasePath, $comparison)) {
+        ($record.processStartTicks -cnotmatch '^\d+$' -and (-not $IsLinux -or $record.processStartTicks -cnotmatch '^linux:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:\d+$')) -or
+        -not [string]::Equals($record.databasePath, $databasePath, $comparison)) {
         throw 'Execution lock ownership is uncertain; unsupported owner record'
     }
     return $record
@@ -75,6 +82,9 @@ try {
             if ($null -ne $record.PSObject.Properties['legacy']) { Assert-LegacyLockAbandoned }
             else {
                 $ownerStart = Get-OwnerStart -ProcessId $record.pid
+                if ($IsLinux -and $null -ne $ownerStart -and $record.processStartTicks -cmatch '^\d+$') {
+                    throw 'Cannot verify a live Linux process against legacy wall-clock start ticks; no takeover was performed'
+                }
                 if ($ownerStart -ceq $record.processStartTicks) {
                     @{ failureCode = 'execution-already-running' } | ConvertTo-Json -Compress
                     return
@@ -105,6 +115,11 @@ try {
         if ($null -eq $record -or $null -ne $record.PSObject.Properties['legacy'] -or $record.pid -ne $request.pid -or
             $record.nonce -cne $request.nonce -or $record.processStartTicks -cne $request.processStartTicks -or
             (Get-OwnerStart -ProcessId $request.pid) -cne $record.processStartTicks) { throw 'Cancellation requires the current execution owner' }
+        if ($IsLinux) {
+            [WorkbenchLinuxProcess]::CancelOwnedChildren($request.pid, $record.processStartTicks)
+            '{}' | Write-Output
+            return
+        }
         if (-not $IsWindows) { throw 'Native child ownership inspection is not supported on this platform' }
         $children = @(Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId = $($request.pid)" -Property ProcessId, CreationDate)
         foreach ($child in $children) {

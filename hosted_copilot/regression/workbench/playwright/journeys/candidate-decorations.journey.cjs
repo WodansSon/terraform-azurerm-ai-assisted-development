@@ -1,4 +1,4 @@
-const { getCandidateHierarchy, getCssTokenColor, openWorkbench } = require("../helpers/workbench.cjs");
+const { getCandidateHierarchy, getCssTokenColor, openWorkbench, reviewCandidateRelationships } = require("../helpers/workbench.cjs");
 
 const behaviorIds = [
   "WB-UX-TREE-001",
@@ -197,6 +197,7 @@ async function run({ page, baseUrl, assert, playback }) {
   await page.locator('#assessment-panel [data-decision-field="rationale"]').fill("Playwright journey confirms the selected rule is ready for promotion.");
   await page.locator("#assessment-panel [data-rationale-save]").click();
   await page.evaluate(() => persistencePromise);
+  await reviewCandidateRelationships(page, candidate.key);
   await page.locator('[data-candidate-pane="candidates"]').click();
   await page.waitForFunction((key) => document.querySelector(`[data-candidate-key="${CSS.escape(key)}"]`)?.classList.contains("candidate-decoration-ready"), candidate.key);
   const ready = await snapshotDecoration(page, candidate.key);
@@ -224,7 +225,7 @@ async function run({ page, baseUrl, assert, playback }) {
   }, hierarchy.rootId);
   assert(!rootCollapsed.expanded && !rootCollapsed.iconHidden && rootCollapsed.description === "1 selected, all ready for promotion", "collapsed source hides or misdescribes readiness status");
 
-  const overrides = await page.evaluate(() => {
+  const overrides = await page.evaluate(async () => {
     const sessionSnapshot = structuredClone(state.session);
     const candidate = state.assessedCandidates.find((item) => !item.assessment.hostedApplicable) || state.candidates[0];
     const assessment = getAssessment(candidate, getDecision(candidate));
@@ -263,6 +264,7 @@ async function run({ page, baseUrl, assert, playback }) {
         action: getDefaultPlanAction(candidate, assessment.recommendation),
         rationale: "Playwright override is ready for promotion."
       };
+      await checkRuleRelationships(candidate);
       syncCandidateTreeRows();
       const added = resolveColor("--added-resource");
       const readyValid = root.classList.contains("candidate-aggregate-ready")
@@ -287,6 +289,7 @@ async function run({ page, baseUrl, assert, playback }) {
       return { needsInputValid, readyValid, pillPresentationValid, sortHeaderValid };
     } finally {
       state.session = sessionSnapshot;
+      await persistSession();
       refreshEffectiveCandidates();
       renderCandidateList();
     }

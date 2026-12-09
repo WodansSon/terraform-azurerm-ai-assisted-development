@@ -96,6 +96,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Set up Node for Hosted validation
+        id: hosted-node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '26'
       - name: Validate Hosted only
         shell: pwsh
         env:
@@ -103,13 +108,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
-            & pwsh -NoProfile -File ./hosted_copilot/tools/Test-HostedRules.ps1 -SkipUpstreamDrift
+            & pwsh -NoProfile -File ./hosted_copilot/tools/Test-HostedRules.ps1 -SkipUpstreamDrift -SkipRuleWorkbench
           }
           else {
             $paths = @($env:CHANGED_PATHS | ConvertFrom-Json)
-            & ./tools/Validate-ChangedToolkits.ps1 -ValidationTarget Hosted -ChangedPaths $paths -SkipHostedUpstreamDrift
+            & ./tools/Validate-ChangedToolkits.ps1 -ValidationTarget Hosted -ChangedPaths $paths -SkipHostedUpstreamDrift -SkipHostedLegacyRuleWorkbench
           }
           exit $LASTEXITCODE
+      - name: Validate full New Workbench suite
+        if: ${{ !cancelled() && steps.hosted-node.outcome == 'success' }}
+        shell: pwsh
+        run: pwsh -NoProfile -File ./hosted_copilot/NewTools/tests/Test-RuleWorkbench.ps1
 
   repository:
     name: Validate Shared Repository

@@ -118,11 +118,15 @@ async function run({ page, baseUrl, assert, playback }) {
     const volumeSetup = await page.evaluate(() => {
       const original = {
         issues: structuredClone(state.ruleIssues),
+        catalogRules: state.bundle.catalog.rules,
         activeKey: state.activeRuleIssueKey,
         filter: state.ruleIssueFilter
       };
-      const relatedRule = state.ruleIssues[0].rules.find((rule) => rule.status === "protected" || rule.status === "active") || state.ruleIssues[0].rules[0];
-      const candidateKey = state.candidates[0].key;
+      const source = state.assessedCandidates.find(item => item.catalogMapping.state === "active");
+      const sourceRuleId = getEffectiveHostedRuleId(source);
+      const sourceRule = original.catalogRules.find(rule => rule.id === sourceRuleId && rule.status === "active");
+      const candidateKey = source.key;
+      state.bundle.catalog.rules = [...original.catalogRules];
       const categories = [
         { kind: "contradiction", label: "Contradiction", relationship: "conflicts", id: "CONFLICT" },
         { kind: "duplicate", label: "Duplicate", relationship: "equivalent", id: "DUPLICATE" },
@@ -130,9 +134,11 @@ async function run({ page, baseUrl, assert, playback }) {
       ];
       state.ruleIssues = categories.flatMap((category) => Array.from({ length: 10 }, (_, index) => {
         const ordinal = String(index + 1).padStart(2, "0");
-        const sourceRuleId = `IMPL-STRESS-${category.id}-${ordinal}`;
+        const relatedRule = { ...sourceRule, id: `IMPL-STRESS-${category.id}-${ordinal}`,
+          text: `Synthetic ${category.label.toLowerCase()} guidance ${ordinal}.` };
+        state.bundle.catalog.rules.push(relatedRule);
         return {
-          id: `relationship:${sourceRuleId}:stress-${category.kind}-${ordinal}`,
+          id: `relationship:${relatedRule.id}:stress-${category.kind}-${ordinal}`,
           classification: category.kind,
           label: category.label,
           title: `${category.label} stress rule ${ordinal}`,
@@ -140,11 +146,11 @@ async function run({ page, baseUrl, assert, playback }) {
           bannerMessage: `Synthetic ${category.label.toLowerCase()} relationship ${ordinal} for Rule Issues volume testing.`,
           blocking: false,
           ruleIds: [sourceRuleId, relatedRule.id].sort(),
-          protectedRuleIds: relatedRule.status === "protected" ? [relatedRule.id] : [],
+          protectedRuleIds: [],
           candidateKeys: [candidateKey],
           rules: [
-            { id: sourceRuleId, text: `Synthetic ${category.label.toLowerCase()} proposal ${ordinal}.`, status: "proposed", disposition: category.kind === "contradiction" ? "defer" : "exclude", candidateKeys: [candidateKey] },
-            { ...structuredClone(relatedRule), disposition: "keep", candidateKeys: [] }
+            { id: sourceRuleId, text: sourceRule.text, status: "active", disposition: "keep", candidateKeys: [candidateKey] },
+            { id: relatedRule.id, text: relatedRule.text, status: "active", disposition: "keep", candidateKeys: [] }
           ],
           relationships: [{ sourceRuleId, relatedRuleId: relatedRule.id, relationship: category.relationship, kind: category.kind, rationale: `Synthetic ${category.label.toLowerCase()} relationship ${ordinal}.`, candidateKey }],
           assessmentSummary: `Synthetic ${category.label.toLowerCase()} assessment ${ordinal}.`,
@@ -189,6 +195,7 @@ async function run({ page, baseUrl, assert, playback }) {
     await page.evaluate(() => {
       const original = globalThis.__RULE_ISSUE_VOLUME_ORIGINAL__;
       state.ruleIssues = original.issues;
+      state.bundle.catalog.rules = original.catalogRules;
       state.activeRuleIssueKey = original.activeKey;
       state.ruleIssueFilter = original.filter;
       delete globalThis.__RULE_ISSUE_VOLUME_ORIGINAL__;

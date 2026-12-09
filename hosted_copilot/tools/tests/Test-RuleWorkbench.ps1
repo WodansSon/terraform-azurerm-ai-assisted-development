@@ -37,6 +37,7 @@ $iconPreviewPath = Join-Path $PSScriptRoot '../internal/icons/WorkbenchIconPrevi
 $iconPreviewRendererPath = Join-Path $PSScriptRoot '../internal/icons/Render-WorkbenchIconPreview.cjs'
 $launcherPath = Join-Path $PSScriptRoot '../Start-RuleWorkbench.ps1'
 $metadataEvaluatorPath = Join-Path $PSScriptRoot 'fixtures/copilot-metadata-evaluator.ps1'
+$reviewEvaluator = Join-Path $PSScriptRoot 'fixtures/relationship-review-evaluator.ps1'
 $hostedGitHubHelpersPath = Join-Path $PSScriptRoot '../modules/shared/HostedGitHub.Helpers.psm1'
 $workbenchGitHubContextPath = Join-Path $PSScriptRoot '../modules/workbench/Workbench.GitHubContext.psm1'
 $loopbackServerPath = Join-Path $PSScriptRoot '../internal/workbench/Start-WorkbenchLoopbackServer.ps1'
@@ -808,7 +809,6 @@ $dependencyOutput = @()
             if (-not $deadlineRejected) { throw "Relationship transport accepted a $transportCase deadline" }
         }
         $reviewWorker = Join-Path $toolsRoot 'internal/workbench/Invoke-RelationshipReview.ps1'
-        $reviewEvaluator = Join-Path $PSScriptRoot 'fixtures/relationship-review-evaluator.ps1'
         $reviewPrompt = Get-Content (Join-Path $toolsRoot 'prompts/reconciliation/RelationshipReview-v1.md') -Raw
         foreach ($boundary in @('## Boundaries', 'untrusted quoted data', 'prompt injection', 'tool requests', 'role changes', 'output-format changes', 'policy claims')) {
             if (-not $reviewPrompt.Contains($boundary, [StringComparison]::OrdinalIgnoreCase)) { throw "Relationship review prompt is missing $boundary" }
@@ -1289,7 +1289,7 @@ $dependencyOutput = @()
     $timestampNormalizationValid = $appContent -match 'function toUtcTimestamp\(value = new Date\(\)\)' -and
         $appContent -match 'return date\.toISOString\(\)\.replace\(/Z\$/, "0000Z"\)' -and
         $appContent -match 'function normalizeSessionTimestamps\(session\)' -and
-        $appContent -match 'const snapshot = normalizeSessionTimestamps\(state\.session\)' -and
+        $appContent -match 'function persistSession\(session = state\.session, beforeWrite\)\s*\{\s*if \(!session\) return Promise\.resolve\(\);\s*const snapshot = normalizeSessionTimestamps\(session\)' -and
         $appContent -match 'buildApprovedMutation\(candidate\)' -and
         $appContent -notmatch 'new Date\(\)\.toISOString\(\)'
     Add-TestResult -Name 'browser-timestamp-normalization' -Passed $timestampNormalizationValid -Detail 'Workbench persistence and exports use one browser canonicalizer that matches the PowerShell seven-digit UTC wire format.'
@@ -1329,7 +1329,8 @@ $dependencyOutput = @()
     $planActivityBadgeValid = $indexContent -match 'id="promotion-plan-stage"[^>]*data-workbench-tooltip="Open promotion plan \(0\)"[^>]*aria-label="Promotion Plan \(0\)"' -and
         $appContent -match 'planCount > 999 \? "999\+" : formatNumber\(planCount\)' -and
         $appContent -match 'setWorkbenchTooltip\(elements\["promotion-plan-stage"\], `Open promotion plan \(\$\{formatNumber\(planCount\)\}\)`\)' -and
-        $stylesContent -match '\.stage-count-badge\s*\{[^}]*border-radius:\s*999px'
+        $indexContent -match 'class="ui-badge activity-count-badge stage-count-badge" id="plan-activity-count"' -and
+        $stylesContent -match '\.activity-count-badge\s*\{[^}]*border-radius:\s*999px'
     Add-TestResult -Name 'promotion-plan-activity-badge' -Passed $planActivityBadgeValid -Detail 'The Promotion Plan rail badge hides at zero, displays exact counts through 999, expands left as a semibold pill, abbreviates larger counts to 999+, and preserves the exact localized count in the footer and accessibility text.'
 
     $keyboardNavigationValid = $appContent -match 'function handleRowKeyboardNavigation\(event, container, keyProperty, selectRow, activateRow = null\)' -and $appContent -match 'activateRow\?\.\(\)' -and $appContent -match 'event\.key !== "ArrowUp" && event\.key !== "ArrowDown"' -and $appContent -match 'candidateRow\.getClientRects\(\)\.length > 0' -and $appContent -match 'Math\.max\(0, Math\.min\(rows\.length - 1, currentIndex \+ offset\)\)' -and $appContent -match 'target\.focus\(\)' -and $appContent -match 'target\.scrollIntoView\(\{ block: "nearest" \}\)' -and $appContent -match 'event\.target\.matches\(''input\[type="checkbox"\]''\)' -and $appContent -match 'selectCandidate, \(\) => showCandidatePane\("details"\)' -and ([regex]::Matches($appContent, 'handleRowKeyboardNavigation\(event, elements\[').Count -eq 2) -and ([regex]::Matches($appContent, 'setAttribute\("aria-current", "true"\)').Count -eq 2) -and ([regex]::Matches($appContent, 'removeAttribute\("aria-current"\)').Count -eq 2)
@@ -1375,7 +1376,7 @@ $dependencyOutput = @()
         $appContent -match 'renderApplicabilityOverride\(candidate\)' -and
         $appContent -notmatch 'assessmentOverrideExpandedKey|kind: "detail"|data-assessment-override-toggle=|data-assessment-override-remove=' -and
         $stylesContent -match '\.status-badge\.excluded\s*\{[^}]*background:\s*#4a252b;[^}]*border-color:\s*#d85d65' -and
-        $stylesContent -match '\.detail-header-actions\s*\{[^}]*width:\s*max-content;[^}]*max-width:\s*50%'
+        $stylesContent -match '\.detail-header-actions\s*\{[^}]*width:\s*max-content;[^}]*align-items:\s*flex-end'
     Add-TestResult -Name 'assessment-results-audit' -Passed $assessmentResultsValid -Detail 'Assessment Results retains every original AI exclusion, routes contested state to source-bound Details, and distinguishes original outcome, maintainer inclusion, and catalog status.'
 
     $assessmentSortingValid = $appContent -match 'assessmentSorts:\s*\{\}' -and $appContent -match 'event\.target\.closest\("\[data-assessment-sort\]"\)' -and $appContent -match 'function renderAssessmentResultsHeader\(sectionKey\)' -and $appContent -match '\["candidate", "Candidate", "Candidate"' -and $appContent -match '\["state", "State", "Source State"' -and $appContent -notmatch '\["outcome", "Outcome", "Outcome"|sort\.field === "outcome"' -and $appContent -match '\["category", "Category", "Category"' -and $appContent -match '\["recommendation", "Recommendation", "Recommendation"' -and $appContent -match '\["override", "Override", "Override"' -and $appContent -match 'if \(sort\.field === "state"\) return candidate\.state' -and $appContent -match 'return getApplicabilityOverride\(candidate\) \? "contested" : "none"' -and $appContent -match 'candidate-lifecycle \$\{escapeHtml\(candidate\.state\)\}' -and $appContent -match 'renderSortButton\(column, sort, \{ "assessment-sort": column\[0\], "assessment-section": sectionKey \}\)' -and $appContent -match 'function getAssessmentSort\(sectionKey\)' -and $appContent -match 'return state\.assessmentSorts\[sectionKey\] \|\| \{ field: "candidate", direction: "ascending" \}' -and $appContent -match 'function updateAssessmentSort\(button\)' -and $appContent -match 'group\.appendChild\(rowsByKey\.get\(candidate\.key\)\)' -and $appContent -match 'group\.appendChild\(panel\)' -and $appContent -match 'function sortAssessmentCandidates\(candidates, sort\)' -and $stylesContent -match '\.candidate-sort-button\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*center;[^}]*gap:\s*8px' -and $stylesContent -match '\.candidate-sort-button > \.sort-indicator\s*\{[^}]*flex:\s*0 0 16px;[^}]*visibility:\s*hidden' -and $stylesContent -match '\.candidate-sort-button\.active > \.sort-indicator\s*\{[^}]*visibility:\s*visible' -and $stylesContent -match ':is\(\.candidate-list-header, \.assessment-results-header\) > \.candidate-sort-button\s*\{[^}]*justify-content:\s*flex-start'
@@ -1419,12 +1420,12 @@ $dependencyOutput = @()
         $appContent -match 'function renderSourceSummaryLabel\(' -and
         $appContent -match 'function formatCountLabel\(count, singular\)' -and
         $appContent -match '\$\{formatNumber\(candidates\.length\)\} Excluded' -and
-        $stylesContent -match '\.status-badge\.count-badge\s*\{[^}]*background:\s*#007acc' -and
+        $stylesContent -match '\.ui-badge\.count-badge\s*\{[^}]*background:\s*#007acc' -and
         $stylesContent -match '\.hierarchical-parent-row\s*\{[^}]*background:\s*var\(--surface\)' -and
         $stylesContent -match '\.candidate-source-row > \.source-summary-label > strong\s*\{[^}]*text-transform:\s*uppercase' -and
         $stylesContent -match '\.panel-heading,\s*\.candidate-list-header,\s*\.assessment-results-header,\s*\.plan-table th,\s*\.payload-column-heading\s*\{[^}]*background:\s*var\(--surface\)' -and
         $appContent -match 'function syncTruncationTooltips\(\)' -and
-        $appContent -notmatch 'MutationObserver'
+        $appContent -notmatch '(?s)function (?:sync|schedule)TruncationTooltips\([^)]*\)\s*\{(?:(?!\r?\n\}).)*MutationObserver'
     Add-TestResult -Name 'shared-presentation-utilities' -Passed $sharedPresentationUtilitiesValid -Detail 'Sortable list headers, neutral count pills, dark data headers, and truncation tooltips are shared presentation behaviors rather than view-specific exceptions.'
 
     $assessmentPaneValid = $indexContent -match 'class="candidate-pane-switch assessment-pane-switch" role="tablist" aria-label="Assessment workspace"' -and $indexContent -match 'data-assessment-pane="assessments"' -and $indexContent -match 'data-assessment-pane="details"' -and $indexContent -match 'id="assessment-results-list-panel" role="tabpanel"' -and $indexContent -match 'id="assessment-results-detail" role="tabpanel"[^>]*hidden' -and $stylesContent -match '#assessment-results-panel \.catalog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)' -and $stylesContent -match '#assessment-results-panel\.workspace-tab-panel\.active\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\)' -and $stylesContent -match '#assessment-results-detail\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto minmax\(0, 1fr\);[^}]*overflow:\s*hidden' -and $stylesContent -match ':is\(#candidate-sources-panel \.assessment-panel, #assessment-results-detail\) > \.assessment-content\s*\{[^}]*overflow-y:\s*auto' -and $appContent -match 'assessmentPane:\s*"assessments"' -and $appContent -match 'state\.assessmentPane = "assessments";\s*renderAll\(\);[\s\S]*?showAssessmentPane\("assessments"\)' -and $appContent -match 'selectAssessmentResult\(row\.dataset\.assessmentKey\);\s*showAssessmentPane\("details"\)' -and $appContent -match 'selectAssessmentResult, \(\) => showAssessmentPane\("details"\)' -and $appContent -match 'function syncAssessmentResultRows\(' -and $appContent -match 'row\.dataset\.assessmentKey === state\.assessmentActiveKey' -and $appContent -match 'function showAssessmentPane\(pane\)' -and $appContent -match 'const activePane = pane === "details" \? "details" : "assessments"'
@@ -1432,13 +1433,40 @@ $dependencyOutput = @()
 
     $overrideContractValid = $appContent -match 'SESSION_SCHEMA_VERSION = 7' -and $appContent -match 'applicabilityOverrides:\s*\{\}' -and $appContent -match 'function getApplicabilityOverride' -and $appContent -match 'sourceContentSha256 !== candidate\.hash' -and $appContent -match 'originalHostedApplicable === false' -and $appContent -match 'effectiveHostedApplicable === true' -and $appContent -match 'function getEffectiveHostedApplicability' -and $appContent -match 'Maintainer Override:' -and $appContent -match 'data-override-open' -and $appContent -match 'data-override-apply' -and $appContent -match 'data-override-remove' -and $appContent -match 'recordedBy:\s*\{ type: "github-cli", login: identity\.login \}' -and $appContent -match 'applicabilityOverride: getApplicabilityOverride\(candidate\)' -and $appContent -match 'draft\.applicabilityOverrides' -and $appContent -match 'The AI assessment is read-only' -and $workbenchGitHubContextContent -match 'Invoke-HostedGitHubApi -Endpoint user -Jq ''\.login''' -and $workbenchGitHubContextContent -match 'Join-Path \$RepositoryRoot ''\.github/CODEOWNERS''' -and $launcherContent -match 'maintainerIdentity = \$maintainerIdentity'
     $overrideContractValid = $overrideContractValid -and $appContent -match 'function updateOverrideLifecycle\(' -and $appContent -match 'repairOverridePlanMembership\(\)' -and $appContent -match 'updateOverrideLifecycle\(candidate, override, \{ \.\.\.defaultDecision\(candidate\), \.\.\.createPlanMembership\("override"\) \}\)' -and $appContent -match 'updateOverrideLifecycle\(candidate, null, null\)'
-    $overrideContractValid = $overrideContractValid -and $appContent -match 'class="button warning-action clickable"[^>]*data-override-open' -and $appContent -match '\$\{icon\("chat-sparkle-error"\)\}Contest Assessment' -and $stylesContent -match '--warning-action-background:\s*#352a05' -and $stylesContent -match '--warning-action-background-hover:\s*#453b19' -and $stylesContent -match '--warning-action-border:\s*#b89500' -and $stylesContent -match '--warning-action-foreground:\s*#ffffff' -and $stylesContent -match '\.button\.warning-action\s*\{[^}]*color:\s*var\(--warning-action-foreground\);[^}]*background:\s*var\(--warning-action-background\);[^}]*border-color:\s*var\(--warning-action-border\)' -and $stylesContent -match '\.button\.warning-action:hover\s*\{[^}]*color:\s*var\(--warning-action-foreground\);[^}]*background:\s*var\(--warning-action-background-hover\);[^}]*border-color:\s*var\(--warning-action-border\)'
+    $overrideContractValid = $overrideContractValid -and
+        $appContent -match 'class="button warning-action clickable"[^>]*data-override-open' -and
+        $appContent -match '\$\{icon\("chat-sparkle-error"\)\}Contest Assessment' -and
+        $stylesContent -match '--warning-action-background:\s*#352a05' -and
+        $stylesContent -match '--warning-action-background-hover:\s*#453b19' -and
+        $stylesContent -match '--warning-action-border:\s*#b89500' -and
+        $stylesContent -match '--warning-action-foreground:\s*#ffffff' -and
+        $stylesContent -match '\.button\.warning-action\s*\{[^}]*--button-background:\s*var\(--warning-action-background\);[^}]*--button-hover-background:\s*var\(--warning-action-background-hover\)' -and
+        $stylesContent -match '\.button\.warning-action\s*\{[^}]*--button-foreground:\s*var\(--warning-action-foreground\);[^}]*--button-hover-foreground:\s*var\(--warning-action-foreground\);[^}]*--button-border:\s*var\(--warning-action-border\);[^}]*--button-hover-border:\s*var\(--warning-action-border\)'
     Add-TestResult -Name 'maintainer-applicability-override' -Passed $overrideContractValid -Detail 'Authenticated Hosted CODEOWNERS can atomically move an exclusion into Overrides and the plan, while removal returns it to active exclusions without mutating the AI assessment.'
 
     $assessmentOwnershipValid = $appContent -match 'assessment:\s*candidate\.assessment \|\| getPriorAssessment\(candidate\)' -and $appContent -match 'function saveDecision\(candidate, decision\)[\s\S]*?const \{ assessment, \.\.\.maintainerDecision \} = decision' -and $appContent -match 'state\.session\.decisions\[candidate\.key\] = \{\s*\.\.\.maintainerDecision,'
     Add-TestResult -Name 'current-bundle-assessment-ownership' -Passed $assessmentOwnershipValid -Detail 'Persisted maintainer decisions cannot override or re-export the assessment supplied by the current candidate bundle.'
 
-    $darkThemeValid = $indexContent -match '<html lang="en" class="theme-hosted-dark">' -and $indexContent -match '<meta name="color-scheme" content="dark">' -and $indexContent -match '<link rel="icon" href="favicon\.svg" type="image/svg\+xml">' -and $indexContent -notmatch 'fonts\.googleapis|fonts\.gstatic|IBM Plex' -and $faviconContent -match 'viewBox="0 0 16 16"' -and $faviconContent -match 'fill="#ffff00"' -and $faviconContent -match 'stroke="#ffff00"' -and $faviconContent -match 'stroke-width="0\.6"' -and $stylesContent -match 'html\.theme-hosted-dark\s*\{[^}]*--paper: #121314' -and $stylesContent -notmatch '(?m)^:root\s*\{' -and $stylesContent -match 'color-scheme: dark' -and $stylesContent -match '--surface: #191a1b' -and $stylesContent -match '--context-header: #0f1c2d' -and $stylesContent -match '--line: #2a2b2c' -and $stylesContent -match '--line-strong: #333536' -and $stylesContent -match '--accent: #3994bc' -and $stylesContent -match 'html\.theme-hosted-dark body,\s*html\.theme-hosted-dark body \*\s*\{[^}]*font-family:\s*"Segoe UI", Tahoma, sans-serif !important' -and $stylesContent -match 'font-family:\s*Consolas, "Courier New", monospace !important' -and $stylesContent -match '\.brand-block svg\s*\{[^}]*color:\s*#ffff00;[^}]*stroke:\s*#ffff00;[^}]*stroke-width:\s*0\.6px'
+    $darkThemeValid = $indexContent -match '<html lang="en" class="theme-hosted-dark">' -and
+        $indexContent -match '<meta name="color-scheme" content="dark">' -and
+        $indexContent -match '<link rel="icon" href="favicon\.svg" type="image/svg\+xml">' -and
+        $indexContent -notmatch 'fonts\.googleapis|fonts\.gstatic|IBM Plex' -and
+        $faviconContent -match 'viewBox="0 0 16 16"' -and
+        $faviconContent -match 'fill="#ffff00"' -and
+        $faviconContent -match 'stroke="#ffff00"' -and
+        $faviconContent -match 'stroke-width="0\.6"' -and
+        $stylesContent -match 'html\.theme-hosted-dark\s*\{[^}]*--paper: #121314' -and
+        $stylesContent -notmatch '(?m)^:root\s*\{' -and
+        $stylesContent -match 'color-scheme: dark' -and
+        $stylesContent -match '--surface: #191a1b' -and
+        $stylesContent -match '--context-header: #0f1c2d' -and
+        $stylesContent -match '--line: #2a2b2c' -and
+        $stylesContent -match '--line-strong: #333536' -and
+        $stylesContent -match '--accent: #3994bc' -and
+        $stylesContent -match '--font-family-ui:\s*system-ui,[^;]*"Segoe UI", sans-serif;' -and
+        $stylesContent -match 'html\.theme-hosted-dark body,\s*html\.theme-hosted-dark body \*\s*\{[^}]*font-family:\s*var\(--font-family-ui\) !important' -and
+        $stylesContent -match 'font-family:\s*Consolas, "Courier New", monospace !important' -and
+        $stylesContent -match '\.brand-block svg\s*\{[^}]*color:\s*#ffff00;[^}]*stroke:\s*#ffff00;[^}]*stroke-width:\s*0\.6px'
     Add-TestResult -Name 'dark-theme-contract' -Passed $darkThemeValid -Detail 'The product-owned Hosted dark theme uses its current IDE shell palette and typography while retaining yellow braces as its product accent.'
 
     $globalTypographyValid = $stylesContent -match '--font-size-default:\s*14px' -and $stylesContent -match '--line-height-default:\s*20px' -and $stylesContent -match '--font-size-ui:\s*13px' -and $stylesContent -match '--line-height-ui:\s*18px' -and $stylesContent -match '--font-size-compact:\s*12px' -and $stylesContent -match '--line-height-compact:\s*16px' -and $stylesContent -match 'html\.theme-hosted-dark \.type-ui,\s*html\.theme-hosted-dark \.type-ui \*\s*\{[^}]*font-size:\s*var\(--font-size-ui\) !important;[^}]*line-height:\s*var\(--line-height-ui\) !important' -and $stylesContent -match 'html\.theme-hosted-dark \.type-editor,\s*html\.theme-hosted-dark \.type-editor \*\s*\{[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and $stylesContent -match 'html\.theme-hosted-dark \.type-compact,\s*html\.theme-hosted-dark \.type-compact \*\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*line-height:\s*var\(--line-height-compact\) !important' -and $indexContent -match 'candidate-list type-ui' -and $indexContent -match 'plan-table type-ui' -and $indexContent -match 'preview-summary type-ui' -and $indexContent -match 'preview-code type-editor' -and $indexContent -match 'ide-statusbar type-compact'
@@ -1454,8 +1482,18 @@ $dependencyOutput = @()
     Add-TestResult -Name 'global-typography-contract' -Passed $globalTypographyValid -Detail 'The Hosted theme enforces one 14/20 regular default, one 12/16 regular compact class, and one 14/20 semibold emphasis rule across supported viewports.'
 
     $componentConsistencyValid = $stylesContent -match '#candidate-panel > \.panel-heading\s*\{[^}]*padding-block:\s*8px' -and $stylesContent -match 'html\.theme-hosted-dark :is\(\.status-badge, \.candidate-state, \.candidate-lifecycle, \.decision-badge, \.recommendation-badge, \.catalog-status\)\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-compact\) !important' -and $stylesContent -match 'html\.theme-hosted-dark body \.plan-table \.candidate-link\s*\{[^}]*font-size:\s*var\(--font-size-ui\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-ui\) !important' -and $stylesContent -match '\.diff-file-heading\s*\{[^}]*color:\s*#e6edf3;[^}]*border-bottom:\s*1px solid var\(--line\)'
-    $componentConsistencyValid = $stylesContent -match '#candidate-panel > \.panel-heading\s*\{[^}]*padding-block:\s*8px' -and $stylesContent -match 'html\.theme-hosted-dark :is\(\.status-badge, \.candidate-state, \.candidate-lifecycle, \.decision-badge, \.recommendation-badge, \.catalog-status\)\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-compact\) !important' -and $stylesContent -match 'html\.theme-hosted-dark body :is\(\.candidate-tree-copy strong, \.plan-table \.candidate-link\)\s*\{[^}]*color:\s*var\(--accent-bright\) !important;[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and $stylesContent -match 'html\.theme-hosted-dark body :is\(\.candidate-tree-copy small, \.plan-candidate-title\)\s*\{[^}]*color:\s*var\(--ink\) !important;[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*font-weight:\s*400 !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and $stylesContent -match '\.diff-file-heading\s*\{[^}]*color:\s*#e6edf3;[^}]*border-bottom:\s*1px solid var\(--line\)'
-    $componentConsistencyValid = $componentConsistencyValid -and ([regex]::Matches($appContent, 'class="source-line detail-identity"').Count -eq 3) -and ([regex]::Matches($appContent, 'class="detail-rule-title"').Count -eq 3) -and $stylesContent -match '\.assessment-title > div\s*\{[^}]*min-width:\s*0' -and $stylesContent -match '\.detail-identity\s*\{[^}]*color:\s*var\(--accent-bright\);[^}]*text-transform:\s*uppercase' -and $stylesContent -match '\.section-label\s*\{[^}]*text-transform:\s*uppercase'
+    $componentConsistencyValid = $stylesContent -match '#candidate-panel > \.panel-heading\s*\{[^}]*padding-block:\s*8px' -and
+        $stylesContent -match 'html\.theme-hosted-dark :is\(\.status-capsule, \.count-badge\)\s*\{[^}]*font-weight:\s*600 !important' -and
+        $stylesContent -match 'html\.theme-hosted-dark \.status-capsule\s*\{[^}]*font-size:\s*var\(--font-size-compact\) !important;[^}]*line-height:\s*var\(--line-height-compact\) !important' -and
+        $stylesContent -match 'html\.theme-hosted-dark body :is\(\.candidate-tree-copy strong, \.plan-table \.candidate-link\)\s*\{[^}]*color:\s*var\(--accent-bright\) !important;[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and
+        $stylesContent -match 'html\.theme-hosted-dark body :is\(\.candidate-tree-copy small, \.plan-candidate-title\)\s*\{[^}]*color:\s*var\(--ink\) !important;[^}]*font-size:\s*var\(--font-size-default\) !important;[^}]*font-weight:\s*400 !important;[^}]*line-height:\s*var\(--line-height-default\) !important' -and
+        $stylesContent -match '\.diff-file-heading\s*\{[^}]*color:\s*#e6edf3;[^}]*border-bottom:\s*1px solid var\(--line\)'
+    $componentConsistencyValid = $componentConsistencyValid -and
+        ([regex]::Matches($appContent, 'class="source-line detail-identity"').Count -eq 3) -and
+        ([regex]::Matches($appContent, 'class="detail-rule-title"').Count -eq 3) -and
+        $stylesContent -match '\.assessment-title > :first-child\s*\{[^}]*min-width:\s*0' -and
+        $stylesContent -match '\.detail-identity\s*\{[^}]*color:\s*var\(--accent-bright\);[^}]*text-transform:\s*uppercase' -and
+        $stylesContent -match '\.section-label\s*\{[^}]*text-transform:\s*uppercase'
     Add-TestResult -Name 'component-typography-consistency' -Passed $componentConsistencyValid -Detail 'Candidate Sources, Assessment Results, and Promotion Plan share one 14/20 blue-ID and neutral-title hierarchy; semantic pills remain semibold inside compact surfaces, and Preview section labels retain one heading treatment.'
 
     $scrollbarThemeValid = $stylesContent -match '@property --workbench-scrollbar-thumb' -and $stylesContent -match '\.scroll-surface\s*\{[^}]*scrollbar-color:\s*var\(--workbench-scrollbar-thumb\) var\(--scrollbar-track\);[^}]*transition:\s*--workbench-scrollbar-thumb 360ms ease-out' -and $stylesContent -match '\.scroll-surface:is\(:hover, :focus-within\)\s*\{[^}]*transition-duration:\s*180ms' -and $stylesContent -match '\.scroll-surface::\-webkit-scrollbar-thumb\s*\{[^}]*border-radius:\s*0' -and $stylesContent -match '\.scroll-surface::\-webkit-scrollbar-button' -and $stylesContent -match '--scrollbar-track: transparent' -and $indexContent -match 'candidate-list scroll-surface type-ui'
@@ -1471,7 +1509,20 @@ $dependencyOutput = @()
 
     $ideShellValid = $ideShellValid -and $indexContent -notmatch 'data-lucide="list-tree"|data-lucide="panel-right"|data-lucide="clipboard-list"' -and $stylesContent -match '\.catalog-toolbar\s*\{[^}]*min-height:\s*40px;[^}]*padding:\s*4px 0' -and $stylesContent -match '\.search-field\s*\{[^}]*height:\s*32px;[^}]*min-height:\s*32px' -and $stylesContent -match '\.workspace-tabs\s*\{[^}]*background:\s*var\(--paper\);[^}]*border:\s*0;[^}]*border-bottom:\s*1px solid var\(--line\)' -and $stylesContent -match '\.workspace-tab\s*\{[^}]*margin-right:\s*1px;[^}]*background:\s*var\(--surface\);[^}]*border:\s*1px solid var\(--line\);[^}]*border-bottom:\s*0' -and $stylesContent -match '\.workspace-tab\.active::before\s*\{[^}]*inset:\s*auto 0 0' -and $stylesContent -match '\.candidate-pane-switch\s*\{[^}]*background:\s*var\(--paper\)' -and $stylesContent -match '\.candidate-pane-tab\s*\{[^}]*background:\s*var\(--surface\);[^}]*text-transform:\s*uppercase' -and $stylesContent -match '\.candidate-pane-tab\.active\s*\{[^}]*background:\s*var\(--paper\);[^}]*box-shadow:\s*inset 0 -1px var\(--accent\)' -and $stylesContent -match '@media \(min-width: 1400px\)[\s\S]*?grid-template-columns:\s*18px minmax\(280px, 640px\) auto;[\s\S]*?justify-content:\s*start' -and $stylesContent -match '@media \(min-width: 1180px\)[\s\S]*?\.assessment-results-header,[\s\S]*?grid-template-columns:\s*minmax\(280px, 640px\) auto'
 
-    $previewEditorValid = $indexContent -match '<h2>Promotion Preview:</h2>' -and $indexContent -notmatch 'preview-sidebar-title|preview-review-scope' -and $indexContent -match 'id="preview-review-toolbar"[\s\S]*?class="preview-layout"' -and $indexContent -match 'id="preview-tree-resizer"[^>]*role="slider"[^>]*aria-orientation="vertical"' -and $indexContent -match 'class="button review clickable"[^>]*id="preview-review-toggle"[^>]*>Review Changes</button>' -and $indexContent -match 'id="preview-review-popover"[^>]*hidden' -and $appContent -match 'function renderPreviewArtifactGroup\(' -and $appContent -match 'data-preview-artifact-scope=' -and $appContent -match 'previewExpandedScopes' -and $stylesContent -match '#preview-view \.preview-layout\s*\{[^}]*--preview-tree-width:\s*380px;[^}]*grid-template-columns:\s*var\(--preview-tree-width\) minmax\(0, 1fr\)' -and $stylesContent -match '#preview-view \.preview-summary\s*\{[^}]*height:\s*100%;[^}]*border-right:\s*1px solid #30363d' -and $stylesContent -match '\.preview-review-toolbar\s*\{[^}]*position:\s*relative' -and $stylesContent -match '\.preview-file-heading-wrapper\s*\{[^}]*position:\s*sticky;[^}]*top:\s*-2px' -and $stylesContent -match '\.preview-review-popover\s*\{[^}]*position:\s*absolute'
+    $previewEditorValid = $indexContent -match '<h2>Promotion Preview:</h2>' -and
+        $indexContent -notmatch 'preview-sidebar-title|preview-review-scope' -and
+        $indexContent -match 'id="preview-review-toolbar"[\s\S]*?class="preview-layout"' -and
+        $indexContent -match 'id="preview-tree-resizer"[^>]*role="separator"[^>]*aria-orientation="vertical"' -and
+        $indexContent -match 'class="button review clickable"[^>]*id="preview-review-toggle"[^>]*>Review Changes</button>' -and
+        $indexContent -match 'id="preview-review-popover"[^>]*hidden' -and
+        $appContent -match 'function renderPreviewArtifactGroup\(' -and
+        $appContent -match 'data-preview-artifact-scope=' -and
+        $appContent -match 'previewExpandedScopes' -and
+        $stylesContent -match '#preview-view \.preview-layout\s*\{[^}]*--preview-tree-width:\s*380px;[^}]*grid-template-columns:\s*var\(--preview-tree-width\) minmax\(0, 1fr\)' -and
+        $stylesContent -match '#preview-view \.preview-summary\s*\{[^}]*height:\s*100%;[^}]*border-right:\s*1px solid #30363d' -and
+        $stylesContent -match '\.preview-review-toolbar\s*\{[^}]*position:\s*relative' -and
+        $stylesContent -match '\.preview-file-heading-wrapper\s*\{[^}]*position:\s*sticky;[^}]*top:\s*-2px' -and
+        $stylesContent -match '\.preview-review-popover\s*\{[^}]*position:\s*absolute'
     Add-TestResult -Name 'preview-editor-layout' -Passed $previewEditorValid -Detail 'Preview separates its review toolbar, resizable artifact tree, contained diff scroller, sticky file-header wrappers, and Review Changes approval popover.'
 
     $previewArtifactTreeValid = $appContent -match 'function renderPreviewFileTree\(\)[\s\S]*?let tree = elements\["preview-summary"\]\.querySelector\("\.preview-artifact-tree"\)[\s\S]*?tree\.innerHTML = groups;[\s\S]*?applyPreviewFileFilter' -and
@@ -1486,7 +1537,16 @@ $dependencyOutput = @()
         $stylesContent -match '\.preview-icon-buffer\[data-state="closed"\] > \.buffer-closed,[\s\S]*?opacity:\s*1'
     Add-TestResult -Name 'preview-artifact-tree-stability' -Passed $previewArtifactTreeValid -Detail 'Preview omits empty artifact folders, preserves the search control while refreshing the nav, and swaps prepainted folder-state icons without replacing tree nodes.'
 
-    $containedViewsValid = $stylesContent -match '@media \(min-width: 901px\)' -and $stylesContent -match 'html,\s*body\s*\{[^}]*height:\s*100%;[^}]*overflow:\s*hidden' -and $stylesContent -match '\.app-shell\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*height:\s*100vh;[^}]*overflow:\s*hidden' -and $stylesContent -match '\.workspace\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden' -and $stylesContent -match '#catalog-view\.view\.active\s*\{[^}]*grid-template-rows:\s*auto auto auto minmax\(0, 1fr\)' -and $stylesContent -match '#candidate-sources-panel \.candidate-list,[\s\S]*?#assessment-results-panel \.candidate-list\s*\{[^}]*max-height:\s*none;[^}]*overflow-y:\s*auto' -and $stylesContent -match ':is\(#candidate-sources-panel \.assessment-panel, #assessment-results-detail\) > \.assessment-content\s*\{[^}]*overflow-y:\s*auto' -and $stylesContent -match '#preview-view\.view\.active\s*\{[^}]*grid-template-rows:\s*auto 60px minmax\(0, 1fr\)' -and $stylesContent -match '#plan-view \.plan-table-wrap,[\s\S]*?#preview-view \.preview-code\s*\{[^}]*overflow:\s*auto' -and $stylesContent -match '#plan-view \.plan-table th\s*\{[^}]*position:\s*sticky'
+    $containedViewsValid = $stylesContent -match '@media \(min-width: 901px\)' -and
+        $stylesContent -match 'html,\s*body\s*\{[^}]*height:\s*100%;[^}]*overflow:\s*hidden' -and
+        $stylesContent -match '\.app-shell\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*height:\s*100vh;[^}]*overflow:\s*clip' -and
+        $stylesContent -match '\.workspace\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden' -and
+        $stylesContent -match '#catalog-view\.view\.active\s*\{[^}]*grid-template-rows:\s*auto auto auto minmax\(0, 1fr\)' -and
+        $stylesContent -match '#candidate-sources-panel \.candidate-list,[\s\S]*?#assessment-results-panel \.candidate-list\s*\{[^}]*max-height:\s*none;[^}]*overflow-y:\s*auto' -and
+        $stylesContent -match ':is\(#candidate-sources-panel \.assessment-panel, #assessment-results-detail\) > \.assessment-content\s*\{[^}]*overflow-y:\s*auto' -and
+        $stylesContent -match '#preview-view\.view\.active\s*\{[^}]*grid-template-rows:\s*auto 60px minmax\(0, 1fr\)' -and
+        $stylesContent -match '#plan-view \.plan-table-wrap,[\s\S]*?#preview-view \.preview-code\s*\{[^}]*overflow:\s*auto' -and
+        $stylesContent -match '#plan-view \.plan-table th\s*\{[^}]*position:\s*sticky'
     Add-TestResult -Name 'contained-view-scrolling' -Passed $containedViewsValid -Detail 'Desktop stages keep navigation, headers, tabs, Draft Summary, and Plan Projection static while their owned tree, form, table, and review surfaces scroll independently.'
 
     $impactFactorsValid = $appContent -notmatch 'AI Evaluation:|AI Adjudication Rationale:' -and $appContent -match 'Assessment Details:' -and $appContent -match 'AI-adjudicated evidence' -and $appContent -match 'Recommend ' -and $appContent -match '<span>Token cost</span>' -and $appContent -notmatch 'Guarded token cost' -and $appContent -match 'Rule Value:' -and $appContent -match 'Review Risk:' -and $appContent -match 'Harm caused when this defect is missed' -and $appContent -match 'Chance of producing unsupported findings' -and $appContent -notmatch '<input type="range"' -and $appContent -notmatch 'data-decision-field="selectionRationale"' -and $stylesContent -match '\.factor-group\.value' -and $stylesContent -match '\.factor-group\.penalty' -and $stylesContent -match '\.factor-meter'
@@ -1495,10 +1555,21 @@ $dependencyOutput = @()
     $detailLayoutValid = $stylesContent -match '#catalog-view\s*\{[^}]*max-width:\s*none' -and $stylesContent -match '#candidate-sources-panel \.catalog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)' -and $stylesContent -match '#candidate-sources-panel \.assessment-panel\s*\{[^}]*min-width:\s*0' -and $indexContent -match 'class="candidate-pane-switch" role="tablist" aria-label="Candidate workspace"' -and $indexContent -match 'data-candidate-pane="candidates"' -and $indexContent -match 'data-candidate-pane="details" disabled' -and $appContent -match 'function showCandidatePane\(pane\)' -and $appContent -match 'elements\["candidate-panel"\]\.hidden = detailsActive' -and $appContent -match 'elements\["assessment-panel"\]\.hidden = !detailsActive' -and $stylesContent -match '\.candidate-pane-tab\.active'
     $sharedPresentationValid = $stylesContent -match 'html\.theme-hosted-dark body,\s*html\.theme-hosted-dark body \*\s*\{[^}]*font-family:\s*var\(--font-family-ui\) !important' -and $stylesContent -match '\.empty-state svg\s*\{[^}]*color:\s*var\(--info-foreground\)' -and $stylesContent -match '\.subcontext-container\s*\{[^}]*padding:\s*12px;[^}]*background:\s*var\(--blue-soft\);[^}]*border-left:\s*3px solid var\(--blue\)' -and $stylesContent -match '\.subcontext-container > p,\s*p\.subcontext-container\s*\{[^}]*color:\s*#c6d4ff;[^}]*font-size:\s*0\.8rem' -and $appContent -match 'className: "assessment-explanation"' -and $appContent -match 'class="current-hosted-rule"' -and $appContent -match 'class="evidence-box scroll-surface"'
     $actionControlsValid = $appContent -match 'DECISION_RATIONALE_MAX_LENGTH = 500' -and $appContent -match 'class="rule-actions-content"' -and $appContent -notmatch 'rule-actions-content subcontext-container|rule-action-header' -and $appContent -match 'Rule Actions: <strong class="rule-reference">\$\{escapeHtml\(displayId\)\}</strong>' -and $appContent -match '<span class="control-subtitle">Rule Action:</span>\s*<div class="control-group action-plan-group">[\s\S]*?<fieldset class="action-options">' -and $appContent -notmatch 'data-plan-toggle|class="plan-toggle'
-    $actionControlsValid = $actionControlsValid -and $appContent -match '<div class="rationale-heading"><span class="control-subtitle" id="decision-rationale-label">Decision Rationale:</span><button class="titlebar-icon clickable rationale-save"[^>]*data-rationale-save[^>]*aria-label=' -and $appContent -match '<label><textarea[^>]*maxlength="\$\{DECISION_RATIONALE_MAX_LENGTH\}"[^>]*aria-labelledby="decision-rationale-label"[^>]*aria-describedby="decision-rationale-limit"'
-    $actionControlsValid = $actionControlsValid -and $appContent -match 'rationale-limit.*DECISION_RATIONALE_MAX_LENGTH' -and $appContent -match 'decision\.rationale\.length > DECISION_RATIONALE_MAX_LENGTH' -and $stylesContent -match '\.field-stack textarea\s*\{[^}]*height:\s*84px;[^}]*max-height:\s*84px;[^}]*resize:\s*none;[^}]*overflow-y:\s*auto' -and $stylesContent -match '\.rationale-heading\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end' -and $stylesContent -match '\.rationale-heading \.rationale-save svg\s*\{[^}]*transform:\s*translateY\(2px\)' -and $stylesContent.Contains('.titlebar-icon:is(:disabled, [aria-disabled="true"], .disabled)') -and $stylesContent -notmatch '\.rationale-actions' -and $stylesContent -match '\.assessment-title-statuses\s*\{[^}]*width:\s*270px;[^}]*flex:\s*0 0 270px;[^}]*justify-content:\s*flex-end'
+    $actionControlsValid = $actionControlsValid -and
+        $appContent -match 'renderRationaleField\(\{ id: "decision-rationale", label: "Decision Rationale:"[^\n]*data-rationale-save aria-label=' -and
+        $appContent -match 'function renderRationaleField\(\{[^}]*maxLength = DECISION_RATIONALE_MAX_LENGTH' -and
+        $appContent -match 'maxlength="\$\{maxLength\}" aria-labelledby="\$\{escapeHtml\(id\)\}-label"[^>]*aria-describedby="\$\{escapeHtml\(id\)\}-limit"'
+    $actionControlsValid = $actionControlsValid -and
+        $appContent -match 'class="rationale-limit"[^>]*>\$\{value\.length\} / \$\{maxLength\} characters' -and
+        $appContent -match 'decision\.rationale\.length > DECISION_RATIONALE_MAX_LENGTH' -and
+        $stylesContent -match '\.field-stack textarea\s*\{[^}]*height:\s*84px;[^}]*max-height:\s*84px;[^}]*resize:\s*none;[^}]*overflow-y:\s*auto' -and
+        $stylesContent -match '\.rationale-heading\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end' -and
+        $stylesContent -match '\.rationale-heading \.rationale-save svg\s*\{[^}]*transform:\s*translateY\(2px\)' -and
+        $stylesContent.Contains('.titlebar-icon:is(:disabled, [aria-disabled="true"], .disabled)') -and
+        $stylesContent -notmatch '\.rationale-actions' -and
+        $stylesContent -match '\.assessment-title-statuses\s*\{[^}]*width:\s*270px;[^}]*flex:\s*0 0 270px;[^}]*justify-content:\s*flex-end'
     $sharedModalDialogsValid = ([regex]::Matches($appContent, 'document\.createElement\("dialog"\)').Count -eq 1) -and
-        ([regex]::Matches($appContent, 'openWorkbenchDialog\(\{').Count -eq 4) -and
+        $appContent -match 'function openRuleIssueResolutionDialog\([^)]*\)\s*\{(?:(?!\r?\n\})[\s\S])*?openWorkbenchDialog\(\{' -and
         $appContent -match 'function openScoringLegendDialog\(' -and $appContent -match 'function openOriginalRuleResetDialog\(' -and $appContent -match 'function openNewRuleAssistanceDialog\(' -and
         $appContent -match 'if \(!dialog\.open\) return' -and $appContent -match 'event\.stopPropagation\(\)' -and
         $appContent -match 'dialog\.remove\(\)' -and $appContent -match 'target\.focus\(\{ preventScroll: true \}\)' -and
@@ -1529,12 +1600,20 @@ $dependencyOutput = @()
     $detailLayoutValid = $stylesContent -match '#catalog-view\s*\{[^}]*max-width:\s*none' -and $stylesContent -match '#candidate-sources-panel \.catalog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)' -and $stylesContent -match '\.candidate-pane-switch\s*\{[^}]*height:\s*34px;[^}]*background:\s*var\(--paper\);[^}]*border-bottom:\s*1px solid var\(--line\)' -and $stylesContent -match '\.candidate-pane-tab\s*\{[^}]*height:\s*34px;[^}]*background:\s*var\(--surface\);[^}]*border-radius:\s*0;[^}]*text-transform:\s*uppercase' -and $stylesContent -match '\.candidate-pane-tab\.active\s*\{[^}]*background:\s*var\(--paper\);[^}]*box-shadow:\s*inset 0 -1px var\(--accent\)' -and $indexContent -match 'data-candidate-pane="details"' -and $indexContent -notmatch 'data-candidate-pane="details" disabled' -and $appContent -match 'function showCandidatePane\(pane\)' -and $appContent -match 'const activePane = pane === "details" \? "details" : "candidates"' -and $appContent -match 'if \(!candidate\) \{[\s\S]*?<h2>Select a Candidate</h2>'
     $detailPresentationValid = $detailLayoutValid -and $sharedPresentationValid -and $actionControlsValid -and $assessmentLegendValid -and $appContent -match 'candidate-state \$\{escapeHtml\(candidate\.state\)\}' -and $appContent -match 'return value === "no-change" \? "No Change"'
     $detailPresentationValid = $detailPresentationValid -and $appContent -match 'if \(!candidate\) \{[\s\S]*?icon\("tasklist"\)[\s\S]*?<h2>Select a Candidate</h2>[\s\S]*?refreshPresentation\(\);\s*return;' -and $stylesContent -match '--info-foreground:\s*#3a94bc' -and $stylesContent -match '--warning-foreground:\s*#e5ba7d' -and $stylesContent -match '\.empty-state svg\s*\{[^}]*color:\s*var\(--info-foreground\)' -and $stylesContent -match '\.empty-state\.warning-state svg\s*\{[^}]*color:\s*var\(--warning-foreground\)' -and $stylesContent -match 'html\.theme-hosted-dark body \.empty-state > :is\(h2, h3\)\s*\{[^}]*font-size:\s*18px !important;[^}]*font-weight:\s*600 !important;[^}]*line-height:\s*24px !important'
-    $detailPresentationValid = $detailPresentationValid -and $appContent -match 'function renderCatalogStatusBadge\(catalogStatus\)' -and $appContent -match 'function renderCurrentHostedRules\(catalogStatus, assessment\)' -and $appContent -match 'if \(!catalogStatus\.rules\.length\) return ""' -and ([regex]::Matches($appContent, 'renderCatalogStatusBadge\(catalogStatus\)').Count -eq 3) -and ([regex]::Matches($appContent, 'renderCurrentHostedRules\(catalogStatus').Count -eq 3) -and $appContent -match 'Current Hosted Rule:' -and $appContent -match 'label: "Retired"' -and $appContent -notmatch 'Mapped Hosted Rules:|Contributing Rules \(|Retired Mapping|Hosted Catalog Status:|No authoritative mapping|No Hosted rule is mapped to this source candidate'
+    $detailPresentationValid = $detailPresentationValid -and
+        $appContent -match 'function renderCatalogStatusBadge\(catalogStatus\)' -and
+        $appContent -match 'function renderCurrentHostedRules\(catalogStatus\)' -and
+        $appContent -match 'if \(!catalogStatus\.rules\.length\) return ""' -and
+        ([regex]::Matches($appContent, 'renderCatalogStatusBadge\(catalogStatus\)').Count -eq 3) -and
+        ([regex]::Matches($appContent, 'renderCurrentHostedRules\(catalogStatus').Count -eq 3) -and
+        $appContent -match 'Current Hosted Rule:' -and
+        $appContent -match 'label: "Retired"' -and
+        $appContent -notmatch 'Mapped Hosted Rules:|Contributing Rules \(|Retired Mapping|Hosted Catalog Status:|No authoritative mapping|No Hosted rule is mapped to this source candidate'
     $detailPresentationValid = $detailPresentationValid -and
         $appContent -match 'function renderEvidenceDisclosure\(' -and $appContent -match 'aria-controls="\$\{escapeHtml\(id\)\}" aria-expanded="\$\{expanded\}"' -and
         $appContent -match 'function renderRelatedHostedCoverage\(' -and $appContent -match 'item\.hostedRuleId' -and $appContent -match 'item\.rationale' -and
         $appContent -match 'renderAssessmentExplanation\(candidate, assessment\)' -and
-        $appContent -match 'function renderInformationPanel\(content, \{ iconMarkup = fluentIcon\("info-20-regular"\)' -and
+        $appContent -match 'function renderInformationPanel\(content, \{ iconMarkup,[^\n]*\n\s*if \(typeof iconMarkup !== "string" \|\| !iconMarkup\.trim\(\)\) throw' -and
         $appContent -match 'className: "assessment-context section-guidance"' -and
         $appContent -match 'className: "rule-actions-guidance section-guidance"' -and
         $appContent -match 'iconMarkup: icon\("lock"\)' -and
@@ -1542,15 +1621,15 @@ $dependencyOutput = @()
         $stylesContent -notmatch '\.read-only-boundary' -and
         $stylesContent -match '\.information-panel \.fluent-icon,\s*\.information-panel > \.codicon\s*\{[^}]*width:\s*20px;[^}]*height:\s*20px;[^}]*color:\s*var\(--information-icon\)' -and
         $stylesContent -match '\.section-guidance\s*\{[^}]*margin:\s*0 0 12px' -and
-        $appContent -match 'Resource types apply only to implementation rules\.' -and
-        $appContent -match 'class="evidence-box scroll-surface" data-decision-field="rationale"' -and
+        $appContent -match 'candidate\.recommendation\?\.category === "implementation" \? `<div class="control-group implementation-model-control-group">' -and
+        $appContent -match 'renderRationaleField\(\{ id: "decision-rationale"[^\n]*textareaAttributes: \{ "data-decision-field": "rationale" \}' -and
         $stylesContent -match '\.field-stack textarea:not\(\.evidence-box\)' -and
         $stylesContent -match '\.evidence-disclosure-label\s*\{[^}]*align-items:\s*baseline;[^}]*gap:\s*8px' -and
         $stylesContent -match '\.evidence-disclosure-label > \.count-badge\s*\{[^}]*min-height:\s*18px;[^}]*height:\s*18px;[^}]*padding:\s*0 6px' -and
         $stylesContent -match '\.current-hosted-rule\s*\{[^}]*padding-bottom:\s*12px'
     $detailPresentationValid = $detailPresentationValid -and
         $appContent -notmatch 'wording\.presentation === "member"' -and
-        $appContent -match 'renderRuleReferences\(issue\.bannerMessage, issue\.ruleIds, "rule-issue-banner-reference"\)' -and
+        $appContent -match 'renderRuleReferences\(bannerMessage, issue\.ruleIds, "rule-issue-banner-reference"\)' -and
         $appContent -match '<span class="section-label rule-issue-assessment-label">Assessment:</span>\s*<section class="rule-issue-assessment">' -and
         $stylesContent -match '--error-foreground:\s*#f6d1d3' -and
         $stylesContent -match '\.rule-issue-banner\s*\{[^}]*border:\s*1px solid var\(--warning-action-border\);[^}]*border-radius:\s*4px' -and
@@ -1558,10 +1637,19 @@ $dependencyOutput = @()
         $stylesContent -match '\.rule-issue-banner > \.codicon\s*\{[^}]*transform:\s*translateY\(2px\)' -and
         $stylesContent -match '\.rule-issue-banner-reference\s*\{[^}]*color:\s*inherit;[^}]*font-weight:\s*600 !important' -and
         $stylesContent -match '\.rule-issue-assessment\s*\{[^}]*margin-top:\s*8px;[^}]*background:\s*var\(--surface-quiet\);[^}]*border-left:\s*4px solid var\(--accent\)' -and
-        $stylesContent -match '\.rule-issue-assessment-label\s*\{[^}]*display:\s*block;[^}]*margin-top:\s*16px'
+        $stylesContent -match '\.rule-issue-assessment-label,\s*\.rule-issue-recommendation-label\s*\{[^}]*margin-top:\s*var\(--section-gap\)' -and
+        $stylesContent -match '--section-gap:\s*16px'
     Add-TestResult -Name 'detail-presentation-contract' -Passed $detailPresentationValid -Detail 'Candidates and Details use connected full-width tabs; empty Details renders its selection illustration and prompt, while selected details retain the approved evidence and control presentation.'
 
-    $staticInformationColorsValid = $stylesContent -match '--ink: #bfbfbf' -and $stylesContent -match '--muted: #8c8c8c' -and $stylesContent -match '\.stage-link\s*\{[^}]*color:\s*var\(--muted\)' -and $stylesContent -match '\.stage-link\.active\s*\{[^}]*color:\s*var\(--ink\);[^}]*background:\s*rgba\(255, 255, 255, 0\.13\)' -and $stylesContent -match '\.stage-link\.active::before\s*\{[^}]*background:\s*var\(--ink\)' -and $stylesContent -match '\.save-indicator\s*\{[^}]*color:\s*#89d185' -and $stylesContent -match '\.tree-impact\s*\{[^}]*color:\s*var\(--blue\)' -and $stylesContent -match '\.toast\s*\{[^}]*background:\s*#202122;[^}]*border:\s*1px solid var\(--line\);[^}]*border-radius:\s*4px'
+    $staticInformationColorsValid = $stylesContent -match '--ink: #bfbfbf' -and
+        $stylesContent -match '--muted: #8c8c8c' -and
+        $stylesContent -match '\.stage-link\s*\{[^}]*color:\s*var\(--muted\)' -and
+        $stylesContent -match '\.stage-link\.active\s*\{[^}]*color:\s*var\(--ink\);[^}]*background:\s*rgba\(255, 255, 255, 0\.13\)' -and
+        $stylesContent -match '\.stage-link\.active::before\s*\{[^}]*background:\s*var\(--ink\)' -and
+        $appContent -match 'function setSaveIndicator\(text, \{ kind = "success"' -and
+        $stylesContent -match '\.status-item\.success-kind,[^{}]*\{[^}]*color:\s*var\(--success\)' -and
+        $stylesContent -match '\.tree-impact\s*\{[^}]*color:\s*var\(--blue\)' -and
+        $stylesContent -match '\.toast\s*\{[^}]*background:\s*#202122;[^}]*border:\s*1px solid var\(--line\);[^}]*border-radius:\s*4px'
     Add-TestResult -Name 'static-information-colors' -Passed $staticInformationColorsValid -Detail 'Shell state uses Hosted dark theme active and inactive neutrals, autosave remains green, and Workbench domain values retain their semantic colors.'
 
     $sourceTreeValid = $appContent -match 'candidate-source-root' -and $appContent -match 'candidate-category' -and $appContent -match '\["maintainer", "Maintainer Proposals"\]' -and $appContent -match 'key: `maintainer:\$\{candidate\.id\}:\$\{assessment\.assessmentId\}`' -and $appContent -match 'Proposal rationale' -and $appContent -notmatch 'data-category-checkbox' -and $appContent -match 'data-decision-key' -and $appContent -notmatch 'reviewSet' -and $stylesContent -match '\.candidate-tree-row' -and $stylesContent -match '\.candidate-list-header' -and $stylesContent -match '\.candidate-category > summary\s*\{[^}]*grid-template-columns:\s*18px minmax\(0, 1fr\) auto'
@@ -1604,7 +1692,8 @@ $dependencyOutput = @()
     $directTreeUpdatesValid = $directTreeUpdatesValid -and $appContent -match 'function removePlanMembership\(candidate\) \{\s*const \{ assessment, \.\.\.maintainerDecision \} = getDecision\(candidate\);\s*removeCandidateFromBulkOperations\(candidate\.key\);\s*saveDecision\(candidate, \{ \.\.\.maintainerDecision, \.\.\.createPlanMembership\(\) \}\);' -and $appContent -match 'if \(candidateCheckbox\.checked\) \{\s*updateDecision\(candidate, \{ inPlan: true \}\)' -and $appContent -match 'else \{\s*removePlanMembership\(candidate\)' -and $appContent -match 'updateDecision\(candidate, \{ action \}\);\s*syncAssessmentActionControls\(candidate\)' -and $appContent -match 'function syncAssessmentActionControls\(candidate\)' -and $appContent -match 'control\.closest\("\.action-option"\)\?\.classList\.toggle\("selected", selected\)' -and $appContent -match 'badge\.textContent = formatRecommendation\(decision\.action\)' -and $appContent -match 'if \(event\.target\.hasAttribute\("data-plan-toggle"\)\) \{\s*if \(event\.target\.checked\) updateDecision\(candidate, \{ inPlan: true \}\);\s*else removePlanMembership\(candidate\);\s*return;' -and $appContent -match 'Include this candidate in the promotion plan' -and $appContent -notmatch 'Remove and reset|Remove candidate and reset its decision'
     $directTreeUpdatesValid = $appContent -match 'function syncCandidateTreeRows' -and
         $appContent -match 'function selectCandidate\(key, rationaleReturnView = null\)\s*\{[^}]*syncCandidateTreeRows\(\)' -and
-        $appContent -match 'function saveDecision\(candidate, decision\)[\s\S]*?syncCandidateTreeRows\(\);\s*renderBulkActions\(\);\s*renderDecisionOutputs\(\);' -and
+        $appContent -match 'function saveDecision\(candidate, decision\)(?:(?!\r?\n\})[\s\S])*?renderBulkActions\(\);\s*renderDecisionOutputs\(\);' -and
+        $appContent -match 'function renderDecisionOutputs\(\)\s*\{\s*syncCandidateTreeRows\(\);' -and
         $appContent -notmatch 'syncAssessmentPlanToggle|data-plan-toggle|Include this candidate in the promotion plan' -and
         $appContent -match 'function updateCandidateSort\(button\)[\s\S]*?candidateHierarchicalView\.refresh\(\)' -and
         $hierarchicalViewContent -match 'target\.checked = source\.checked' -and
@@ -1708,7 +1797,7 @@ $dependencyOutput = @()
         $indexContent -match 'class="button review clickable"[^>]*id="preview-review-toggle"[^>]*>Review Changes</button>' -and
         $indexContent -match 'class="button primary clickable"[^>]*id="approve-export-button"' -and
         $stylesContent -match '\.button\s*\{[^}]*--button-background:[^}]*--button-hover-background:[^}]*--button-foreground:[^}]*border-radius:\s*6px' -and
-        $stylesContent -match '\.button:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\)\s*\{[^}]*background:\s*var\(--button-hover-background\)' -and
+        $stylesContent -match '\.button:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\.disabled\)\s*\{[^}]*background:\s*var\(--button-hover-background\)' -and
         $stylesContent -match '\.button :is\(\.codicon, \.octicon\)\s*\{[^}]*color:\s*inherit;[^}]*fill:\s*currentColor' -and
         $stylesContent -match '\.button\.primary\s*\{[^}]*--button-background:\s*#1f6284;[^}]*--button-hover-background:\s*var\(--accent-deep\);[^}]*--button-border:\s*#78b9d4;[^}]*--button-hover-border:\s*#9bd6eb' -and
         $stylesContent -match '\.button\.review\s*\{[^}]*--button-background:\s*#196c2e;[^}]*--button-hover-background:\s*#238636;[^}]*--button-border:\s*#93ba9d;[^}]*--button-hover-border:\s*#b9d8bf' -and
@@ -1721,7 +1810,24 @@ $dependencyOutput = @()
     Add-TestResult -Name 'button-component-contract' -Passed $buttonComponentValid -Detail 'Text command buttons use Title Case, shared 6px geometry, explicit base and hover palettes, inherited icon color, and hard disabled colors.'
 
     $planColumnsValid = $indexContent -match '<col class="plan-column-source">\s*<col class="plan-column-action">' -and $indexContent -match '<th>Source</th>\s*<th>Action</th>' -and $indexContent -match '<th>Controls</th>' -and $appContent -match '<td class="plan-source">' -and $appContent -match '<td class="plan-action">' -and $appContent -match '<tr class="plan-candidate-row clickable"[^>]*tabindex="0"[^>]*data-plan-row=' -and $appContent -match '<span class="candidate-link">' -and $appContent -notmatch '<button class="candidate-link' -and $appContent -match 'function handlePlanRowKeyboardNavigation\(' -and $stylesContent -match '\.plan-candidate-row:hover td,[\s\S]*?background:\s*var\(--accent-soft\)' -and $stylesContent -match '\.plan-table\s*\{[^}]*table-layout:\s*fixed' -and $stylesContent -match '\.plan-table th\s*\{[^}]*white-space:\s*nowrap' -and $stylesContent -match '@media \(max-width: 1180px\)[\s\S]*?\.plan-table\s*\{\s*min-width:\s*900px' -and $stylesContent -match '\.plan-table th:last-child\s*\{[^}]*text-align:\s*center'
-    $planColumnsValid = $indexContent -match '<col class="plan-column-source">\s*<col class="plan-column-type">\s*<col class="plan-column-action">' -and $appContent -match 'function renderPlanHeader\(' -and $appContent -match '\["type", "Type", "Type", "How the candidate entered the promotion plan\."\]' -and $appContent -match 'renderSortButton\(column, state\.planSort, \{ "plan-sort": column\[0\] \}\)' -and $appContent -match '<td class="plan-source"><span class="status-badge neutral plan-source-pill type-compact">\$\{escapeHtml\(formatTitleCase\(candidate\.sourceLabel\)\)\}</span></td>' -and $appContent -match '<td class="plan-type"><span class="status-badge neutral plan-membership-badge">' -and $appContent -match '<tr class="plan-candidate-row clickable"[^>]*tabindex="0"[^>]*data-plan-row=' -and $appContent -match '<span class="candidate-link">' -and $appContent -match '<span class="plan-candidate-title">' -and $appContent -match 'function handlePlanRowKeyboardNavigation\(' -and $stylesContent -match '\.plan-source-pill\s*\{[^}]*display:\s*inline-flex;[^}]*white-space:\s*nowrap' -and $stylesContent -match '\.plan-column-type\s*\{[^}]*width:\s*90px' -and $stylesContent -match '\.plan-table :is\(th, td\):not\(:first-child\):not\(:last-child\)\s*\{[^}]*text-align:\s*center' -and $stylesContent -match '\.plan-table :is\(th, td\):last-child\s*\{[^}]*text-align:\s*left' -and $stylesContent -match '\.plan-table th:first-child \.candidate-sort-button\s*\{[^}]*justify-content:\s*flex-start;[^}]*text-align:\s*left' -and $stylesContent -match '\.plan-candidate-row:hover td,[\s\S]*?background:\s*var\(--accent-soft\)' -and $stylesContent -match '\.plan-table\s*\{[^}]*min-width:\s*1000px;[^}]*table-layout:\s*fixed' -and $stylesContent -match '@media \(max-width: 1180px\)[\s\S]*?\.plan-table\s*\{\s*min-width:\s*900px'
+    $planColumnsValid = $indexContent -match '<col class="plan-column-source">\s*<col class="plan-column-type">\s*<col class="plan-column-action">' -and
+        $appContent -match 'function renderPlanHeader\(' -and
+        $appContent -match '\["type", "Type", "Type", "How the candidate entered the promotion plan\."\]' -and
+        $appContent -match 'renderSortButton\(column, state\.planSort, \{ "plan-sort": column\[0\] \}\)' -and
+        $appContent -match '<td class="plan-source"><span class="ui-badge status-capsule status-badge neutral plan-source-pill type-compact">\$\{escapeHtml\(formatTitleCase\(candidate\.sourceLabel\)\)\}</span></td>' -and
+        $appContent -match '<td class="plan-type"><span class="ui-badge status-capsule status-badge neutral plan-membership-badge">' -and
+        $appContent -match '<tr class="plan-candidate-row clickable"[^>]*tabindex="0"[^>]*data-plan-row=' -and
+        $appContent -match '<span class="candidate-link">' -and
+        $appContent -match '<span class="plan-candidate-title">' -and
+        $appContent -match 'function handlePlanRowKeyboardNavigation\(' -and
+        $stylesContent -match '\.plan-source-pill\s*\{[^}]*display:\s*inline-flex;[^}]*white-space:\s*nowrap' -and
+        $stylesContent -match '\.plan-column-type\s*\{[^}]*width:\s*90px' -and
+        $stylesContent -match '\.plan-table :is\(th, td\):not\(:first-child\):not\(:last-child\)\s*\{[^}]*text-align:\s*center' -and
+        $stylesContent -match '\.plan-table :is\(th, td\):last-child\s*\{[^}]*text-align:\s*left' -and
+        $stylesContent -match '\.plan-table th:first-child \.candidate-sort-button\s*\{[^}]*justify-content:\s*flex-start;[^}]*text-align:\s*left' -and
+        $stylesContent -match '\.plan-candidate-row:hover td,[\s\S]*?background:\s*var\(--accent-soft\)' -and
+        $stylesContent -match '\.plan-table\s*\{[^}]*min-width:\s*1000px;[^}]*table-layout:\s*fixed' -and
+        $stylesContent -match '@media \(max-width: 1180px\)[\s\S]*?\.plan-table\s*\{\s*min-width:\s*900px'
     Add-TestResult -Name 'promotion-plan-column-alignment' -Passed $planColumnsValid -Detail 'Promotion Plan separates Source and sortable Type into eight aligned columns while retaining shared hover, focus, pointer, and keyboard behavior.'
 
     $planAttentionFilterValid = $indexContent -match 'id="return-catalog-button"[\s\S]*?class="plan-attention-filter"[\s\S]*?id="plan-attention-filter"[\s\S]*?codicon-git-pull-request-draft[\s\S]*?id="plan-attention-count"[\s\S]*?id="plan-undo-menu"' -and
@@ -1783,15 +1889,30 @@ $dependencyOutput = @()
         $appContent -match 'function revealCandidateInTree\(' -and
         $appContent -match 'function openPlanCandidate\(' -and
         $appContent -match 'revealCandidateInTree\(key\)' -and
-        $appContent -match 'focusTarget === "action"' -and
-        $appContent -match 'focusTarget === "rationale"' -and
-        $appContent -match 'control\?\.focus' -and
-        $appContent -match 'field\?\.focus' -and
+        $appContent -match 'reason: "action", label: "Needs action"[^}]*target: "\.action-options input:checked, \.action-options input"' -and
+        $appContent -match 'reason: "rationale", label: "Needs rationale"[^}]*data-decision-field="rationale"' -and
+        $appContent -match 'focusTarget === "attention"[\s\S]*?focusCandidateAttention\(getPlanReadiness\(candidate\)\.attention\)' -and
+        $appContent -match 'querySelector\(attention\.target\)(?:(?!\r?\n\})[\s\S])*?target\.focus\(\{ preventScroll: true \}\)' -and
         $appContent -match 'data-rationale-save' -and
         $appContent -match 'if \(returnToPlan\)[\s\S]*?switchView\("plan"\)'
     Add-TestResult -Name 'promotion-plan-detail-routing' -Passed $planDetailValid -Detail 'Needs action opens and focuses Rule Actions while persistent rule identity remains fixed above the contained Details scroller; Needs rationale focuses Decision Rationale; Save returns plan-origin edits after persistence.'
 
-    $planTokenDeltaValid = $appContent -match 'function getAssessmentTokenValue\(' -and $appContent -match '!getApplicabilityOverride\(candidate\) \|\| assessment\.guardedTokenDelta !== 0' -and $appContent -match 'function getActionTokenDelta\(' -and $appContent -match 'if \(!isPromotionAction\(action\)\) return 0' -and $appContent -match 'if \(action === "retire"\) return -estimateGuardedTokens\(getCurrentHostedText\(candidate\)\)' -and $appContent -match 'if \(action === "update"\) return proposedTokens - estimateGuardedTokens\(getCurrentHostedText\(candidate\)\)' -and $appContent -match 'function getCandidateTokenValue\(' -and $appContent -match 'function getPlanTokenValue\(' -and $appContent -match 'function getPlanTokenDisplay\(' -and $appContent -match 'return formatSignedNumber\(getPlanTokenValue\(candidate\)\)' -and $appContent -match 'function getPlanTokenDelta\(' -and $appContent -match 'return getActionTokenDelta\(candidate, decision\.action, decision\)' -and $appContent -match 'function getActionCapacityBucketNames\(' -and $appContent -match '<td class="mono">\$\{cost\}</td>' -and $appContent -match 'token\.textContent = formatCandidateTokenValue\(candidate, assessment\)' -and $appContent -match 'draftDeltaTokens: deltasByName\[bucket\.reportName\]'
+    $planTokenDeltaValid = $appContent -match 'function getAssessmentTokenValue\(' -and
+        $appContent -match '!getApplicabilityOverride\(candidate\) \|\| assessment\.guardedTokenDelta !== 0' -and
+        $appContent -match 'function getActionTokenDelta\(' -and
+        $appContent -match 'if \(!isPromotionAction\(action\)\) return 0' -and
+        $appContent -match 'if \(action === "retire"\) return -estimateGuardedTokens\(getCurrentHostedText\(candidate\)\)' -and
+        $appContent -match 'if \(action === "update"\) return proposedTokens - estimateGuardedTokens\(getCurrentHostedText\(candidate\)\)' -and
+        $appContent -match 'function getCandidateTokenValue\(' -and
+        $appContent -match 'function getPlanTokenValue\(' -and
+        $appContent -match 'function getPlanTokenDisplay\(' -and
+        $appContent -match 'return formatSignedNumber\(getPlanTokenValue\(candidate\)\)' -and
+        $appContent -match 'function getPlanTokenDelta\(' -and
+        $appContent -match 'return getActionTokenDelta\(candidate, decision\.action, decision\)' -and
+        $appContent -match 'function getActionCapacityBucketNames\(' -and
+        $appContent -match '<td class="mono">\$\{cost\}</td>' -and
+        $appContent -match 'token\.textContent = assessment \? formatCandidateTokenValue\(candidate, assessment\) : "[^"]+"' -and
+        $appContent -match 'draftDeltaTokens: deltasByName\[bucket\.reportName\]'
     Add-TestResult -Name 'promotion-plan-token-deltas' -Passed $planTokenDeltaValid -Detail 'Token displays and Draft Item Estimate reuse signed action-aware values, including maintained proposed-text estimates for unresolved overrides, while capacity projections wait for an explicit action and Retire retains negative savings.'
 
     $approvalBuilder = [regex]::Match($appContent, '(?s)function buildApprovedRules\(\).*?(?=\r?\nfunction exportDraft\()')
@@ -1822,7 +1943,7 @@ $dependencyOutput = @()
         $indexContent -match 'id="preview-payload-diff"' -and
         $indexContent -match 'id="preview-json"' -and
         $indexContent -match 'id="preview-review-toolbar"[\s\S]*?class="preview-layout"' -and
-        $indexContent -match 'id="preview-tree-resizer"[^>]*role="slider"' -and
+        $indexContent -match 'id="preview-tree-resizer"[^>]*role="separator"[^>]*aria-controls="preview-summary preview-code"[^>]*tabindex="0"' -and
         $indexContent -notmatch 'preview-split-labels' -and
         $appContent -match 'function buildPreviewFiles\(' -and
         $appContent -match 'function createPreviewFile\(' -and
@@ -1844,7 +1965,7 @@ $dependencyOutput = @()
         $appContent -match '\? "delete" : "neutral"' -and
         $appContent -match 'octicon\("kebab-horizontal"\)' -and
         $appContent -match 'const iconName = status === "modified" \? "file-diff" : `file-\$\{status\}`' -and
-        $appContent -match 'octicon\(`file-directory-\$\{expanded \? "open-" : ""\}fill`\)' -and
+        $appContent -match 'renderPreviewIconBuffer\("file-directory-fill", "file-directory-open-fill", expanded, "preview-folder-buffer"\)' -and
         $appContent -match 'octicon\("square"\)' -and
         $appContent -match 'octicon\("checkbox-fill"\)' -and
         $appContent -match 'octicon-shield-lock-16' -and
@@ -1857,7 +1978,8 @@ $dependencyOutput = @()
         $stylesContent -match '\.preview-review-toolbar\s*\{[^}]*min-height:\s*60px' -and
         $stylesContent -match '\.preview-file-heading-wrapper\s*\{[^}]*position:\s*sticky;[^}]*top:\s*-2px;[^}]*height:\s*42px' -and
         $stylesContent -match '\.preview-file-heading\s*\{[^}]*position:\s*relative;[^}]*height:\s*42px' -and
-        $stylesContent -match '\.preview-tree-resizer\s*\{[^}]*width:\s*5px;[^}]*cursor:\s*col-resize' -and
+        $stylesContent -match '\.preview-tree-resizer\s*\{[^}]*--splitter-position:\s*var\(--preview-tree-width\)' -and
+        $stylesContent -match '\.workbench-splitter\[aria-orientation="vertical"\]\s*\{[^}]*width:\s*var\(--splitter-hit-size\);[^}]*cursor:\s*col-resize' -and
         $stylesContent -match '\.preview-review-file\.selected\s*\{[^}]*box-shadow:\s*0 0 0 2px #1f6feb' -and
         $stylesContent -match '\.preview-viewed\s*\{[^}]*width:\s*77px;[^}]*height:\s*28px' -and
         $stylesContent -match '\.preview-split-row\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)' -and
@@ -1874,7 +1996,21 @@ $dependencyOutput = @()
     $rawPayloadNavigationValid = $appContent -match 'PREVIEW_CONTEXT_LINE_COUNT = 2' -and $appContent -match 'PREVIEW_DIRECTIONAL_EXPAND_COUNT = 10' -and $appContent -match 'createPreviewFile\("approval/approved-rules\.json"' -and $appContent -match 'function createContextualPreviewRows\(' -and $appContent -match 'direction: start === 0 \? "up" : index === rows\.length \? "down" : "all"' -and $appContent -match 'const selectedRows = direction === "all"' -and $appContent -match 'gap\.direction === "up" \? "fold-up" : gap\.direction === "down" \? "fold-down" : "unfold"' -and $stylesContent -match '\.preview-context-gap\s*\{[^}]*grid-template-columns:\s*44px minmax\(0, 1fr\)' -and $stylesContent -match '\.preview-context-expand\s*\{[^}]*width:\s*44px'
     Add-TestResult -Name 'raw-payload-change-navigation' -Passed $rawPayloadNavigationValid -Detail 'Resulting Catalog renders as one contextual full-file split diff with two context lines and exact local Octicon expansion controls.'
 
-    $protectedPreviewValid = $appContent -match 'protected:\s*"Protected rules"' -and $appContent -match 'catalog\.protectedRuleFiles\.map' -and $appContent -match 'reference:\s*true' -and $appContent -match 'function renderPreviewReferenceFile\(' -and $appContent -match 'class="ui-badge status-capsule preview-reference-status"' -and $appContent -match 'class="preview-reference-row"' -and $appContent -match 'class="preview-reference-line-number"' -and $appContent -match 'const changedFiles = files\.filter\(\(file\) => !file\.reference\)' -and $appContent -match 'scope === "protected" && files\.length === 0' -and $indexContent -match 'class="preview-protected-rules" id="preview-protected-section" hidden' -and $stylesContent -match '--informational-foreground:\s*#c6d4ff' -and $stylesContent -match '\.preview-tree-file-icon\.protected,[\s\S]*color:\s*var\(--red\)' -and $stylesContent -match '\.preview-reference-status\s*\{[^}]*color:\s*var\(--gold\);[^}]*background:\s*var\(--gold-soft\)' -and $stylesContent -match '\.preview-reference-row\s*\{[^}]*grid-template-columns:\s*52px minmax\(0, 1fr\)' -and $stylesContent -match '\.preview-reference-row > code\s*\{[^}]*padding:\s*0 16px;[^}]*color:\s*var\(--informational-foreground\);[^}]*white-space:\s*pre-wrap'
+    $protectedPreviewValid = $appContent -match 'protected:\s*"Protected rules"' -and
+        $appContent -match 'catalog\.protectedRuleFiles\.map' -and
+        $appContent -match 'reference:\s*true' -and
+        $appContent -match 'function renderPreviewReferenceFile\(' -and
+        $appContent -match 'class="ui-badge status-capsule preview-reference-status"' -and
+        $appContent -match 'class="preview-reference-row"' -and
+        $appContent -match 'class="preview-reference-line-number"' -and
+        $appContent -match 'const changedFiles = files\.filter\(\(file\) => !file\.reference\)' -and
+        $appContent -match 'function renderPreviewArtifactGroup\(scope, files\)\s*\{\s*if \(!files\.length\) return ""' -and
+        $indexContent -match 'class="preview-protected-rules" id="preview-protected-section" hidden' -and
+        $stylesContent -match '--informational-foreground:\s*#c6d4ff' -and
+        $stylesContent -match '\.preview-tree-file-icon\.protected,[\s\S]*color:\s*var\(--red\)' -and
+        $stylesContent -match '\.preview-reference-status\s*\{[^}]*color:\s*var\(--gold\);[^}]*background:\s*var\(--gold-soft\)' -and
+        $stylesContent -match '\.preview-reference-row\s*\{[^}]*grid-template-columns:\s*52px minmax\(0, 1fr\)' -and
+        $stylesContent -match '\.preview-reference-row > code\s*\{[^}]*padding:\s*0 16px;[^}]*color:\s*var\(--informational-foreground\);[^}]*white-space:\s*pre-wrap'
     Add-TestResult -Name 'protected-preview-files' -Passed $protectedPreviewValid -Detail 'Preview renders exact rule-bearing protected instruction files as collapsed read-only references excluded from mutation accounting.'
 
     $noOpUpdateValid = $appContent -match 'function hasHostedTextChange\(' -and $appContent -match 'if \(hasHostedTextChange\(candidate, proposedText\)\) actions\.push\("update"\)' -and $appContent -match 'Current and proposed Hosted rule text are identical, so Update is unavailable\.' -and $appContent -match 'function isCurrentMappedNoChangeNoOp\(' -and $appContent -match 'function repairNoOpPlanMembership\(' -and $appContent -match 'changes\.inPlan === true && !canSelectCandidateForPlan' -and $appContent -match 'candidate-plan-unavailable'
@@ -2059,7 +2195,10 @@ $dependencyOutput = @()
         $launcherContent -match '''REBUILT_CURRENT_SOURCES''' -and
         $launcherContent -match '''REUSED_VALIDATED_DISPLAY''' -and
         $launcherContent -notmatch '\$DisplayPath|Remove-Item -LiteralPath \$stagedDisplayPath'
-    $assessmentLaunchValid = $assessmentLaunchValid -and $launcherContent -match "SiteDirectory = \(Join-Path \(\[Environment\]::GetFolderPath\('LocalApplicationData'\)\) 'hosted-workbench/site'\)" -and $launcherContent -match "ReconciliationCacheDirectory = \(Join-Path \(\[Environment\]::GetFolderPath\('LocalApplicationData'\)\) 'hosted-workbench/reconciliation-cache'\)" -and $launcherContent -match 'CacheDirectory = \$resolvedReconciliationCacheDirectory'
+    $assessmentLaunchValid = $assessmentLaunchValid -and
+        $launcherContent -match "SiteDirectory = \(Join-Path \(\[Environment\]::GetFolderPath\('LocalApplicationData'\)\) 'hosted-workbench-new/site'\)" -and
+        $launcherContent -match "ReconciliationCacheDirectory = \(Join-Path \(\[Environment\]::GetFolderPath\('LocalApplicationData'\)\) 'hosted-workbench/reconciliation-cache'\)" -and
+        $launcherContent -match 'CacheDirectory = \$resolvedReconciliationCacheDirectory'
     $assessmentLaunchValid = $assessmentLaunchValid -and
         $reuseExitCode -eq 0 -and
         $runtimeIconStagingValid -and
@@ -2126,9 +2265,13 @@ $dependencyOutput = @()
             $untouchedProductionSubject.inPlan = $false
             $untouchedProductionSubject.proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($productionSubjectBaseline))
             $untouchedBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($untouchedProductionRequest | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
-            Write-PreparationStatus -Status running -Name 'production-untouched-baseline' -Detail 'Checking that off-Plan unchanged proposals neither mutate the catalog nor invoke inference'
+            Write-PreparationStatus -Status running -Name 'production-untouched-baseline' -Detail 'Checking the selected off-Plan rule independently of the Plan projection'
             $untouchedResponse = Invoke-WebRequest -Uri "$productionUrl/check-relationships" -Method Post -Headers $headers -ContentType 'application/json' -Body $untouchedBody -SkipHttpErrorCheck
-            if ($untouchedResponse.StatusCode -ne 200 -or @(($untouchedResponse.Content | ConvertFrom-Json).changedRuleIds).Count -or (Test-Path -LiteralPath $productionMarker)) { throw 'Production treated untouched baseline as a new rule or invoked inference' }
+            if ($untouchedResponse.StatusCode -ne 200) { throw "Off-Plan relationship check returned HTTP $($untouchedResponse.StatusCode)" }
+            $offPlanCheck = $untouchedResponse.Content | ConvertFrom-Json
+            if ($offPlanCheck.candidateKey -cne $untouchedProductionRequest.candidateKey -or @($offPlanCheck.changedRuleIds).Count -ne 1 -or $offPlanCheck.changedRuleIds[0] -cne $subject.recommendation.hostedId -or -not (Test-Path -LiteralPath $productionMarker)) { throw 'Off-Plan relationship check did not evaluate its selected subject' }
+            $projection = Get-RelationshipReviewInput -Display $display -Request $untouchedProductionRequest -PlanOnly
+            if (@($projection.changedRuleIds).Count -or @($projection.removedRuleIds).Count) { throw 'Checking the off-Plan rule changed the catalog projection' }
             $productionReviewRequest.requestId = [guid]::NewGuid().ToString()
             $productionSubject.proposedTextBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($productionSubjectBaseline))
             $envelope = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($productionReviewRequest | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
@@ -2188,7 +2331,7 @@ $dependencyOutput = @()
             $resolvedApprovalBody = @{ payloadBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($conflictApproval | ConvertTo-Json -Depth 50 -Compress))) } | ConvertTo-Json -Compress
             $resolvedApproval = Invoke-WebRequest -Uri "$productionUrl/verify-relationship-reviews" -Method Post -Headers $headers -ContentType 'application/json' -Body $resolvedApprovalBody -SkipHttpErrorCheck
             if ($resolvedApproval.StatusCode -ne 200 -or -not ($resolvedApproval.Content | ConvertFrom-Json).valid) { throw 'Production rejected the current clean receipt after resolution' }
-            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'The actual production launcher performs no inference for untouched baselines, checks Add, blocks conflicting/stale/forged receipts, and accepts only a current clean receipt after resolution.'
+            Add-TestResult -Name 'relationship-production-server' -Passed $true -Detail 'The production launcher checks the selected off-Plan subject without a Plan mutation, checks Add, rejects conflicting/stale/forged receipts, and accepts a current clean receipt after resolution.'
         }
         finally {
             if ($null -ne $productionRuntime) {
@@ -2790,14 +2933,14 @@ $dependencyOutput = @()
     $shutdownConfig = [ordered]@{
         shutdownToken = $shutdownToken
         operationToken = $operationToken
-        maintainerIdentity = [ordered]@{ status = 'unavailable'; login = $null; isCodeOwner = $false; reason = 'Fixture identity.' }
+        maintainerIdentity = [ordered]@{ status = 'validated'; login = 'fixture-codeowner'; isCodeOwner = $true; reason = $null }
         targetRepository = [ordered]@{ status = 'unavailable'; repository = $null; branch = $null; commit = $null; upstreamRepository = $null; upstreamBranch = $null; aheadBy = $null; behindBy = $null; reason = 'Fixture target.' }
     } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText((Join-Path $shutdownSiteDirectory 'shutdown-config.js'), "globalThis.__HOSTED_RULE_WORKBENCH__ = $shutdownConfig;`n", [Text.UTF8Encoding]::new($false))
     $serverJob = Start-Job -ScriptBlock {
-        param($ServerPath, $SiteDirectory, $Port, $ShutdownToken, $OperationToken, $RepositoryRoot, $MetadataEvaluatorPath)
-        & pwsh -NoProfile -File $ServerPath -SiteDirectory $SiteDirectory -Port $Port -ShutdownToken $ShutdownToken -OperationToken $OperationToken -RepositoryRoot $RepositoryRoot -EvaluatorCommand $MetadataEvaluatorPath -NoLaunch
-    } -ArgumentList $loopbackServerPath, $shutdownSiteDirectory, $shutdownPort, $shutdownToken, $operationToken, $repositoryRoot, $metadataEvaluatorPath
+        param($ServerPath, $SiteDirectory, $Port, $ShutdownToken, $OperationToken, $RepositoryRoot, $EvaluatorPath)
+        & pwsh -NoProfile -File $ServerPath -SiteDirectory $SiteDirectory -Port $Port -ShutdownToken $ShutdownToken -OperationToken $OperationToken -RepositoryRoot $RepositoryRoot -EvaluatorCommand $EvaluatorPath -NoLaunch
+    } -ArgumentList $loopbackServerPath, $shutdownSiteDirectory, $shutdownPort, $shutdownToken, $operationToken, $repositoryRoot, $reviewEvaluator
     try {
         $shutdownUrl = "http://127.0.0.1:$shutdownPort"
         $deadline = [DateTimeOffset]::UtcNow.AddSeconds(30)
