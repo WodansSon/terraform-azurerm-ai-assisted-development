@@ -228,7 +228,7 @@ foreach ($prompt in $registeredPrompts) {
     if ($prompt.Name -ceq 'RuleAssistance.md') {
     if ($content -notmatch '(?m)^### Consolidation Objective\s*$') { throw 'Assistance prompt has no consolidation objective' }
     $objective = (($content -split '(?m)^### Consolidation Objective\s*$', 2)[1] -split '(?m)^#{2,3} ', 2)[0]
-    foreach ($required in @('across source lanes', 'smallest accurate Hosted catalog result', 'shortest clear wording', 'all enforceable source obligations', 'avoid duplicating requirements', 'Preserve adequate current wording', '`guidanceCapacity` report supplied inline', 'Do not assume access to `adoption.json` or external policy files', 'total deployed Hosted guidance', 'not per rule or the chat input budget', 'do not invent token counts', 'projected Plan changes')) {
+    foreach ($required in @('across source lanes', 'smallest accurate Hosted catalog result', 'shortest clear wording', 'all enforceable source obligations', 'avoid duplicating requirements', 'Preserve adequate current wording', '`guidanceCapacity` report supplied inline', 'Do not assume access to Workbench configuration or external policy files', 'total deployed Hosted guidance', 'not per rule or the chat input budget', 'do not invent token counts', 'projected Plan changes')) {
         if (-not $objective.Contains($required, [StringComparison]::Ordinal)) { throw "Assistance prompt omitted consolidation guidance: $required" }
     }
     if ($content -notmatch '(?m)^### Assessment Evidence\s*$') { throw 'Assistance prompt has no assessment-evidence guidance' }
@@ -774,8 +774,9 @@ foreach ($profile in @('internal', 'production')) {
             $availability = [Array]::IndexOf($launcherLines, 'LLM AVAILABILITY')
             $discovery = [Array]::IndexOf($launcherLines, 'LLM DISCOVERY')
             $nextSection = [Array]::IndexOf($launcherLines, 'NEW HOSTED RULE WORKBENCH')
-            if ($availability -lt 0 -or $discovery -le $availability -or $nextSection -le $discovery) {
-                throw 'Expected LLM Discovery between LLM Availability and the Workbench summary'
+            $prerequisites = [Array]::IndexOf($launcherLines, 'PREREQUISITES')
+            if ($prerequisites -lt 0 -or $availability -le $prerequisites -or $discovery -le $availability -or $nextSection -le $discovery) {
+                throw 'Expected Prerequisites, LLM Availability, and LLM Discovery before the Workbench summary'
             }
             $choices = (Invoke-WorkbenchWorkingStore -DatabasePath $database -Operation 'cached-model-options').models
             $expected = @($choices | ForEach-Object { "[FOUND] $($_.model) : $($_.reasoningEfforts -join '/'); CLI 1.0.102" })

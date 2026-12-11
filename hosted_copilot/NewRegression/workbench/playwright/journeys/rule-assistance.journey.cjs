@@ -1,7 +1,7 @@
 const { openWorkbench, getCssTokenColor, waitForWorkbenchTooltip } = require("../helpers/workbench.cjs");
 const expectedWaitingPhrases = require("../../../../workbench/assistance-waiting-phrases.json");
 const expectedBrandMap = require("../../../../workbench/llm-brands.json");
-const expectedNormalProfile = require("../../../../NewTools/config/llm.json").default;
+const expectedNormalProfile = require("../../../../NewTools/config/workbench.json").initialModelProfiles.default;
 
 const behaviorIds = ["WB-UX-ASSISTANCE-001"];
 

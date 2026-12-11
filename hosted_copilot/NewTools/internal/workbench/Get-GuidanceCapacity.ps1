@@ -2,7 +2,7 @@
 param(
     [string]$HostedRoot = (Join-Path $PSScriptRoot '../../..'),
 
-    [string]$DescriptorPath = 'NewTools/config/adoption.json',
+    [string]$DescriptorPath = 'NewTools/config/workbench.json',
 
     [ValidateSet('Text', 'Json')]
     [string]$OutputFormat = 'Text'

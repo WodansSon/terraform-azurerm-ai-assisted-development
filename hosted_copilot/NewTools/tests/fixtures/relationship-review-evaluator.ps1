@@ -5,7 +5,7 @@ if ('--headless' -cin @($args)) {
 	return
 }
 $requestText = [Console]::In.ReadToEnd()
-$profile = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../config/llm.json') -Raw | ConvertFrom-Json -DateKind String).ruleEvaluation
+$profile = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../config/workbench.json') -Raw | ConvertFrom-Json -DateKind String).initialModelProfiles.ruleEvaluation
 if ('--model' -cin @($args)) {
 	$modelIndex = [Array]::IndexOf([object[]]$args, '--model')
 	if ($args[$modelIndex + 1] -cne $profile.model) { throw 'Relationship fixture received the wrong model profile' }

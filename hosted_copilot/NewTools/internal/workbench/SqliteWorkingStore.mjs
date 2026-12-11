@@ -793,7 +793,7 @@ export class SqliteWorkingStore {
   #database;
   #statements = new Map();
 
-  constructor(path, { initialize = false, allowUpgrade = false } = {}) {
+  constructor(path, { initialize = false, allowUpgrade = false, readOnly = false } = {}) {
     requireText(path, "Database path", 32768);
     const present = existsSync(path);
     requireValue(present || initialize, "The SQL working store has not been initialized", "not-initialized");
@@ -802,7 +802,7 @@ export class SqliteWorkingStore {
       requireValue(stat.isFile() && !stat.isSymbolicLink(), "The SQL working store must be a regular file");
     }
     requireValue(!initialize || !present, "Initialization must not overwrite an existing working store", "conflict");
-    this.#database = new DatabaseSync(path);
+    this.#database = new DatabaseSync(path, { readOnly });
     try {
       this.#database.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
       if (initialize) this.#transaction(() => this.#database.exec(schema));

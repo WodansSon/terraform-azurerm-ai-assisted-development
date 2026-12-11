@@ -91,6 +91,9 @@ $null = New-Item -ItemType Directory -Path $runRepositoryRoot -Force
 $contractSnapshot = Get-FileSnapshot -Path $resolvedContractPath
 $contract = $contractSnapshot.Content | ConvertFrom-Json -DateKind String
 $behaviorAuthority = [Collections.Generic.List[object]]::new()
+$configPath = 'hosted_copilot/NewTools/config/workbench.json'
+$configSnapshot = Copy-InputSnapshot -SourcePath (Join-Path $resolvedRepositoryRoot $configPath) -DestinationPath (Join-Path $runRepositoryRoot $configPath)
+$adoption = ($configSnapshot.Content | ConvertFrom-Json -DateKind String).adoption
 foreach ($relativePath in @($contract.behaviorFiles | Sort-Object -CaseSensitive)) {
     $sourcePath = [IO.Path]::GetFullPath((Join-Path $resolvedRepositoryRoot ([string]$relativePath)))
     $destinationPath = [IO.Path]::GetFullPath((Join-Path $runRepositoryRoot ([string]$relativePath)))
@@ -163,7 +166,7 @@ Import-Module $snapshotStatePath -Force
 Import-Module $snapshotPipelinePath -Force
 Import-Module $snapshotExecutorPath -Force
 $contractAuthorityPath = Join-Path $runDirectory 'assessment-reconciliation-authority.json'
-Write-HierarchicalJsonAtomically -Path $contractAuthorityPath -Value ([ordered]@{ contractContentSha256 = $contractSnapshot.Sha256; behaviorFiles = $behaviorAuthority.ToArray() })
+Write-HierarchicalJsonAtomically -Path $contractAuthorityPath -Value ([ordered]@{ contractContentSha256 = $contractSnapshot.Sha256; adoptionContentSha256 = Get-JsonSnapshotSha256 -Value $adoption; behaviorFiles = $behaviorAuthority.ToArray() })
 $contractAuthoritySnapshot = Get-FileSnapshot -Path $contractAuthorityPath
 $resolvedEvaluatorScriptPath = if ([string]::IsNullOrWhiteSpace($EvaluatorScriptPath)) {
     Join-Path $runRepositoryRoot 'hosted_copilot/NewTools/internal/reconciliation/Invoke-CopilotReconciliationStage.ps1'

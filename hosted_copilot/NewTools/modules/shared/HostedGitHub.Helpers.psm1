@@ -51,6 +51,20 @@ function Invoke-HostedGitHubCli {
     return $stdout
 }
 
+function Invoke-HostedGitHubGraphQL {
+    param([Parameter(Mandatory)][object]$Request)
+
+    $json = $Request | ConvertTo-Json -Depth 20 -Compress
+    $token = if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { $env:GITHUB_TOKEN } else { $env:GH_TOKEN }
+    if (-not [string]::IsNullOrWhiteSpace($token)) {
+        return Invoke-RestMethod -Method Post -Uri 'https://api.github.com/graphql' -ContentType 'application/json' -Headers @{
+            Authorization = "Bearer $token"
+            'User-Agent' = 'terraform-azurerm-ai-assisted-development'
+        } -Body $json
+    }
+    return (Invoke-HostedGitHubCli -Arguments @('api', 'graphql', '--input', '-') -InputText $json | ConvertFrom-Json -ErrorAction Stop)
+}
+
 function Invoke-HostedGitHubApi {
     param(
         [Parameter(Mandatory = $true)][string]$Endpoint,
@@ -153,6 +167,7 @@ function Get-HostedGitHubForkTarget {
 
 Export-ModuleMember -Function @(
     'Invoke-HostedGitHubCli',
+    'Invoke-HostedGitHubGraphQL',
     'Invoke-HostedGitHubApi',
     'Get-HostedToolkitCodeOwners',
     'Get-HostedGitHubForkTarget'

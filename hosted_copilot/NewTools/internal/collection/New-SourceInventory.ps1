@@ -354,25 +354,6 @@ function Invoke-GitHubRestRequest {
     }
 }
 
-function Invoke-GitHubGraphQLRequestOnce {
-    param([Parameter(Mandatory = $true)][object]$Request)
-
-    $requestJson = $Request | ConvertTo-Json -Depth 20 -Compress
-    $token = if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { $env:GITHUB_TOKEN } else { $env:GH_TOKEN }
-    if (-not [string]::IsNullOrWhiteSpace($token)) {
-        return Invoke-RestMethod -Method Post -Uri 'https://api.github.com/graphql' -ContentType 'application/json' -Headers @{
-            Authorization = "Bearer $token"
-            'User-Agent' = 'terraform-azurerm-ai-assisted-development'
-        } -Body $requestJson
-    }
-
-    $gh = Get-Command gh -ErrorAction SilentlyContinue
-    if ($null -eq $gh) {
-        throw 'Contributor Guidance collection requires GITHUB_TOKEN, GH_TOKEN, or an authenticated GitHub CLI'
-    }
-    return Invoke-GitHubCliJson -Arguments @('api', 'graphql', '--input', '-') -InputJson $requestJson
-}
-
 function Invoke-GitHubGraphQLRequest {
     param([Parameter(Mandatory = $true)][object]$Request)
 
@@ -383,7 +364,7 @@ function Invoke-GitHubGraphQLRequest {
         param($failure)
         return Get-GitHubRetryAfterMilliseconds -Failure $failure
     } -Action {
-        $response = Invoke-GitHubGraphQLRequestOnce -Request $Request
+        $response = Invoke-HostedGitHubGraphQL -Request $Request
         if ($response.PSObject.Properties['errors'] -and @($response.errors).Count -gt 0) {
             $message = @($response.errors | ForEach-Object { [string]$_.message }) -join '; '
             $errorTypes = @($response.errors | ForEach-Object { [string]$_.type } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)

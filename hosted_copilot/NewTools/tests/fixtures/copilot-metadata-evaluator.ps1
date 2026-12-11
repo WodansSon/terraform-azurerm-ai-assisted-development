@@ -12,7 +12,7 @@ if (-not [string]::IsNullOrWhiteSpace($control)) {
 }
 if ($scenario -ceq 'malformed-private-response') { [Console]::Error.WriteLine('SYNTHETIC_SENSITIVE_VALUE') }
 if ($scenario -ceq 'timeout') { $null = [Console]::In.ReadToEnd(); return }
-$configuration = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../config/llm.json') -Raw | ConvertFrom-Json -DateKind String
+$configuration = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../config/workbench.json') -Raw | ConvertFrom-Json -DateKind String).initialModelProfiles
 $inputStream = [Console]::OpenStandardInput()
 $outputStream = [Console]::OpenStandardOutput()
 while ($true) {
@@ -41,7 +41,11 @@ while ($true) {
         'status.get' {
             if ($scenario -ceq 'missing-version') { @{ protocolVersion = 3; privateData = 'SYNTHETIC_SENSITIVE_VALUE' } }
             else { @{ version = $(if ($scenario -ceq 'private-version-suffix') { '1.0.102+SYNTHETIC-SENSITIVE-VALUE' } else { '1.0.102' });
-                protocolVersion = $(if ($scenario -ceq 'unsupported-protocol') { 2 } else { 3 }) } }
+                protocolVersion = $(switch -CaseSensitive ($scenario) {
+                    'protocol-4' { 4 }
+                    'unsupported-protocol' { 5 }
+                    default { 3 }
+                }) } }
         }
         'auth.getStatus' {
             if ($scenario -ceq 'missing-auth-field') { @{ privateData = 'SYNTHETIC_SENSITIVE_VALUE' } }

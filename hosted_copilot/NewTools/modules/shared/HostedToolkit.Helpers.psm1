@@ -11,7 +11,7 @@ function Resolve-HostedLlmProfile {
         [Parameter(ParameterSetName = 'Single')]
         [string]$ReasoningEffort,
         [Collections.IDictionary]$Profiles,
-        [string]$ConfigurationPath = (Join-Path $PSScriptRoot '../../config/llm.json')
+        [string]$ConfigurationPath = (Join-Path $PSScriptRoot '../../config/workbench.json')
     )
 
     if ($null -ne $Profiles) {
@@ -23,7 +23,7 @@ function Resolve-HostedLlmProfile {
         }
         try {
             if ((Get-Item -LiteralPath $ConfigurationPath).Length -gt 16384) { throw 'Configuration exceeds its size bound' }
-            $configuration = Get-Content -LiteralPath $ConfigurationPath -Raw | ConvertFrom-Json -DateKind String -ErrorAction Stop
+            $configuration = (Get-Content -LiteralPath $ConfigurationPath -Raw | ConvertFrom-Json -DateKind String -ErrorAction Stop).initialModelProfiles
         }
         catch { throw 'Hosted LLM configuration must contain a bounded valid JSON object' }
     }

@@ -79,6 +79,13 @@ The running New Workbench uses a Node-owned HTTP and SQLite backend. PowerShell 
 
 Map existing collectors, AI workers, and deterministic generator entry points before deciding which implementations to retain or simplify. Choosing the server runtime does not authorize rewriting every PowerShell script, and removing process crossings alone does not prove the startup performance target.
 
+### Startup Prerequisites And Shipped Configuration
+
+- Keep one [New Workbench configuration](../NewTools/config/workbench.json) with independent sections for external runtime prerequisites, initial model profiles, and repository adoption. Do not retain duplicate legacy Terraform settings with no New Workbench consumer. Keep catalog and protected-rule content in their existing authoritative files.
+- The launcher owns the first read-only operational step. After help and argument handling, check the running PowerShell, the server's Node runtime and in-memory SQLite, its runtime packages, GitHub CLI access for the selected mode, and the resolved Copilot CLI. Finish required checks before initializing or updating SQL, staging assets, rebuilding, or listening.
+- Enforce declared compatibility values through live capability checks. Verify Copilot version and protocol, authentication, and model metadata in one sessionless exchange. Use that result for the effective SQL profiles or first-run seeds without fetching it twice. Report the failed requirement, safe observed state, and remedy; lack of GitHub authorization for a protected action does not prohibit local use.
+- Apply changed prerequisites on the next launch. Initial model settings never overwrite saved SQL selections. Consumers and reconciliation evidence depend only on the sections they use: changing a runtime prerequisite does not change adoption policy or invalidate existing semantic results.
+
 ### LLM Configuration And Existing Data
 
 - Use five assignable SQL profiles: `default` for assessment/rebuild and reconciliation/adjudication, `ruleEvaluation` for evaluation and bounded relationship checks, and independent `chat-details`, `assessment-details`, and `rule-issue` chat-panel profiles. Unset chat profiles inherit the current default pair; explicit overrides remain independent and are not conversation-specific.

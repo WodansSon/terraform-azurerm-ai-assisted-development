@@ -20,5 +20,6 @@ The Hosted Toolkit is a pre-adoption experiment deployed directly from source. T
 
 ### Fixed
 
+- The New Workbench accepts Copilot CLI metadata protocols 3 and 4 and checks runtime dependencies, authentication, and required models before changing saved work or staging the site. Compatibility requirements, initial model settings, and repository adoption settings are now separate sections of one configuration file.
 - Opening a related Rule Issue selects the exact issue even when a previous search hid it. Matching searches and ordinary tab navigation retain the search text.
 - An exclusion decision no longer implies permission to retire an existing rule. Linked retirements are visible in the Plan, and undoing a decision preserves unrelated work.

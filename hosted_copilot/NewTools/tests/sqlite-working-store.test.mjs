@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, delimiter } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -722,7 +722,7 @@ test("PowerShell bridge preserves Unicode, typed failure codes and SQL-owned pro
     env: { ...process.env, WORKING_STORE_TEST_HELPERS: fileURLToPath(new URL("../modules/shared/HostedToolkit.Helpers.psm1", import.meta.url)) }
   }));
   assert.deepEqual(profile.sql, workingData().modelProfiles.default);
-  assert.deepEqual(profile.file, JSON.parse(readFileSync(new URL("../config/llm.json", import.meta.url), "utf8")).default);
+  assert.deepEqual(profile.file, JSON.parse(readFileSync(new URL("../config/workbench.json", import.meta.url), "utf8")).initialModelProfiles.default);
 });
 
 test("launcher rejects publicly reachable database paths before initialization or evaluator startup", () => {
@@ -1037,7 +1037,7 @@ function invokeStartupModelRefresh(path, scenario = "", validateOnly = false) {
     try {
       $launch = Resolve-HostedCliLaunch -EvaluatorCommand $env:WORKING_STORE_TEST_EVALUATOR
       $result = Update-WorkbenchStartupModelConfiguration -DatabasePath $env:WORKING_STORE_TEST_DATABASE -Launch $launch -ValidateOnly:($env:WORKING_STORE_TEST_VALIDATE_ONLY -ceq 'true')
-      @{ ok = $true; configuration = $result.configuration; resetProfiles = @($result.resetProfiles) } | ConvertTo-Json -Depth 20 -Compress
+      @{ ok = $true; protocolVersion = $result.availability.protocolVersion; configuration = $result.configuration; resetProfiles = @($result.resetProfiles) } | ConvertTo-Json -Depth 20 -Compress
     } catch {
       $exception = $_.Exception.GetBaseException()
       $code = $exception.Data['HostedCliFailureKind']
@@ -1056,6 +1056,96 @@ function invokeStartupModelRefresh(path, scenario = "", validateOnly = false) {
     }
   }));
 }
+
+test("startup preflight reports the verified CLI protocol and rejects an unknown protocol before refreshing SQL", t => {
+  const f = fixture(t);
+  const before = savedSqlRows(f.path);
+  assert.equal(invokeStartupModelRefresh(f.path, "unsupported-protocol").ok, false);
+  assert.deepEqual(savedSqlRows(f.path), before);
+  assert.equal(invokeStartupModelRefresh(f.path, "", true).protocolVersion, 3);
+  assert.equal(invokeStartupModelRefresh(f.path, "protocol-4").protocolVersion, 4);
+  assert.ok(f.store.getSupportedModelEfforts().some(row => row.model === "grok-fixture-model"));
+});
+
+test("first-launch prerequisites reject broken runtimes and unauthenticated Copilot before creating SQL or staging assets", t => {
+  const root = mkdtempSync(join(tmpdir(), "workbench-preflight-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const database = join(root, "store", "working.sqlite");
+  const site = join(root, "site");
+  const launcher = fileURLToPath(new URL("../Start-RuleWorkbench.ps1", import.meta.url));
+  const missingPackage = join(root, "missing-package.cjs");
+  writeFileSync(missingPackage, `
+    const Module = require("node:module");
+    const load = Module._load;
+    Module._load = function(name, ...args) {
+      if (name === "ajv-formats") throw new Error("unavailable package");
+      return load.call(this, name, ...args);
+    };`);
+  for (const [nodeOptions, scenario, message] of [
+    ["--no-experimental-sqlite", "", /cannot run an in-memory node:sqlite query/],
+    ["--require ./missing-package.cjs", "", /Restore the locked dependencies/],
+    ["", "unauthenticated", /sign in with the configured CLI/]
+  ]) {
+    const result = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", launcher,
+      "-WorkingDatabasePath", database, "-SiteDirectory", site, "-EvaluatorCommand", metadataEvaluator,
+      "-SkipGitHubAuthorization", "-NoLaunch"], { cwd: root, encoding: "utf8", timeout: 30000,
+      env: { ...process.env, NODE_OPTIONS: nodeOptions, HOSTED_CLI_TEST_SCENARIO: scenario, HOSTED_ASSISTANCE_TEST_CONTROL: "" } });
+    assert.equal(result.status, 1);
+    assert.match(stripVTControlCharacters(result.stderr).replace(/\s+/g, " "), message);
+    assert.equal(existsSync(dirname(database)), false);
+    assert.equal(existsSync(site), false);
+  }
+  assert.equal(invokeStartupModelRefresh(database, "protocol-4").ok, true);
+  const store = new SqliteWorkingStore(database);
+  try { assert.equal(store.getModelSelections().revision, 0); } finally { store.close(); }
+});
+
+test("changing declared Copilot compatibility takes effect without changing the checker", t => {
+  const root = mkdtempSync(join(tmpdir(), "workbench-compatibility-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const modules = join(root, "modules", "shared");
+  mkdirSync(modules, { recursive: true });
+  mkdirSync(join(root, "config"));
+  const cli = join(modules, "HostedCli.psm1");
+  copyFileSync(new URL("../modules/shared/HostedCli.psm1", import.meta.url), cli);
+  const config = JSON.parse(readFileSync(new URL("../config/workbench.json", import.meta.url), "utf8"));
+  const check = () => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `
+    $ErrorActionPreference = 'Stop'
+    Import-Module $env:CLI_MODULE
+    (Get-HostedCliAvailability -Launch (Resolve-HostedCliLaunch $env:CLI_FIXTURE) -Profiles @{}).protocolVersion
+  `], { encoding: "utf8", timeout: 30000, env: { ...process.env, CLI_MODULE: cli, CLI_FIXTURE: metadataEvaluator,
+    HOSTED_CLI_TEST_SCENARIO: "unsupported-protocol", HOSTED_ASSISTANCE_TEST_CONTROL: "" } });
+  config.prerequisites.copilotCli = { minimumVersion: "1.0.103", protocolVersions: [5] };
+  writeFileSync(join(root, "config", "workbench.json"), JSON.stringify(config));
+  assert.match(stripVTControlCharacters(check().stderr), /below the configured minimum/);
+  config.prerequisites.copilotCli.minimumVersion = "1.0.102";
+  writeFileSync(join(root, "config", "workbench.json"), JSON.stringify(config));
+  assert.equal(check().stdout.trim(), "5");
+});
+
+test("local startup permits unavailable GitHub authorization but rebuild requires upstream read access before writes", t => {
+  const root = mkdtempSync(join(tmpdir(), "workbench-github-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const windows = process.platform === "win32";
+  writeFileSync(join(root, windows ? "gh.cmd" : "gh"), windows
+    ? '@echo off\r\nif "%1"=="--version" (echo gh version 2.50.0 ^(fixture^) & exit /b 0)\r\nexit /b 1\r\n'
+    : '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "gh version 2.50.0 (fixture)"; exit 0; fi\nexit 1\n', { mode: 0o755 });
+  const pathKey = Object.keys(process.env).find(key => key.toLowerCase() === "path");
+  const env = { ...process.env, [pathKey]: root + delimiter + process.env[pathKey], GH_TOKEN: "", GITHUB_TOKEN: "",
+    HOSTED_CLI_TEST_SCENARIO: "unauthenticated", HOSTED_ASSISTANCE_TEST_CONTROL: "" };
+  const database = join(root, "store", "working.sqlite");
+  const site = join(root, "site");
+  for (const [mode, expected] of [[[], /Copilot CLI is not authenticated/],
+    [["-Rebuild", "-SkipGitHubAuthorization"], /Rebuild requires authenticated GitHub GraphQL read access/]]) {
+    const result = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File",
+      fileURLToPath(new URL("../Start-RuleWorkbench.ps1", import.meta.url)), "-WorkingDatabasePath", database,
+      "-SiteDirectory", site, "-EvaluatorCommand", metadataEvaluator, "-NoLaunch", ...mode], { env, encoding: "utf8", timeout: 30000 });
+    assert.equal(result.status, 1);
+    assert.match(stripVTControlCharacters(result.stderr).replace(/\s+\|\s+/g, " ").replace(/\s+/g, " "), expected);
+    assert.equal(existsSync(dirname(database)), false);
+    assert.equal(existsSync(site), false);
+  }
+});
 
 test("shared startup preflight honors disabled choices, refreshes each launch and keeps stage-only and metadata failures read-only", t => {
   const f = fixture(t);

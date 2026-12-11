@@ -3,7 +3,6 @@
   "schemaVersion": 1,
   "contractId": "assessment-reconciliation-v4",
   "behaviorFiles": [
-    "hosted_copilot/NewTools/config/adoption.json",
     "hosted_copilot/NewContracts/adoption/repository-adoption.schema.json",
     "hosted_copilot/NewContracts/assessment/source-assessment-baseline-v4.schema.json",
     "hosted_copilot/NewContracts/catalog/guidance-capacity.schema.json",

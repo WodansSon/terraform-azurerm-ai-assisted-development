@@ -188,6 +188,20 @@ if ($Force -and -not $Rebuild) {
     throw 'Force requires Rebuild.'
 }
 
+try {
+    $workbenchConfiguration = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'config/workbench.json') -Raw | ConvertFrom-Json
+    $requirements = $workbenchConfiguration.prerequisites
+    foreach ($field in @('powerShellMinimumVersion', 'nodeMinimumVersion', 'gitHubCliMinimumVersion')) {
+        if ($requirements.$field -isnot [string] -or $requirements.$field -cnotmatch '^\d{1,6}\.\d{1,6}\.\d{1,6}$') {
+            throw 'Invalid minimum version'
+        }
+    }
+}
+catch { throw 'Workbench prerequisite configuration is missing or invalid; restore prerequisites in config/workbench.json' }
+if ($PSVersionTable.PSVersion -lt [version]$requirements.powerShellMinimumVersion) {
+    throw "PowerShell $($requirements.powerShellMinimumVersion) or newer is required; found $($PSVersionTable.PSVersion). Relaunch with a supported pwsh."
+}
+
 $validationOutputModulePath = Join-Path $PSScriptRoot 'modules/shared/ValidationOutput.psm1'
 $hostedToolkitHelpersModulePath = Join-Path $PSScriptRoot 'modules/shared/HostedToolkit.Helpers.psm1'
 $sourceEvidenceModulePath = Join-Path $PSScriptRoot 'modules/shared/SourceEvidenceValidation.psm1'
@@ -256,7 +270,73 @@ foreach ($requiredPath in @($workbenchSource, $workbenchIconSource, $hostedCatal
         throw "Required Workbench source was not found: $requiredPath"
     }
 }
-if ($OutputFormat -eq 'Text') { Write-ValidationSectionHeader -Title 'LLM Availability' | Write-Host }
+if ($OutputFormat -eq 'Text') { Write-ValidationSectionHeader -Title 'Prerequisites' | Write-Host }
+
+function Get-WorkbenchPrerequisiteVersion {
+    param([string]$Command, [string]$Minimum, [string]$Pattern)
+
+    $application = Get-Command $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $application) { throw "$Command $Minimum or newer is required but was not found. Install it and add it to PATH." }
+    $PSNativeCommandUseErrorActionPreference = $false
+    $lines = @(& $application.Source --version 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not $lines.Count -or $lines[0] -cnotmatch $Pattern) {
+        throw "$Command --version did not return a usable version. Repair the installation or PATH."
+    }
+    $version = $Matches.version
+    if ([version]$version -lt [version]$Minimum) { throw "$Command $Minimum or newer is required; found $version. Upgrade $Command." }
+    return $version
+}
+
+function Test-WorkbenchNodeRuntime {
+    param([string]$NodeVersion)
+
+    $nodePath = (Get-Command node -CommandType Application | Select-Object -First 1).Source
+    $runtimeProbe = @'
+import { pathToFileURL } from 'node:url';
+try {
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(':memory:');
+    if (db.prepare('SELECT 1 AS ok').get().ok !== 1) throw Error();
+    db.close();
+} catch { process.exit(2); }
+try {
+    const { createWorkbenchValidator } = await import(pathToFileURL(process.argv[1]));
+    const valid = createWorkbenchValidator().compile({ type: 'string', format: 'date' });
+    if (!valid('2024-01-01') || valid('not-a-date')) throw Error();
+} catch { process.exit(3); }
+'@
+    $PSNativeCommandUseErrorActionPreference = $false
+    $null = & $nodePath --input-type=module --eval $runtimeProbe (Join-Path $PSScriptRoot 'internal/workbench/WorkbenchRuntime.mjs') 2>$null
+    switch ($LASTEXITCODE) {
+        0 { }
+        2 { throw "Node $NodeVersion cannot run an in-memory node:sqlite query. Install Node with working built-in SQLite; a sqlite3 executable is not used." }
+        3 { throw 'Workbench runtime validation could not load or use ajv and ajv-formats. Restore the locked dependencies with npm ci --prefix hosted_copilot/tools/npm --ignore-scripts --no-audit --no-fund.' }
+        default { throw "Node $NodeVersion failed to execute the Workbench runtime probe. Check the Node installation and PATH." }
+    }
+}
+
+$nodeVersion = Get-WorkbenchPrerequisiteVersion node $requirements.nodeMinimumVersion '^v(?<version>\d+\.\d+\.\d+)$'
+Test-WorkbenchNodeRuntime -NodeVersion $nodeVersion
+$ghVersion = Get-WorkbenchPrerequisiteVersion gh $requirements.gitHubCliMinimumVersion '^gh version (?<version>\d+\.\d+\.\d+)(?:\s|$)'
+if ($Rebuild) {
+    Import-Module (Join-Path $PSScriptRoot 'modules/shared/HostedGitHub.Helpers.psm1')
+    $owner, $name = $workbenchConfiguration.adoption.reviewUpstream.Split('/')
+    try {
+        $access = Invoke-HostedGitHubGraphQL -Request @{
+            query = 'query($owner:String!,$name:String!){repository(owner:$owner,name:$name){__typename}}'
+            variables = @{ owner = $owner; name = $name }
+        }
+        if ($access.data.repository.__typename -cne 'Repository' -or $access.PSObject.Properties['errors']) { throw 'Repository read not confirmed' }
+    }
+    catch { throw 'Rebuild requires authenticated GitHub GraphQL read access to the upstream repository. Check network access and sign in with gh or configure the source collection token.' }
+}
+$githubContext = Get-HostedWorkbenchGitHubContext -RepositoryRoot $repositoryRoot -SkipGitHubAuthorization:$SkipGitHubAuthorization
+if ($OutputFormat -eq 'Text') {
+    Format-ValidationStatusLine -Status passed -Name 'PowerShell' -Detail "$($PSVersionTable.PSVersion)" | Write-Host
+    Format-ValidationStatusLine -Status passed -Name 'Node' -Detail "$nodeVersion; in-memory SQLite and runtime packages verified" | Write-Host
+    $githubAccess = if ($SkipGitHubAuthorization) { 'skipped' } else { $githubContext.maintainerIdentity.status }
+    Format-ValidationStatusLine -Status passed -Name 'GitHub CLI' -Detail "$ghVersion; CODEOWNER authorization: $githubAccess" | Write-Host
+}
 $cliLaunch = Resolve-HostedCliLaunch -EvaluatorCommand $EvaluatorCommand
 $startupModels = Update-WorkbenchStartupModelConfiguration -DatabasePath $resolvedWorkingDatabasePath -Launch $cliLaunch -ValidateOnly:$StageOnly
 $profiles = $startupModels.configuration.effectiveProfiles
@@ -268,6 +348,8 @@ $AssessmentReasoningEffort = $defaultProfile.reasoningEffort
 $cliAvailability = $startupModels.availability
 $EvaluatorCommand = $cliLaunch.commandPath
 if ($OutputFormat -eq 'Text') {
+    Format-ValidationStatusLine -Status passed -Name 'Copilot CLI' -Detail "$($cliAvailability.version); protocol $($cliAvailability.protocolVersion); authenticated; $($cliAvailability.catalogEntryCount) catalog entries" | Write-Host
+    Write-ValidationSectionHeader -Title 'LLM Availability' | Write-Host
     foreach ($name in $startupModels.resetProfiles) {
         Write-Warning "Chat profile '$name' reset in SQL to inherit default; its saved model/effort pair is unavailable"
     }
@@ -316,7 +398,6 @@ $shutdownToken = [Convert]::ToHexString($shutdownTokenBytes).ToLowerInvariant()
 $operationTokenBytes = New-Object byte[] 32
 [Security.Cryptography.RandomNumberGenerator]::Fill($operationTokenBytes)
 $operationToken = [Convert]::ToHexString($operationTokenBytes).ToLowerInvariant()
-$githubContext = Get-HostedWorkbenchGitHubContext -RepositoryRoot $repositoryRoot -SkipGitHubAuthorization:$SkipGitHubAuthorization
 $maintainerIdentity = $githubContext.maintainerIdentity
 $targetRepository = $githubContext.targetRepository
 $shutdownConfig = [ordered]@{
@@ -336,6 +417,7 @@ $assessmentResult = $null
 $ruleIssuesResult = $null
 $script:workbenchPhase = 'INITIALIZATION'
 $workbenchStages = [Collections.Generic.List[object]]::new()
+$workbenchStages.Add([pscustomobject]@{ status = 'passed'; name = 'PREREQUISITES' })
 $workbenchStages.Add([pscustomobject]@{ status = 'passed'; name = 'LLM AVAILABILITY' })
 
 function Complete-WorkbenchStage {

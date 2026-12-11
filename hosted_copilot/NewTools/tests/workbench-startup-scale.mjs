@@ -64,19 +64,18 @@ const elapsed = () => Math.round(performance.now() - start);
 let bootstrap;
 try {
   const timeout = setTimeout(() => lines.close(), 30000);
-  let modelStart, modelReady, staged, listening;
+  let preflightStart, preflightReady, staged, listening;
   try {
     for await (const line of lines) {
-      if (/^\s*LLM Availability\s*$/i.test(line)) modelStart = elapsed();
-      if (modelReady === undefined && /\[PASSED\].*\bCLI\b/i.test(line)) modelReady = elapsed();
+      if (/^\s*Prerequisites\s*$/i.test(line)) preflightStart = elapsed();
+      if (/^\s*LLM Availability\s*$/i.test(line)) preflightReady = elapsed();
       if (/^\s*New Hosted Rule Workbench\s*$/i.test(line)) staged = elapsed();
       if (line.includes("Press Ctrl+C to stop the Workbench.")) { listening = elapsed(); break; }
     }
   } finally { clearTimeout(timeout); }
   assert.ok(listening, "The fixture's production launcher did not announce readiness");
-  if ([modelStart, modelReady, staged].every(Number.isFinite)) {
-    console.log(`Launcher phases: process and imports ${modelStart} ms; model preflight ${modelReady - modelStart} ms; staging and identity ${staged - modelReady} ms; SQL validation and listener ${listening - staged} ms.`);
-  }
+  assert.ok(preflightStart <= preflightReady && preflightReady <= staged && staged <= listening, "Launcher phases must be present in startup order");
+  console.log(`Launcher phases: process and imports ${preflightStart} ms; prerequisite and model preflight ${preflightReady - preflightStart} ms; staging ${staged - preflightReady} ms; SQL validation and listener ${listening - staged} ms.`);
   const config = await fetch(`${url}/runtime-config?startup=1`);
   assert.equal(config.status, 200);
   bootstrap = await config.json();

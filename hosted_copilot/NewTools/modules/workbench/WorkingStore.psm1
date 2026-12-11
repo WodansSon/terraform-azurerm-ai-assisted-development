@@ -117,11 +117,12 @@ function Update-WorkbenchStartupModelConfiguration {
         [switch]$ValidateOnly
     )
 
+    $seeds = $null
     try { $inputs = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'startup-model-inputs' }
     catch {
         if ($ValidateOnly -or $_.Exception.GetBaseException().Data['WorkingStoreCode'] -cne 'not-initialized') { throw }
-        $null = Initialize-WorkbenchModelConfiguration -DatabasePath $DatabasePath
-        $inputs = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'startup-model-inputs'
+        $seeds = Resolve-HostedLlmProfile -All
+        $inputs = Invoke-WorkbenchWorkingStore -DatabasePath ':memory:' -Operation 'startup-model-inputs' -Arguments @{ profiles = $seeds }
     }
     $configuration = $inputs.configuration
     $families = $inputs.families
@@ -132,6 +133,13 @@ function Update-WorkbenchStartupModelConfiguration {
     $availability = Get-HostedCliAvailability -Launch $Launch -Profiles $profiles -IncludeModels -ModelPrefixes $families.modelPrefix
     $resetProfiles = @()
     if (-not $ValidateOnly) {
+        if ($null -ne $seeds) {
+            if (-not [IO.File]::Exists($DatabasePath)) {
+                $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($DatabasePath)))
+                $null = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'initialize-schema'
+            }
+            $null = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'initialize-configuration' -Arguments @{ profiles = $seeds }
+        }
         $refresh = Invoke-WorkbenchWorkingStore -DatabasePath $DatabasePath -Operation 'refresh-startup-models' -Arguments @{
             expectedRevision = $configuration.revision; models = @($availability.models); retirementStatuses = @($availability.retirementStatuses)
         }

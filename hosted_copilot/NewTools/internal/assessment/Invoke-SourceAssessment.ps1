@@ -484,7 +484,7 @@ $assessmentContractSnapshotPath = Join-Path $runRepositoryRoot 'hosted_copilot/N
 $null = Copy-RunInputFile -SourcePath $resolvedContractPath -DestinationPath $assessmentContractSnapshotPath
 $repositoryInputs = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($relativePath in @(
-    'hosted_copilot/NewTools/config/llm.json',
+    'hosted_copilot/NewTools/config/workbench.json',
     'hosted_copilot/NewContracts/assessment/assessment-contract.schema.json',
     'hosted_copilot/NewContracts/parsers/parser-contract.schema.json',
     'hosted_copilot/NewContracts/sources/source-definition.schema.json',

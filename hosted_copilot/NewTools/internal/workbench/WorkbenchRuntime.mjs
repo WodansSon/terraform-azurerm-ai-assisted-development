@@ -64,14 +64,19 @@ export function containedPath(root, value) {
   return path;
 }
 
+export function createWorkbenchValidator() {
+  const ajv = new Ajv({ strict: false, allErrors: false, validateFormats: true });
+  addFormats(ajv);
+  return ajv;
+}
+
 export class WorkbenchRuntime {
   constructor(repositoryRoot, databasePath) {
     this.repositoryRoot = resolve(repositoryRoot);
     this.hostedRoot = containedPath(this.repositoryRoot, "hosted_copilot");
     this.databasePath = resolve(databasePath);
     this.validators = new Map();
-    this.ajv = new Ajv({ strict: false, allErrors: false, validateFormats: true });
-    addFormats(this.ajv);
+    this.ajv = createWorkbenchValidator();
     this.store = new SqliteWorkingStore(this.databasePath);
   }
 
@@ -102,8 +107,8 @@ export class WorkbenchRuntime {
   }
 
   catalog() {
-    const descriptor = this.readJson(containedPath(this.hostedRoot, "NewTools/config/adoption.json"),
-      "adoption/repository-adoption.schema.json").value;
+    const config = JSON.parse(readFileSync(containedPath(this.hostedRoot, "NewTools/config/workbench.json"), "utf8"));
+    const descriptor = this.validate(config.adoption, "adoption/repository-adoption.schema.json");
     for (const path of [descriptor.catalog, descriptor.protectedRules, descriptor.sourceDefinitionSet]) {
       if (isAbsolute(path) || path.includes("\\") || path.split("/").some(part => ["", ".", ".."].includes(part))) {
         throw new WorkingStoreError("invalid-input", "Adoption paths must remain Hosted-root-relative");

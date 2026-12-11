@@ -22,14 +22,14 @@ function Resolve-HostedAdoptionPath {
 }
 
 function Get-HostedAdoptionConfiguration {
-    param([Parameter(Mandatory)][string]$HostedRoot, [string]$DescriptorPath = 'NewTools/config/adoption.json')
+    param([Parameter(Mandatory)][string]$HostedRoot, [string]$DescriptorPath = 'NewTools/config/workbench.json')
 
     $root = [IO.Path]::GetFullPath($HostedRoot)
     $path = Resolve-HostedAdoptionPath -HostedRoot $root -RelativePath $DescriptorPath
-    $json = Get-Content -LiteralPath $path -Raw
+    $descriptor = (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -Depth 50).adoption
+    $json = $descriptor | ConvertTo-Json -Depth 50
     $schemaPath = Join-Path $PSScriptRoot '../../../NewContracts/adoption/repository-adoption.schema.json'
     if (-not (Test-Json -Json $json -SchemaFile $schemaPath -ErrorAction SilentlyContinue)) { throw 'Adoption descriptor does not satisfy its schema' }
-    $descriptor = $json | ConvertFrom-Json -Depth 50
     foreach ($reference in @($descriptor.sourceDefinitionSet, $descriptor.catalog, $descriptor.protectedRules)) {
         $null = Resolve-HostedAdoptionPath -HostedRoot $root -RelativePath $reference
     }
@@ -115,7 +115,7 @@ function Assert-HostedGuidanceCapacity {
 }
 
 function Get-HostedGuidanceCapacity {
-    param([Parameter(Mandatory)][string]$HostedRoot, [string]$DescriptorPath = 'NewTools/config/adoption.json')
+    param([Parameter(Mandatory)][string]$HostedRoot, [string]$DescriptorPath = 'NewTools/config/workbench.json')
 
     $configuration = Get-HostedAdoptionConfiguration -HostedRoot $HostedRoot -DescriptorPath $DescriptorPath
     $tokenPolicy = Get-HostedTokenPolicy -Configuration $configuration

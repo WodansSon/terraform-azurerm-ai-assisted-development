@@ -144,11 +144,16 @@ async function run({ page, baseUrl, assert, playback }) {
   }, structure.updateCandidate);
   const mappedIdentityReadout = page.locator("#assessment-panel .rule-actions > .section-label .rule-reference");
   const mappedModelControls = page.locator('#assessment-panel [data-implementation-model]');
-  assert(await mappedModelControls.count() === 3 && await mappedModelControls.nth(0).isChecked() && await mappedModelControls.nth(1).isChecked() && await mappedModelControls.nth(2).isChecked(), "Mapped implementation candidate did not inherit catalog resource types");
-  assert(await mappedModelControls.nth(0).isDisabled(), "Mapped resource types are editable before Update is selected");
+  const catalogModels = await page.evaluate(() => state.bundle.catalog.rules.find(rule => rule.id === "IMPL-PATCH-001").implementationModels);
+  const initialModels = await mappedModelControls.evaluateAll(controls => controls.filter(control => control.checked).map(control => control.value));
+  assert(await mappedModelControls.count() === 3 && initialModels.sort().join(",") === [...catalogModels].sort().join(","), "Mapped implementation candidate did not inherit catalog resource types");
+  assert(await mappedModelControls.evaluateAll(controls => controls.every(control => control.disabled)), "Mapped resource types are editable before Update is selected");
   await page.locator('#assessment-panel [data-rule-action="update"]').click();
-  assert(!await mappedModelControls.nth(0).isDisabled(), "Update did not enable mapped resource-type controls");
-  await mappedModelControls.nth(2).uncheck();
+  assert(await mappedModelControls.evaluateAll(controls => controls.every(control => !control.disabled)), "Update did not enable mapped resource-type controls");
+  const frameworkControl = page.locator('#assessment-panel [data-implementation-model="framework"]');
+  const addFramework = !catalogModels.includes("framework");
+  await frameworkControl.setChecked(addFramework);
+  const editedModels = addFramework ? [...catalogModels, "framework"] : catalogModels.filter(model => model !== "framework");
   await page.locator('#assessment-panel [data-decision-field="rationale"]').fill("The mapped Hosted rule should adopt the complete proposed wording.");
   await page.locator("#assessment-panel [data-rationale-save]").click();
   await page.evaluate(() => persistencePromise);
@@ -171,7 +176,7 @@ async function run({ page, baseUrl, assert, playback }) {
   }, structure.updateCandidate);
   assert(await mappedIdentityReadout.innerText() === "IMPL-PATCH-001", "mapped update does not expose its generated proposal identity as the immutable target ID");
   assert(mappedIdentity.mutation.action === "update" && mappedIdentity.mutation.rule.id === "IMPL-PATCH-001", "mapped Update mutation does not preserve the existing Hosted identity");
-  assert(mappedIdentity.mutation.rule.implementationModels.join(",") === "legacy,typed", "mapped Update mutation does not preserve the maintainer-selected resource types");
+  assert(mappedIdentity.mutation.rule.implementationModels.sort().join(",") === editedModels.sort().join(","), "mapped Update mutation does not preserve the maintainer-selected resource types");
   assert(mappedIdentity.readiness.ready, "mapped update proposal identity does not satisfy plan readiness when another assessment references the same target");
 
   await page.evaluate(async (candidateKey) => {

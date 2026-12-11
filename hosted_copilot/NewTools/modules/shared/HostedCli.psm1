@@ -198,6 +198,13 @@ function Get-HostedCliAvailability {
         [ValidateRange(1, 120)][int]$TimeoutSeconds = 45
     )
 
+    $compatibility = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../config/workbench.json') -Raw | ConvertFrom-Json).prerequisites.copilotCli
+    if ($compatibility.minimumVersion -isnot [string] -or $compatibility.minimumVersion -cnotmatch '^\d{1,6}\.\d{1,6}\.\d{1,6}$' -or
+        $compatibility.protocolVersions -isnot [array] -or -not $compatibility.protocolVersions.Count -or
+        @($compatibility.protocolVersions | Where-Object { $_ -isnot [long] -or $_ -lt 1 -or $_ -gt 1000 }).Count) {
+        throw 'Invalid Copilot compatibility settings; check prerequisites.copilotCli in workbench.json'
+    }
+    $protocols = $compatibility.protocolVersions -join ' or '
     $directory = Join-Path ([IO.Path]::GetTempPath()) ('hosted-cli-preflight-' + [guid]::NewGuid().ToString('N'))
     $process = [Diagnostics.Process]::new()
     $deadline = $null
@@ -227,13 +234,16 @@ function Get-HostedCliAvailability {
             Stop-HostedCliPreflight 'Copilot CLI metadata omitted a valid version; no compatibility conclusion was accepted'
         }
         $diagnosticVersion = $Matches['core']
-        $expected = 'result.protocolVersion: integer 3'
+        $expected = "CLI version >= $($compatibility.minimumVersion)"
+        if ([semver]$status.version -lt [semver]$compatibility.minimumVersion) {
+            Stop-HostedCliPreflight 'Copilot CLI is below the configured minimum; upgrade the CLI or select a compatible executable'
+        }
+        $expected = "result.protocolVersion: integer $protocols"
         if ($null -ne $status.PSObject.Properties['protocolVersion'] -and $status.protocolVersion -is [long] -and
             $status.protocolVersion -ge 0 -and $status.protocolVersion -le 1000) { $diagnosticProtocol = [string]$status.protocolVersion }
-        if ($null -eq $status.PSObject.Properties['protocolVersion'] -or $status.protocolVersion -isnot [long] -or $status.protocolVersion -ne 3) {
-            Stop-HostedCliPreflight 'Copilot CLI metadata is incompatible; this precheck requires protocol 3'
+        if ($null -eq $status.PSObject.Properties['protocolVersion'] -or $status.protocolVersion -isnot [long] -or $status.protocolVersion -notin $compatibility.protocolVersions) {
+            Stop-HostedCliPreflight "Copilot CLI metadata is incompatible; select a CLI supporting protocol $protocols"
         }
-        $diagnosticProtocol = '3'
         $query = 'auth.getStatus'
         $expected = 'JSON-RPC 2.0 envelope and result object'
         $auth = Invoke-HostedCliMetadataRpc -Process $process -Identifier 2 -Method auth.getStatus -Cancellation $deadline.Token
@@ -332,7 +342,8 @@ function Get-HostedCliAvailability {
             if (-not $models.Count) { Stop-HostedCliPreflight 'Copilot CLI has no selectable models with supported Workbench reasoning efforts' }
         }
         return [pscustomobject]@{
-            version = [string]$status.version; protocolVersion = 3; commandPath = $Launch.commandPath
+            version = $diagnosticVersion; protocolVersion = $status.protocolVersion; commandPath = $Launch.commandPath
+            catalogEntryCount = $catalog.models.Count
             profiles = $resolvedProfiles.ToArray(); models = $models.ToArray(); retirementStatuses = $retirementStatuses.ToArray()
         }
     }

@@ -22,9 +22,13 @@ async function main() {
       const { WorkbenchRuntime } = await import("./WorkbenchRuntime.mjs");
       runtime = new WorkbenchRuntime(request.args.repositoryRoot, process.argv[2]);
     }
+    const startupInputs = request.operation === "startup-model-inputs";
+    const previewSeeds = startupInputs && process.argv[2] === ":memory:";
     store = runtime?.store ?? new SqliteWorkingStore(process.argv[2], {
-      initialize: request.operation === "initialize-schema", allowUpgrade: request.operation === "upgrade-schema"
+      initialize: request.operation === "initialize-schema" || previewSeeds, allowUpgrade: request.operation === "upgrade-schema",
+      readOnly: startupInputs && !previewSeeds
     });
+    if (previewSeeds) store.initializeModelConfiguration(request.args.profiles);
     const value = runWorkingOperation(store, request, runtime);
     process.stdout.write(JSON.stringify({ ok: true, value: value ?? null }));
   } catch (error) {
