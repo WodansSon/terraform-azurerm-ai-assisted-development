@@ -10,7 +10,7 @@ The docs update changes a list-resource page, but it uses the ordinary resource 
 - **Repo Guidance**: documentation guidance loaded
 - **Scope Rules**: docs-only review path applied
 - **Docs Contract**: `DOCS-STRUCT-*`, `DOCS-FMT-*`, `DOCS-WORD-003`, and `DOCS-EX-023` were directly relevant
-- **Notes**: the review treats `website/docs/list-resources/**` as a first-class docs type instead of forcing ordinary resource-doc expectations onto the page ### 🧰 **AZURERM LINTER**
+- **Notes**: the review treats `website/docs/list-resources/**` as a first-class docs type instead of forcing ordinary resource-doc expectations onto the page ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

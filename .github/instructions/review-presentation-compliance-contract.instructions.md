@@ -149,7 +149,7 @@ ${primaryChangesAnalysis}
 ### 🔍 **STANDARDS CHECK**
 - ${standardsCheckLine1}
 
-### 🧰 **AZURERM LINTER**
+### 🧰 **AZPROVIDERLINT**
 - **Version**: ${linterVersion}
 - **Status**: ${linterStatus}
 - **Run Scope**: ${linterRunScope}
@@ -202,7 +202,7 @@ Example:
 
 ```markdown
 ### 🎯 **MUST FIX**
-- AZBP123 [resource.go:88](internal/services/example/resource.go#L88): add a nil guard before dereferencing the optional identity block
+- AZR012 [resource.go:88](internal/services/example/resource.go#L88): the already-exists check must honor the overwrite feature flag
 ```
 
 ### REVIEW-PRESENT-004B: Structured findings in issues and observations render as heading-based finding blocks
@@ -327,7 +327,7 @@ Observation example:
 - Rule: If the supplied payload is not valid under the current presentation contract, the renderer must hard-stop instead of compensating with new review logic.
 
 ### REVIEW-PRESENT-004L: Linter execution report renders from structured payload fields
-- Rule: The `### 🧰 **AZURERM LINTER**` execution report must render from the supplied `linterReport` object, not from preformatted prose lines.
+- Rule: The `### 🧰 **AZPROVIDERLINT**` execution report must render from the supplied `linterReport` object, not from preformatted prose lines.
 - Rule: The renderer must render the linter execution report fields in this exact order: `Version`, `Status`, `Run Scope`, `Issue Count`, `Summary`.
 - Rule: The renderer must use the supplied `mustFix` payload entries for the `### 🎯 **MUST FIX**` section and must not infer actionable linter entries from the linter report summary text.
 

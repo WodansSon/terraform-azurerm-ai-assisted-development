@@ -22,7 +22,7 @@ The change adds `password_wo` and `password_wo_version`. The reciprocal `Require
 - **Implementation Rule**: `IMPL-SCHEMA-017`
 - **Guidance Applied**: implementation contract and schema-pattern companion
 
-## AZURERM LINTER
+## AZPROVIDERLINT
 
 - **Status**: No issues
 - **Run Scope**: filtered local-diff scope

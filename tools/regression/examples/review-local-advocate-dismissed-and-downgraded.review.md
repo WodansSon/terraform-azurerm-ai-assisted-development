@@ -12,7 +12,7 @@ The change keeps the prompt wired to the dedicated advocate skill and contract, 
 - **Repo Guidance**: AI-customization review scope applied for `.github/prompts/**` and `.github/instructions/**`
 - **Scope Rules**: `REVIEW-SCOPE-004` and `REVIEW-CLASS-006` were directly relevant because the change touched prompt orchestration and the dedicated advocate contract
 - **Docs Contract**: not applicable
-- **Notes**: the advocate pass ran because the primary review produced candidate Issues, so the final output must reflect deterministic post-advocate outcomes ### 🧰 **AZURERM LINTER**
+- **Notes**: the advocate pass ran because the primary review produced candidate Issues, so the final output must reflect deterministic post-advocate outcomes ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

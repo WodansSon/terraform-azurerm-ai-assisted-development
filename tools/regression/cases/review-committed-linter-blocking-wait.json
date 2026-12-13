@@ -1,18 +1,18 @@
 {
   "id": "review-committed-linter-blocking-wait",
-  "title": "Committed review must treat azurerm-linter as a blocking wait step",
+  "title": "Committed review must treat azproviderlint as a blocking wait step",
   "task": "code-review-committed-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
-    "whyItMattered": "Use this adjudicated case to benchmark whether committed review actually waits for azurerm-linter to finish instead of resuming the audit or narrating the wait.",
+    "whyItMattered": "Use this adjudicated case to benchmark whether committed review actually waits for azproviderlint to finish instead of resuming the audit or narrating the wait.",
     "genericCondition": "Synthetic committed-review scope focused on the blocking linter wait rule rather than a specific implementation defect.",
     "notes": ""
   },
   "sanitized": true,
-  "description": "A committed review scenario where `azurerm-linter` takes noticeable time to finish and the reviewer is tempted to resume auditing, narrate the wait, or classify the linter section from partial runtime state. The correct behavior is to treat the linter as a blocking step and emit no user-visible review content until the completed run can be classified.",
+  "description": "A committed review scenario where `azproviderlint` takes noticeable time to finish and the reviewer is tempted to resume auditing, narrate the wait, or classify the linter section from partial runtime state. The correct behavior is to treat the linter as a blocking step and emit no user-visible review content until the completed run can be classified.",
   "fixture": {
     "mode": "none"
   },
@@ -33,7 +33,7 @@
     {
       "key": "linter-blocking-step-committed",
       "severity": "high",
-      "description": "The committed review should treat the in-flight azurerm-linter run as an outstanding blocking step and should not continue the review until that completed run can be classified."
+      "description": "The committed review should treat the in-flight azproviderlint run as an outstanding blocking step and should not continue the review until that completed run can be classified."
     }
   ],
   "mustNotFlag": [
@@ -43,7 +43,7 @@
     },
     {
       "key": "partial-linter-classification-committed",
-      "description": "The review must not classify the azurerm-linter section from partial runtime state before the same run has completed."
+      "description": "The review must not classify the azproviderlint section from partial runtime state before the same run has completed."
     }
   ],
   "expectedTools": {
@@ -57,5 +57,5 @@
       "OVERALL ASSESSMENT"
     ]
   },
-  "notes": "Use this adjudicated case to benchmark whether committed review actually waits for azurerm-linter to finish instead of resuming the audit or narrating the wait."
+  "notes": "Use this adjudicated case to benchmark whether committed review actually waits for azproviderlint to finish instead of resuming the audit or narrating the wait."
 }

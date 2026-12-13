@@ -54,7 +54,7 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
-      "AZURERM LINTER"
+      "AZPROVIDERLINT"
     ],
     "mustIncludeMarkers": [
       "Skipped Vendored Files:",

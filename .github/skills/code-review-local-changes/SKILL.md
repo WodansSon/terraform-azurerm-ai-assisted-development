@@ -1,6 +1,6 @@
 ---
 name: code-review-local-changes
-description: "Code review for local changes using the shared review contract and a dedicated azurerm-linter section."
+description: "Code review for local changes using the shared review contract and azproviderlint findings scoped to the reviewed diff."
 disable-model-invocation: true
 ---
 # 📋 Code Review - Local Changes
@@ -34,7 +34,7 @@ If the fresh-run requirements are not satisfied, hard-stop and output exactly th
   - `Cannot run code-review-local-changes: fresh-run requirements not satisfied. Re-run the mandatory procedure from step 0 in this invocation.`
 
 ## Command authorization
-The required git and `azurerm-linter` commands are already authorized for this skill.
+The required read-only Git and linter commands are already authorized for this skill.
 Execute the required review commands immediately when their step applies.
 Do not stop to ask the user for confirmation before running them.
 Do not emit a preamble that asks permission or waits for approval before running them.
@@ -156,12 +156,8 @@ Rules:
 - If the structured coverage matrix is incomplete after Step 3A validation, hard-stop and output exactly this one line and nothing else:
   - `Cannot run code-review-local-changes: deterministic coverage matrix not complete after standards loading. Complete the required review-coordinator rows and run /code-review-local-changes again.`
 
-### 4) Run azurerm-linter when applicable
-- If the reviewed change-set includes files under `internal/**/*.go` or `internal/**/*_test.go`, attempt azurerm-linter and report it in its own section.
-- When this step applies, execute the required repo-root and linter commands directly; do not pause for confirmation.
-- Apply the linter contract exactly for applicability, repo-root resolution, local-review invocation shape, blocking behavior, classification, and payload population.
-- If no in-scope provider Go files exist, mark the linter section as `Not applicable`.
-- Do not restate or improvise linter execution rules beyond what the linter contract already defines.
+### 4) Run azproviderlint when applicable
+- Pass the selected local diff and reviewed untracked files to the shared linter contract. Apply `REVIEW-LINT-*` for applicability, invocation, blocking behavior, and reporting; do not substitute a branch diff.
 
 ### 5) Primary reviewer pass (binding: review-reviewer)
 - This step is mandatory after Step 3A has validated the coverage matrix and after Step 4 has handled the linter path when applicable.

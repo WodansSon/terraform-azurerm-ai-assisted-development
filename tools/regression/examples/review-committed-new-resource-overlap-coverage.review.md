@@ -13,12 +13,12 @@ The modeled pull request adds a new group-managed example surface. The benchmark
 - **Repo Guidance**: committed-review path applied with authoritative PR scope
 - **Scope Rules**: the coverage matrix sorted the changed implementation surfaces lexically, then added the unchanged overlap surface `internal/services/example/example_item_resource.go` before findings were drafted
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
-- **Notes**: the review did not let the active new-resource file suppress lifecycle-window inspection on the legacy per-rule surface ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.5
+- **Notes**: the review did not let the active new-resource file suppress lifecycle-window inspection on the legacy per-rule surface ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR scope via `--pr=32482`
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: the filtered JSON run for `./internal/services/example/...` completed successfully with no findings ### 🎯 **MUST FIX**
+- **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The deterministic coverage plan inspects the overlap surface instead of stopping at the new batch-resource files. ### 🟡 **OBSERVATIONS**
 - None ### 🔴 **ISSUES**

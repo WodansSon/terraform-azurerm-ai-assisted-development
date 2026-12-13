@@ -14,7 +14,7 @@ The workflow now expects moderator to attach deterministic presentation hints fo
 - **Repo Guidance**: `review-architect`, `review-skeptic`, `review-advocate`, and `review-moderator`
 - **Scope Rules**: `REVIEW-SCOPE-004` was directly relevant because the change touched AI-customization workflow files
 - **Docs Contract**: not applicable
-- **Notes**: no vendored files in scope ### 🧰 **AZURERM LINTER**
+- **Notes**: no vendored files in scope ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

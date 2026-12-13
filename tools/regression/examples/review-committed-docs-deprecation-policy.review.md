@@ -12,10 +12,10 @@ The modeled PR keeps the provider-compatible transitional path while moving lega
 - **Repo Guidance**: committed-review path applied with docs contract and documentation guidance loaded for the reference docs in scope
 - **Scope Rules**: `REVIEW-SCOPE-004A`, `DOCS-DEPR-001`, `DOCS-DEPR-002`, and `DOCS-EVID-001` were directly relevant because the PR includes live reference docs and a versioned upgrade guide alongside implementation changes
 - **Docs Contract**: loaded and applied for the `website/docs/**/*.html.markdown` files in scope
-- **Notes**: the review treats the legacy `minimum_tls_version` field as non-vNext and accepts its removal from the live reference docs while keeping migration guidance in the upgrade guide, consistent with `DOCS-DEPR-001` and `DOCS-DEPR-002` ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+- **Notes**: the review treats the legacy `minimum_tls_version` field as non-vNext and accepts its removal from the live reference docs while keeping migration guidance in the upgrade guide, consistent with `DOCS-DEPR-001` and `DOCS-DEPR-002` ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the in-scope provider Go change with no findings ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**

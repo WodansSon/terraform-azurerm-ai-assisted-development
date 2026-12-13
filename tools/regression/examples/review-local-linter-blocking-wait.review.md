@@ -15,12 +15,12 @@ The modeled local diff contains a bounded provider implementation change and a r
 - **Repo Guidance**: implementation and testing guidance loaded for `internal/**/*.go` scope
 - **Scope Rules**: `REVIEW-SCOPE-005` and `REVIEW-LINT-*` were directly relevant because the scope includes provider Go and test files
 - **Docs Contract**: not applicable
-- **Notes**: the review stays within the selected local-diff scope and does not treat the linter as an ignorable side task ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
-- **Status**: No issues
-- **Run Scope**: filtered local-diff scope
-- **Issue Count**: 0
-- **Summary**: linter completed successfully for the modeled local changes with no findings ### 🎯 **MUST FIX**
+- **Notes**: the review stays within the selected local-diff scope and does not treat the linter as an ignorable side task ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
+- **Status**: Not run
+- **Run Scope**: `./internal/services/example`; local diff not evaluated because type checking failed
+- **Issue Count**: n/a
+- **Summary**: Type checking failed in `./internal/services/example`: `undefined: missingSymbol`. The review will continue without lint coverage. ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The review keeps the linter tied to the selected local-diff scope instead of broadening the analysis unnecessarily.
 - The final review body stays template-shaped and avoids execution narration. ### 🟡 **OBSERVATIONS**

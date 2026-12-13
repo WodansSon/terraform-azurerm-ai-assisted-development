@@ -679,13 +679,13 @@ function Get-TaskProfile {
         "code-review-local-changes" = [ordered]@{
             expectedRules = @("REVIEW-SCOPE-005", "REVIEW-LINT-*")
             expectedTools = [ordered]@{ azurermLinter = "run" }
-            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZURERM LINTER", "ISSUES") }
+            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "ISSUES") }
             includeSampleOutput = $true
         }
         "code-review-committed-changes" = [ordered]@{
             expectedRules = @("REVIEW-LINT-*", "REVIEW-SCOPE-005")
             expectedTools = [ordered]@{ azurermLinter = "run" }
-            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZURERM LINTER", "MUST FIX") }
+            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "MUST FIX") }
             includeSampleOutput = $true
         }
         "code-review-docs" = [ordered]@{

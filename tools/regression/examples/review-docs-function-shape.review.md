@@ -10,7 +10,7 @@ The docs update changes a function page, but it uses the ordinary resource title
 - **Repo Guidance**: documentation guidance loaded
 - **Scope Rules**: docs-only review path applied
 - **Docs Contract**: `DOCS-STRUCT-*`, `DOCS-WORD-003`, and `DOCS-EX-025` were directly relevant
-- **Notes**: the review treats `website/docs/functions/**` as a first-class docs type instead of forcing ordinary resource-doc expectations onto the page ### 🧰 **AZURERM LINTER**
+- **Notes**: the review treats `website/docs/functions/**` as a first-class docs type instead of forcing ordinary resource-doc expectations onto the page ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

@@ -48,7 +48,7 @@
     "mustHaveSections": [
       "CHANGE SUMMARY",
       "FILES CHANGED",
-      "AZURERM LINTER"
+      "AZPROVIDERLINT"
     ]
   },
   "notes": "Use this case to benchmark the audit-only no-test-execution boundary in committed review."

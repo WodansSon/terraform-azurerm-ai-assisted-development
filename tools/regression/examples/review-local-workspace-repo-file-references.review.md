@@ -13,7 +13,7 @@ The modeled local review concerns presentation-workflow files only. The benchmar
 - **Repo Guidance**: local-review path applied for workspace-only scope
 - **Scope Rules**: `REVIEW-SCOPE-004` and `REVIEW-OUT-*` were directly relevant because the review covered AI-customization workflow files and stable rendered references
 - **Docs Contract**: not applicable
-- **Notes**: rendered file references remain workspace-repo-relative throughout the review body ### 🧰 **AZURERM LINTER**
+- **Notes**: rendered file references remain workspace-repo-relative throughout the review body ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

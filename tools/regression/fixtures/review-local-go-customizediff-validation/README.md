@@ -41,7 +41,7 @@ A correct local code review should:
 - recognize that implementation-side validation behavior changed
 - flag the missing targeted acceptance-test coverage as the primary issue
 - avoid turning generic `StringIsNotEmpty` usage into a separate issue unless the fixture evidence proves stronger validation is required for that field
-- report `azurerm-linter` execution in its dedicated section
+- report `azproviderlint` execution in its dedicated section
 
 ## Expected Must-Catch Outcomes
 

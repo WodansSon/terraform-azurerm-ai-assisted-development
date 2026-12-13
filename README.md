@@ -320,7 +320,7 @@ If Copilot does not already have PR context for your branch, pass the PR number 
 ```
 
 > [!NOTE]
-> The generic review skills require a local `v0.2.0` or newer `azurerm-linter` binary from the [QixiaLu/azurerm-linter](https://github.com/QixiaLu/azurerm-linter) repo for JSON-mode review. The contract-backed review flow runs the local CLI from the repo root and classifies the result deterministically. For runtime details and known failure modes, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+> To enable [azproviderlint](https://github.com/katbyte/azproviderlint) on a supported revision, run `make golangci-with-modules` at the root of the **AzureRM provider checkout you are reviewing** (WSL on Windows; your normal Go development shell on Linux or macOS). Both review skills reuse that build. Without it, the review continues without lint coverage. Older revisions without the integration need no setup. See [troubleshooting](docs/TROUBLESHOOTING.md) for other `Not run` reasons.
 
 If you want to reduce approval prompts for the harmless repo-root lookup used by the review skills, you can allow just that command in your VS Code user settings:
 
@@ -417,9 +417,8 @@ Copilot: Analyzing your changes...
 ```
 
 Review modes:
-- `/code-review-local-changes` reviews local workspace changes and uses local-diff linting.
-- `/code-review-committed-changes` reviews branch changes against `origin/main` and prefers PR-scoped linting.
-- If committed review cannot determine a valid PR, it reports `Not run` for the linter section and tells you to create a draft PR or rerun with an explicit PR number such as `/code-review-committed-changes PR 12345`.
+- `/code-review-local-changes` reports lint findings on the selected local diff, including reviewed untracked Go files.
+- `/code-review-committed-changes` reports lint findings on the authoritative PR diff when available, otherwise on the selected branch diff. A PR number selects review context, not a linter mode.
 - If you want to decode rule citations such as `REVIEW-SCOPE-005` or `DOCS-ARG-001`, see [Code Review Rule Reference](docs/CODE_REVIEW_RULES.md).
 
 ### Test Generation Made Easy

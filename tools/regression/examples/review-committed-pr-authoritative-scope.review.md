@@ -11,10 +11,10 @@ The modeled pull request contains one provider Go file. The benchmarked requirem
 - **Repo Guidance**: committed-review path applied with authoritative PR metadata
 - **Scope Rules**: `REVIEW-FILE-004`, `REVIEW-LINT-*`, and `REVIEW-SCOPE-005` were directly relevant because explicit PR context exists and the review must not leak branch-only commits into committed-review findings
 - **Docs Contract**: not applicable
-- **Notes**: the review stays within the authoritative PR changed-file set and excludes the modeled branch-only docs commit from scope ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+- **Notes**: the review stays within the authoritative PR changed-file set and excludes the modeled branch-only docs commit from scope ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the authoritative PR-scoped diff with no findings ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**

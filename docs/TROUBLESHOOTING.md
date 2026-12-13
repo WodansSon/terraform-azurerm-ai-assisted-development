@@ -445,37 +445,29 @@ This applies instructions only to Go files in the `internal/` directory.
 
 ---
 
-### `/code-review-committed-changes` Reports That No Valid PR Could Be Determined
+### A Go Review Reports That Provider Linting Was Not Run
 
-**Symptoms**:
-- You run `/code-review-committed-changes` and the linter subsection reports `Not run`
-- The summary says no valid PR could be determined for the branch changes
+**Symptom**: The `AZPROVIDERLINT` report says `Not run`. Read its summary before rebuilding anything.
 
-**Cause**:
-- The committed review skill prefers PR-scoped linter execution.
-- Copilot did not have explicit PR context for the current branch, and no PR number was supplied in the command invocation.
+**The local linter has not been built**: Build it at the root of the **AzureRM provider checkout you want to review**, not in the toolkit directory.
 
-**Fixes**:
-- **Create or open a draft PR** for the branch, then rerun `/code-review-committed-changes`.
-- **Pass the PR number explicitly** when you run `/code-review-committed-changes`:
+- **Windows, starting in PowerShell:** Open PowerShell at the provider checkout root and run `wsl --cd "$PWD"`. This opens a WSL prompt in the same directory; you do not need to translate the path yourself.
+- **Windows, already in WSL:** Use `cd` with the checkout's Linux path. For example, if the checkout is `C:\src\terraform-provider-azurerm`, run `cd "/mnt/c/src/terraform-provider-azurerm"`. Substitute your own checkout path.
+- **Linux or macOS:** Open your normal Go development shell at the provider checkout root.
 
-```text
-/code-review-committed-changes PR 12345
+From that shell (the **WSL prompt** on Windows), run:
+
+```sh
+make golangci-with-modules
 ```
 
-- **Confirm the linter is installed locally** if the section still reports `Not run` for availability reasons:
+Then rerun the review. Both review skills reuse the checkout's build; there is no separate install or `PATH` change. If you skip setup, the review continues without lint coverage.
 
-```bash
-go install github.com/qixialu/azurerm-linter@latest
-```
+**This revision predates the integration**: No setup action is needed. A general lint configuration does not mean the revision supports [azproviderlint](https://github.com/katbyte/azproviderlint). Do not build from another branch or install a standalone substitute.
 
-**Notes**:
-- `/code-review-local-changes` does not require PR context and continues to use local-diff linting.
-- An explicit PR number now drives committed review scope directly through the authoritative PR-files path first, rather than starting with summary-style PR metadata tools.
-- The committed review skill does not guess PR numbers from branch names or Git history.
-- The review-time linter flow requires a local `v0.2.0` or newer `azurerm-linter` binary from the [QixiaLu/azurerm-linter](https://github.com/QixiaLu/azurerm-linter) repo.
-- Normal review runs use one filtered JSON-mode linter pass from the repo root, with stdout treated as the structured source of truth and stderr suppressed with the current shell's native null-device syntax, such as PowerShell `2>$null`, POSIX shells `2>/dev/null`, or cmd.exe `2>nul`.
-- The review skills classify only the completed run. If they cannot classify the result, they fail closed as required by the review contract rather than launching a second diagnostic linter pass.
+**Wrong snapshot**: The driver analyzes files on disk. For committed review, use a checkout matching the reviewed commit without uncommitted lint inputs. A branch-only review does not need a PR number. For local review, the selected unstaged or staged diff and reviewed untracked files determine which lines can be reported.
+
+**Package or configuration error**: Correct the error named in the summary, then rerun the review. An incomplete analysis is not a zero-finding result.
 
 ---
 
@@ -507,15 +499,15 @@ This auto-approves only the read-only repo-root command used by the review skill
 
 ---
 
-### `/code-review-local-changes` or `/code-review-committed-changes` Resumes While `azurerm-linter` Is Still Running
+### `/code-review-local-changes` or `/code-review-committed-changes` Resumes While `azproviderlint` Is Still Running
 
 **Symptoms**:
-- The review prints tool/process chatter such as `Checked terminal output`, `Continuing the process`, or other first-person narration while `azurerm-linter` is still running.
+- The review prints tool/process chatter such as `Checked terminal output`, `Continuing the process`, or other first-person narration while `azproviderlint` is still running.
 - The review starts reading files, drafting findings, or mutating the output before the linter result is complete.
 - The review kills the linter terminal or misclassifies an in-flight run.
 
 **Expected behavior**:
-- The review should launch `azurerm-linter` once.
+- The review should launch `azproviderlint` once.
 - The review should then block silently until that same linter run finishes.
 - The review should not read more files, draft findings, or emit inner-dialog text while the linter is still outstanding.
 
@@ -563,7 +555,7 @@ This auto-approves only the read-only repo-root command used by the review skill
 3. Capture:
    - the selected model
    - the exact user prompt used
-   - the terminal command that launched `azurerm-linter`
+   - the terminal command that launched `azproviderlint`
    - any user-visible chatter that appears before the final review body
    - whether the linter process kept running after control returned to the model
 4. Save the relevant Agent Logs and Chat Debug output with the repro transcript.
@@ -572,7 +564,7 @@ This auto-approves only the read-only repo-root command used by the review skill
 - Slash command used, for example `/code-review-committed-changes`
 - Model used, for example `GPT-5.4 high`
 - Whether the run was local review or committed review
-- The `azurerm-linter` command that was launched
+- The `azproviderlint` command that was launched
 - The exact leaked narration or premature review text
 - Whether the runtime returned control while the linter process was still healthy and running
 

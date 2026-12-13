@@ -28,10 +28,10 @@ The modeled PR adds a brand-new discriminator-specific managed resource, but its
 - **Docs Contract**: loaded and applied for `website/docs/**/*.html.markdown` in scope
 - **Notes**: the review must preserve distinct ownership, import/read/update/delete lifecycle, `PATCH`, metadata drift, and docs example correctness concerns instead of collapsing them into one summary
 
-### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the in-scope provider Go files with no findings that change the review outcome
 

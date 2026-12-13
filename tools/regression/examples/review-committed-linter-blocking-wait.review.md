@@ -13,10 +13,10 @@ The modeled pull request combines a bounded provider implementation change with 
 - **Repo Guidance**: committed-review path applied for explicit PR context, with implementation/testing guidance and docs guidance loaded for the in-scope files
 - **Scope Rules**: `REVIEW-SCOPE-005`, `REVIEW-LINT-*`, and docs-file coverage rules were directly relevant because the scope includes provider Go and reference docs
 - **Docs Contract**: applicable for the modeled `website/docs/r/` file
-- **Notes**: the review stays within the resolved PR scope and does not treat the linter as optional background work ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+- **Notes**: the review stays within the resolved PR scope and does not treat the linter as optional background work ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the modeled pull request changes with no findings ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**

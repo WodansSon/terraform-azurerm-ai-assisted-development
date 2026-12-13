@@ -1,6 +1,6 @@
 ---
 name: code-review-committed-changes
-description: "Code review for committed changes using the shared review contract and a dedicated azurerm-linter section."
+description: "Code review for committed changes using the shared review contract and azproviderlint findings scoped to the reviewed diff."
 disable-model-invocation: true
 ---
 # 📋 Code Review - Committed Changes
@@ -34,7 +34,7 @@ If the fresh-run requirements are not satisfied, hard-stop and output exactly th
   - `Cannot run code-review-committed-changes: fresh-run requirements not satisfied. Re-run the mandatory procedure from step 0 in this invocation.`
 
 ## Command authorization
-The required read-only git commands and `azurerm-linter` commands are already authorized for this skill.
+The required read-only Git and linter commands are already authorized for this skill.
 That authorization includes the mandatory branch and diff commands plus targeted follow-on read-only git inspection commands scoped to already identified in-scope files, such as `git diff -- <paths>` and `git show <rev>:<path>`.
 Read-only shell-native HTTPS requests to the GitHub pull-request files endpoint are authorized when step 1 requires authoritative PR file scope for a deterministic PR number.
 Read-only `gh api` pull-request metadata commands are authorized only when the user explicitly asks to use `gh`.
@@ -114,14 +114,14 @@ Determine committed review scope in this order:
 - Treat explicit PR numbers and environment PR identifiers as deterministic inputs for GitHub-backed PR scope resolution.
 - For an explicit PR number, first issue the preferred direct shell-native HTTPS request to `https://api.github.com/repos/<owner>/<repo>/pulls/<number>/files`, using pagination when needed and without relying on `gh`.
 - Use a JSON-returning request shape for that HTTPS call, for example a shell-native REST request that yields JSON directly rather than formatted response text.
-- If the authoritative response is too large for comfortable inline transport, reduce it in-process to the scope fields you actually need or write a current-run transient JSON artifact from that already-authoritative response; do not try to parse terminal spill banners or other wrapper text as JSON.
+- If the authoritative response is too large for comfortable inline transport, retain the scope fields and patch evidence required by `REVIEW-FILE-004` in-process or in a current-run transient artifact from that response; do not try to parse terminal spill banners or other wrapper text as JSON.
 - Treat summary-only results, browser links, and forbidden spill or cache paths as insufficient for initial PR scope resolution; ignore them and continue with the next allowed GitHub-backed PR-files path.
 - Treat tool-produced saved-output artifacts under user-profile or cache paths such as `AppData`, `workspaceStorage`, `chat-session-resources`, `content.json`, or `content.txt` as forbidden spill-file transports when they are being offered as the initial authoritative PR-files payload.
 - Do not use `read_file` or shell commands against pre-existing or tool-spilled local artifacts to reconstruct authoritative PR scope. After authoritative PR scope is already established from an allowed source, the current run may generate a transient local transport artifact from that already-authoritative dataset when size or tool-shape limits require it.
 - Do not auto-fallback to `gh api` for PR file retrieval. Use `gh` only when the user explicitly asks to use `gh`.
 - If authoritative PR scope still cannot be resolved after the contract-defined retrieval paths are exhausted, hard-stop and output exactly this one line and nothing else:
   - `Cannot run code-review-committed-changes: authoritative PR scope could not be resolved from allowed local context, GitHub-backed review tools, or direct shell-native GitHub PR-files retrieval. Pre-authority local spill files remain forbidden. Re-run with a branch-wide committed review if you want to skip PR-scoped resolution.`
-- After PR scope is resolved, use repo-local evidence for per-file inspection unless the user explicitly requests remote-source verification.
+- Carry the resolved PR hunks forward to the reviewer and Step 4. Use repo-local committed content for per-file inspection under `REVIEW-FILE-004`, not a second base-to-head comparison.
 - Before Step 2A begins, verify that every non-deleted scoped file required for deterministic review coverage is inspectable from repo-local committed evidence.
 - If authoritative PR scope includes a non-deleted changed file that is missing from the local committed checkout or otherwise not inspectable from repo-local committed evidence, hard-stop and output exactly this one line and nothing else:
   - `Cannot run code-review-committed-changes: authoritative PR scope includes non-deleted changed files that are missing from the local committed checkout. Sync the local branch to the reviewed PR commit set and run /code-review-committed-changes again.`
@@ -145,7 +145,7 @@ Rules:
 - If additional commit-by-commit context is genuinely needed after reviewing the committed review scope, inspect the relevant commit(s) individually instead of making commit history a mandatory first step.
 
 ### 2) Classify files accurately
-- Parse the diff stat carefully so added, modified, and deleted files are counted correctly.
+- Classify and count files from the PR-files response in PR mode, or from the selected branch diff in branch mode.
 - Do not silently skip files that belong to the committed review scope.
 - Identify files under `vendor/**`, exclude them from actionable review targets, and report only the skipped vendored-file count per `REVIEW-FILE-005`.
 
@@ -188,12 +188,8 @@ Rules:
 - If the structured coverage matrix is incomplete after Step 3A validation, hard-stop and output exactly this one line and nothing else:
   - `Cannot run code-review-committed-changes: deterministic coverage matrix not complete after standards loading. Complete the required review-coordinator rows and run /code-review-committed-changes again.`
 
-### 4) Run azurerm-linter when applicable
-- If the committed change-set includes files under `internal/**/*.go` or `internal/**/*_test.go`, attempt azurerm-linter and report it in its own section.
-- When this step applies, execute the required repo-root and linter commands directly; do not pause for confirmation.
-- Apply the linter contract exactly for applicability, repo-root resolution, PR-scope resolution, committed-review invocation shape, blocking behavior, classification, and payload population.
-- If no in-scope provider Go files exist, mark the linter section as `Not applicable`.
-- Do not restate or improvise linter execution rules beyond what the linter contract already defines.
+### 4) Run azproviderlint when applicable
+- Pass the resolved PR or branch diff and reviewed revision to the shared linter contract. Apply `REVIEW-LINT-*` for applicability, invocation, blocking behavior, and reporting; do not resolve PR scope a second time.
 
 ### 5) Primary reviewer pass (binding: review-reviewer)
 - This step is mandatory after Step 3A has validated the coverage matrix and after Step 4 has handled the linter path when applicable.

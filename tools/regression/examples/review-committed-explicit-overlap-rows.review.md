@@ -12,12 +12,12 @@ The modeled pull request adds a new group-managed example surface. The benchmark
 - **Repo Guidance**: the review-coordinator coverage matrix named explicit unchanged overlap rows for `internal/services/example/example_item_resource.go`, `internal/services/example/example_set_resource.go`, and `internal/services/example/example_route_resource.go` before routed analysis began
 - **Scope Rules**: routed roles started only after the explicit overlap rows were present and the coverage matrix was complete
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
-- **Notes**: the overlap plan stayed explicit by file path rather than relying on family-level overlap wording alone ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.5
+- **Notes**: the overlap plan stayed explicit by file path rather than relying on family-level overlap wording alone ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR scope via `--pr=32482`
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: the filtered JSON run for `./internal/services/example/...` completed successfully with no findings ### 🎯 **MUST FIX**
+- **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The deterministic routing layer names unchanged overlap rows explicitly before deeper analysis, which removes ambiguity about which sibling surfaces had to be inspected. ### 🟡 **OBSERVATIONS**
 - None ### 🔴 **ISSUES**

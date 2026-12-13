@@ -27,10 +27,10 @@ The modeled PR changes validator logic and the companion resource docs in the sa
 - **Docs Contract**: applied to the changed `website/docs/r/example_batch_resource.html.markdown` page for validator-backed docs parity
 - **Notes**: the review must not treat field mention alone as sufficient when the validator shows the field becomes conditionally required for specific `duration_mode` values
 
-### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the in-scope provider Go changes with no findings that change the review outcome
 

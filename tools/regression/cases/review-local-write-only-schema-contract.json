@@ -58,7 +58,7 @@
     "mustHaveSections": [
       "CHANGE SUMMARY",
       "FILES CHANGED",
-      "AZURERM LINTER",
+      "AZPROVIDERLINT",
       "ISSUES"
     ],
     "mustIncludeMarkers": [

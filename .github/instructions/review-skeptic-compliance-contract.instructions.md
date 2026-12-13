@@ -61,7 +61,7 @@ When the skeptic proposes a finding, weigh evidence in this order:
 1. The changed files and the actual diff under review
 2. Current workspace contributor guidance and file-scoped instructions
 3. Current workspace implementation details, tests, and surrounding code
-4. Tool output, including azurerm-linter
+4. Tool output, including azproviderlint
 5. External references for semantics only, when workspace evidence is insufficient
 
 If a proposed finding cannot be backed by this evidence, it is not a valid workflow finding.

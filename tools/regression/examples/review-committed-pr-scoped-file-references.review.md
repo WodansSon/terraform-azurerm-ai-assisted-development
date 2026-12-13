@@ -13,12 +13,12 @@ The modeled pull request already has authoritative PR scope. The benchmarked req
 - **Repo Guidance**: committed-review path applied with authoritative PR scope
 - **Scope Rules**: `REVIEW-FILE-004` and `REVIEW-EVID-*` were directly relevant because the review had authoritative PR metadata and needed stable rendered references
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
-- **Notes**: rendered file references remain repo-scoped throughout the review body ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.5
+- **Notes**: rendered file references remain repo-scoped throughout the review body ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR scope via `--pr=32482`
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: the filtered JSON run for `./internal/services/example/...` completed successfully with no findings ### 🎯 **MUST FIX**
+- **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The rendered review keeps `internal/services/example/example_group_resource.go` and `website/docs/r/example_group_resource.html.markdown` as stable repo-scoped references rather than editor-local links. ### 🟡 **OBSERVATIONS**
 - None ### 🔴 **ISSUES**

@@ -121,7 +121,7 @@ These IDs come from `.github/instructions/code-review-compliance-contract.instru
 | `REVIEW-SCOPE-*` | File-type-specific review coverage | Which extra checks applied because of the file type or content |
 | `REVIEW-TEST-*` | Acceptance-test review guidance | How embedded Terraform, ImportStep, or requires-import patterns were evaluated |
 | `REVIEW-OBS-*` | Observation-only design guidance | Non-blocking design preferences that should not automatically become Issues |
-| `REVIEW-LINT-*` | `azurerm-linter` behavior | How the linter should be run, interpreted, and surfaced in review output |
+| `REVIEW-LINT-*` | `azproviderlint` behavior | How the linter should be run, interpreted, and surfaced in review output |
 | `REVIEW-OUT-*` | Output semantics | How the final review should be structured and worded |
 
 ## Common `REVIEW-*` Examples
@@ -153,6 +153,7 @@ This means the review applied the committed-review PR-scope rules.
 In practice, the review should:
 
 - use authoritative PR scope instead of drifting into unrelated branch-only commits
+- read changed lines from the PR patch and surrounding code from the matching local commit; a complete PR patch does not require the base commit in your clone
 - treat an explicit PR number as a prompt to try a direct shell-native HTTPS PR-files request first
 - prefer a JSON-returning HTTPS request shape for PR files, and never treat terminal spill banners or saved-output wrapper text as the JSON payload itself
 - ignore summary-only PR metadata, browser links, and forbidden spill-file paths as non-authoritative initial scope, including saved-output artifacts under `workspaceStorage` or `chat-session-resources`; once authoritative PR scope is already established from an allowed source, a current-run transient transport artifact may still be used as a buffer without becoming a new source of truth
@@ -230,10 +231,10 @@ In practice, the review should:
 
 ### `REVIEW-LINT-*`
 
-These rules come from `.github/instructions/review-linter-compliance-contract.instructions.md` and explain how `azurerm-linter` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
+These rules come from `.github/instructions/review-linter-compliance-contract.instructions.md` and explain how `azproviderlint` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
 
 - Whether the linter was applicable
-- The simplified baseline invocation model: one filtered JSON-mode run from the repo root
+- Which packages the provider's pinned plugin analyzed and which changed lines were eligible for reporting
 - Why the linter section is `Issues found`, `No issues`, `Not applicable`, or `Not run`
 - How linter findings were turned into review Issues
 

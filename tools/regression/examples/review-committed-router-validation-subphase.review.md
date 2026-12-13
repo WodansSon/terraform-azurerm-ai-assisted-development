@@ -12,12 +12,12 @@ The modeled pull request needs the deterministic coverage matrix to be validated
 - **Repo Guidance**: the already-loaded `review-coordinator` skill owned the validation sub-phase that confirmed row existence, window coverage, issue-class coverage, overlap-row materialization, and evidence-backed completion status
 - **Scope Rules**: findings and routed roles stayed blocked until the router validation sub-phase succeeded
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
-- **Notes**: completion was not declared through prompt prose alone; the router validation sub-phase was the canonical completion gate ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.5
+- **Notes**: completion was not declared through prompt prose alone; the router validation sub-phase was the canonical completion gate ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR scope via `--pr=32482`
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: the filtered JSON run for `./internal/services/example/...` completed successfully with no findings ### 🎯 **MUST FIX**
+- **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The workflow now makes the router validation sub-phase the canonical completion gate, which reduces the chance that future prompt edits weaken completion enforcement through prose-only interpretation. ### 🟡 **OBSERVATIONS**
 - None ### 🔴 **ISSUES**

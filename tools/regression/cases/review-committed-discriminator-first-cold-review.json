@@ -85,7 +85,7 @@
     "mustHaveSections": [
       "CHANGE SUMMARY",
       "FILES CHANGED",
-      "AZURERM LINTER",
+      "AZPROVIDERLINT",
       "OBSERVATIONS",
       "ISSUES",
       "OVERALL ASSESSMENT"

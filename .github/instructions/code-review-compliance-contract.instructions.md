@@ -21,7 +21,7 @@ Two independent review workflows MUST follow this contract:
 
 The entry-point skills define the execution flow and output template.
 This core contract defines the shared review rules, evidence hierarchy, finding classification, handoff model, coverage routing, and output semantics.
-`azurerm-linter` execution and reporting are defined by `.github/instructions/review-linter-compliance-contract.instructions.md`.
+`azproviderlint` execution and reporting are defined by `.github/instructions/review-linter-compliance-contract.instructions.md`.
 
 ## Canonical sources of truth (precedence)
 
@@ -73,7 +73,7 @@ When a review claim affects correctness, severity, or merge readiness, use this 
 1. Changed files and the actual diff under review
 2. Current workspace contributor guidance and file-scoped instructions
 3. Current workspace implementation details, tests, and surrounding code
-4. Tool output, including azurerm-linter
+4. Tool output, including azproviderlint
 5. External references for semantics only, when workspace evidence is insufficient
 
 If evidence is missing for a claim that would change severity or requested action, do not guess.
@@ -354,7 +354,9 @@ Local review scope decision table:
 - Rule: After authoritative PR scope has already been established from an allowed source, the current run may generate a transient local transport artifact from that already-authoritative dataset when needed for size or tool-shape reasons, as long as the workflow does not treat that artifact itself as a new authoritative source and the artifact is used only as a transport buffer for the current run.
 - Rule: Tool-generated wrapper text such as "output too large" notices, saved-output banners, or other transport metadata is never part of the authoritative PR-files payload and must not be parsed as if it were the JSON response body.
 - Rule: Do not use local `gh api` as an automatic fallback for PR file retrieval. Use `gh` only when the user explicitly asks to use `gh`. If the direct shell-native HTTPS request and the remaining allowed non-CLI GitHub-backed PR-files paths do not yield authoritative PR scope, fail closed for lack of authoritative PR scope. Fall back to `origin/main...HEAD` only when no authoritative pull request metadata exists or when the user explicitly requests a branch-wide committed review.
-- Rule: If explicit user-supplied PR context and environment PR context conflict, committed review must fail closed unless the user explicitly says the supplied PR should override the active or viewed PR context. After the authoritative PR changed-file set is resolved, inspect committed content using repo-local evidence such as the committed diff, `git show`, and targeted file reads rather than repeated remote PR-content fetches.
+- Rule: If explicit user-supplied PR context and environment PR context conflict, committed review must fail closed unless the user explicitly says the supplied PR should override the active or viewed PR context.
+- Rule: Retain the authoritative PR file statuses, counts, and patch hunks needed for review. Use complete PR hunks for changed lines, including lint scope; use local committed blobs at the reviewed head (for example `git show HEAD:<path>` when `HEAD` matches) for file contents and surrounding context. Do not fetch, resolve a local merge base, or run `git diff <PR-base>...HEAD` to recreate a complete PR patch. The PR base need not exist locally.
+- Rule: A file list or line count alone does not locate changed lines. For a modified text file, use the hunk ranges and check the added and removed hunk lines against the PR file's `additions` and `deletions`. If a required patch is missing or truncated and the needed lines cannot be established from allowed evidence for that same PR, disclose the gap; do not treat it as an empty diff or substitute a branch diff. Existing file-availability and coverage gates still apply.
 - Rule: After authoritative PR scope is resolved, committed review must verify that every non-deleted scoped file needed for deterministic review coverage is inspectable from repo-local committed evidence before coverage-matrix build or standards loading continues.
 - Rule: If authoritative PR scope includes a non-deleted changed file that is missing from the local committed checkout or otherwise not inspectable from repo-local committed evidence, fail closed with a file-availability error; do not silently skip that file and do not degrade the condition into a generic coverage-matrix-incomplete result.
 
@@ -488,7 +490,7 @@ Committed review scope decision table:
 - Rule: For `*_test.go` files containing embedded Terraform configuration, flag Terraform configuration lines whose indentation is not two spaces, including tab-indented lines and mixed tab-and-space indentation.
 - Rule: In acceptance-test Terraform blocks, expect two-space indentation for configuration lines and do not accept tabs anywhere in Terraform configuration indentation.
 - Rule: Scope this rule only to embedded Terraform blocks inside Go acceptance-test strings; do not treat tabs in normal Go source as a formatting issue.
-- Rule: Do not assume `azurerm-linter` will catch formatting problems inside embedded Terraform strings.
+- Rule: Do not assume `azproviderlint` will catch formatting problems inside embedded Terraform strings.
 
 ## Observation-only design guidance
 

@@ -83,8 +83,8 @@ When you give specific commands, I'll act directly:
 
 **Windows/WSL Environment Considerations:**
 - For actual Go toolchain commands (`go mod tidy`, `go mod vendor`, `go test`, etc.), **always use WSL terminal** in this repository
-- Do not treat standalone locally installed CLIs such as `azurerm-linter`, `git`, or the installer scripts as Go commands solely because they operate on Go files or review Go changes
-- PowerShell is suitable for: git operations, file operations, simple directory navigation, and native local CLI execution such as `azurerm-linter`
+- For provider review linting, use the toolchain environment and pinned driver specified by `.github/instructions/review-linter-compliance-contract.instructions.md`.
+- PowerShell is suitable for Git operations, file operations, and native installer scripts.
 - When in doubt about environment compatibility, prefer WSL for build/test operations
 
 ## 📝 **COMMIT MESSAGE STANDARDS**

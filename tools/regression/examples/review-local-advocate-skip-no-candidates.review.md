@@ -12,7 +12,7 @@ The change aligns wording between the dedicated advocate skill and the advocate 
 - **Repo Guidance**: AI-customization review scope applied for `.github/instructions/**` and `.github/skills/**`
 - **Scope Rules**: `REVIEW-SCOPE-004` was directly relevant because the change touched AI customization files
 - **Docs Contract**: not applicable
-- **Notes**: the change is wording alignment only and does not alter shipped runtime boundaries or output semantics ### 🧰 **AZURERM LINTER**
+- **Notes**: the change is wording alignment only and does not alter shipped runtime boundaries or output semantics ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

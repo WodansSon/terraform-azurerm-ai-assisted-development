@@ -34,10 +34,10 @@ The modeled pull request adds a new group-managed resource, but the real risk is
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
 - **Notes**: the review did not let the active new grouped-management file suppress inspection of the unchanged overlap surface `internal/services/example/example_item_resource.go`
 
-### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.5
+### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: the filtered JSON run completed successfully for the in-scope provider Go changes with no findings that change the review outcome
 

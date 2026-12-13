@@ -53,7 +53,7 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
-      "AZURERM LINTER"
+      "AZPROVIDERLINT"
     ]
   },
   "notes": "Use this case to benchmark the exception-aware singleton no-list review behavior added after the Durable Task retention-policy false positive."

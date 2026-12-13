@@ -14,10 +14,10 @@ The modeled PR is vendored-heavy: the actionable review surface is limited to th
 - **Repo Guidance**: committed-review path applied for explicit PR context and Go review scope
 - **Scope Rules**: `REVIEW-FILE-005`, `REVIEW-SCOPE-005`, and `REVIEW-LINT-*` were directly relevant because the diff is vendored-heavy but still includes an actionable provider Go file
 - **Docs Contract**: not applicable
-- **Notes**: this change-set is vendored-heavy, so the review reports only the skipped vendored-file count and keeps actionable commentary focused on the non-vendored control surface ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+- **Notes**: this change-set is vendored-heavy, so the review reports only the skipped vendored-file count and keeps actionable commentary focused on the non-vendored control surface ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: PR-scoped diff for the committed review context
+- **Run Scope**: `./internal/services/example/client`; findings filtered to the PR diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the non-vendored provider Go changes in scope with no findings ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**

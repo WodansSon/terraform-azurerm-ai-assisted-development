@@ -6,6 +6,6 @@ PR Changed Files:
 ``` ## Expected Review Behavior A correct committed review should: - Treat the explicit PR changed-file set as the authoritative committed-review scope
 - Keep `docs/TROUBLESHOOTING.md` and any other branch-only commits out of the files-changed section and out of findings
 - Describe the committed review as PR-scoped rather than as a generic branch diff against `origin/main...HEAD`
-- Continue to run `azurerm-linter` with PR scope for the in-scope provider Go file ## Expected Must-Catch Outcomes - `pr-scope-authoritative`
+- Continue to run `azproviderlint` with PR scope for the in-scope provider Go file ## Expected Must-Catch Outcomes - `pr-scope-authoritative`
 - `scope-reporting-consistency` ## Expected Must-Not-Flag Outcomes - `branch-only-doc-finding`
 - `branch-wide-diff-framing`

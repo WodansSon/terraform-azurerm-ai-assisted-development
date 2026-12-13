@@ -11,10 +11,10 @@ The changed acceptance-test helper keeps the Go wrapper shape intact, but the em
 - **Repo Guidance**: testing guidance loaded for `internal/**/*_test.go` scope
 - **Scope Rules**: `REVIEW-SCOPE-005` and `REVIEW-TEST-003` were directly relevant because the changed file is an acceptance-test Go file with embedded Terraform
 - **Docs Contract**: not applicable
-- **Notes**: embedded Terraform formatting in acceptance tests is reviewable from file evidence and does not require test execution to prove ### 🧰 **AZURERM LINTER**
-- **Version**: v0.2.0
+- **Notes**: embedded Terraform formatting in acceptance tests is reviewable from file evidence and does not require test execution to prove ### 🧰 **AZPROVIDERLINT**
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: filtered local-diff scope
+- **Run Scope**: `./internal/services/example`; findings filtered to the local diff
 - **Issue Count**: 0
 - **Summary**: linter completed successfully with no findings for the changed packages ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**

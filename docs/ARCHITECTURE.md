@@ -485,7 +485,7 @@ Docs components (quick links):
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
 
 - `/code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
-- `/code-review-committed-changes`: reviews committed branch changes against `origin/main`, prefers authoritative PR scope when available, and uses PR-scoped linting. When PR context is not already available, users can pass a PR number explicitly, for example `/code-review-committed-changes PR 12345`.
+- `/code-review-committed-changes`: prefers authoritative PR scope when available, otherwise reviews the branch diff against `origin/main`. Lint reporting uses the same selected diff. Users can select PR scope explicitly, for example `/code-review-committed-changes PR 12345`.
 - `/code-review-docs`: deterministic docs review for `website/docs/**` pages (enforces `hcl` code fences in Terraform examples, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource doc shape, function doc shape, import example ID shape validation, and human-readable timeout defaults).
 - `/review-architect`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed design-direction pass before final moderation is frozen.
 - `/review-skeptic`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed adversarial pass before final moderation is frozen.

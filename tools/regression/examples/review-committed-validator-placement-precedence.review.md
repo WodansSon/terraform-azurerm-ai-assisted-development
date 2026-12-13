@@ -14,7 +14,7 @@
 
 The committed change adds readable nested helper composition for `path_match` and a separate anonymous custom parser for `routing_expression`. Under `IMPL-SCHEMA-005`, established helper composition remains inline even when nested; only the genuinely complex parser crosses the service-local validator boundary.
 
-## AZURERM LINTER
+## AZPROVIDERLINT
 
 - **Status**: No issues
 - **Run Scope**: committed Go diff

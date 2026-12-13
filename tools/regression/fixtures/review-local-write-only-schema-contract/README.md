@@ -44,7 +44,7 @@ A correct local code review should:
 - require `validation.IntAtLeast(1)` on `password_wo_version`
 - leave the already symmetric `RequiredWith` relationship alone
 - avoid inventing CRUD, state, test, or documentation findings outside the established schema-only defect
-- report `azurerm-linter` execution in its dedicated section
+- report `azproviderlint` execution in its dedicated section
 
 ## Expected Must-Catch Outcomes
 

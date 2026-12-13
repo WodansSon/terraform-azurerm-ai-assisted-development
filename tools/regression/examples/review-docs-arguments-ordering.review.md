@@ -10,7 +10,7 @@ The docs update changes a field description and default wording, but it moves de
 - **Repo Guidance**: documentation guidance loaded
 - **Scope Rules**: docs-only review path applied
 - **Docs Contract**: `DOCS-ARG-*`, `DOCS-NOTE-*`, and `DOCS-WORD-*` were directly relevant
-- **Notes**: the review stays within the available docs and schema evidence and does not invent unsupported schema claims ### 🧰 **AZURERM LINTER**
+- **Notes**: the review stays within the available docs and schema evidence and does not invent unsupported schema claims ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable
 - **Run Scope**: n/a

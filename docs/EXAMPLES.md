@@ -381,7 +381,7 @@ You: /code-review-committed-changes PR 12345
 
 An explicit PR number makes the committed review go straight to the authoritative PR-files path for that PR before trying fallback recovery.
 
-If no valid PR can be determined, the committed review reports the linter section as `Not run` and tells you to create a draft PR or rerun with an explicit PR number.
+With no PR context, a branch review uses the selected `origin/main...HEAD` diff for lint reporting. You do not need to open a PR just to lint committed changes.
 
 ---
 
