@@ -532,11 +532,12 @@ Validation placement note:
 ## 🎨 Coding Style
 
 ### Copyright Header (Required)
-All Go files must include this exact copyright header at the top:
-```go
-// Copyright IBM Corp. 2014, 2025
-// SPDX-License-Identifier: MPL-2.0
-```
+
+Use the provider checkout's `.licenserc.yaml` for files covered by `header.paths` and not excluded by `header.paths-ignore`.
+
+- **Adding a missing Go header:** Use `header.license.content`, prefixing each line with `// `. Use the configured year, not the current calendar year.
+- **Reviewing an existing header:** Check it against `header.license.pattern`. Do not flag or rewrite a header solely because its year differs from the new-file template if the pattern accepts it.
+- If the reviewed revision predates `.licenserc.yaml`, follow that revision's copyright tooling and guidance. Do not apply a newer branch's template or infer a required year without evidence.
 
 ### Code Formatting (gofmt/gofumpt Enforced)
 - **gofmt**: All Go code must be formatted with `gofmt` (automatically handled by most editors)

@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **[Review]** - Committed PR reviews now reuse the PR patch for changed lines, including lint findings, without requiring the PR's base commit in the local clone.
 
 - **Maintainer/Workflow:**
+  - **[Implementation]** - Go copyright headers now follow the provider checkout's template, and reviews no longer require a year change when the checkout accepts the existing header.
   - **[Internal]** - Upstream contributor drift checks now authenticate GitHub Contents API requests in CI, avoiding unauthenticated rate-limit failures.
   - **[Internal]** - Updated repository validation dependencies and reviewed transitive overrides to resolve reported npm security findings without downgrading the link checker or weakening audit thresholds; documented compatibility exceptions and the remaining encoding-package deprecation.
 
