@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **User-Priority:**
-  - **[Review]** - Local and committed code reviews now use AzureRM's configured `azproviderlint` checks and report findings on changed Go lines without flagging unrelated package warnings. Branch reviews no longer need a PR number for linting.
+  - **[Review]** - Local and committed code reviews now use AzureRM's configured `azproviderlint` checks and report findings on changed Go lines without flagging unrelated package warnings. Branch reviews no longer need a PR number for linting. On Windows, reviews explain when WSL cannot run in the provider checkout and continue without lint coverage.
   - **[Docs]** - Documentation reviews and writing now require four-backtick outer fences when examples contain nested fenced code blocks, matching upstream reference documentation standards.
   - **[Installer]** - The four review and PR drafting slash commands now ship as skills under their existing names. Both upgrade and clean remove the retired prompt files without deleting unrelated workspace prompts.
 

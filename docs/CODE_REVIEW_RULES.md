@@ -233,7 +233,8 @@ In practice, the review should:
 
 These rules come from `.github/instructions/review-linter-compliance-contract.instructions.md` and explain how `azproviderlint` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
 
-- Whether the linter was applicable
+- Whether the selected diff contains eligible Go lines; docs-only reviews do not need WSL
+- Why a Windows review continued without lint coverage: WSL could not access the supported checkout, or WSL worked but the local driver had not been built
 - Which packages the provider's pinned plugin analyzed and which changed lines were eligible for reporting
 - Why the linter section is `Issues found`, `No issues`, `Not applicable`, or `Not run`
 - How linter findings were turned into review Issues

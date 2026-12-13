@@ -320,7 +320,9 @@ If Copilot does not already have PR context for your branch, pass the PR number 
 ```
 
 > [!NOTE]
-> To enable [azproviderlint](https://github.com/katbyte/azproviderlint) on a supported revision, run `make golangci-with-modules` at the root of the **AzureRM provider checkout you are reviewing** (WSL on Windows; your normal Go development shell on Linux or macOS). Both review skills reuse that build. Without it, the review continues without lint coverage. Older revisions without the integration need no setup. See [troubleshooting](docs/TROUBLESHOOTING.md) for other `Not run` reasons.
+> WSL is required on Windows **only for provider linting**, not to install the toolkit or run a code review. For eligible Go changes on a supported revision, both review skills check that WSL can access the provider checkout. If it cannot, the review explains why lint was skipped and continues.
+>
+> To enable [azproviderlint](https://github.com/katbyte/azproviderlint), run `make golangci-with-modules` at the root of the **AzureRM provider checkout you are reviewing** (in WSL on Windows or your normal Go development shell on Linux or macOS). Both review skills reuse that build. Older revisions without the integration need no setup. See [troubleshooting](docs/TROUBLESHOOTING.md#a-go-review-reports-that-provider-linting-was-not-run) for `Not run` reasons.
 
 If you want to reduce approval prompts for the harmless repo-root lookup used by the review skills, you can allow just that command in your VS Code user settings:
 

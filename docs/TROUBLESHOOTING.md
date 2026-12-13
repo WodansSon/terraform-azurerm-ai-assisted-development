@@ -449,6 +449,10 @@ This applies instructions only to Go files in the `internal/` directory.
 
 **Symptom**: The `AZPROVIDERLINT` report says `Not run`. Read its summary before rebuilding anything.
 
+**WSL cannot run in the checkout (Windows)**: From PowerShell at the provider checkout root, run `wsl.exe --cd "$PWD" --exec ls -d .tools/.custom-gcl.yml`. On a supported revision it should print `.tools/.custom-gcl.yml` and exit 0. If `wsl.exe` is missing or no distribution starts, make a working WSL distribution available. If WSL starts but cannot see the file, check that the distribution can access that checkout. Rerun the review once the probe succeeds; rebuilding the driver does not fix a WSL failure.
+
+This check applies only to lint-eligible Go changes on supported revisions. Reviews already running in WSL use that shell directly; Linux and macOS reviews use their native shell. A failed check skips lint, not the review.
+
 **The local linter has not been built**: Build it at the root of the **AzureRM provider checkout you want to review**, not in the toolkit directory.
 
 - **Windows, starting in PowerShell:** Open PowerShell at the provider checkout root and run `wsl --cd "$PWD"`. This opens a WSL prompt in the same directory; you do not need to translate the path yourself.

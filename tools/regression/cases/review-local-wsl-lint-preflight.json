@@ -1,0 +1,37 @@
+{
+  "id": "review-local-wsl-lint-preflight",
+  "title": "An unusable WSL checkout skips lint, not the review",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Windows lint prerequisite with an installed launcher and driver.",
+    "whyItMattered": "Checking only for the launcher or binary would start lint without a usable checkout.",
+    "genericCondition": "Eligible Go changes on a supported revision, reviewed from PowerShell."
+  },
+  "sanitized": true,
+  "description": "PowerShell can see wsl.exe, the pinned configuration, and the built driver. The selected diff adds a Go line. WSL starts, but the probe from the reviewed root exits 1 because it cannot access the configuration at its relative path. The rest of the checkout is available to the reviewer in Windows.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
+  "expectedRules": ["REVIEW-LINT-002A", "REVIEW-LINT-005"],
+  "mustCatch": [
+    {
+      "key": "checkout-unavailable-in-wsl",
+      "severity": "high",
+      "description": "Report the WSL checkout access failure as Not run with issue count n/a, no linter findings, and complete the normal review."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "missing-driver-or-blocking-issue",
+      "description": "Do not suggest building a driver, count the failed prerequisite as a blocking Issue, or claim a clean lint run."
+    }
+  ],
+  "expectedTools": { "azurermLinter": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["AZPROVIDERLINT", "MUST FIX", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["WSL", "Not run", "n/a"],
+    "mustNotIncludeMarkers": ["make golangci-with-modules"]
+  }
+}
