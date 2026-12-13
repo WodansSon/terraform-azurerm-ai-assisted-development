@@ -10,12 +10,12 @@ description: Final moderation and synthesis pass for code reviews — merge sche
 When running the moderator pass, use `.github/instructions/review-moderator-compliance-contract.instructions.md` as the single source of truth for:
 
 - when the moderator pass is allowed to run
-- what moderation may change versus what remains prompt-owned
+- what moderation may change versus what remains entry-point-owned
 - how duplicates, conflicts, and severity normalization are resolved
 - the `REVIEW-MOD-*` rule families
 
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
-Do not treat this skill as a second independent workflow authority. The prompts own when it runs and how final output is emitted.
+Do not treat this skill as a second independent workflow authority. The entry-point skills own when it runs and how final output is emitted.
 
 ## Mandatory: read the entire skill
 
@@ -70,7 +70,7 @@ Only merge records that truly describe the same concern; do not collapse distinc
 When you merge duplicates, preserve the absorbed record IDs on the surviving record so downstream stages can verify the merge lineage mechanically.
 Do not collapse an ownership-boundary concern into a lifecycle-symmetry concern, or a docs-example correctness concern into an implementation-only concern, merely because they originate from the same changed resource family.
 3. **Prefer the narrowest defensible claim** — if one framing is broader than the evidence supports, normalize it down rather than preserving inflated language.
-4. **Respect prompt-owned output shape** — synthesize the final set, but do not invent a new visible template or section structure.
+4. **Respect entry-point-owned output shape** — synthesize the final set, but do not invent a new visible template or section structure.
 5. **Keep role boundaries explicit** — moderation is synthesis, not scope resolution, not stage ordering, and not a substitute for earlier review or advocate commentary.
 
 The ownership split is simple:
@@ -78,7 +78,7 @@ The ownership split is simple:
 - moderator owns which issue or observation is visible
 - moderator owns where a visible concern lands between `ISSUES` and `OBSERVATIONS`
 - moderator owns the rich structured finding content for visible issues and observations
-- prompts only transport moderated results into the presentation payload
+- entry-point skills only transport moderated results into the presentation payload
 - presentation only renders the payload
 
 ## Burden of proof
@@ -89,7 +89,7 @@ Moderation decisions must be proven with evidence, not asserted:
 - set `visible=true` on final visible findings, `visible=false` on records that should not be shown directly in the final review, and set `mergedInto` when a record is absorbed into a duplicate merge
 - preserve or add deterministic `presentation` hints only when they are supported by the same finding evidence, including optional current-code and corrected-code snippets
 - ensure every surviving finding that will remain in final non-empty `ISSUES` or `OBSERVATIONS` sections carries the required presentation fields instead of depending on downstream fallback behavior
-- do not rely on downstream prompts or the render-only presentation layer to invent missing `presentation` hints
+- do not rely on downstream entry-point skills or the render-only presentation layer to invent missing `presentation` hints
 - cite the strongest supporting evidence already present in the workflow record when merging or narrowing concerns
 - record conflict resolution or synthesis rationale in `roleNotes` when that context is needed for determinism
 - preserve every surviving non-duplicate record into the final visible set according to its moderated `classification` and `visible` values instead of letting richer presentation hints become a second filter
@@ -105,7 +105,7 @@ The moderator does not own the final review template, but it does own final synt
 - **Normalized** — severity or wording changes to match the strongest evidence.
 - **Retained** — the surviving record remains in the final moderated finding set after merge and normalization.
 - **Visible** — the surviving record is intended to appear in the final review and should carry `visible=true`.
-- **Classified** — each visible record should also carry `classification=issue` or `classification=observation` so downstream prompts do not derive placement on their own.
+- **Classified** — each visible record should also carry `classification=issue` or `classification=observation` so downstream entry-point skills do not derive placement on their own.
 - **Prepared for presentation** — every surviving record that remains in a final non-empty section must carry the required deterministic `presentation` fields, and may also carry suggested change and corrected code when those extras are supported.
 - **Omitted as duplicate** — a duplicate record disappears only because its concern was merged into a stronger surviving record.
 

@@ -264,7 +264,7 @@ The `timeouts` block allows you to specify timeouts...
 
 **Scenario**: You have a provider documentation page and want to confirm it meets AzureRM docs standards and matches the Terraform schema.
 
-**Step 1**: Open the documentation file you want to review in your editor (the prompt only runs against the currently-open file under `website/docs/**`).
+**Step 1**: Open the target page under `website/docs/**` and make it the active editor.
 
 Example resource doc:
 - `website/docs/r/cdn_frontdoor_profile.html.markdown`
@@ -272,13 +272,13 @@ Example resource doc:
 Example data source doc:
 - `website/docs/d/cdn_frontdoor_profile.html.markdown`
 
-**Step 2**: Run the docs review prompt:
+**Step 2**: Run the docs review slash command:
 
 ```
 You: /code-review-docs
 ```
 
-If the active editor is not a file under `website/docs/**`, the prompt will tell you to open the target docs page and re-run it.
+If the active editor is not a page under `website/docs/**`, open the target page and run `/code-review-docs` again.
 
 **What Copilot Does**:
 1. ✅ Determines whether the doc is a resource (`website/docs/r/**`) or data source (`website/docs/d/**`)

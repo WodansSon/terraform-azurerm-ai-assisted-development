@@ -16,7 +16,7 @@ One workflow MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: perform the workflow false-positive-defense step by challenging existing findings, defending intentional design where supported, and attaching evidence-backed advocate commentary before the review output is frozen.
 
-The review prompts orchestrate when the advocate pass runs.
+The review entry-point skills orchestrate when the advocate pass runs.
 The advocate skill encapsulates the reusable advocate method.
 This contract defines the advocate-specific deterministic rules.
 This contract governs the advocate false-positive-defense pass only.
@@ -45,7 +45,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so the advocate skill and the review prompts reference the same requirement set without drifting.
+Rules are identified by stable IDs so the advocate skill and the review entry-point skills reference the same requirement set without drifting.
 
 ID format:
 - REVIEW-ADV-<NNN>

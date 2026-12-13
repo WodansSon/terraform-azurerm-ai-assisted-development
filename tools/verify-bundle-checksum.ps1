@@ -50,17 +50,6 @@ function Copy-ItemSafe {
     Copy-Item -Path $Path -Destination $Destination -Recurse -Force
 }
 
-function Get-ManifestEntries {
-    param(
-        [Parameter(Mandatory)]
-        [string]$ManifestPath
-    )
-
-    return @(Get-Content -LiteralPath $ManifestPath | ForEach-Object { $_.Trim() } | Where-Object {
-        $_ -and -not $_.StartsWith('#') -and -not $_.StartsWith('[')
-    })
-}
-
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $sourceInstaller = Join-Path $repoRoot 'installer'
 $runtimeLineEndingsScriptPath = Join-Path $PSScriptRoot 'validate-runtime-line-endings.ps1'
@@ -77,7 +66,7 @@ if ($StageFromRepo) {
     Copy-ItemSafe -Path (Join-Path $sourceInstaller 'modules') -Destination (Join-Path $stagingRoot 'modules')
 
     $manifestPath = Join-Path $sourceInstaller 'file-manifest.config'
-    foreach ($relativePath in Get-ManifestEntries -ManifestPath $manifestPath) {
+    foreach ($relativePath in (& (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPath $manifestPath)) {
         Copy-ItemSafe `
             -Path (Join-Path $repoRoot $relativePath) `
             -Destination (Join-Path (Join-Path $stagingRoot 'aii') $relativePath)

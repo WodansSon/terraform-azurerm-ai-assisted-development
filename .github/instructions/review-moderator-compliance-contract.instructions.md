@@ -16,7 +16,7 @@ One workflow MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: merge schema-conformant workflow findings, deduplicate overlaps, normalize severity and wording, and produce the final merged-and-normalized moderated finding set for downstream presentation, including an explicit deterministic empty-result freeze when no findings survive into moderation.
 
-The generic code review prompts orchestrate this contract.
+The local and committed review entry-point skills orchestrate this contract.
 The moderator skill encapsulates the reusable moderation method.
 This contract defines the moderator-specific deterministic rules.
 The shared workflow handoff schema lives at `.github/instructions/review-workflow-handoff.schema.json`.
@@ -46,7 +46,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so the moderator skill and the routed prompts reference the same requirement set without drifting.
+Rules are identified by stable IDs so the moderator skill and the entry-point skills reference the same requirement set without drifting.
 
 ID format:
 - REVIEW-MOD-<NNN>
@@ -81,7 +81,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: Every finding the moderator reads or emits in workflow scope must conform to `.github/instructions/review-workflow-handoff.schema.json`.
 - Rule: The moderator may enrich `roles`, `ruleReferences`, `roleNotes`, and `presentation`, but it must preserve the record identity and the shared core fields.
 - Rule: The moderator must not replace a structured record with prose that loses `id`, `scope`, `evidence`, `reasoning`, `confidence`, `classification`, or `visible`.
-- Rule: A routed prompt may invoke moderator with an explicit empty record set for the current run; that empty set is a valid schema-conformant moderation input and must be treated as a real finalization state, not as an implicit skip.
+- Rule: An entry-point skill may invoke moderator with an explicit empty record set for the current run; that empty set is a valid schema-conformant moderation input and must be treated as a real finalization state, not as an implicit skip.
 
 ### REVIEW-MOD-002A: Moderator owns deterministic presentation hints for surviving findings
 - Rule: For surviving moderated findings, the moderator must populate the `presentation` object on the shared handoff record whenever that finding will remain in a non-empty final `ISSUES` or `OBSERVATIONS` section and the required metadata can be stated deterministically from the finding and its evidence.
@@ -101,17 +101,17 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: `presentation.currentCode` may be set only when the moderator can identify the relevant current snippet deterministically from the finding evidence.
 - Rule: `presentation.codeLanguage` may be set only when `presentation.correctedCode` is present.
 - Rule: If a summary, impact summary, evidence block, suggested change, current code snippet, or corrected code snippet cannot be backed deterministically, leave the corresponding `presentation` field absent rather than inventing it, and do not keep that record in a non-empty final `ISSUES` or `OBSERVATIONS` section that requires structured presentation.
-- Rule: Downstream prompts and the render-only presentation layer must not invent missing `presentation.summary`, `presentation.reviewType`, `presentation.impact`, `presentation.evidence`, `presentation.suggestedChange`, `presentation.currentCode`, `presentation.correctedCode`, or `presentation.codeLanguage` fields on behalf of the moderator.
+- Rule: Downstream entry-point skills and the render-only presentation layer must not invent missing `presentation.summary`, `presentation.reviewType`, `presentation.impact`, `presentation.evidence`, `presentation.suggestedChange`, `presentation.currentCode`, `presentation.correctedCode`, or `presentation.codeLanguage` fields on behalf of the moderator.
 
 ### REVIEW-MOD-002B: Moderator owns final visibility
 - Rule: The moderator owns whether a moderated record is visible in the final review by setting `visible=true` or `visible=false` on the shared handoff record.
 - Rule: Final visible findings must carry `visible=true`.
 - Rule: Records absorbed into a genuine duplicate merge must carry `visible=false` and `mergedInto=<surviving-record-id>`.
-- Rule: Downstream prompts and the presentation layer must not override moderator-owned `visible` decisions.
+- Rule: Downstream entry-point skills and the presentation layer must not override moderator-owned `visible` decisions.
 
 ### REVIEW-MOD-002C: Moderator owns visible issue and observation semantics
 - Rule: For final `ISSUES` and `OBSERVATIONS`, the moderator is the sole owner of which concerns appear, whether they appear, and how surviving records are classified as `issue` or `observation`.
-- Rule: Generic review prompts may transport moderator-owned visibility, classification, and presentation data into the presentation payload, but they must not add a second policy layer for concern selection, placement, or rich finding semantics.
+- Rule: Review entry-point skills may transport moderator-owned visibility, classification, and presentation data into the presentation payload, but they must not add a second policy layer for concern selection, placement, or rich finding semantics.
 - Rule: The render-only presentation layer may format the supplied payload, but it must not reinterpret moderator-owned visibility or classification decisions.
 
 ### REVIEW-MOD-003: Duplicate concerns merge into one strongest record
@@ -163,22 +163,22 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 
 ### REVIEW-MOD-005: Final synthesis stays inside the downstream output contract
 - Rule: The moderator may decide the final merged-and-normalized moderated finding set from the workflow records it received, but it must not render or restructure the final reader-visible review body.
-- Rule: The moderator must not add a new reader-visible section that the prompt or downstream presentation renderer did not authorize.
+- Rule: The moderator must not add a new reader-visible section that the entry-point skill or downstream presentation renderer did not authorize.
 - Rule: Scope resolution, stage ordering, and final section names remain outside moderator authority even when moderation is enabled.
 - Rule: When the moderator receives an explicit empty record set, it must finalize that run as a deterministic empty moderated result rather than treating the absence of findings as a skipped moderation stage.
 
 ### REVIEW-MOD-006: Moderator routing must stay explicit
-- Rule: Only a prompt that explicitly routes the moderator pass may claim that `review-moderator` ran.
-- Rule: Generic code review prompts that route moderator must do so after earlier finding-generation and commentary passes and before final output is frozen.
+- Rule: Only an entry-point skill that explicitly routes the moderator pass may claim that `review-moderator` ran.
+- Rule: Review entry-point skills that route moderator must do so after earlier finding-generation and commentary passes and before final output is frozen.
 
 ## Output integration
 
 ### REVIEW-MOD-007: Moderator output is final synthesis, not role narration
 - Rule: The moderator must not narrate its internal merge or conflict-resolution process in the final review body.
-- Rule: Any reader-visible trace of moderator behavior must come through the final normalized finding set or an explicit verification marker authorized by the routed prompt.
+- Rule: Any reader-visible trace of moderator behavior must come through the final normalized finding set or an explicit verification marker authorized by the entry-point skill.
 
 ### REVIEW-MOD-008: Moderator output may prepare the render-only presentation layer
-- Rule: The moderator may enrich surviving workflow findings with deterministic `presentation` hints so the downstream render-only presentation layer can emit the richer legacy review hierarchy without the prompts inventing display semantics ad hoc.
+- Rule: The moderator may enrich surviving workflow findings with deterministic `presentation` hints so the downstream render-only presentation layer can emit the richer legacy review hierarchy without the entry-point skills inventing display semantics ad hoc.
 - Rule: Those hints must remain subordinate to the shared handoff record and must not become a second classification system.
 
 <!-- REVIEW-MOD-CONTRACT-EOF -->

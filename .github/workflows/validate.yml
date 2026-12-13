@@ -164,7 +164,11 @@ jobs:
             # Skip comments, empty lines, and section headers
             [[ "$line" =~ ^#.*$ ]] && continue
             [[ -z "$line" ]] && continue
-            [[ "$line" =~ ^\[.*\]$ ]] && continue
+            if [[ "$line" =~ ^\[.*\]$ ]]; then
+              section="$line"
+              continue
+            fi
+            [[ "$section" == "[RETIRED_PROMPT_FILES]" ]] && continue
 
             # Extract file path (format: source_path=destination_path)
             file_path=$(echo "$line" | cut -d'=' -f1)

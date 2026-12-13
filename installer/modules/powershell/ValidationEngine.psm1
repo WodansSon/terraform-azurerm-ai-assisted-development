@@ -404,15 +404,17 @@ function Test-UncommittedChange {
             return $results
         }
 
-        # Parse status output
+        $managedPaths = foreach ($section in 'MAIN_FILES', 'INSTRUCTION_FILES', 'PROMPT_FILES', 'SKILL_FILES', 'UNIVERSAL_FILES', 'RETIRED_PROMPT_FILES') {
+            if ($Global:ManifestConfig) { $Global:ManifestConfig.Sections[$section] }
+        }
+
         $statusLines = $status -split "`n" | Where-Object { $_ -match '\S' }
 
         foreach ($line in $statusLines) {
             $statusCode = $line.Substring(0, 2)
             $filePath = $line.Substring(3).Trim()
 
-            # Check if file is in .github/ directory (AI infrastructure)
-            $isAIInfra = $filePath -match '^\.github/(instructions|prompts|copilot-instructions\.md)'
+            $isAIInfra = $filePath -in $managedPaths
 
             if ($statusCode -match '^\?\?') {
                 # Untracked file
@@ -932,7 +934,7 @@ function Invoke-VerifyWorkspace {
     Checks for all required AI infrastructure files including:
     - Main copilot instructions
     - Detailed instruction files
-    - Prompts directory
+    - Manifest-listed prompts and skills
     - VS Code settings
 
     .PARAMETER BranchType
@@ -1083,105 +1085,31 @@ function Invoke-VerifyWorkspace {
             Write-Host "  [MISSING] $(Get-RelativePath $instructionsDir)/" -ForegroundColor Red
         }
 
-        # Check prompts directory
-        $promptsDir = $Global:InstallerConfig.Files.PromptFiles.Target
-        if (Test-Path $promptsDir -PathType Container) {
-            $results.Files += @{
-                Path = $promptsDir
-                ItemType = "Directory"
-                Status = "Present"
-                Description = "Prompts directory"
+        foreach ($kind in 'Prompt', 'Skill') {
+            $group = $Global:InstallerConfig.Files["${kind}Files"]
+            if (-not $group.Files) { continue }
+
+            $present = Test-Path -LiteralPath $group.Target -PathType Container
+            $status = if ($present) { 'Present' } else { 'Missing' }
+            $results.Files += @{ Path = $group.Target; ItemType = 'Directory'; Status = $status; Description = "${kind}s directory" }
+            if (-not $present) {
+                $results.Issues += ".github/$($kind.ToLowerInvariant())s"
+                Write-Host "  [MISSING] $(Get-RelativePath $group.Target)/" -ForegroundColor Red
+                continue
             }
-            Write-Host "  [FOUND  ] $(Get-RelativePath $promptsDir)/" -ForegroundColor Green
-
-            # Check specific prompt files
-            $requiredPrompts = $Global:InstallerConfig.Files.PromptFiles.Files
-
-            foreach ($file in $requiredPrompts) {
-                # Handle full repository paths vs relative paths
-                if ($file.StartsWith('.github/')) {
-                    # This is a full repository path - use it directly from workspace root
-                    $filePath = Join-Path $Global:WorkspaceRoot $file
-                } else {
-                    # This is a relative path - join with target directory
-                    $filePath = Join-Path $promptsDir $file
-                }
-
-                if (Test-Path $filePath) {
-                    $results.Files += @{
-                        Path = $file
-                        ItemType = "File"
-                        Status = "Present"
-                        Description = "Prompt file"
-                    }
+            Write-Host "  [FOUND  ] $(Get-RelativePath $group.Target)/" -ForegroundColor Green
+            foreach ($file in $group.Files) {
+                $filePath = Join-Path $workspaceRoot $file
+                $present = Test-Path -LiteralPath $filePath -PathType Leaf
+                $status = if ($present) { 'Present' } else { 'Missing' }
+                $results.Files += @{ Path = $file; ItemType = 'File'; Status = $status; Description = "$kind file" }
+                if ($present) {
                     Write-Host "    [FOUND  ] $file" -ForegroundColor Green
                 } else {
-                    $results.Files += @{
-                        Path = $file
-                        ItemType = "File"
-                        Status = "Missing"
-                        Description = "Prompt file"
-                    }
                     Write-Host "    [MISSING] $file" -ForegroundColor Red
                     $results.Issues += $file
                 }
             }
-        } else {
-            $results.Files += @{
-                Path = $promptsDir
-                ItemType = "Directory"
-                Status = "Missing"
-                Description = "Prompts directory"
-            }
-            $results.Issues += ".github/prompts"
-            Write-Host "  [MISSING] $(Get-RelativePath $promptsDir)/" -ForegroundColor Red
-        }
-
-        # Check skills directory
-        $skillsDir = $Global:InstallerConfig.Files.SkillFiles.Target
-        if (Test-Path $skillsDir -PathType Container) {
-            $results.Files += @{
-                Path = $skillsDir
-                ItemType = "Directory"
-                Status = "Present"
-                Description = "Skills directory"
-            }
-            Write-Host "  [FOUND  ] $(Get-RelativePath $skillsDir)/" -ForegroundColor Green
-
-            # Check specific skill files
-            $requiredSkills = $Global:InstallerConfig.Files.SkillFiles.Files
-
-            foreach ($file in $requiredSkills) {
-                $filePath = Join-Path $Global:WorkspaceRoot $file
-
-                if (Test-Path $filePath) {
-                    $results.Files += @{
-                        Path = $file
-                        ItemType = "File"
-                        Status = "Present"
-                        Description = "Skill file"
-                    }
-                    Write-Host "    [FOUND  ] $file" -ForegroundColor Green
-                } else {
-                    $results.Files += @{
-                        Path = $file
-                        ItemType = "File"
-                        Status = "Missing"
-                        Description = "Skill file"
-                    }
-                    Write-Host "    [MISSING] $file" -ForegroundColor Red
-                    $results.Issues += $file
-                }
-            }
-        } else {
-            $results.Files += @{
-                Path = $skillsDir
-                ItemType = "Directory"
-                Status = "Missing"
-                Description = "Skills directory"
-            }
-            $results.Issues += ".github/skills"
-            Write-Host "  [MISSING] $(Get-RelativePath $skillsDir)/" -ForegroundColor Red
         }
 
         # Check .vscode/settings.json

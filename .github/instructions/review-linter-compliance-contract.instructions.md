@@ -10,16 +10,16 @@ This file is the single source of truth for `azurerm-linter` execution and repor
 
 Two independent review workflows MUST follow this contract:
 
-- Consumer: `.github/prompts/code-review-local-changes.prompt.md`
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
   - Role: Auditor
   - Requires EOF Load: yes
   - Goal: execute and classify `azurerm-linter` deterministically for local workspace reviews.
-- Consumer: `.github/prompts/code-review-committed-changes.prompt.md`
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
   - Role: Auditor
   - Requires EOF Load: yes
   - Goal: execute and classify `azurerm-linter` deterministically for committed branch or PR reviews.
 
-The prompts define when the linter step runs.
+The entry-point skills define when the linter step runs.
 This contract defines how `azurerm-linter` is executed, classified, and serialized into the final review payload.
 
 ## Canonical sources of truth (precedence)
@@ -44,7 +44,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so both review prompts can reference the same linter requirement set without drifting.
+Rules are identified by stable IDs so both review entry-point skills can reference the same linter requirement set without drifting.
 
 ID format:
 - REVIEW-LINT-<NNN>
@@ -57,7 +57,7 @@ Area:
 When a linter claim affects applicability, status, or reported findings, use this evidence order:
 
 1. The completed current-run `azurerm-linter` output
-2. The current review scope resolved by the active prompt
+2. The current review scope resolved by the active entry-point skill
 3. The shared code review contract
 4. This contract
 
@@ -68,7 +68,7 @@ If evidence is missing for a linter claim that would change the status or report
 ## azurerm-linter
 
 ### REVIEW-LINT-001: Include linter execution data in every review payload
-- Rule: Both review prompts must populate linter execution data in the final review payload.
+- Rule: Both review entry-point skills must populate linter execution data in the final review payload.
 - Rule: That payload data must exist even when the tool is not applicable or cannot be run.
 
 ### REVIEW-LINT-002: Run azurerm-linter when the scoped changes include provider Go files
@@ -76,7 +76,7 @@ If evidence is missing for a linter claim that would change the status or report
 - Rule: If no such files are in scope, set the linter payload status to `Not applicable`.
 
 ### REVIEW-LINT-002A: Local installation is required for linter execution
-- Rule: Review prompts should rely on a locally installed `azurerm-linter` binary.
+- Rule: Review entry-point skills should rely on a locally installed `azurerm-linter` binary.
 - Rule: Treat `azurerm-linter` as a standalone locally installed CLI, not as a Go toolchain command.
 - Rule: Do not fetch or execute `azurerm-linter` via `go run` from a remote module path during review.
 - Rule: The minimum supported `azurerm-linter` version for review is `v0.2.0`.
@@ -93,7 +93,7 @@ If evidence is missing for a linter claim that would change the status or report
 - Rule: Use `run_in_terminal` in `mode: "sync"` for azurerm-linter without an explicit timeout so the tool can wait for natural completion in one blocking call.
 - Rule: If that sync azurerm-linter call unexpectedly returns control with a live terminal ID or a runtime note that the command may still be running, treat that state as still blocked. Do not inspect partial terminal output, do not resume other review work, and do not emit user-visible commentary until the same linter run has completed and the linter payload can be classified.
 - Rule: Do not kill, restart, or replace the active linter run, and do not launch a second azurerm-linter pass during normal review merely because the primary run did not yield valid stdout JSON.
-- Rule: If the primary linter run does not produce a classifiable completed result, do not continue the review from file evidence alone; fail closed with `Not run` in the linter payload or hard-stop the review as the active prompt requires.
+- Rule: If the primary linter run does not produce a classifiable completed result, do not continue the review from file evidence alone; fail closed with `Not run` in the linter payload or hard-stop the review as the active entry-point skill requires.
 
 azurerm-linter execution-state decision table:
 
@@ -124,7 +124,7 @@ azurerm-linter execution-state decision table:
 - Rule: Allowed PR number sources are:
   - the active pull request context, when available
   - the currently open or viewed pull request context, when available
-  - an explicit PR number provided by the user or prompt invocation text
+  - an explicit PR number provided by the user or in the slash command invocation
 - Rule: Do not guess or invent a PR number from the branch name, diff text, commit messages, or other ambiguous signals.
 - Rule: If explicit user-supplied PR context conflicts with environment PR context and there is no explicit user override, do not run the linter.
 - Rule: If committed review cannot determine a valid PR number, report the linter payload as `Not run` with a concise summary that instructs the user to provide an explicit PR number or run the review from an active ready-for-review pull request context.
@@ -145,7 +145,7 @@ azurerm-linter execution-state decision table:
 ### REVIEW-LINT-003B: Treat flag and usage parse errors as Not run due to invocation error
 - Rule: If azurerm-linter exits with a flag parsing or usage error such as `flag provided but not defined` and prints its usage help, classify the linter payload as `Not run`.
 - Rule: In this case, record the command error in the payload summary, keep the actionable-finding payload empty except for the explicit empty-state marker, and do not emit an install hint unless there is separate evidence that the binary is missing.
-- Rule: When the corrected command form is deterministic from the prompt context, include that correction in the payload summary.
+- Rule: When the corrected command form is deterministic from the review invocation, include that correction in the payload summary.
 
 ### REVIEW-LINT-003C: Prefer JSON payloads when available
 - Rule: When azurerm-linter emits a valid JSON payload, treat that payload as the authoritative source for the linter payload object and actionable-finding entries.
@@ -157,7 +157,7 @@ azurerm-linter execution-state decision table:
 ### REVIEW-LINT-003D: Only truly unclassifiable linter completion fails closed
 - Rule: If the primary azurerm-linter run completes and deterministically reports findings, zero findings, or a known `Not applicable`/`Not run` shape, classify that completed result normally.
 - Rule: Fail closed only when the primary azurerm-linter run completes but still does not produce a classifiable result for the required review flow.
-- Rule: In that case, either report the linter payload as `Not run` with a concise reason from the completed run or hard-stop if the active prompt requires a classifiable linter result before review output.
+- Rule: In that case, either report the linter payload as `Not run` with a concise reason from the completed run or hard-stop if the active entry-point skill requires a classifiable linter result before review output.
 - Rule: Do not replace missing linter classification with broader ad hoc file auditing or first-person narration about continuing anyway.
 
 ### REVIEW-LINT-003E: Completed zero-issue runs are valid classifications

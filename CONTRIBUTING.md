@@ -14,7 +14,7 @@ Thank you for your interest in contributing! This is a community-maintained proj
 This repo is primarily:
 
 - An installer (PowerShell + Bash) and file manifest
-- A distribution mechanism for `.github/` content (prompts, instructions, and skills)
+- A distribution mechanism for `.github/` content (instructions and skills)
 - CI workflows validating markdown/scripts and release bundles
 
 When in doubt, keep changes scoped and easy to review.
@@ -22,7 +22,6 @@ When in doubt, keep changes scoped and easy to review.
 ### What to change (common areas)
 
 - **Installer**: [installer/](installer/) and [installer/modules/](installer/modules/)
-- **AI prompts**: [.github/prompts/](.github/prompts/)
 - **AI instructions**: [.github/instructions/](.github/instructions/)
 - **AI skills**: [.github/skills/](.github/skills/)
 - **CI workflows**: [.github/workflows/](.github/workflows/)

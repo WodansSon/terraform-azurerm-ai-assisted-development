@@ -86,8 +86,8 @@ After editing a docs page:
 
 Deterministic audit boundary:
 
-- `.github/prompts/code-review-docs.prompt.md` remains the explicit deterministic auditor when the user asks for audit-style output or when parity with the dedicated docs auditor is the point of the task
-- do not require the user to run multiple prompts for an ordinary docs-writing workflow when this skill can complete the requested edit directly
+- `.github/skills/code-review-docs/SKILL.md` remains the explicit deterministic auditor when the user asks for audit-style output or when parity with the dedicated docs auditor is the point of the task
+- do not require a separate `/code-review-docs` invocation when this skill can complete the requested edit directly
 
 ## Contract compliance (mandatory; prevents drift)
 

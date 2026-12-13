@@ -29,11 +29,11 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B')
         },
         [PSCustomObject]@{
-            path = '.github/prompts/code-review-local-changes.prompt.md'
+            path = '.github/skills/code-review-local-changes/SKILL.md'
             ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B')
         },
         [PSCustomObject]@{
-            path = '.github/prompts/code-review-committed-changes.prompt.md'
+            path = '.github/skills/code-review-committed-changes/SKILL.md'
             ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B')
         }
     )

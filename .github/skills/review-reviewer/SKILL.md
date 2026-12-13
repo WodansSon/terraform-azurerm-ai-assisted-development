@@ -1,6 +1,6 @@
 ---
 name: review-reviewer
-description: Primary review pass for code reviews — inspect the in-scope change-set, apply mandatory issue-class checks, emit schema-conformant handoff records, and freeze the pre-routed findings set for later review roles. Use when a code-review workflow needs the concrete reviewer behavior to live in a reusable skill instead of inside prompt Step 5.
+description: Primary review pass for code reviews — inspect the in-scope change-set, apply mandatory issue-class checks, emit schema-conformant handoff records, and freeze the pre-routed findings set for later review roles. Invoked by the local and committed review entry-point skills at Step 5.
 ---
 
 # Review Reviewer (primary review pass)
@@ -20,7 +20,7 @@ When running the reviewer pass, use these sources in this order:
 - `.github/instructions/review-coverage-matrix.schema.json`
   - authoritative for the coverage matrix shape and linkage-state containers the primary pass must keep current
 - file-scoped instructions and companion guidance loaded for the in-scope files under `REVIEW-SCOPE-*`
-  - authoritative for scoped implementation, docs, testing, and provider-specific expectations once the prompt has loaded them
+  - authoritative for scoped implementation, docs, testing, and provider-specific expectations once the entry-point skill has loaded them
 
 Do not treat this skill as a second independent rule source. The contracts and scoped instructions own the rules; this skill owns the reusable reviewer method.
 Do not treat this skill as a moderator, architect, skeptic, advocate, or presentation pass. It is the primary reviewer only.
@@ -35,8 +35,8 @@ Before running the reviewer pass, complete this checklist:
 
 - [ ] I have read this skill to EOF.
 - [ ] I have loaded `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-*` rules.
-- [ ] I have the resolved review scope and a schema-conformant coverage matrix that has already passed the prompt-owned completion gate.
-- [ ] If provider Go or test files are in scope, the linter applicability decision for this run is already known from the prompt's linter step.
+- [ ] I have the resolved review scope and a schema-conformant coverage matrix that has already passed the coordinator's completion gate.
+- [ ] If provider Go or test files are in scope, the linter applicability decision for this run is already known from the entry-point skill's linter step.
 - [ ] If `website/docs/**/*.html.markdown` files are in scope, I have loaded `.github/instructions/docs-compliance-contract.instructions.md` to EOF and am applying exact `DOCS-*` rules to those docs files.
 - [ ] If `internal/**/*_test.go` files are in scope, I have loaded `.github/instructions/testing-compliance-contract.instructions.md` to EOF and am applying exact `TEST-*` rules to those test files.
 - [ ] I am producing structured handoff records and updated linkage state, not final reader-visible review output.
@@ -58,10 +58,10 @@ Rules:
 
 This skill is the reusable primary reviewer technique orchestrated inside:
 
-- `.github/prompts/code-review-local-changes.prompt.md`
-- `.github/prompts/code-review-committed-changes.prompt.md`
+- `.github/skills/code-review-local-changes/SKILL.md`
+- `.github/skills/code-review-committed-changes/SKILL.md`
 
-It runs after scope resolution, coverage-matrix build and validation, and the prompt-owned linter step when applicable.
+It runs after scope resolution, coverage-matrix build and validation, and the entry-point-owned linter step when applicable.
 It produces the frozen pre-routed findings set for later architect, skeptic, advocate, moderator, and presentation stages.
 
 ## Role
@@ -116,7 +116,7 @@ Reviewer findings must be proven with evidence, not asserted:
 - keep `emittedRecordIds` and `issueClassToRecordIds` current as concerns are discovered rather than reconstructing them later
 - preserve evidence-backed non-blocking concerns as `observation` records instead of dropping them because another issue is stronger
 - on variant-constrained surfaces, follow the contract-owned first-pass ownership and lifecycle requirements before treating later secondary findings as the lead result
-- apply exact `DOCS-*` and `TEST-*` rules only after the prompt has loaded the relevant docs and testing contracts for the current run
+- apply exact `DOCS-*` and `TEST-*` rules only after the entry-point skill has loaded the relevant docs and testing contracts for the current run
 - preserve separate records whenever the shared review contract and loaded scoped contracts make those concerns independently applicable
 - when a changed docs example and a changed implementation path both have evidence-backed defects, preserve both records rather than letting the implementation defect absorb the docs-example concern
 

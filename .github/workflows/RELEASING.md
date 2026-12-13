@@ -236,7 +236,7 @@ Expected success pattern:
 
 - **`terraform-azurerm-ai-assisted-development-v*.*.*.tar.gz`**
   - Complete repository snapshot
-  - Includes: instructions, prompts, installer, documentation
+  - Includes: instructions, skills, installer, documentation
   - For users who want to browse all files or contribute
 
 ## Version Numbering

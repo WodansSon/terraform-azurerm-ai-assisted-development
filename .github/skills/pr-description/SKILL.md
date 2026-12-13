@@ -8,7 +8,7 @@ user-invocable: false
 
 ## Scope
 
-Use this skill only when routed by `.github/prompts/draft-pr-description.prompt.md` inside `terraform-provider-azurerm` or a fork with the same repository name and expected structure.
+Use this skill only when routed by `.github/skills/draft-pr-description/SKILL.md` inside `terraform-provider-azurerm` or a fork with the same repository name and expected structure.
 
 This skill turns one compact local evidence set into one draft. It does not perform repository discovery, GitHub searches, network refreshes, policy reloads, tests, or final presentation.
 
@@ -17,7 +17,7 @@ This skill turns one compact local evidence set into one draft. It does not perf
 - Read `.github/instructions/pr-description-compliance-contract.instructions.md` to EOF.
 - Verify its final non-empty line is `<!-- PRDESC-CONTRACT-EOF -->`.
 - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
-- Use only evidence collected by the current prompt invocation.
+- Use only evidence collected by this invocation of `/draft-pr-description`.
 - Apply relevant `PRDESC-*` rules from the contract.
 
 ## Input handoff
@@ -34,18 +34,18 @@ Consume:
 - Explicit developer-provided facts and validation results.
 
 Do not run tools, rediscover the repository, or request audit-only evidence.
-Do not request exact-path searches or test-function inventories when the prompt already supplied matching changed paths.
+Do not request exact-path searches or test-function inventories when the entry-point skill already supplied matching changed paths.
 
 ## Drafting procedure
 
 ### Classify the change-set
 
 - Normalize changed paths to added, modified, renamed, copied, deleted, or untracked.
-- Trust the prompt's accepted recovered scope, including a scope recovered from a mainline integration merge's second parent; do not reintroduce paths excluded as incorporated history.
+- Trust the entry-point skill's accepted recovered scope, including a scope recovered from a mainline integration merge's second parent; do not reintroduce paths excluded as incorporated history.
 - Identify each user-facing Terraform surface and service package.
-- Consume the prompt's lightweight relationship graph and select one coherent primary surface or connected surface set.
+- Consume the entry-point skill's lightweight relationship graph and select one coherent primary surface or connected surface set.
 - Treat directly evidenced cross-service consumers, shared provider or framework helpers, common abstractions, and dependent resources as one change intent regardless of package boundaries.
-- Return control to the prompt for a hard stop only when two or more independent user-facing intents remain and no one title plus coherent description can represent them honestly. Never infer unrelated intent from package, path, file, or surface counts alone.
+- Return control to the entry-point skill for a hard stop only when two or more independent user-facing intents remain and no one title plus coherent description can represent them honestly. Never infer unrelated intent from package, path, file, or surface counts alone.
 - Keep registration, tests, documentation, Resource Identity, List Resource, generated, and vendored changes subordinate when they support the primary change.
 - Keep title-subordinate existing Resource, Data Source, Action, and provider changes eligible for body, PR type, and changelog treatment when their implementation evidence proves distinct user-facing behavior.
 - Build one concise material behavior inventory for every independently user-facing surface. Capture management or query scope, meaningful lifecycle semantics, plan/read/import type or ownership guards, computed outputs whose purpose matters, list filters or enumeration scope, state normalization or drift-prevention behavior, and removal or disable transitions that actively clear API-retained values.
@@ -102,6 +102,6 @@ Emit one object conforming to `.github/instructions/pr-description-draft.schema.
 - Use repo-relative paths only inside generated body content.
 - Do not render the four-section user response.
 
-Return the payload to the prompt for one stability check, in-memory schema conformance check, and presentation. Do not ask the prompt to reconstruct or serialize the payload through a terminal command.
+Return the payload to the entry-point skill for one stability check, in-memory schema conformance check, and presentation. Do not ask the entry-point skill to reconstruct or serialize the payload through a terminal command.
 
 <!-- PRDESC-SKILL-EOF -->

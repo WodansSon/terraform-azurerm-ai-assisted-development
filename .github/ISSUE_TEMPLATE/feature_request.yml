@@ -35,8 +35,8 @@ body:
     id: component
     attributes:
       label: Affected Component(s)
-      description: Please list the toolkit component, workflow, prompt, script, or documentation area this request is about.
-      placeholder: installer, regression harness, copilot instructions, review prompts
+      description: Please list the toolkit component, workflow, skill, script, or documentation area this request is about.
+      placeholder: installer, regression harness, Copilot instructions, review skills
     validations:
       required: true
   - type: input

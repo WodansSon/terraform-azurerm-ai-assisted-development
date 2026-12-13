@@ -10,16 +10,16 @@ This file is the single source of truth for code review compliance in this repos
 
 Two independent review workflows MUST follow this contract:
 
-- Consumer: `.github/prompts/code-review-local-changes.prompt.md`
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
   - Role: Auditor
   - Requires EOF Load: yes
   - Goal: review local workspace changes deterministically.
-- Consumer: `.github/prompts/code-review-committed-changes.prompt.md`
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
   - Role: Auditor
   - Requires EOF Load: yes
   - Goal: review committed branch changes deterministically.
 
-The prompts define the execution flow and output template.
+The entry-point skills define the execution flow and output template.
 This core contract defines the shared review rules, evidence hierarchy, finding classification, handoff model, coverage routing, and output semantics.
 `azurerm-linter` execution and reporting are defined by `.github/instructions/review-linter-compliance-contract.instructions.md`.
 
@@ -51,7 +51,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so both review prompts can reference the same requirement set without drifting.
+Rules are identified by stable IDs so both review entry-point skills can reference the same requirement set without drifting.
 
 ID format:
 - REVIEW-<AREA>-<NNN>
@@ -105,7 +105,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: Reviews should present only the final evidence-backed conclusions, not the internal process used to reach them.
 
 ### REVIEW-EVID-006: Every invocation is a fresh audit run
-- Rule: Every invocation of a code review prompt is a new audit run.
+- Rule: Every invocation of a code review entry-point skill is a new audit run.
 - Rule: Do not reuse prior git output, linter output, file classifications, or review conclusions from earlier turns in the conversation.
 - Rule: A previous review in the conversation is not evidence for the current run.
 - Rule: All review findings must be based on commands and file reads executed during the current invocation.
@@ -118,7 +118,7 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-EVID-008: Do not reuse prior review body text
 - Rule: Do not reuse, quote, paraphrase, or summarize a prior review body as the current review output, even when the reviewed change-set and findings are unchanged.
-- Rule: Reconstruct the review body from current-run evidence and the current prompt/template requirements for every invocation.
+- Rule: Reconstruct the review body from current-run evidence and the current workflow template requirements for every invocation.
 
 ### REVIEW-EVID-009: Do not use helper scripts for trivial deterministic checks
 - Rule: For trivial deterministic facts that can be derived directly from the diff or file content, do not run ad hoc scripts, helper commands, or terminal calculations merely to prove them.
@@ -127,9 +127,9 @@ If evidence is missing for a claim that would change severity or requested actio
 - Reviewer behavior: do not create or run focused shell snippets, PowerShell expressions, WSL commands, or one-off scripts just to verify a trivial literal property during normal review flow.
 
 ### REVIEW-EVID-010: Do not invent prerequisite or validation scripts
-- Rule: Do not invent, assume, or execute repo-local prerequisite scripts, validation wrappers, or helper entrypoints unless they are explicitly named by the active prompt, the shared contract, current workspace guidance, or the user.
+- Rule: Do not invent, assume, or execute repo-local prerequisite scripts, validation wrappers, or helper entrypoints unless they are explicitly named by the active entry-point skill, the shared contract, current workspace guidance, or the user.
 - Rule: In review flow, a nonexistent or unstated script name such as a made-up `validate-*.ps1` helper is not valid evidence gathering.
-- Reviewer behavior: if a needed validation path is not explicitly provided by the prompt or workspace guidance, use the approved direct evidence paths instead of creating or invoking a guessed script.
+- Reviewer behavior: if a needed validation path is not explicitly provided by the entry-point skill or workspace guidance, use the approved direct evidence paths instead of creating or invoking a guessed script.
 
 ## Finding classification
 
@@ -177,7 +177,7 @@ If evidence is missing for a claim that would change severity or requested actio
 ### REVIEW-CLASS-006: Final moderation owner integration boundary
 - Rule: The final moderation owner is the `review-moderator` skill (`.github/skills/review-moderator/SKILL.md`) and its dedicated contract (`.github/instructions/review-moderator-compliance-contract.instructions.md`).
 - Rule: The advocate pass is the `review-advocate` skill (`.github/skills/review-advocate/SKILL.md`) and its dedicated contract (`.github/instructions/review-advocate-compliance-contract.instructions.md`); it adds commentary to the full findings set but does not own final visibility or final classification.
-- Rule: When a review prompt runs the final moderation owner, the routed owner's rules govern how the full workflow findings set is merged, normalized, classified, retained, or omitted as duplicate for final visible output.
+- Rule: When a review entry-point skill runs the final moderation owner, the routed owner's rules govern how the full workflow findings set is merged, normalized, classified, retained, or omitted as duplicate for final visible output.
 - Rule: The final moderation owner must not violate `REVIEW-CLASS-004`; every surviving concern still resolves to exactly one classification.
 - Rule: This shared contract does not define the routed moderation owner's method or merge rules; review flows that do not run a final moderation owner are unaffected.
 
@@ -299,13 +299,13 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-COORD-006A: Router validation sub-phase is the canonical completion gate
 - Rule: The router's validation sub-phase is the canonical mechanism that confirms coverage-matrix completion before findings or routed roles can proceed.
-- Rule: Prompts may orchestrate when that validation sub-phase runs, but they must not substitute looser prose-only completion checks for the router-owned validation step.
+- Rule: Entry-point skills may orchestrate when that validation sub-phase runs, but they must not substitute looser prose-only completion checks for the router-owned validation step.
 - Rule: If the router validation sub-phase cannot confirm the required row, window, issue-class, overlap-row, and evidence-backed completion invariants from current-run evidence, the workflow must hard-stop rather than continue to findings or routed roles.
 
 ### REVIEW-COORD-006B: Router owns post-review handoff-linkage validation before routed roles
 - Rule: After the primary review pass has drafted its frozen current-run findings set and before any routed role begins, the workflow must invoke a router-owned post-review linkage-validation sub-phase.
 - Rule: That router-owned linkage-validation sub-phase is the canonical mechanism that confirms reviewer-to-handoff synchronization, including `emittedRecordIds` and `issueClassToRecordIds`, before routed roles can proceed.
-- Rule: Prompts may orchestrate when that linkage-validation sub-phase runs, but they must not replace it with a prompt-only bookkeeping assertion.
+- Rule: Entry-point skills may orchestrate when that linkage-validation sub-phase runs, but they must not replace it with a bookkeeping assertion by the entry-point skill alone.
 - Rule: If the router-owned linkage-validation sub-phase cannot confirm that every evidence-backed concern discovered in the primary review pass is represented by at least one emitted handoff record ID, the workflow must hard-stop rather than continue to architect, skeptic, advocate, or moderator.
 - Rule: For variant-constrained ownership reviews whose current-run evidence supports separate ownership-boundary, lifecycle-symmetry, update-shape-and-residual-state, and optional-state-drift concerns, linkage validation must confirm those concerns remain separate records at the justified classifications rather than a collapsed prose summary.
 - Rule: For variant-constrained managed-surface reviews whose current-run evidence makes ownership-boundary, lifecycle-symmetry, update-shape-and-residual-state, optional-state-drift, minimum acceptance-matrix coverage, or docs-example correctness applicable, linkage validation must confirm each applicable issue class ended as a separate emitted record or an evidence-backed completed/non-applicable state rather than disappearing into a partial subset of findings.
@@ -315,7 +315,7 @@ If evidence is missing for a claim that would change severity or requested actio
 ### REVIEW-COORD-007: Routed roles start only after coverage completion
 - Rule: The routed review roles `review-architect`, `review-skeptic`, `review-advocate`, and `review-moderator` must not start until the deterministic coverage matrix is complete.
 - Rule: Partial primary-pass findings or partially populated intermediate records must not be handed to routed roles before matrix completion.
-- Rule: If the coverage matrix cannot be completed from current-run evidence, the prompt must hard-stop instead of starting routed roles on a partial audit.
+- Rule: If the coverage matrix cannot be completed from current-run evidence, the entry-point skill must hard-stop instead of starting routed roles on a partial audit.
 
 ## Change-set coverage and file handling
 
@@ -328,7 +328,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: Do not misclassify deleted files as modified files, or untracked files as tracked additions.
 
 ### REVIEW-FILE-003: Self-review recursion prevention is explicit
-- Rule: If the active review prompt file itself is part of the reviewed change-set, skip only that specific file.
+- Rule: If the invoked review entry-point skill file itself is part of the reviewed change-set, skip only that specific file.
 - Rule: The skip must be disclosed explicitly in the review output.
 
 ### REVIEW-FILE-003A: Local review scope should prefer the active local diff
@@ -401,7 +401,7 @@ Committed review scope decision table:
 - Rule: When the review scope includes files under `website/docs/**/*.html.markdown`, load and apply `.github/instructions/docs-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md` for those files.
 - Rule: For those files, the `DOCS-*` rules are the canonical documentation compliance rules.
 - Rule: The generic code review contract continues to govern overall review flow, evidence handling, classification, and output shape.
-- Rule: The docs-writer verification footer and docs-only prompt output contract do not apply to `/code-review-local-changes` or `/code-review-committed-changes`.
+- Rule: The docs-writer verification footer and docs-only entry-point skill output contract do not apply to `/code-review-local-changes` or `/code-review-committed-changes`.
 - Rule: Do not extend `DOCS-*` rules to non-reference docs such as `README.md`, `docs/*.md`, or other markdown files unless a future contract explicitly does so.
 - Rule: For reference docs in committed or local review scope, `DOCS-DEPR-*` remains authoritative for next-major deprecations even when implementation evidence shows a legacy non-vNext field still exists on a transitional code path.
 - Rule: Do not raise a docs-parity Issue solely because a legacy field is still accepted on a non-vNext path when the docs contract and docs guidance require that field to stay out of current reference docs and place migration guidance in an upgrade guide.
@@ -412,7 +412,7 @@ Committed review scope decision table:
 - Rule: When the review scope includes `internal/**/*.go` or `internal/**/*_test.go`, load and apply the applicable file-scoped instructions and skills.
 - Rule: For `internal/**/*.go` review scope, the minimum implementation guidance set is `.github/instructions/implementation-compliance-contract.instructions.md`, `.github/instructions/implementation-guide.instructions.md`, `.github/instructions/schema-patterns.instructions.md`, `.github/instructions/azure-patterns.instructions.md`, and `.github/instructions/code-clarity-enforcement.instructions.md`.
 - Rule: For `internal/**/*_test.go` review scope, also load `.github/instructions/testing-compliance-contract.instructions.md` and `.github/instructions/testing-guidelines.instructions.md`.
-- Rule: Use those sources as the primary checklist for provider implementation and acceptance-test concerns rather than relying on stale prompt summaries.
+- Rule: Use those sources as the primary checklist for provider implementation and acceptance-test concerns rather than relying on stale workflow summaries.
 
 ### REVIEW-SCOPE-005A: New resources must include required companion artifacts
 - Rule: When the review scope adds a brand-new resource under `internal/**/*.go`, review whether the required companion artifacts are present or explicitly justified.
@@ -506,9 +506,9 @@ Committed review scope decision table:
 - Rule: Findings should cite the affected file(s), behavior, and why the concern matters.
 - Rule: Do not rely on generic labels without explanation.
 
-### REVIEW-OUT-002: Hard-stop messages are prompt-owned
-- Rule: No-changes messages and other humorous hard-stop text belong to the prompt, not the contract.
-- Rule: The prompts may keep their pirate-style hard-stop messages without changing this contract.
+### REVIEW-OUT-002: Entry-point skills own hard-stop messages
+- Rule: No-changes messages and other humorous hard-stop text belong to the entry-point skill, not the contract.
+- Rule: The entry-point skills may keep their pirate-style hard-stop messages without changing this contract.
 
 ### REVIEW-OUT-003: Missing evidence must be disclosed plainly
 - Rule: When a conclusion cannot be proven, say so directly in the review rather than compensating with invented certainty.
@@ -516,7 +516,7 @@ Committed review scope decision table:
 ### REVIEW-OUT-005: Successful fresh runs must emit the full current template
 - Rule: If the mandatory procedure succeeds for the selected review type, emit the full current routed review template.
 - Rule: When the selected review type routes `review-presentation`, the final successful review body must follow `.github/instructions/review-presentation-compliance-contract.instructions.md`.
-- Rule: When the selected review type does not route `review-presentation`, the final successful review body must follow the prompt-defined template for that workflow.
+- Rule: When the selected review type does not route `review-presentation`, the final successful review body must follow the template defined by that workflow's entry-point skill.
 - Rule: For routed committed and local review, a normal successful review body is valid only when both conditions hold: the evidence and findings were gathered in a fresh run under the current contracts, and the final rendered body exactly matches the current `review-presentation` contract.
 - Rule: If either condition fails, the workflow must fail closed and must not emit a normal review body.
 - Rule: Do not short-circuit to a previous review, a delta-only summary, or wording such as `same findings as before` or `no change from the last review`.
@@ -530,17 +530,17 @@ Committed review scope decision table:
 - Rule: Do not use user-visible self-correction or second-pass wording inside the normal review output, such as `one more thing`, `actually`, `updating this review`, `adding another issue`, or similar mid-review amendments.
 
 ### REVIEW-OUT-007: Skill verification footer is allowed when skills were actually used
-- Rule: For normal successful routed committed and local review, the final review output must append a verification footer after the prompt's last review section.
+- Rule: For normal successful routed committed and local review, the final review output must append a verification footer after the entry-point skill's last review section.
 - Rule: That verification footer is part of the normal successful output contract, not extra narration.
 - Rule: For routed committed and local review, the verification footer must contain `Preflight complete: yes` followed by one `Skill used: <name>` line for each actually used skill.
-- Rule: A render-only presentation skill may own footer rendering without adding its own `Skill used:` line, as long as it preserves the actual routed review-skill set supplied by the prompt.
+- Rule: A render-only presentation skill may own footer rendering without adding its own `Skill used:` line, as long as it preserves the actual routed review-skill set supplied by the entry-point skill.
 - Rule: Do not infer skill use from file type alone or from loading contracts or instruction files; emit `Skill used:` lines only for skills that were actually loaded and used.
 - Rule: If the review body states that a skill was loaded or used, the verification footer should include the matching `Skill used:` line.
 
 ### REVIEW-OUT-007A: Normal successful routed reviews use one canonical stage sequence
 - Rule: For routed committed and local review, the normal successful stage sequence is `review-coordinator`, `review-reviewer`, `review-architect`, `review-skeptic`, `review-advocate`, `review-moderator`, then `review-presentation`, in that exact order.
-- Rule: After preflight succeeds, the prompt must invoke those stages in that exact order and must not skip a later stage merely because an earlier stage appears to have no findings or no visible delta.
-- Rule: When a routed stage has no findings or no additional work, the prompt must still invoke it with the appropriate explicit empty or no-op payload for that stage rather than skipping the stage.
+- Rule: After preflight succeeds, the entry-point skill must invoke those stages in that exact order and must not skip a later stage merely because an earlier stage appears to have no findings or no visible delta.
+- Rule: When a routed stage has no findings or no additional work, the entry-point skill must still invoke it with the appropriate explicit empty or no-op payload for that stage rather than skipping the stage.
 - Rule: Preflight hard-stops remain allowed before the routed stage sequence begins; once the normal successful routed path starts, missing stages are invalid.
 
 ### REVIEW-OUT-007B: Verification footer must be backed by an execution ledger

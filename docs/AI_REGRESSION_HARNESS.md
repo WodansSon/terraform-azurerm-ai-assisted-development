@@ -1,10 +1,10 @@
 # AI Regression Harness
 
-This document defines the objective benchmark model for evaluating this repository's AI prompts, instructions, and skills.
+This document defines the benchmark model for evaluating the toolkit's instructions and skills.
 
 ## Goal
 
-Keep prompt, contract, routing, and skill behavior benchmarkable as the repository continues moving workflow detail out of prompts and companion guides and into a contract-first, validator-backed architecture.
+Benchmark each entry-point skill and the routed skills it invokes against their contracts as workflow details move between layers.
 
 ## Model Baseline
 
@@ -12,9 +12,9 @@ This toolkit is designed and regression-tested primarily against `GPT-5.4 high`.
 
 The harness should be interpreted with that baseline in mind:
 
-- prompt and contract behavior is tuned for `GPT-5.4 high`
+- skill and contract behavior is tuned for `GPT-5.4 high`
 - adjudicated regression cases are meant to preserve behavior first observed and approved on `GPT-5.4 high`
-- weaker or differently aligned models may still run the same prompts, but they are not expected to deliver equivalent instruction adherence or output stability
+- weaker or differently aligned models may still run the same skills, but they are not expected to deliver equivalent instruction adherence or output stability
 
 This does not make other models unusable. It does mean that regression outcomes and user-facing behavior guarantees in this repository are primarily scoped to `GPT-5.4 high` unless a document explicitly says otherwise.
 
@@ -27,7 +27,7 @@ Today we can validate things like:
 - Manifest coverage
 - Release packaging
 
-What remains subjective is whether prompt, instruction, and skill behavior gets better or worse over time. This harness foundation exists to make those evaluations repeatable and evidence-based.
+The harness makes it possible to compare instruction and skill behavior over time using the same evidence.
 
 ## Core Principle
 
@@ -56,7 +56,7 @@ This also includes stable output-contract failures such as:
 - leaked first-person planning text
 - leaked tool or terminal narration
 - text emitted before the required first review heading
-- other output that violates the prompt-defined review-only contract
+- other output that violates the review-only output requirements
 
 **_Human judgment is still required when authoring and approving a case_**, but once a case is adjudicated the day-to-day scoring should be automatic.
 
@@ -90,7 +90,7 @@ The harness should be understood as part of the repository's intended maintenanc
 Each case should define:
 
 - A stable case ID
-- The task or prompt being invoked
+- The task or slash command being invoked
 - The intended scope and changed files
 - The expected rule families that should activate
 - A must-catch set
@@ -268,7 +268,7 @@ The direct skill surface currently in scope for this harness is narrower:
 - `resource-implementation`
 - `acceptance-testing`
 
-This benchmark scope matters more now that stable rule authority lives in contract files and more reusable workflow logic is being pushed behind thinner prompts and slimmer companion guides.
+This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
 
 The repo-only `ai-toolkit-maintenance` skill is intentionally excluded from the regression benchmark surface because it exists to keep repository guidance aligned before commit rather than to benchmark the end-user AI workflow itself.
 
@@ -303,12 +303,12 @@ Recommended states:
 The future runner should:
 
 - Prepare a clean fixture workspace
-- Invoke the exact prompt or skill under test
+- Invoke the exact skill under test
 - Capture the output and tool behavior
 - Score the run against the adjudicated case expectations
 - Emit a machine-readable result object that matches `review-result.schema.json`
 
-The current starter scripts do not execute prompts or skills yet. They solve the next smaller problem first:
+The starter scripts do not invoke skills. Instead, they:
 
 - Scaffold a result document from a case definition
 - Validate case and result artifacts against the benchmark schemas before scoring
@@ -343,7 +343,7 @@ The initial benchmark workflow is:
 - Scaffold a single run with `tools/regression/run-regression-case.ps1`.
 - Treat the generated `run-manifest.json`, `input/case.json`, and `input/score-weights.json` as the stable execution envelope for that run.
 - Optionally hydrate the scaffold from adjudicated example artifacts with `tools/regression/hydrate-regression-run.ps1`.
-- Fill in or replace the generated review artifact from a real prompt or skill run.
+- Fill in or replace the generated review artifact with output from an actual skill invocation.
 - Fill in `capture/execution-metadata.json` with the exact executor and invocation details used to produce the run.
 - Update the generated result file for the adjudicated outcome.
 - Score it with `tools/regression/score-regression-case.ps1`.
@@ -372,7 +372,7 @@ The harness also now supports a lightweight history layer on top of stable suite
 
 - `tools/regression/write-regression-history-snapshot.ps1` persists timestamped suite snapshots under `tools/regression/results/history/`.
 - `tools/regression/summarize-regression-history.ps1` compares the latest snapshot against prior saved snapshots and reports trend deltas.
-- This history layer stays fixture-driven and repo-local; it does not depend on live prompt execution against arbitrary repository state.
+- This history layer stays fixture-driven and repo-local; it does not depend on invoking a skill against arbitrary repository state.
 
 The contributor-facing authoring model is now moving toward a Terraform-style test abstraction layer:
 
@@ -415,7 +415,7 @@ It does not invoke Copilot or simulate live skill execution. It evaluates the ad
 
 The hydrator exists to make the run layout easier to understand.
 
-It does not execute prompts or skills. Instead, it copies the sample review and sample result artifacts for an adjudicated case into an already scaffolded run directory so that the full end-to-end artifact shape can be inspected quickly.
+It does not invoke skills. Instead, it copies the sample review and sample result artifacts for an adjudicated case into an already scaffolded run directory so that the full end-to-end artifact shape can be inspected quickly.
 
 ## Run Cleanup
 

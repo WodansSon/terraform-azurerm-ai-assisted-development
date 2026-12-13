@@ -47,10 +47,10 @@ Rules:
 
 ## Scope
 
-This skill is the reusable adversarial augmentation technique orchestrated inside the code-review prompts:
+This skill is the reusable adversarial augmentation technique orchestrated inside the review entry-point skills:
 
-- `.github/prompts/code-review-local-changes.prompt.md`
-- `.github/prompts/code-review-committed-changes.prompt.md`
+- `.github/skills/code-review-local-changes/SKILL.md`
+- `.github/skills/code-review-committed-changes/SKILL.md`
 
 It runs as invisible machinery after the primary review pass and before final output is frozen. It does not produce its own output section; it only adds findings that later appear in `### 🔴 **ISSUES**` and `### 🟡 **OBSERVATIONS**` under the shared workflow rules.
 When the skeptic adds or strengthens a concern, it should do so through the shared intermediate finding shape rather than a one-off prose note.

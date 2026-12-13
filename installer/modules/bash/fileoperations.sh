@@ -2,30 +2,6 @@
 # FileOperations Module for Terraform AzureRM Provider AI Setup (Bash)
 # Handles file operations and installation tasks
 
-# Bash 3.2 compatible function to read command output into array
-# Usage: read_into_array array_name "command"
-read_into_array() {
-    local array_name="$1"
-    local command="$2"
-    local temp_file
-    temp_file=$(mktemp)
-
-    # Execute command and store output in temp file
-    eval "$command" > "$temp_file"
-
-    # Read lines into array using a counter
-    local counter=0
-    while IFS= read -r line; do
-        eval "${array_name}[$counter]=\"\$line\""
-        counter=$((counter + 1))
-    done < "$temp_file"
-
-    # Store array size for iteration
-    eval "${array_name}_size=$counter"
-
-    rm -f "$temp_file"
-}
-
 # Function to get file size
 get_file_size() {
     local filepath="$1"
@@ -230,131 +206,38 @@ validate_operation_allowed() {
     return 0
 }
 
-# Function to remove deprecated files (equivalent to PowerShell Remove-DeprecatedFiles)
+get_retired_prompt_files() {
+    local workspace_root="$1"
+    local manifest_file="$2"
+    local retired active path
+    retired=$(get_manifest_files RETIRED_PROMPT_FILES "${manifest_file}") || return 1
+    [[ -n "${retired}" ]] || return 0
+    if [[ -L "${workspace_root}/.github" || -L "${workspace_root}/.github/prompts" ]]; then
+        write_error_message "Cannot retire prompts through a linked directory" >&2
+        return 1
+    fi
+    active=$(get_manifest_files PROMPT_FILES "${manifest_file}") || return 1
+    while IFS= read -r path; do
+        if [[ ! "${path}" =~ ^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$ ]] || grep -Fxiq -- "${path}" <<< "${active}"; then
+            write_error_message "Invalid retired prompt path: ${path}" >&2
+            return 1
+        fi
+        if [[ -f "${workspace_root}/${path}" ]]; then
+            printf '%s\n' "${path}"
+        fi
+    done <<< "${retired}"
+}
+
 remove_deprecated_files() {
     local workspace_root="$1"
     local manifest_file="${2:-${HOME}/.terraform-azurerm-ai-installer/file-manifest.config}"
-    local quiet="${3:-false}"
-
-    local deprecated_count=0
-
-    # Ensure manifest file exists
-    if [[ ! -f "${manifest_file}" ]]; then
-        if [[ "${quiet}" == "false" ]]; then
-            write_error_message "Manifest file not found: ${manifest_file}"
-        fi
-        return 1
-    fi
-
-    # Get current manifest files using bash 3.2 compatible method
-    local current_instruction_files current_prompt_files current_skill_files
-    read_into_array current_instruction_files "get_manifest_files \"INSTRUCTION_FILES\" \"${manifest_file}\""
-    read_into_array current_prompt_files "get_manifest_files \"PROMPT_FILES\" \"${manifest_file}\""
-    read_into_array current_skill_files "get_manifest_files \"SKILL_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-
-    # Check existing instruction files in workspace
-    local instructions_dir="${workspace_root}/.github/instructions"
-    if [[ -d "${instructions_dir}" ]]; then
-        while IFS= read -r -d '' existing_file; do
-            if [[ -f "${existing_file}" && "${existing_file}" == *.instructions.md ]]; then
-                local basename_file=$(basename "${existing_file}")
-                local is_current=false
-
-                # Check if this file is in current manifest (bash 3.2 compatible)
-                local i=0
-                while [[ $i -lt $current_instruction_files_size ]]; do
-                    local current_file_var="current_instruction_files[$i]"
-                    local current_file="${!current_file_var}"
-                    if [[ "$(basename "${current_file}")" == "${basename_file}" ]]; then
-                        is_current=true
-                        break
-                    fi
-                    i=$((i + 1))
-                done
-
-                # If not in current manifest, mark for removal
-                if [[ "${is_current}" == "false" ]]; then
-                    if rm -f "${existing_file}" 2>/dev/null; then
-                        [[ "${quiet}" == "false" ]] && echo "  Removed deprecated instruction file: ${basename_file}"
-                    else
-                        [[ "${quiet}" == "false" ]] && write_error_message "  Failed to remove: ${existing_file}"
-                    fi
-                    ((deprecated_count++))
-                fi
-            fi
-        done < <(find "${instructions_dir}" -name "*.instructions.md" -print0 2>/dev/null)
-    fi
-
-    # Check existing prompt files in workspace
-    local prompts_dir="${workspace_root}/.github/prompts"
-    if [[ -d "${prompts_dir}" ]]; then
-        while IFS= read -r -d '' existing_file; do
-            if [[ -f "${existing_file}" && "${existing_file}" == *.prompt.md ]]; then
-                local basename_file=$(basename "${existing_file}")
-                local is_current=false
-
-                # Check if this file is in current manifest (bash 3.2 compatible)
-                local j=0
-                while [[ $j -lt $current_prompt_files_size ]]; do
-                    local current_file_var="current_prompt_files[$j]"
-                    local current_file="${!current_file_var}"
-                    if [[ "$(basename "${current_file}")" == "${basename_file}" ]]; then
-                        is_current=true
-                        break
-                    fi
-                    j=$((j + 1))
-                done
-
-                # If not in current manifest, mark for removal
-                if [[ "${is_current}" == "false" ]]; then
-                    if rm -f "${existing_file}" 2>/dev/null; then
-                        [[ "${quiet}" == "false" ]] && echo "  Removed deprecated prompt file: ${basename_file}"
-                    else
-                        [[ "${quiet}" == "false" ]] && write_error_message "  Failed to remove: ${existing_file}"
-                    fi
-                    ((deprecated_count++))
-                fi
-            fi
-        done < <(find "${prompts_dir}" -name "*.prompt.md" -print0 2>/dev/null)
-    fi
-
-    # Check existing skill files in workspace
-    local skills_dir="${workspace_root}/.github/skills"
-    if [[ -d "${skills_dir}" ]]; then
-        while IFS= read -r -d '' existing_file; do
-            if [[ -f "${existing_file}" && "${existing_file}" == */SKILL.md ]]; then
-                # Compare using repo-relative path since all skill files share the same filename
-                local rel_path="${existing_file#${workspace_root}/}"
-                rel_path="${rel_path#${workspace_root}\\}"  # tolerate backslash-root if any
-
-                local is_current=false
-                local k=0
-                while [[ $k -lt $current_skill_files_size ]]; do
-                    local current_file_var="current_skill_files[$k]"
-                    local current_file="${!current_file_var}"
-                    if [[ "${current_file}" == "${rel_path}" ]]; then
-                        is_current=true
-                        break
-                    fi
-                    k=$((k + 1))
-                done
-
-                if [[ "${is_current}" == "false" ]]; then
-                    local skill_name
-                    skill_name=$(basename "$(dirname "${rel_path}")")
-                    if rm -f "${existing_file}" 2>/dev/null; then
-                        [[ "${quiet}" == "false" ]] && echo "  Removed deprecated skill file: ${skill_name}/SKILL.md"
-                    else
-                        [[ "${quiet}" == "false" ]] && write_error_message "  Failed to remove: ${existing_file}"
-                    fi
-                    ((deprecated_count++))
-                fi
-            fi
-        done < <(find "${skills_dir}" -name "SKILL.md" -print0 2>/dev/null)
-    fi
-
-    # Return count of deprecated files found/removed
-    echo "${deprecated_count}"
+    local quiet="${3:-false}" retired path
+    retired=$(get_retired_prompt_files "${workspace_root}" "${manifest_file}") || return 1
+    while IFS= read -r path; do
+        [[ -n "${path}" ]] || continue
+        rm -f -- "${workspace_root}/${path}" || return 1
+        if [[ "${quiet}" == "false" ]]; then echo "  Removed retired prompt: ${path}"; fi
+    done <<< "${retired}"
 }
 
 # Note: Function exports moved to end of script
@@ -390,21 +273,6 @@ install_infrastructure() {
 
     export INSTALLER_MANIFEST_FILE="${manifest_file}"
 
-    # Step 2: Check for deprecated files (automatic part of installation)
-    write_cyan "Checking for deprecated files..."
-
-    # Remove deprecated files automatically
-    local deprecated_count
-    deprecated_count=$(remove_deprecated_files "${workspace_root}" "${manifest_file}" false)
-
-    if [[ "${deprecated_count}" -gt 0 ]]; then
-        write_cyan "  Removed ${deprecated_count} deprecated file(s)"
-    else
-        write_cyan "  No deprecated files found"
-    fi
-    echo ""
-
-    # Step 3: Installing current AI infrastructure files message
     write_cyan "Installing current AI infrastructure files..."
 
     # Step 4: Validation phase
@@ -457,240 +325,41 @@ install_infrastructure() {
         echo ""
     fi
 
-    # Step 5: Build complete file list (like PowerShell does)
-    local all_files=()
-    local file_destinations=()
-
-    # Build unified file list with destination mappings
-    build_file_list "${manifest_file}" "${workspace_root}" all_files file_destinations
-
+    local all_files=() file payload_paths
+    payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
+    if [[ -z "${payload_paths}" ]]; then
+        write_error_message "No files found in manifest to install"
+        return 1
+    fi
+    while IFS= read -r file; do
+        all_files+=("${file}")
+    done <<< "${payload_paths}"
     local total_files=${#all_files[@]}
-
-    # Step 5.5: Remote source validation removed (offline payload/local source only)
-
-    # Step 6: Show preparation message
     write_cyan "Preparing to install ${total_files} files..."
     echo ""
 
-    # Step 7: Process all files in a single streamlined loop
     local successful_files=0
     local failed_files=0
+    local total_bytes=0 target_path percentage i=0
 
-    install_all_files all_files file_destinations successful_files failed_files
-
-    # Show comprehensive installation summary like PowerShell (no duplicate success message)
-    show_installation_summary "${workspace_root}" "${successful_files}" "${failed_files}" "${total_files}" "${current_branch}" "${branch_type}"
-}
-
-# Modular function to build unified file list with destination mappings
-build_file_list() {
-    local manifest_file="$1"
-    local workspace_root="$2"
-    local -n all_files_ref="$3"
-    local -n file_destinations_ref="$4"
-
-    # Read all file sections from manifest and build unified list (bash 3.2 compatible)
-    local main_files instruction_files prompt_files skill_files universal_files
-
-    read_into_array main_files "get_manifest_files \"MAIN_FILES\" \"${manifest_file}\""
-    read_into_array instruction_files "get_manifest_files \"INSTRUCTION_FILES\" \"${manifest_file}\""
-    read_into_array prompt_files "get_manifest_files \"PROMPT_FILES\" \"${manifest_file}\""
-    read_into_array skill_files "get_manifest_files \"SKILL_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array universal_files "get_manifest_files \"UNIVERSAL_FILES\" \"${manifest_file}\""
-
-    # Add main files (root level)
-    for file in "${main_files[@]}"; do
-        [[ -z "${file}" ]] && continue
-        all_files_ref+=("${file}")
-        file_destinations_ref+=("${workspace_root}/${file}")
-    done
-
-    # Add instruction files (.github/instructions/)
-    for file in "${instruction_files[@]}"; do
-        [[ -z "${file}" ]] && continue
-        local filename=$(basename "${file}")
-        all_files_ref+=("${file}")
-        file_destinations_ref+=("${workspace_root}/.github/instructions/${filename}")
-    done
-
-    # Add prompt files (.github/prompts/)
-    for file in "${prompt_files[@]}"; do
-        [[ -z "${file}" ]] && continue
-        local filename=$(basename "${file}")
-        all_files_ref+=("${file}")
-        file_destinations_ref+=("${workspace_root}/.github/prompts/${filename}")
-    done
-
-    # Add skill files (.github/skills/)
-    # Skills are stored as full repo-relative paths (e.g. .github/skills/<skill>/SKILL.md)
-    # so we mirror that structure in the target workspace.
-    for file in "${skill_files[@]}"; do
-        [[ -z "${file}" ]] && continue
-        all_files_ref+=("${file}")
-        file_destinations_ref+=("${workspace_root}/${file}")
-    done
-
-    # Add universal files (various locations)
-    for file in "${universal_files[@]}"; do
-        [[ -z "${file}" ]] && continue
-        all_files_ref+=("${file}")
-        file_destinations_ref+=("${workspace_root}/${file}")
-    done
-}
-
-# Streamlined function to install all files in a single loop
-install_all_files() {
-    local -n all_files_ref="$1"
-    local -n file_destinations_ref="$2"
-    local -n successful_ref="$3"
-    local -n failed_ref="$4"
-
-    local total_files=${#all_files_ref[@]}
-
-    # Create necessary directories upfront
-    mkdir -p "${workspace_root}/.github/instructions"
-    mkdir -p "${workspace_root}/.github/prompts"
-    mkdir -p "${workspace_root}/.github/skills"
-
-    # Temporarily disable exit on error for the copy loop
-    set +e
-
-    for ((i=0; i<total_files; i++)); do
-        local source_file="${all_files_ref[i]}"
-        local target_path="${file_destinations_ref[i]}"
-        local filename=$(basename "${source_file}")
-
-        # Calculate relative path for display (like PowerShell)
-        local relative_path
-        relative_path=$(get_relative_display_path "${target_path}" "${workspace_root}")
-
-        # Calculate and display progress with proper colors (matching PowerShell format)
-        local percentage=$(( (i + 1) * 100 / total_files ))
-
-        # Use right-aligned 3-digit format like show_completion function (automatically handles padding)
-        local operation_label="Copying"
-        printf "  ${CYAN}%s ${GREEN}[%3d%%]${CYAN}: ${NC}%s\n" "${operation_label}" "${percentage}" "${relative_path}"
-
-        # Create target directory if needed
-        local target_dir=$(dirname "${target_path}")
-        mkdir -p "${target_dir}"
-
-        local source_root="${SOURCE_LOCAL_PATH:-}"
-        local source_path="${source_root}/${source_file}"
-
-        # Copy the file from local payload/path - handle errors gracefully to continue
-        if [[ -f "${source_path}" ]] && cp -f "${source_path}" "${target_path}"; then
-            ((successful_ref++))
+    for file in "${all_files[@]}"; do
+        target_path="${workspace_root}/${file}"
+        i=$((i + 1))
+        percentage=$((i * 100 / total_files))
+        printf "  ${CYAN}Copying ${GREEN}[%3d%%]${CYAN}: ${NC}%s\n" "${percentage}" "${file}"
+        if [[ ! -d "${target_path}" ]] && mkdir -p "${target_path%/*}" && cp -f "${SOURCE_LOCAL_PATH}/${file}" "${target_path}"; then
+            successful_files=$((successful_files + 1))
+            total_bytes=$((total_bytes + $(get_file_size "${target_path}")))
         else
-            ((failed_ref++))
-            # Continue with next file even if this one failed (silent like PowerShell)
+            failed_files=$((failed_files + 1))
         fi
     done
 
-    # Re-enable exit on error
-    set -e
-}
-
-# Helper function to get relative display path (like PowerShell shows)
-get_relative_display_path() {
-    local target_path="$1"
-    local workspace_root="$2"
-
-    # Remove workspace root prefix to show relative path
-    local relative_path="${target_path#${workspace_root}/}"
-    echo "${relative_path}"
-}
-
-# Function to calculate total size of files in KB
-calculate_installed_files_size() {
-    local workspace_root="$1"
-    local manifest_file="${HOME}/.terraform-azurerm-ai-installer/file-manifest.config"
-    local total_size_bytes=0
-
-    # Return 0 if manifest doesn't exist
-    if [[ ! -f "${manifest_file}" ]]; then
-        echo "0"
-        return
+    if [[ "${failed_files}" -eq 0 ]]; then
+        remove_deprecated_files "${workspace_root}" "${manifest_file}" || return 1
     fi
-
-    # Get all file lists from manifest (bash 3.2 compatible)
-    local all_files=()
-    local main_files instruction_files prompt_files universal_files
-
-    read_into_array main_files "get_manifest_files \"MAIN_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array instruction_files "get_manifest_files \"INSTRUCTION_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array prompt_files "get_manifest_files \"PROMPT_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array universal_files "get_manifest_files \"UNIVERSAL_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-
-    # Calculate total size by checking each installed file (bash 3.2 compatible)
-    local i=0
-    while [[ $i -lt $main_files_size ]]; do
-        local file_var="main_files[$i]"
-        local file="${!file_var}"
-        [[ -z "${file}" ]] && { i=$((i + 1)); continue; }
-        local target_path="${workspace_root}/${file}"
-        if [[ -f "${target_path}" ]]; then
-            local file_size
-            file_size=$(stat -f%z "${target_path}" 2>/dev/null || stat -c%s "${target_path}" 2>/dev/null || echo "0")
-            total_size_bytes=$((total_size_bytes + file_size))
-        fi
-        i=$((i + 1))
-    done
-
-    # Check instruction files
-    i=0
-    while [[ $i -lt $instruction_files_size ]]; do
-        local file_var="instruction_files[$i]"
-        local file="${!file_var}"
-        [[ -z "${file}" ]] && { i=$((i + 1)); continue; }
-        local filename=$(basename "${file}")
-        local target_path="${workspace_root}/.github/instructions/${filename}"
-        if [[ -f "${target_path}" ]]; then
-            local file_size
-            file_size=$(stat -f%z "${target_path}" 2>/dev/null || stat -c%s "${target_path}" 2>/dev/null || echo "0")
-            total_size_bytes=$((total_size_bytes + file_size))
-        fi
-        i=$((i + 1))
-    done
-
-    # Check prompt files
-    i=0
-    while [[ $i -lt $prompt_files_size ]]; do
-        local file_var="prompt_files[$i]"
-        local file="${!file_var}"
-        [[ -z "${file}" ]] && { i=$((i + 1)); continue; }
-        local filename=$(basename "${file}")
-        local target_path="${workspace_root}/.github/prompts/${filename}"
-        if [[ -f "${target_path}" ]]; then
-            local file_size
-            file_size=$(stat -f%z "${target_path}" 2>/dev/null || stat -c%s "${target_path}" 2>/dev/null || echo "0")
-            total_size_bytes=$((total_size_bytes + file_size))
-        fi
-        i=$((i + 1))
-    done
-
-    # Check universal files
-    i=0
-    while [[ $i -lt $universal_files_size ]]; do
-        local file_var="universal_files[$i]"
-        local file="${!file_var}"
-        [[ -z "${file}" ]] && { i=$((i + 1)); continue; }
-        local target_path="${workspace_root}/${file}"
-        if [[ -f "${target_path}" ]]; then
-            local file_size
-            file_size=$(stat -f%z "${target_path}" 2>/dev/null || stat -c%s "${target_path}" 2>/dev/null || echo "0")
-            total_size_bytes=$((total_size_bytes + file_size))
-        fi
-        i=$((i + 1))
-    done
-
-    # Convert to KB (rounded up)
-    local total_size_kb=$((total_size_bytes / 1024))
-    if [[ $((total_size_bytes % 1024)) -gt 0 ]]; then
-        total_size_kb=$((total_size_kb + 1))
-    fi
-
-    echo "${total_size_kb}"
+    show_installation_summary "${workspace_root}" "${successful_files}" "${failed_files}" "${total_files}" "${current_branch}" "${branch_type}" "$(((total_bytes + 1023) / 1024))"
+    [[ "${failed_files}" -eq 0 ]]
 }
 
 # Comprehensive installation summary (matching PowerShell style)
@@ -702,11 +371,9 @@ show_installation_summary() {
     local current_branch="$5"
     local branch_type="$6"
 
-    local total_size_kb=0
+    local total_size_kb="$7"
     local skipped_files=0
 
-    # Calculate actual total size of installed files
-    total_size_kb=$(calculate_installed_files_size "${workspace_root}")
     skipped_files=$((total_files - successful_files - failed_files))
 
     # Show detailed summary using the sophisticated show_operation_summary function
@@ -733,7 +400,7 @@ show_installation_summary() {
         local manifest_composite="Unavailable"
         if [[ -n "${metadata_output}" ]]; then
             local metadata_manifest
-            metadata_manifest="$(printf '%s\n' "${metadata_output}" | grep '^manifest_composite=' | head -n 1 | cut -d= -f2- | tr -d '\r\n')"
+            metadata_manifest="$(printf '%s\n' "${metadata_output}" | awk -F= '/^manifest_composite=/{print $2; exit}' | tr -d '\r\n')"
             if [[ -n "${metadata_manifest}" ]]; then
                 manifest_composite="${metadata_manifest}"
             fi
@@ -756,47 +423,6 @@ show_installation_summary() {
     show_source_branch_welcome
 }
 
-# Function to get all files that should be cleaned up from manifest
-get_files_for_cleanup() {
-    local workspace_root="$1"
-    local manifest_file="${HOME}/.terraform-azurerm-ai-installer/file-manifest.config"
-
-    # Check if manifest file exists
-    if [[ ! -f "${manifest_file}" ]]; then
-        write_error_message "Manifest file not found: ${manifest_file}"
-        return 1
-    fi
-
-    # Get all file sections from manifest
-    local all_files=()
-
-    # Get files from each section (bash 3.2 compatible)
-    local main_files instruction_files prompt_files skill_files universal_files
-    read_into_array main_files "get_manifest_files \"MAIN_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array instruction_files "get_manifest_files \"INSTRUCTION_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array prompt_files "get_manifest_files \"PROMPT_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array skill_files "get_manifest_files \"SKILL_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-    read_into_array universal_files "get_manifest_files \"UNIVERSAL_FILES\" \"${manifest_file}\" 2>/dev/null || true"
-
-    # Combine all files into one list (bash 3.2 compatible)
-    # Get all files and combine them in one output
-    {
-        get_manifest_files "MAIN_FILES" "${manifest_file}" 2>/dev/null || true
-        get_manifest_files "INSTRUCTION_FILES" "${manifest_file}" 2>/dev/null || true
-        get_manifest_files "PROMPT_FILES" "${manifest_file}" 2>/dev/null || true
-        get_manifest_files "SKILL_FILES" "${manifest_file}" 2>/dev/null || true
-        get_manifest_files "UNIVERSAL_FILES" "${manifest_file}" 2>/dev/null || true
-    } | while IFS= read -r file; do
-        # Skip empty entries
-        if [[ -z "${file}" ]]; then
-            continue
-        fi
-
-        # Output unique files only
-        echo "${file}"
-    done | sort -u
-}
-
 # Function to clean AI infrastructure files with empty directory cleanup
 clean_infrastructure() {
     local workspace_root="$1"
@@ -817,14 +443,19 @@ clean_infrastructure() {
     fi
 
     # Get files from manifest
-    local cleanup_files
-    cleanup_files=($(get_files_for_cleanup "${workspace_root}"))
+    local manifest_file="${INSTALLER_DIR:-${HOME}/.terraform-azurerm-ai-installer}/file-manifest.config"
+    local cleanup_files=() file payload_paths retired
+    payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
+    retired=$(get_retired_prompt_files "${workspace_root}" "${manifest_file}") || return 1
+    while IFS= read -r file; do
+        [[ -n "${file}" ]] || continue
+        cleanup_files+=("${file}")
+    done <<< "${payload_paths}"$'\n'"${retired}"
 
     if [[ ${#cleanup_files[@]} -eq 0 ]]; then
         write_error_message "No files found in manifest to clean"
         return 1
     fi
-
     local files_to_remove=()
     local existing_files=()
     local directories_to_check=()
@@ -907,8 +538,12 @@ clean_infrastructure() {
     done
 
     # Remove duplicates and sort by depth (deepest first)
-    local unique_dirs=($(printf '%s\n' "${existing_directories[@]}" | sort -u))
-    existing_directories=($(printf '%s\n' "${unique_dirs[@]}" | awk -F'/' '{print NF":"$0}' | sort -t: -k1,1nr -k2,2 | cut -d: -f2-))
+    local sorted_dirs
+    sorted_dirs=$(printf '%s\n' ${existing_directories[@]+"${existing_directories[@]}"} | sort -u | awk -F'/' 'NF {print NF":"$0}' | sort -t: -k1,1nr -k2,2 | cut -d: -f2-)
+    existing_directories=()
+    while IFS= read -r dir; do
+        [[ -z "${dir}" ]] || existing_directories+=("${dir}")
+    done <<< "${sorted_dirs}"
 
     # If nothing exists, show clean message and exit early (match PowerShell behavior)
     if [[ ${#existing_files[@]} -eq 0 ]] && [[ ${#existing_directories[@]} -eq 0 ]]; then
@@ -995,10 +630,11 @@ clean_infrastructure() {
         # Display removal operation using exact PowerShell format
         printf "  ${CYAN}Removing File      ${GREEN}[%s%%%s]${CYAN}: ${NC}%s%s " "${percent_complete}" "${progress_padding}" "${filename}" "${filename_padding}"
 
-        if rm -rf "${full_path}" 2>/dev/null; then
+        if rm -f -- "${full_path}"; then
             echo -e "${GREEN}[OK]${NC}"
         else
             echo -e "${RED}[FAILED]${NC}"
+            return 1
         fi
     done
 
@@ -1183,12 +819,8 @@ bootstrap_files_to_profile() {
     local payload_root="${user_profile}/aii"
     mkdir -p "${payload_root}"
 
-    local payload_files_list=""
-    payload_files_list+="$(get_manifest_files "MAIN_FILES" "${manifest_file}" 2>/dev/null || true)"$'\n'
-    payload_files_list+="$(get_manifest_files "INSTRUCTION_FILES" "${manifest_file}" 2>/dev/null || true)"$'\n'
-    payload_files_list+="$(get_manifest_files "PROMPT_FILES" "${manifest_file}" 2>/dev/null || true)"$'\n'
-    payload_files_list+="$(get_manifest_files "SKILL_FILES" "${manifest_file}" 2>/dev/null || true)"$'\n'
-    payload_files_list+="$(get_manifest_files "UNIVERSAL_FILES" "${manifest_file}" 2>/dev/null || true)"$'\n'
+    local payload_files_list
+    payload_files_list=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
 
     local payload_copied=0
     local payload_failed=0
@@ -1278,5 +910,4 @@ bootstrap_files_to_profile() {
 export -f validate_operation_allowed
 export -f get_file_size get_directory_size create_directory_structure
 export -f remove_path backup_file verify_file make_executable
-export -f remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile
-export -f get_files_for_cleanup
+export -f get_retired_prompt_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile

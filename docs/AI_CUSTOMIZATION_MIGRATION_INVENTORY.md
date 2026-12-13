@@ -4,7 +4,7 @@ This document is the actionable follow-up to `docs/AI_CUSTOMIZATION_ARCHITECTURE
 
 **Purpose:**
 
-- classify the current runtime prompts and companion guides file by file
+- identify the runtime entry-point skills and classify the companion guides
 - identify what should stay where it is versus what should move to skills, contracts, or other layers
 - define migration candidates without changing runtime behavior yet
 - preserve current functionality and determinism by making regression constraints explicit
@@ -14,24 +14,14 @@ This is a repo-only maintainer document. It is not runtime payload and must not 
 ## Working Rules
 
 - Keep current runtime entrypoints stable until parity is validated.
-- Do not remove or repurpose user-facing prompts early.
-- Move reusable multi-step workflow logic to skills, not to hidden prompt orchestration.
+- Preserve the user-facing slash commands.
+- Put reusable multi-step procedures in routed skills rather than embedding them in the entry-point skills.
 - Keep normative rules in contract files.
 - Treat companion guides as pattern guides, not as workflow engines.
 
-## Runtime Prompt Inventory
+## Migrated slash commands
 
-| File | Current role | Keep as prompt? | Workflow logic that can move behind it | Regression constraint | Recommended next action |
-| --- | --- | --- | --- | --- | --- |
-| `.github/prompts/code-review-local-changes.prompt.md` | Explicit user-facing entrypoint for local diff review with deterministic output, hard stops, and linter execution policy | Yes | Shared review execution logic that is not local-scope-specific can gradually move into review skills or shared contract-backed helpers; keep local-scope selection logic at the entrypoint until parity is proven | High risk: prompt owns deterministic output shape and exact hard-stop behavior | Keep prompt stable; identify shared review logic for extraction without changing current output |
-| `.github/prompts/code-review-committed-changes.prompt.md` | Explicit user-facing entrypoint for committed or PR-scoped review with deterministic output and authoritative-scope handling | Yes | Shared review logic and common report-generation behavior can gradually move behind the prompt; PR-scope resolution and linter behavior are now increasingly contract-backed even though prompt-owned hard-stop and output text still remain compatibility-sensitive | High risk: prompt still owns exact failure text and output shape | Keep prompt stable; continue shrinking repeated execution prose while leaving prompt-owned hard-stop and output contracts intact |
-| `.github/prompts/code-review-docs.prompt.md` | Explicit user-facing entrypoint for docs review and schema-parity audit of the active docs page | Yes | Reusable docs-audit procedures can move behind the prompt into docs-focused skills or shared guidance, but prompt-level entry semantics should remain stable | High risk: prompt owns active-file checks, exact hard-stop text, and fixed output template | Keep prompt stable; move only reusable audit internals, not the prompt contract |
-
-Prompt conclusions:
-
-- The three current review prompts should remain as compatibility entrypoints in the near term.
-- Prompt count should not increase.
-- If review UX is simplified later, it should happen by adding a simpler entrypoint while keeping these prompts as compatibility aliases until parity is proven.
+`/code-review-local-changes`, `/code-review-committed-changes`, `/code-review-docs`, and `/draft-pr-description` are explicitly invoked skills. Preserve each command's input selection, exact hard stops, and output format. The manifest lists the former prompt paths for upgrade cleanup only.
 
 ## Runtime Companion Guide Inventory
 
@@ -43,7 +33,7 @@ Prompt conclusions:
 | `.github/instructions/error-patterns.instructions.md` | Provider-standard error wording and debugging heuristics | Keep as companion guide, but narrow scope | Error wording patterns for typed and untyped implementations | Review-specific console-wrapping material and any content that belongs in review guidance rather than implementation guidance | Medium | Keep error semantics; evaluate moving review-artifact guidance out of this file |
 | `.github/instructions/schema-patterns.instructions.md` | Schema design and validation patterns | Keep as companion guide | Schema-shape guidance, validation heuristics, AzureRM schema examples | Decorative or repetitive framing if present; procedural checklists that belong in skills | Low to medium | Keep mostly intact; trim duplication only after a duplication audit |
 | `.github/instructions/testing-guidelines.instructions.md` | Testing patterns plus execution and environment guidance | Keep, but strongly slim toward pattern guidance | Evidence-backed testing heuristics and AzureRM-specific test patterns | Step-by-step test workflow and operational procedure content that belongs in `acceptance-testing` | High: overlaps with acceptance-testing workflow | Preserve rules and patterns; move multi-step test procedure content into `acceptance-testing` |
-| `.github/instructions/documentation-guidelines.instructions.md` | Docs companion guide with heuristics, templates, and audit reminders | Keep, but strongly slim toward companion heuristics | AzureRM-specific docs heuristics, templates, and companion notes that help `docs-writer` | Procedural audit flow and repeated checklist material that belongs in `docs-writer` or the docs prompt | High: overlaps with docs-writer workflow | Preserve heuristics/templates; move task workflow and repeated audit steps out over time |
+| `.github/instructions/documentation-guidelines.instructions.md` | Docs companion guide with heuristics, templates, and audit reminders | Keep, but strongly slim toward companion heuristics | AzureRM-specific docs heuristics, templates, and companion notes that help `docs-writer` | Procedural audit flow and repeated checklist material that belongs in `docs-writer` or the `code-review-docs` entry-point skill | High: overlaps with docs-writer workflow | Preserve heuristics/templates; move task workflow and repeated audit steps out over time |
 | `.github/instructions/provider-guidelines.instructions.md` | Broad provider-wide AzureRM implementation heuristics | Re-evaluate as a standalone guide | Any unique provider-wide heuristics that are not already captured elsewhere | Overlapping implementation guidance that duplicates `implementation-guide` and `azure-patterns` | Medium | Audit uniqueness; likely merge or reduce if it does not carry unique high-signal guidance |
 | `.github/instructions/security-compliance.instructions.md` | Security and compliance patterns for provider work | Keep as companion guide, but narrow | Provider-relevant input validation, credential handling, and security-sensitive implementation reminders | Generic secure-coding material that is not specific to this provider workflow | Medium | Keep only provider-relevant security guidance; trim generic content later |
 | `.github/instructions/api-evolution-patterns.instructions.md` | API versioning, compatibility, and migration patterns | Keep as companion guide | Stable-versus-preview API rules, compatibility heuristics, evolution patterns | Large migration playbooks that overlap `migration-guide` or skills | Low to medium | Keep as a domain guide; deduplicate only where overlap with `migration-guide` is proven |
@@ -67,19 +57,18 @@ Current runtime skills already map well to the desired architecture:
 | `.github/skills/custom-poller-migration/SKILL.md` | Strong fit for a narrow specialized migration workflow | Keep as a focused specialist skill |
 | `.github/skills/acceptance-testing/SKILL.md` | Strong fit for test workflow behavior | Absorb more execution procedure content from `testing-guidelines` |
 | `.github/skills/docs-writer/SKILL.md` | Strong fit for docs authoring and review workflow | Absorb more procedural content from `documentation-guidelines` and docs review supporting text |
-| `.github/skills/review-advocate/SKILL.md` | Strong fit for reusable second-pass review challenge workflow | Keep advocate behavior behind the generic review prompts while the dedicated advocate contract owns deterministic outcome mapping |
+| `.github/skills/review-advocate/SKILL.md` | Strong fit for reusable second-pass review challenge workflow | Keep advocate behavior behind the generic review entry-point skills while the dedicated advocate contract owns deterministic outcome mapping |
 
 Skill conclusion:
 
 - The repository already has the right primitive for reusable workflow logic.
-- Near-term migration should favor enriching or better routing these skills rather than creating more prompts.
+- Near-term migration should favor enriching or better routing these skills rather than adding more slash commands.
 
 ## No-Regression Migration Sequence
 
 ### Step 1: Preserve entrypoints
 
-- Keep all three review prompts as current user-facing entrypoints.
-- Do not remove any prompt during the first migration pass.
+- Keep all four command names available without requiring an extra invocation or a legacy prompt file.
 
 ### Step 2: Preserve contracts
 
@@ -92,10 +81,10 @@ Skill conclusion:
 - `testing-guidelines` -> `acceptance-testing`
 - `documentation-guidelines` -> `docs-writer`
 
-### Step 4: Delay prompt simplification until parity evidence exists
+### Step 4: Prove parity before consolidating commands
 
-- Do not collapse review prompts into a single entrypoint until regression coverage proves equivalence.
-- If a simpler entrypoint is added later, keep the current prompts as compatibility aliases until maintainers intentionally retire them.
+- Do not consolidate review commands until regression coverage proves equivalence.
+- If a simpler entry point is added later, preserve the current slash commands until maintainers intentionally retire them.
 
 ## Suggested First Runtime Migration Candidates
 
@@ -103,11 +92,11 @@ These are the lowest-risk runtime modernization targets after the current archit
 
 - `testing-guidelines.instructions.md`
 	- clear overlap with an existing workflow skill
-	- lower user-facing risk than touching review prompts
+	- lower user-facing risk than changing review entry-point skills
 
 - `documentation-guidelines.instructions.md`
 	- clear overlap with an existing workflow skill
-	- docs workflow already has a dedicated skill and prompt surface
+	- `docs-writer` owns authoring and `code-review-docs` owns the explicit audit
 
 - `implementation-guide.instructions.md`
 	- highest value, but also highest runtime sensitivity
@@ -115,7 +104,7 @@ These are the lowest-risk runtime modernization targets after the current archit
 
 ## Deferred Items
 
-- Review prompt consolidation
+- Review command consolidation
 - New review agent or single review entrypoint
 - Standalone troubleshooting skill
 - Provider-guidelines merge or retirement

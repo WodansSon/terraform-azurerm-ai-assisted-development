@@ -1,4 +1,4 @@
-# PR Description Prompt Design
+# PR Description Workflow Design
 
 ## Status
 
@@ -6,7 +6,7 @@ This document is the repo-only design record for `/draft-pr-description`.
 
 Runtime behavior is owned by:
 
-- `.github/prompts/draft-pr-description.prompt.md`
+- `.github/skills/draft-pr-description/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
 - `.github/instructions/pr-description-compliance-contract.instructions.md`
 - `.github/instructions/pr-description-draft.schema.json`
@@ -34,9 +34,9 @@ Environmental Git performance can exceed the wall-clock target, but the workflow
 
 ## Runtime Ownership
 
-### Prompt
+### Entry-point skill
 
-The prompt owns:
+The `draft-pr-description` entry-point skill owns:
 
 - Four-phase orchestration.
 - Read-only command transparency.
@@ -63,9 +63,9 @@ The contract owns stable AzureRM rules for:
 
 The contract carries rules derived from upstream contributor guidance so every developer invocation does not reload those guides.
 
-### Skill
+### Routed skill
 
-The hidden skill owns:
+The routed `pr-description` skill owns:
 
 - Surface classification.
 - Primary and companion treatment.

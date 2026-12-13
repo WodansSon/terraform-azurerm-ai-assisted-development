@@ -15,16 +15,16 @@ Three workflow surfaces MUST follow this contract:
   - Command: `review-presentation` skill, invoked as the governed final presentation pass after findings are frozen
   - Requires EOF Load: yes
   - Goal: render frozen review data into the standard final review body without changing findings, severity, or classification.
-- Consumer: `.github/prompts/code-review-local-changes.prompt.md`
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
   - Goal: build the local-review presentation payload and hand it to the renderer.
-- Consumer: `.github/prompts/code-review-committed-changes.prompt.md`
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
   - Goal: build the committed-review presentation payload and hand it to the renderer.
 
-The review prompts orchestrate when presentation runs.
+The review entry-point skills orchestrate when presentation runs.
 The review-presentation skill encapsulates the reusable rendering method.
 This contract defines the presentation-specific deterministic rules.
 The presentation payload schema lives at `.github/instructions/review-presentation-input.schema.json`.
@@ -55,7 +55,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so the presentation skill and the review prompts reference the same requirement set without drifting.
+Rules are identified by stable IDs so the presentation skill and the review entry-point skills reference the same requirement set without drifting.
 
 ID format:
 - REVIEW-PRESENT-<NNN>
@@ -67,7 +67,7 @@ Area:
 
 When the renderer decides how to present a review, weigh authority in this order:
 
-1. The presentation payload supplied by the routed prompt
+1. The presentation payload supplied by the entry-point skill
 2. The presentation payload schema
 3. This contract
 4. The shared code review contract for frozen-findings and footer semantics
@@ -86,14 +86,14 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 ### REVIEW-PRESENT-002: Presentation consumes the schema payload exactly
 - Rule: The renderer must consume a payload that conforms to `.github/instructions/review-presentation-input.schema.json`.
 - Rule: The renderer must not invent missing required fields.
-- Rule: If the required schema, contract, or skill cannot be loaded to EOF, the prompt must hard-stop instead of emitting a partial review body.
+- Rule: If the required schema, contract, or skill cannot be loaded to EOF, the entry-point skill must hard-stop instead of emitting a partial review body.
 
 ### REVIEW-PRESENT-002A: `changeDescription` must be a change-focused review title
 - Rule: `changeDescription` is a concise human-readable summary of what the reviewed change does, suitable for the final `# 📋 **Code Review**: ...` heading.
 - Rule: `changeDescription` must not be only a generic scope label such as `PR 32628`, `Pull Request 32628`, `Committed Changes`, `Local Changes`, or a branch name when richer current-run evidence exists.
 - Rule: For committed review with authoritative pull request metadata, prefer a concise change-focused description derived from the authoritative pull request title or from the reviewed change summary; include the PR number only as supporting context when helpful, not as the whole title.
 - Rule: For local review, derive `changeDescription` from the current change summary or primary changes analysis rather than falling back to a generic placeholder when the current run established a more informative description.
-- Rule: The renderer remains render-only; prompts and upstream workflow stages own populating `changeDescription` correctly.
+- Rule: The renderer remains render-only; entry-point skills and upstream workflow stages own populating `changeDescription` correctly.
 
 ### REVIEW-PRESENT-003: Section order and headings are fixed
 - Rule: The normal successful review body must render these headings exactly once and in this order:
@@ -227,7 +227,7 @@ Example:
 - Rule: If `currentCode` and `correctedCode` are both present, render a `**Suggested Code:**` label followed by a fenced code block containing only the replacement snippet, using `codeLanguage` when supplied.
 - Rule: If `correctedCode` is present without `currentCode`, render a fenced code block immediately after the `Suggested Change` line, using `codeLanguage` when supplied.
 - Rule: For non-empty `observations` and `issues`, structured finding objects are mandatory. Plain-string fallback is forbidden for those sections except the explicit empty-state payload `- None`.
-- Rule: If the payload for one of those non-empty sections is not presentation-complete under the schema and this contract, the normal successful review body is invalid and the prompt must hard-stop instead of rendering a fallback shape.
+- Rule: If the payload for one of those non-empty sections is not presentation-complete under the schema and this contract, the normal successful review body is invalid and the entry-point skill must hard-stop instead of rendering a fallback shape.
 ### REVIEW-PRESENT-004BB: Recommendations are plain follow-up bullets
 - Rule: `immediateRecommendations` and `futureConsiderations` render as plain bullet lines in payload order.
 - Rule: Recommendation sections must not be used as an alternate home for evidence-backed review concerns that belong in `ISSUES` or `OBSERVATIONS`.
@@ -332,17 +332,17 @@ Observation example:
 - Rule: The renderer must use the supplied `mustFix` payload entries for the `### 🎯 **MUST FIX**` section and must not infer actionable linter entries from the linter report summary text.
 
 ### REVIEW-PRESENT-005: Footer rendering is deterministic
-- Rule: For the normal successful routed review path used by the committed-review and local-review prompts, the verification footer object is required and must be rendered exactly once.
+- Rule: For the normal successful routed review path used by the committed-review and local-review entry-point skills, the verification footer object is required and must be rendered exactly once.
 - Rule: When the footer is present, render `Preflight complete: yes` exactly once before the `Skill used:` lines.
 - Rule: Render one `Skill used:` line per `verificationFooter.skillsUsed` entry, in the supplied order.
 - Rule: If `verificationFooter` also includes execution-ledger fields such as `requiredStages` or `executedStages`, those fields are upstream validation artifacts only and must not be rendered in the assistant-emitted review body.
 - Rule: The renderer must not add `review-presentation` to the footer.
 - Rule: The renderer must not emit any text after the footer.
 
-### REVIEW-PRESENT-006: Prompt and renderer authority stay separated
-- Rule: Prompts own hard-stop messages, workflow routing, and whether the successful-output path is reached.
+### REVIEW-PRESENT-006: Entry-point and renderer authority stay separated
+- Rule: Entry-point skills own hard-stop messages, workflow routing, and whether the successful-output path is reached.
 - Rule: The renderer owns only the normal successful review body after the findings set is frozen.
-- Rule: Prompts may transport moderated findings into the presentation payload, but they must not invent missing rich-display semantics such as `reviewType`, `suggestedChange`, `currentCode`, `correctedCode`, or `codeLanguage`.
+- Rule: Entry-point skills may transport moderated findings into the presentation payload, but they must not invent missing rich-display semantics such as `reviewType`, `suggestedChange`, `currentCode`, `correctedCode`, or `codeLanguage`.
 - Rule: The renderer must not introduce new workflow logic, scope decisions, or post-freeze verification steps.
 
 ### REVIEW-PRESENT-007: Overall assessment must preserve frozen verdict semantics

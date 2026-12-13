@@ -73,7 +73,10 @@ function Copy-LocalAIFile {
         }
 
         # Copy the file
-        Copy-Item -Path $SourceFile -Destination $targetFilePath -Force
+        if (Test-Path -LiteralPath $targetFilePath -PathType Container) {
+            throw "Expected a file at '$targetFilePath', found a directory"
+        }
+        Copy-Item -LiteralPath $SourceFile -Destination $targetFilePath -Force -ErrorAction Stop
 
         $result.Success = $true
         $result.Action = "Copied"
@@ -214,7 +217,7 @@ function Install-AllAIFile {
             $aiInfraChanges = $validation.UncommittedChanges.ChangedFiles | Where-Object { $_.IsAIInfrastructure }
             if ($aiInfraChanges.Count -gt 0) {
                 Write-Host ""
-                Write-Host "  AI Infrastructure files with changes (WILL BE OVERWRITTEN):" -ForegroundColor Red
+                Write-Host "  Managed files with changes (will be overwritten or retired):" -ForegroundColor Red
                 foreach ($file in $aiInfraChanges) {
                     Write-Host "    - $($file.Path) [$($file.Status)]" -ForegroundColor Red
                 }
@@ -281,6 +284,12 @@ function Install-AllAIFile {
         }
     }
 
+    if ($allFiles.Count -eq 0) {
+        Write-Warning "No files found in manifest to install"
+        $results.OverallSuccess = $false
+        return $results
+    }
+
     # Determine source for AI files
     # Priority: LocalSourcePath (contributor) > bundled payload (aii/) (default)
     $sourceRoot = $null
@@ -344,12 +353,14 @@ function Install-AllAIFile {
         $fileIndex++
 
         $sourceFile = Join-Path $sourceRoot $filePath
-        if (-not (Test-Path $sourceFile)) {
+        if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) {
             Write-Warning "Source file not found: $sourceFile"
+            $results.Failed++
+            $results.OverallSuccess = $false
             $results.Files[$filePath] = @{
                 FilePath = $filePath
                 Success = $false
-                Action = "Skipped"
+                Action = "Failed"
                 Message = "Source file not found"
                 Size = 0
                 DebugInfo = @{
@@ -439,7 +450,7 @@ function Remove-AIFile {
     }
 
     try {
-        if (-not (Test-Path $resolvedFilePath)) {
+        if (-not (Test-Path -LiteralPath $resolvedFilePath)) {
             $result.Action = "Not Found"
             $result.Success = $true
             $result.Message = "File does not exist"
@@ -447,7 +458,7 @@ function Remove-AIFile {
         }
 
         # Remove file
-        Remove-Item -Path $resolvedFilePath -Force -ErrorAction Stop
+        Remove-Item -LiteralPath $resolvedFilePath -Force -ErrorAction Stop
 
         $result.Action = "Removed"
         $result.Success = $true
@@ -499,6 +510,8 @@ function Remove-AllAIFile {
     if ($manifestConfig.Sections.UNIVERSAL_FILES) {
         $allFiles += $manifestConfig.Sections.UNIVERSAL_FILES
     }
+
+    $allFiles += @(Get-RetiredPromptFile -ManifestConfig $manifestConfig -WorkspaceRoot $WorkspaceRoot)
 
     # Dynamically determine directories to check based on manifest file paths
     $directoriesToCheck = @()
@@ -595,14 +608,14 @@ function Remove-AllAIFile {
 
     foreach ($filePath in $allFiles) {
         $fullPath = Join-Path $WorkspaceRoot $filePath
-        if (Test-Path $fullPath) {
+        if (Test-Path -LiteralPath $fullPath) {
             $existingFiles += $filePath
         }
     }
 
     foreach ($dirPath in $directoriesToCheck) {
         $fullDirPath = Join-Path $WorkspaceRoot $dirPath
-        if (Test-Path $fullDirPath) {
+        if (Test-Path -LiteralPath $fullDirPath) {
             $existingDirectories += $dirPath
         }
     }
@@ -740,12 +753,12 @@ function Remove-AllAIFile {
             Message = ""
         }
 
-        if (Test-Path $resolvedDirPath -PathType Container) {
+        if (Test-Path -LiteralPath $resolvedDirPath -PathType Container) {
             # Check if directory is empty first
-            $dirContents = Get-ChildItem $resolvedDirPath -Force
+            $dirContents = Get-ChildItem -LiteralPath $resolvedDirPath -Force
             if ($dirContents.Count -eq 0) {
                 try {
-                    Remove-Item -Path $resolvedDirPath -Force -ErrorAction Stop
+                    Remove-Item -LiteralPath $resolvedDirPath -Force -ErrorAction Stop
                     $dirResult.Action = "Removed"
                     $dirResult.Message = "Empty directory removed"
                     $results.DirectoriesCleaned++
@@ -779,11 +792,35 @@ function Remove-AllAIFile {
     return $results
 }
 
+function Get-RetiredPromptFile {
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$ManifestConfig,
+
+        [Parameter(Mandatory)]
+        [string]$WorkspaceRoot
+    )
+
+    if (-not $ManifestConfig.Sections.RETIRED_PROMPT_FILES) { return }
+    foreach ($directory in '.github', '.github/prompts') {
+        $parent = Get-Item -LiteralPath (Join-Path $WorkspaceRoot $directory) -Force -ErrorAction SilentlyContinue
+        if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Cannot retire prompts through a linked directory: $directory"
+        }
+    }
+
+    foreach ($path in $ManifestConfig.Sections.RETIRED_PROMPT_FILES) {
+        if ($path -cnotmatch '^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$' -or $path -in $ManifestConfig.Sections.PROMPT_FILES) {
+            throw "Invalid retired prompt path: $path"
+        }
+        $target = Join-Path $WorkspaceRoot $path
+        if (Test-Path -LiteralPath $target -PathType Leaf) {
+            $path
+        }
+    }
+}
+
 function Remove-DeprecatedFile {
-    <#
-    .SYNOPSIS
-    Removes files that were previously installed but are no longer in the manifest
-    #>
     param(
         [Parameter(Mandatory)]
         [hashtable]$ManifestConfig,
@@ -794,98 +831,11 @@ function Remove-DeprecatedFile {
         [bool]$Quiet = $false
     )
 
-    $deprecatedFiles = @()
-
-    $instructionManifest = @($ManifestConfig.Sections.INSTRUCTION_FILES | ForEach-Object { Split-Path $_ -Leaf })
-    $promptManifest = @($ManifestConfig.Sections.PROMPT_FILES | ForEach-Object { Split-Path $_ -Leaf })
-    $skillManifest = @($ManifestConfig.Sections.SKILL_FILES)
-
-    # Check for deprecated instruction files
-    $instructionsDir = Join-Path $WorkspaceRoot ".github\instructions"
-    if (Test-Path $instructionsDir -PathType Container) {
-        $existingFiles = Get-ChildItem $instructionsDir -File | Where-Object { $_.Name -like "*.instructions.md" }
-
-        foreach ($existingFile in $existingFiles) {
-            if ($existingFile.Name -notin $instructionManifest) {
-                $deprecatedFiles += @{
-                    Path = $existingFile.FullName
-                    Type = "Instruction"
-                    Name = $existingFile.Name
-                    RelativePath = $existingFile.FullName.Replace($WorkspaceRoot, "").TrimStart('\').TrimStart('/')
-                }
-            }
-        }
+    foreach ($path in (Get-RetiredPromptFile -ManifestConfig $ManifestConfig -WorkspaceRoot $WorkspaceRoot)) {
+        Remove-Item -LiteralPath (Join-Path $WorkspaceRoot $path) -Force -ErrorAction Stop
+        if (-not $Quiet) { Write-Host "  Removed retired prompt: $path" -ForegroundColor Green }
+        $path
     }
-
-    # Check for deprecated prompt files
-    $promptsDir = Join-Path $WorkspaceRoot ".github\prompts"
-    if (Test-Path $promptsDir -PathType Container) {
-        $existingPrompts = Get-ChildItem $promptsDir -File | Where-Object { $_.Name -like "*.prompt.md" }
-
-        foreach ($existingPrompt in $existingPrompts) {
-            if ($existingPrompt.Name -notin $promptManifest) {
-                $deprecatedFiles += @{
-                    Path = $existingPrompt.FullName
-                    Type = "Prompt"
-                    Name = $existingPrompt.Name
-                    RelativePath = $existingPrompt.FullName.Replace($WorkspaceRoot, "").TrimStart('\').TrimStart('/')
-                }
-            }
-        }
-    }
-
-    # Check for deprecated skill files
-    $skillsDir = Join-Path $WorkspaceRoot ".github\skills"
-    if ((Test-Path $skillsDir -PathType Container) -and ($skillManifest.Count -gt 0)) {
-        $existingSkills = Get-ChildItem $skillsDir -Recurse -File | Where-Object { $_.Name -eq "SKILL.md" }
-
-        foreach ($existingSkill in $existingSkills) {
-            $relativePath = $existingSkill.FullName.Replace($WorkspaceRoot, "").TrimStart('\').TrimStart('/') -replace "\\", "/"
-            if ($relativePath -notin $skillManifest) {
-                $deprecatedFiles += @{
-                    Path = $existingSkill.FullName
-                    Type = "Skill"
-                    Name = "SKILL.md"
-                    RelativePath = $relativePath
-                }
-            }
-        }
-    }
-
-    if ($deprecatedFiles.Count -gt 0) {
-        if (-not $Quiet) {
-            Write-Host ""
-            Write-Host "Found deprecated files (no longer in manifest):" -ForegroundColor Yellow
-            foreach ($file in $deprecatedFiles) {
-                Write-Host "  [$($file.Type)] $($file.RelativePath)" -ForegroundColor Gray
-            }
-        }
-
-        # Automatically remove deprecated files without prompting
-        $removedCount = 0
-        foreach ($file in $deprecatedFiles) {
-            try {
-                Remove-Item -Path $file.Path -Force
-                if (-not $Quiet) {
-                    Write-Host "  Removed: $($file.RelativePath)" -ForegroundColor Green
-                }
-                $removedCount++
-            }
-            catch {
-                if (-not $Quiet) {
-                    Write-Host "  Failed to remove: $($file.RelativePath) - $($_.Exception.Message)" -ForegroundColor Red
-                }
-            }
-        }
-        if (-not $Quiet) {
-            Write-Host ""
-            Write-Host "Removed $removedCount deprecated files." -ForegroundColor Green
-        }
-    } elseif (-not $Quiet) {
-        Write-Host "No deprecated files found." -ForegroundColor Green
-    }
-
-    return $deprecatedFiles
 }
 
 function Test-BootstrapPrerequisite {
@@ -1238,7 +1188,7 @@ function Invoke-CleanWorkspace {
 
     # Use the FileOperations module to properly remove all AI files
     try {
-        $result = Remove-AllAIFile -WorkspaceRoot $WorkspaceRoot
+        $result = Remove-AllAIFile -WorkspaceRoot $WorkspaceRoot -ManifestConfig $Global:ManifestConfig
 
         if ($result.Success) {
             # Use Show-OperationSummary for consistent format
@@ -1303,18 +1253,6 @@ function Invoke-InstallInfrastructure {
     Write-Separator
     Write-Host ""
 
-    # Step 1: Clean up deprecated files first (automatic part of installation)
-    Write-Host "Checking for deprecated files..." -ForegroundColor Cyan
-    $deprecatedFiles = Remove-DeprecatedFile -ManifestConfig $ManifestConfig -WorkspaceRoot $WorkspaceRoot -Quiet $true
-
-    if ($deprecatedFiles.Count -gt 0) {
-        Write-Host "  Removed $($deprecatedFiles.Count) deprecated files" -ForegroundColor Green
-    } else {
-        Write-Host "  No deprecated files found" -ForegroundColor Cyan
-    }
-    Write-Host ""
-
-    # Step 2: Install/update current files
     Write-Host "Installing current AI infrastructure files..." -ForegroundColor Cyan
 
     # Use the FileOperations module to actually install files
@@ -1337,6 +1275,7 @@ function Invoke-InstallInfrastructure {
         $result = Install-AllAIFile @installParams
 
         if ($result.OverallSuccess) {
+            $null = Remove-DeprecatedFile -ManifestConfig $ManifestConfig -WorkspaceRoot $WorkspaceRoot
             # Use the superior completion summary function
             $nextSteps = @()
             if ($result.Skipped -gt 0) {

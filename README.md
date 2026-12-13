@@ -39,7 +39,7 @@ This toolkit is designed and primarily validated for use with `GPT-5.4 high` in 
 
 That matters most for the stricter workflows in this repository, especially:
 
-- review and audit prompts
+- explicitly invoked review and audit skills
 - contract-driven documentation work
 - implementation and acceptance-testing guidance that depends on exact output structure
 
@@ -209,7 +209,7 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 > ```
 >
 > **Why use Bootstrap instead of the release package?**
-> - Tests your uncommitted changes to instruction files, installer scripts, and prompts
+> - Tests your uncommitted changes to instruction files, installer scripts, and skills
 > - Copies your local working copy to the user profile installer location
 > - Perfect for testing improvements before submitting a PR
 >
@@ -218,7 +218,7 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 ### What the Installer Does
 
 - 🔧 **Installs AI instruction files** to your target repository's `.github/` directory
-- 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory (invocable via slash commands like `/docs-writer` and `/review-advocate`)
+- 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory (invocable via slash commands like `/docs-writer` and `/code-review-local-changes`)
 - 🔧 **Configures workspace settings** in `.vscode/settings.json` for AI assistance
 - 🔧 **Works per-repository** - each repo gets its own AI infrastructure
 - 🔧 **Non-invasive** - doesn't modify your personal VS Code settings
@@ -305,16 +305,13 @@ AI Chat: "Create a new Azure CDN Front Door Profile resource using typed impleme
 /draft-pr-description
 ```
 
-This prompt inspects the complete current branch change-set, preserves the AzureRM pull request template from the resolved base, and returns one suggested title plus a copy-ready body without changing the branch or opening a pull request.
+This skill inspects the complete current branch change-set, preserves the AzureRM pull request template from the resolved base, and returns one suggested title plus a copy-ready body without changing the branch or opening a pull request.
 
-### Run The Advocate Second Pass Directly
-```
-/review-advocate
-```
+### How the Review Commands Handle Findings
 
-Use this when you already have candidate Issues and want the dedicated second-pass advocate skill to challenge them, defend intentional design, and apply the deterministic `Confirmed` / `Downgraded` / `Dismissed` outcome mapping.
+Both review commands run `review-advocate` automatically. It challenges findings and records evidence for `review-moderator`, which decides their final classification. You do not need to invoke either stage yourself.
 
-Both generic review prompts now report the count of vendored files under `vendor/**` when they are in scope, but treat them as skipped non-actionable files rather than asking contributors to edit vendored third-party content directly.
+Both generic review skills now report the count of vendored files under `vendor/**` when they are in scope, but treat them as skipped non-actionable files rather than asking contributors to edit vendored third-party content directly.
 
 If Copilot does not already have PR context for your branch, pass the PR number explicitly:
 
@@ -323,9 +320,9 @@ If Copilot does not already have PR context for your branch, pass the PR number 
 ```
 
 > [!NOTE]
-> The generic review prompts require a local `v0.2.0` or newer `azurerm-linter` binary from the [QixiaLu/azurerm-linter](https://github.com/QixiaLu/azurerm-linter) repo for JSON-mode review. The contract-backed review flow runs the local CLI from the repo root and classifies the result deterministically. For runtime details and known failure modes, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+> The generic review skills require a local `v0.2.0` or newer `azurerm-linter` binary from the [QixiaLu/azurerm-linter](https://github.com/QixiaLu/azurerm-linter) repo for JSON-mode review. The contract-backed review flow runs the local CLI from the repo root and classifies the result deterministically. For runtime details and known failure modes, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-If you want to reduce approval prompts for the harmless repo-root lookup used by the review prompts, you can allow just that command in your VS Code user settings:
+If you want to reduce approval prompts for the harmless repo-root lookup used by the review skills, you can allow just that command in your VS Code user settings:
 
 ```jsonc
 "chat.tools.terminal.autoApprove": {
@@ -468,7 +465,9 @@ As you type, Copilot suggests:
 | **performance-optimization** | Performance patterns and efficiency guidelines |
 | **troubleshooting-decision-trees** | Diagnostic workflows and common issues |
 
-### 🤖 AI Prompts
+### 🤖 Explicit Workflow Skills
+
+These four slash commands keep their original names. Type the command in Copilot Chat to run it; these skills are not automatically invoked.
 
 - **/code-review-committed-changes** - Review commits and PRs for standards
 - **/code-review-docs** - Review a `website/docs/**` page for docs standards + schema parity
@@ -514,7 +513,7 @@ These skills can often be selected implicitly from a natural-language request, b
 > [!WARNING]
 > These are internal workflow stages, not normal end-user commands. Do not invoke them ad hoc. They expect structured handoff data or in-flight review state from the code review workflow, such as candidate findings, coverage-matrix state, adjudication records, or frozen presentation payloads.
 
-- **/review-advocate** - False-positive-defense and candidate-issue adjudication pass
+- **/review-advocate** - Challenges findings and records evidence-backed commentary for the moderator
 - **/review-architect** - Design-direction review pass for structural fit, schema direction, and long-term maintainability
 - **/review-coordinator** - Deterministic coverage-routing layer that builds review scope from authoritative changed-file context before routed analysis begins
 - **/review-moderator** - Final moderation pass that merges duplicates and freezes the normalized finding set

@@ -250,7 +250,7 @@ For optimal performance and the best AI assistance experience:
    - Select `GPT-5.4 high` from the dropdown
 
 > [!NOTE]
-> This repository's prompts, contracts, and regression baseline are primarily validated against `GPT-5.4 high`.
+> This repository's skills, contracts, and regression baseline are primarily validated against `GPT-5.4 high`.
 
 ### First Time Setup
 
@@ -417,9 +417,6 @@ The installer sets up a complete AI development environment:
   - `troubleshooting-decision-trees.instructions.md` - Debugging
   - `api-evolution-patterns.instructions.md` - API versioning
 
-### 🎨 Development Templates & AI Prompts
-- `.github/prompts/` - AI prompt templates for common development tasks:
-
 ### 🧠 Agent Skills
 - `.github/skills/` - Agent Skills for specialized Copilot workflows (invocable via slash commands like `/docs-writer`)
 
@@ -435,17 +432,17 @@ The installer sets up a complete AI development environment:
 > [!NOTE]
 > The `.vscode/settings.json` file contains **workspace-specific settings** that only apply to this repository. Your personal VS Code user settings will remain unchanged.
 
-## How to Use Prompts
+## How to Use the Workflow Skills
 
 ### **In GitHub Copilot Chat:**
-Simply use slash commands to invoke the prompts directly:
+Type the same slash commands in a Copilot chat. These four skills run only when explicitly invoked:
 
-| Slash Command | Prompt File | Description |
-|---------------|-------------|-------------|
-| `/code-review-local-changes` | `code-review-local-changes.prompt.md` | Review your uncommitted changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
-| `/code-review-committed-changes` | `code-review-committed-changes.prompt.md` | Review committed changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
-| `/code-review-docs` | `code-review-docs.prompt.md` | Review a `website/docs/**` page for docs standards + schema parity (includes deterministic checks like `hcl` example fences, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource docs shape, function docs shape, import ID shape, and timeout readability) |
-| `/draft-pr-description` | `draft-pr-description.prompt.md` | Draft one AzureRM pull request title and a template-preserving copy-ready body from the complete current branch change-set |
+| Slash Command | Installed Skill (under `.github/skills/`) | Description |
+| --- | --- | --- |
+| `/code-review-local-changes` | `code-review-local-changes/SKILL.md` | Review your uncommitted changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
+| `/code-review-committed-changes` | `code-review-committed-changes/SKILL.md` | Review committed changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
+| `/code-review-docs` | `code-review-docs/SKILL.md` | Review a `website/docs/**` page for docs standards + schema parity (includes deterministic checks like `hcl` example fences, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource docs shape, function docs shape, import ID shape, and timeout readability) |
+| `/draft-pr-description` | `draft-pr-description/SKILL.md` | Draft one AzureRM pull request title and a template-preserving copy-ready body from the complete current branch change-set |
 
 **Example Usage:**
 ```
@@ -455,14 +452,14 @@ Simply use slash commands to invoke the prompts directly:
 /draft-pr-description
 ```
 
-#### Available Prompts
+#### Workflow Examples
 
-| Prompt File | Purpose | Usage |
-|-------------|---------|-------|
-| `code-review-local-changes.prompt.md` | **Review uncommitted changes** with Terraform provider best practices | Use before committing to get expert feedback on your local changes; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
-| `code-review-committed-changes.prompt.md` | **Review committed changes** for pull request feedback | Use to review git commits with detailed technical analysis; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
-| `code-review-docs.prompt.md` | **Review a docs page** for required sections and schema parity | Open a file under `website/docs/**` and run to get patch-ready fixes (examples must use `hcl`, resource examples must be self-contained, data source examples must reflect existing-object lookups, list-resource pages must use list query examples and the correct list-resource doc shape, ephemeral-resource pages must use the `Ephemeral:` workflow, function pages must use the `Function:` workflow, include correct import IDs, and document readable timeouts) |
-| `draft-pr-description.prompt.md` | **Draft an AzureRM pull request title and body** from current branch evidence | Run on a candidate branch to receive one suggested title, a complete copy-ready body, evidence gaps, and advisory related-issue candidates without modifying or opening the pull request |
+| Skill | Purpose | Usage |
+| --- | --- | --- |
+| `code-review-local-changes/SKILL.md` | **Review uncommitted changes** with Terraform provider best practices | Use before committing to get expert feedback on your local changes; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
+| `code-review-committed-changes/SKILL.md` | **Review committed changes** for pull request feedback | Use to review git commits with detailed technical analysis; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
+| `code-review-docs/SKILL.md` | **Review a docs page** for required sections and schema parity | Open a file under `website/docs/**` and run to get patch-ready fixes (examples must use `hcl`, resource examples must be self-contained, data source examples must reflect existing-object lookups, list-resource pages must use list query examples and the correct list-resource doc shape, ephemeral-resource pages must use the `Ephemeral:` workflow, function pages must use the `Function:` workflow, include correct import IDs, and document readable timeouts) |
+| `draft-pr-description/SKILL.md` | **Draft an AzureRM pull request title and body** from current branch evidence | Returns one suggested title and a copy-ready body without opening a pull request. It includes related issues only when you supply them or the branch commit messages reference them. |
 
 ## 🎛️ Command Reference
 
@@ -624,7 +621,7 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 If you're **contributing to this AI infrastructure project** and have it cloned locally, you can use `-Bootstrap` to copy the installer to your user profile from your local repository:
 
 > [!NOTE]
-> **Recommended contributor workflow**: bootstrap from your local clone to refresh the installed bundle content, then run installs from your user profile as normal. If you are testing/iterating on local, uncommitted AI files (prompts/instructions/skills), you can use the `-LocalPath <your-clone>` (`-local-path <your-clone>` for Bash) parameter to override your bootstrapped/installed bundle files when installing the AI infrastructure files into your `terraform-provider-azurerm` branch/clone.
+> **Recommended contributor workflow**: bootstrap from your local clone to refresh the installed bundle content, then run installs from your user profile as normal. If you are testing/iterating on local, uncommitted AI files (instructions/skills), you can use the `-LocalPath <your-clone>` (`-local-path <your-clone>` for Bash) parameter to override your bootstrapped/installed bundle files when installing the AI infrastructure files into your `terraform-provider-azurerm` branch/clone.
 > For troubleshooting, see: [Installer Configuration Validation Failed / Payload Missing](../docs/TROUBLESHOOTING.md#installer-configuration-validation-failed--payload-missing).
 
 **Windows:**
@@ -728,79 +725,19 @@ graph TD
     F --> G
 ```
 
-## 🔄 Automated Deprecation Management
+## Upgrading from prompt files
 
-The installer includes **intelligent deprecation management** that automatically maintains your AI development environment:
+Run the installer as usual. PowerShell and Bash copy the manifest-listed skills first. Only after a successful copy do they remove the four legacy prompt paths listed in `RETIRED_PROMPT_FILES`. If copying fails, fix the error and retry; the old commands have not been removed.
 
-### ✨ Smart File Lifecycle Management
+Upgrades leave unrelated workspace prompts, skills, and instructions alone. Fresh installs do not require a prompts directory. In a new Copilot chat, use the same slash commands as before.
 
-During each installation, the tool automatically:
+To uninstall instead of upgrading, run `-Clean` (Bash: `-clean`). It removes the listed legacy prompts even if the replacement skills were never installed, and leaves unrelated workspace files alone.
 
-- **🔍 Scans** existing instruction, prompt, and skill files in your workspace
-- **📋 Compares** them against the local installer manifest (`file-manifest.config`)
-- **🗑️ Removes** deprecated files that are no longer part of the AI infrastructure
-- **✅ Preserves** current files that remain active
+## 🎯 Workflow Skill Usage Patterns
 
-### 🎯 What Gets Managed
+### Quick Start with Slash Commands
 
-**Instruction Files** (`.github/instructions/`)
-- `*.instructions.md` files for AI coding guidelines
-- Automatic removal of outdated instruction patterns
-- Ensures you always have the latest AI development guidance
-
-**Prompt Files** (`.github/prompts/`)
-- `*.prompt.md` files for AI interaction templates
-- Removes obsolete prompt templates
-- Keeps your prompt library current and effective
-
-**Skill Files** (`.github/skills/`)
-- `*/SKILL.md` files defining Agent Skills
-- Removes obsolete skills that are no longer in the manifest
-- Keeps the skill list synchronized with the toolkit
-
-### 💡 How It Works
-
-**Automatic During Installation:**
-```powershell
-# Windows - deprecation check runs automatically
-.\install-copilot-setup.ps1 -RepoDirectory "C:\path\to\terraform-provider-azurerm"
-
-# Output example:
-# Checking for deprecated files...
-#   Removed deprecated instruction file: old-pattern.instructions.md
-#   Removed deprecated prompt file: legacy-prompt.prompt.md
-#   Removed 2 deprecated file(s)
-```
-
-```bash
-# macOS/Linux - deprecation check runs automatically
-./install-copilot-setup.sh -repo-directory "/path/to/terraform-provider-azurerm"
-
-# Output example:
-# Checking for deprecated files...
-#   Removed deprecated instruction file: old-pattern.instructions.md
-#   Removed deprecated prompt file: legacy-prompt.prompt.md
-#   Removed 2 deprecated file(s)
-```
-
-### 🛡️ Safety Features
-
-- **Branch protection** - Only operates on feature branches, never on source branch
-- **Manifest validation** - Only removes files not in the local installer manifest
-- **Error handling** - Graceful handling of permission issues or file locks
-
-### 🚀 Benefits
-
-- **🎯 Always Current**: Your AI environment stays synchronized with the latest patterns
-- **🧹 Clean Workspace**: No accumulation of obsolete AI guidance files
-- **⚡ Zero Maintenance**: Fully automatic - no manual cleanup required
-- **🔄 Version Sync**: Ensures your local environment matches the source branch requirements
-
-## 🎯 AI Prompt Usage Patterns
-
-### Quick Start with Prompts
-
-Once the AI infrastructure is installed, you can leverage the powerful prompt templates for common development tasks:
+Once the AI infrastructure is installed, use the workflow skills for common development tasks:
 
 #### 🔍 Code Review Workflow
 ```
@@ -811,7 +748,7 @@ Once the AI infrastructure is installed, you can leverage the powerful prompt te
 /code-review-committed-changes for commit abc123
 ```
 
-### Advanced Prompt Techniques
+### Using Slash Commands with Context
 
 #### 🎯 Context-Specific Usage
 Combine slash commands with specific context for better results:
@@ -834,8 +771,8 @@ Use slash commands in sequence for complete development workflows:
 4. /code-review-committed-changes after committing for final review
 ```
 
-#### 🎨 Custom Prompt Combinations
-Combine multiple commands for complex tasks:
+#### 🎨 Adding Instructions to a Command
+Include a specific review request after the slash command:
 
 ```
 # Comprehensive development review

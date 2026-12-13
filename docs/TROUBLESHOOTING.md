@@ -433,15 +433,15 @@ This applies instructions only to Go files in the `internal/` directory.
 
 **Symptoms**:
 - You run `/code-review-docs`, apply the suggested patch-ready fixes, then rerun and see the same Issues again
-- The prompt output varies run-to-run (for example it suggests different "fix strategies")
+- The review output varies between runs (for example, it suggests different fixes)
 
 **Checks**:
-1. **Confirm the active editor is the doc page** under `website/docs/**` (not a prompt file).
+1. **Confirm the active editor is the target docs page** under `website/docs/**`, not the skill definition.
 2. **Update your installed AI files**:
    - Normal users: re-extract the latest release bundle to your user profile installer directory
    - Contributors: re-run `-Bootstrap` from a git clone to refresh the user-profile installer
 3. **Reinstall into the target repo** (from your user profile installer directory), then rerun `/code-review-docs`.
-4. **Restart VS Code** to ensure updated prompts/skills are loaded.
+4. **Restart VS Code** to load the updated skills.
 
 ---
 
@@ -452,12 +452,12 @@ This applies instructions only to Go files in the `internal/` directory.
 - The summary says no valid PR could be determined for the branch changes
 
 **Cause**:
-- The committed review prompt now prefers PR-scoped linter execution.
+- The committed review skill prefers PR-scoped linter execution.
 - Copilot did not have explicit PR context for the current branch, and no PR number was supplied in the command invocation.
 
 **Fixes**:
 - **Create or open a draft PR** for the branch, then rerun `/code-review-committed-changes`.
-- **Pass the PR number explicitly** when you run the committed review prompt:
+- **Pass the PR number explicitly** when you run `/code-review-committed-changes`:
 
 ```text
 /code-review-committed-changes PR 12345
@@ -472,14 +472,14 @@ go install github.com/qixialu/azurerm-linter@latest
 **Notes**:
 - `/code-review-local-changes` does not require PR context and continues to use local-diff linting.
 - An explicit PR number now drives committed review scope directly through the authoritative PR-files path first, rather than starting with summary-style PR metadata tools.
-- The committed review prompt does not guess PR numbers from branch names or git history.
+- The committed review skill does not guess PR numbers from branch names or Git history.
 - The review-time linter flow requires a local `v0.2.0` or newer `azurerm-linter` binary from the [QixiaLu/azurerm-linter](https://github.com/QixiaLu/azurerm-linter) repo.
 - Normal review runs use one filtered JSON-mode linter pass from the repo root, with stdout treated as the structured source of truth and stderr suppressed with the current shell's native null-device syntax, such as PowerShell `2>$null`, POSIX shells `2>/dev/null`, or cmd.exe `2>nul`.
-- If the primary run completes without a classifiable result, the prompts classify from that same completed run only or fail closed as required by the review contract; they do not launch a second diagnostic linter pass.
+- The review skills classify only the completed run. If they cannot classify the result, they fail closed as required by the review contract rather than launching a second diagnostic linter pass.
 
 ---
 
-### Review Prompts Still Ask Approval for `git rev-parse --show-toplevel`
+### VS Code Asks for Approval During Review for `git rev-parse --show-toplevel`
 
 **Symptoms**:
 - `/code-review-local-changes` or `/code-review-committed-changes` still prompts for approval before running the repo-root lookup command
@@ -487,7 +487,7 @@ go install github.com/qixialu/azurerm-linter@latest
 
 **Cause**:
 - Terminal approval is controlled by VS Code/Copilot security settings.
-- Prompt text can reduce agent narration, but it cannot override terminal approval by itself.
+- Skill instructions can reduce agent narration, but they cannot override terminal approval.
 
 **Optional fix**:
 Add a narrow allowlist entry to your VS Code user `settings.json`:
@@ -498,7 +498,7 @@ Add a narrow allowlist entry to your VS Code user `settings.json`:
 }
 ```
 
-This auto-approves only the read-only repo-root command used by the review prompts.
+This auto-approves only the read-only repo-root command used by the review skills.
 
 **Notes**:
 - This does not broadly approve `git` commands.
@@ -525,7 +525,7 @@ This auto-approves only the read-only repo-root command used by the review promp
 
 **Symptoms**:
 - You copy review output from the VS Code chat UI and see clickable links with `vscode-file://...`, `workbench.html`, or other machine-local targets
-- The repo contracts and prompts say review file references should stay repo-scoped, PR-scoped, or workspace-repo-relative
+- The review contracts require repo-scoped, PR-scoped, or workspace-repo-relative file references
 
 **Cause**:
 - The repo-controlled review workflow owns the assistant-emitted markdown body, not the VS Code or Copilot client runtime's post-render link rewriting
@@ -547,7 +547,7 @@ This auto-approves only the read-only repo-root command used by the review promp
 
 **What this usually means**:
 - This is typically a Copilot runtime or model-orchestration problem, not a missing repo instruction.
-- The prompt and contract in this repository already tell the review to keep the linter as a blocking step and to avoid tool narration.
+- The review entry-point skills and linter contract require the review to wait for the linter and avoid tool narration.
 - If you still see the behavior above, the runtime likely returned control early or surfaced intermediate tool-follow-up text anyway.
 
 **Recommended mitigations**:
@@ -559,7 +559,7 @@ This auto-approves only the read-only repo-root command used by the review promp
 1. Open the Chat view ellipsis menu and enable the debugging surfaces for the failing run:
    - `Show Agent Debug Logs`
    - `Chat Debug View`
-2. Re-run the failing review prompt.
+2. Run the failing review command again.
 3. Capture:
    - the selected model
    - the exact user prompt used
@@ -569,7 +569,7 @@ This auto-approves only the read-only repo-root command used by the review promp
 4. Save the relevant Agent Logs and Chat Debug output with the repro transcript.
 
 **What to report**:
-- Prompt name, for example `/code-review-committed-changes`
+- Slash command used, for example `/code-review-committed-changes`
 - Model used, for example `GPT-5.4 high`
 - Whether the run was local review or committed review
 - The `azurerm-linter` command that was launched
@@ -577,7 +577,7 @@ This auto-approves only the read-only repo-root command used by the review promp
 - Whether the runtime returned control while the linter process was still healthy and running
 
 **Important note**:
-- This repository can harden prompts, contracts, and regression cases.
+- This repository can improve the review skills, contracts, and regression cases.
 - It cannot fully enforce host runtime behavior when the runtime exposes tool-follow-up text or returns control early from a supposedly blocking terminal call.
 
 ---

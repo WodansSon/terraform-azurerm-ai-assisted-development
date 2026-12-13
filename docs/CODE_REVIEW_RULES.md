@@ -1,10 +1,10 @@
 # Code Review Rule Reference
 
-This document explains the rule IDs that appear in review output from this repository's Copilot review prompts.
+This document explains the rule IDs that appear in review output from this repository's Copilot review entry-point skills.
 
 ## Why These IDs Appear
 
-The review prompts use stable rule IDs so they can explain why a finding was reported without repeating the full contract text every time.
+The review entry-point skills use stable rule IDs so they can explain why a finding was reported without repeating the full contract text every time.
 
 For example, a review might say:
 
@@ -12,8 +12,8 @@ For example, a review might say:
 
 That means:
 
-- `REVIEW-SCOPE-005`: the prompt applied the Go and acceptance-test-specific review rules because the changed file path matched `internal/**/*.go`.
-- `REVIEW-SCOPE-001`: the prompt also checked user-visible text quality because comments and other visible text are part of the review scope.
+- `REVIEW-SCOPE-005`: the entry-point skill applied the Go and acceptance-test-specific review rules because the changed file path matched `internal/**/*.go`.
+- `REVIEW-SCOPE-001`: the entry-point skill also checked user-visible text quality because comments and other visible text are part of the review scope.
 
 The IDs are there to make the review explainable and deterministic. They are references to the governing contract, not user actions you need to run manually.
 
@@ -33,10 +33,11 @@ There are eleven main contract files:
 - Implementation contract: `.github/instructions/implementation-compliance-contract.instructions.md`
 - Testing contract: `.github/instructions/testing-compliance-contract.instructions.md`
 
-The prompts, skills, and routing instructions consume those contracts:
+The entry-point skills, routed skills, and routing instructions consume those contracts:
 
 - `/code-review-local-changes`
 - `/code-review-committed-changes`
+- `/review-reviewer`
 - `/review-advocate`
 - `/review-skeptic`
 - `/review-architect`
@@ -50,20 +51,20 @@ The prompts, skills, and routing instructions consume those contracts:
 - `/acceptance-testing`
 
 The `review-skeptic` and `review-architect` skills are workflow-governed intermediate passes.
-The generic code review prompts invoke them after the primary review pass as governed intermediate passes.
+The local and committed review entry-point skills invoke them after the primary review pass as governed intermediate passes.
 They may add evidence-backed issues or observations inside the generic code-review workflow, but they do not emit standalone final review sections and any findings they add still flow through the shared moderation path.
 
 The `review-advocate` skill is the workflow's false-positive-defense commentary pass.
-The generic code review prompts invoke it when findings exist after the primary review pass and any routed skeptic or architect passes, and it records evidence-backed defense notes on those same findings instead of running a separate candidate-outcome state machine.
+Both review entry-point skills invoke it after the architect and skeptic passes. It attaches evidence-backed defense notes to existing findings; an empty set is a no-op, not a skipped stage.
 
 The `review-moderator` skill is the workflow's final moderation role.
-The generic code review prompts route the full findings set through `review-moderator` after earlier finding-generation and commentary passes complete.
+The local and committed review entry-point skills route the full findings set through `review-moderator` after earlier finding-generation and commentary passes complete.
 
 The `review-presentation` skill is the workflow's render-only presentation layer.
-The generic code review prompts route the final frozen review data through `review-presentation` after moderation completes so both prompts share one output template.
+The local and committed review entry-point skills route the final frozen review data through `review-presentation` after moderation completes so both entry-point skills share one output template.
 
 The `review-coordinator` skill is the workflow's deterministic coverage-routing layer.
-The generic code review prompts route authoritative changed-file scope through `review-coordinator` before standards loading and finding drafting so active-file bias cannot decide the first review anchor.
+The local and committed review entry-point skills route authoritative changed-file scope through `review-coordinator` before standards loading and finding drafting so active-file bias cannot decide the first review anchor.
 That routing layer now produces a schema-backed internal coverage matrix via `.github/instructions/review-coverage-matrix.schema.json`, names unchanged overlap rows by explicit file path, builds the matrix before standards loading, validates completion after scoped standards load, and must complete before any routed review role can start.
 The matrix now also carries explicit `emittedRecordIds` and `issueClassToRecordIds` fields, and the coordinator owns a post-review linkage-validation phase so the workflow can hard-stop if a reviewer noticed a concern but failed to serialize it into the shared handoff record set before architect, skeptic, advocate, or moderator begin.
 
@@ -74,7 +75,7 @@ Companion guides under `.github/instructions/` still matter, but they are primar
 In practice, that means:
 
 - contract files define the stable rule IDs and the governing requirements
-- prompts and skills consume those contracts during audits and authoring flows
+- skills consume those contracts during audits and authoring flows
 - companion guides help the model apply those rules correctly without acting as a second authority layer
 
 ## How To Read A Rule ID
@@ -108,7 +109,7 @@ Those provenance notes matter because not every useful rule is written down in u
 
 ## `REVIEW-*` Rule Areas
 
-These IDs come from `.github/instructions/code-review-compliance-contract.instructions.md` and are used by the generic code review prompts.
+These IDs come from `.github/instructions/code-review-compliance-contract.instructions.md` and are used by the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -182,11 +183,11 @@ In practice, they require the workflow to:
 - start new or materially changed variant-constrained ownership reviews with ownership-boundary and lifecycle-symmetry checks before secondary polish findings such as metadata filtering or test-shape completeness
 - build the matrix early but validate standards-dependent completion only after the relevant scoped guidance is loaded
 - model issue-class completion explicitly, including not-applicable issue classes, instead of inferring that state only from prose
-- treat the router validation sub-phase as the canonical completion gate rather than relying on prompt prose alone
+- treat the router validation sub-phase as the canonical completion gate rather than relying on orchestration prose alone
 - block architect, skeptic, advocate, and moderator routing until the coverage matrix is complete
 - fail closed if an evidence-backed concern was discovered but no structured handoff record ID was emitted for it before routed roles begin
 - emit and link a structured handoff record immediately when a mandatory issue-class check yields an evidence-backed concern, instead of relying on later bulk serialization
-- keep the shared review contract as the full authority for that immediate-emission and linkage-validation behavior, with prompts and the coordinator invoking the relevant rule IDs instead of restating the full rule text independently
+- keep the shared review contract as the full authority for that immediate-emission and linkage-validation behavior, with entry-point skills and the coordinator invoking the relevant rule IDs instead of restating the full rule text independently
 - keep ownership-boundary, lifecycle-symmetry, PATCH-or-residual-state, and optional-state-drift concerns as separate findings when current-run evidence supports each one on the same new-resource PR
 - classify mandatory issue-class concerns as `OBSERVATIONS` when the current run proves only broader risk or a non-blocking mismatch, and escalate them to `ISSUES` only when the evidence proves concrete blocking harm or another explicitly blocking rule applies
 - complete mandatory issue-class checks, such as ownership overlap, destructive-path gating symmetry, PATCH or residual-state review, and omitted-config state-drift review, before final output is emitted
@@ -240,7 +241,7 @@ The contract-first model matters here too: the linter execution policy, status m
 
 ## `REVIEW-ADV-*` Rule Area
 
-These IDs come from `.github/instructions/review-advocate-compliance-contract.instructions.md` and are consumed by `/review-advocate`, which the generic code review prompts invoke as the workflow's false-positive-defense commentary pass when findings exist anywhere in the workflow finding set.
+These IDs come from `.github/instructions/review-advocate-compliance-contract.instructions.md` and govern the `review-advocate` commentary pass on the workflow finding set.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -273,7 +274,7 @@ In practice, `REVIEW-HANDOFF-*` rules explain things such as:
 
 ## `REVIEW-SKEP-*` Rule Area
 
-These IDs come from `.github/instructions/review-skeptic-compliance-contract.instructions.md` and are consumed by `/review-skeptic` as a workflow-governed intermediate pass inside the generic code review prompts.
+These IDs come from `.github/instructions/review-skeptic-compliance-contract.instructions.md` and are consumed by `/review-skeptic` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -288,7 +289,7 @@ In practice, `REVIEW-SKEP-*` rules explain things such as:
 
 ## `REVIEW-ARCH-*` Rule Area
 
-These IDs come from `.github/instructions/review-architect-compliance-contract.instructions.md` and are consumed by `/review-architect` as a workflow-governed intermediate pass inside the generic code review prompts.
+These IDs come from `.github/instructions/review-architect-compliance-contract.instructions.md` and are consumed by `/review-architect` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -318,7 +319,7 @@ In practice, `REVIEW-MOD-*` rules explain things such as:
 
 ## `REVIEW-PRES-*` Rule Area
 
-These IDs come from `.github/instructions/review-presentation-compliance-contract.instructions.md` and are consumed by `/review-presentation`, which the generic code review prompts invoke as the render-only final step after moderation freezes the review data.
+These IDs come from `.github/instructions/review-presentation-compliance-contract.instructions.md` and are consumed by `/review-presentation`, which the local and committed review entry-point skills invoke as the render-only final step after moderation freezes the review data.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -350,7 +351,7 @@ These IDs come from `.github/instructions/pr-description-compliance-contract.ins
 | `PRDESC-OUT-*` | Handoff and output | How the lean schema-backed payload becomes the exact four-section response and verification footer |
 | `PRDESC-FAIL-*` | Hard stops | Which ineligible repository, missing local base, ambiguous scope, changed state, or invalid payload prevents rendering |
 
-The hidden `pr-description` skill owns the reusable drafting procedure and emits the lean schema-version `2.0` handoff defined by `.github/instructions/pr-description-draft.schema.json`; the prompt owns fixed direct-Git evidence collection, exact hard stops, the final `HEAD` and status comparison, in-memory schema conformance, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
+The hidden `pr-description` skill owns the reusable drafting procedure and emits the lean schema-version `2.0` handoff defined by `.github/instructions/pr-description-draft.schema.json`; the entry-point skill owns fixed direct-Git evidence collection, exact hard stops, the final `HEAD` and status comparison, in-memory schema conformance, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
 
 ## `DOCS-*` Rule Areas
 
@@ -406,7 +407,7 @@ When a review includes rule IDs, the quickest way to read them is:
 
 1. Identify the contract family: `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, or `TEST-*`.
 2. Read the area code: for example `SCOPE`, `LINT`, `ARG`, or `EX`.
-3. Treat the citation as the reason the prompt applied a specific rule, not as extra output noise.
+3. Treat the citation as the reason the entry-point skill applied a specific rule, not as extra output noise.
 
 If the review feels unclear, look up the exact rule in the contract file and read the matching section heading.
 
@@ -415,9 +416,9 @@ If the review feels unclear, look up the exact rule in the contract file and rea
 This reference is most useful when:
 
 - A review says a specific rule was directly relevant
-- You want to understand why a prompt checked something that was not obvious from the diff alone
+- You want to understand why a review checked something that was not obvious from the diff alone
 - You want to challenge a finding and verify whether the cited contract rule really applies
-- You are updating the prompts or contracts and want the output to stay understandable to end users
+- You are updating the entry-point skills or contracts and want the output to stay understandable to end users
 
 ## Short Version
 

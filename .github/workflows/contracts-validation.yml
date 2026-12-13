@@ -5,7 +5,8 @@ on:
     branches: [ main ]
     paths:
       - '.github/instructions/**'
-      - '.github/prompts/**'
+      - 'installer/file-manifest.config'
+      - 'tools/Get-RuntimePayloadFiles.ps1'
       - '.github/pull_request_template.md'
       - '.github/skills/**'
       - 'CONTRIBUTING.md'
@@ -26,7 +27,8 @@ on:
     branches: [ main ]
     paths:
       - '.github/instructions/**'
-      - '.github/prompts/**'
+      - 'installer/file-manifest.config'
+      - 'tools/Get-RuntimePayloadFiles.ps1'
       - '.github/pull_request_template.md'
       - '.github/skills/**'
       - 'CONTRIBUTING.md'

@@ -1,12 +1,12 @@
 ---
-description: "Shared PR description drafting compliance contract used by the draft-pr-description prompt and pr-description skill."
+description: "Shared PR description drafting contract for the draft-pr-description entry-point skill and the routed pr-description skill."
 ---
 
 # PR Description Drafting Compliance Contract
 
 ## Consumers
 
-- Consumer: `.github/prompts/draft-pr-description.prompt.md`
+- Consumer: `.github/skills/draft-pr-description/SKILL.md`
   - Role: orchestration, hard stops, payload validation, and presentation
   - Requires EOF Load: yes
 - Consumer: `.github/skills/pr-description/SKILL.md`
@@ -28,8 +28,8 @@ Conflict resolution:
 - Current changed-file evidence owns implementation, documentation, and test-existence claims.
 - Explicit current-run validation output or developer-provided results own test-execution claims.
 - The current template owns body shape; this contract owns how evidence fills that shape.
-- The prompt owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
-- The skill owns drafting procedure but must not redefine this contract.
+- The `draft-pr-description` entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
+- The routed `pr-description` skill owns drafting procedure but must not redefine this contract.
 - The schema owns the lean handoff shape only and must not introduce policy defaults.
 
 ## Rule IDs
@@ -89,9 +89,9 @@ Conflict resolution:
 - Display exact terminal commands under `[Read-only] {{PURPOSE}}`.
 - Collect repository identity, branch, status, and local-base candidates in one fixed direct-Git batch, then collect the selected merge base, committed paths, working-tree paths, untracked paths, and commit subjects in one fixed direct-Git batch.
 - Keep those two batches as the ordinary path. Add the bounded local branch-boundary recovery under `PRDESC-BASE-003` only when the initial scope is implausibly broad enough to suggest that the named base includes incorporated upstream history.
-- Issue each fixed Git batch once as the prompt's exact one-line semicolon-separated command string. Do not first issue newline-separated commands, reformat a successful call, or retry a batch in alternate shell syntax.
+- Issue each fixed Git batch once as the entry-point skill's exact one-line semicolon-separated command string. Do not first issue newline-separated commands, reformat a successful call, or retry a batch in alternate shell syntax.
 - If a fixed Git batch returns incomplete output, hard-stop instead of improvising another command shape.
-- Terminal batches may contain only the literal read-only Git commands required by the prompt. Do not generate PowerShell or shell variables, loops, conditionals, script blocks, here-strings, file reads, string replacement, JSON construction, or schema-validation programs.
+- Terminal batches may contain only the literal read-only Git commands required by the entry-point skill. Do not generate PowerShell or shell variables, loops, conditionals, script blocks, here-strings, file reads, string replacement, JSON construction, or schema-validation programs.
 - Use tool-native file reads and searches for template and implementation evidence.
 - Build one complete Phase 2 read plan from the changed-path inventory, then read independent user-facing implementation, test, documentation, registration, Resource Identity, and List Resource evidence in one concurrent tool batch.
 - Read a known changed file directly. Do not search for its path, enumerate test functions merely to prove changed test coverage, list its service directory, or split implementation, test, and documentation reads into successive rounds.

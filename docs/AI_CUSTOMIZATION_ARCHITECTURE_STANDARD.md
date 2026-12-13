@@ -30,7 +30,7 @@ Key takeaways from that guidance:
 
 - keep always-on instructions concise and focused
 - use file-scoped instructions for targeted rules, not for all workflow logic
-- use prompt files for explicit, user-invoked tasks
+- use explicitly invoked skills for the toolkit's slash commands
 - use skills for reusable multi-step capabilities that the model can load when relevant
 - use agents when the user needs a simpler entrypoint for a specialized domain
 - use executable tooling for enforcement instead of endlessly expanding prose instructions
@@ -50,19 +50,19 @@ The repository is already operating in a contract-first architecture.
 The current direction is:
 
 - keep normative compliance rules in contract files with stable rule IDs
-- keep prompts as compatibility-sensitive user entrypoints, but make them thinner by pushing shared logic into contracts and skills
+- keep slash-command names stable and separate entry-point orchestration from the contracts and skills it invokes
 - keep routing files short and deterministic so they point the model at the right contract and skill without becoming a second guide layer
 - keep companion guides focused on examples, heuristics, and pattern support rather than workflow orchestration or normative rules
 - treat `installer/file-manifest.config` as the source of truth for shipped runtime payload
 - treat validators, drift checks, and the regression harness as first-class parts of the architecture rather than optional maintenance extras
-- keep repo-only maintainer docs aligned with the runtime model so architectural guidance does not lag behind the contracts and prompts
+- keep repo-only maintainer docs aligned with the shipped contracts and skills
 
 For routed code-review workflows, keep the ownership split explicit:
 
 - moderator contract plus skill own final visible finding selection and placement for `ISSUES` and `OBSERVATIONS`
-- prompts own orchestration and payload transport only
+- entry-point skills own orchestration and payload transport only
 - presentation contract plus skill own final markdown rendering only
-- prompts and presentation must not become second policy layers for finding selection, placement, or rich finding semantics once moderation has frozen those decisions
+- neither the entry-point skills nor the renderer may change finding selection, placement, or presentation details frozen by the moderator
 
 ## Layer Responsibilities
 
@@ -153,20 +153,11 @@ Preferred skill pattern:
 - routing files point the AI at the right skill(s)
 - skills may later be hidden from slash-command UX if they should load automatically rather than be user-invoked
 
-### `.github/prompts/*.prompt.md`
+### Explicit slash commands
 
-Use prompt files as explicit user entrypoints for lightweight or discoverable tasks.
+Ship each command as `.github/skills/<command>/SKILL.md` with `name` matching the command and `disable-model-invocation: true`. This keeps invocation under user control without shipping a second prompt-file entrypoint.
 
-Prompt files are appropriate when:
-
-- the user should intentionally choose the workflow
-- the prompt is a thin task wrapper
-- the task is easier to discover as a slash command
-
-Prompt files are not the preferred place for hidden orchestration.
-
-Do not rely on instructions to make prompt files behave like invisible background plumbing.
-If the agent should load behavior automatically, that behavior belongs in skills plus routing.
+Use **slash command** for what the user types, **entry-point skill** for the skill that orchestrates the workflow, and **routed skill** for a skill it invokes.
 
 ### Custom agents
 
@@ -201,7 +192,7 @@ In this repository, those validator and benchmark surfaces are part of the inten
 ### Runtime payload boundary
 
 - `installer/file-manifest.config` is the authoritative shipped-runtime boundary.
-- Runtime payload currently includes `.github/copilot-instructions.md`, `.github/instructions/**`, `.github/prompts/**`, the shipped runtime skills under `.github/skills/`, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, `.github/instructions/**`, the shipped runtime skills under `.github/skills/`, and `.vscode/settings.json`.
 - Repo-only docs, validators, regression fixtures, and maintainer-only skills must stay out of the installed payload unless the manifest is intentionally changed.
 
 ### Always-on runtime guidance
@@ -266,12 +257,12 @@ Target state for these files:
 - less duplicated workflow logic
 - more explicit separation between examples, heuristics, and normative rules
 
-### Runtime prompts
+### Explicit entry-point skills
 
-- `.github/prompts/code-review-local-changes.prompt.md`
-- `.github/prompts/code-review-committed-changes.prompt.md`
-- `.github/prompts/code-review-docs.prompt.md`
-- `.github/prompts/draft-pr-description.prompt.md`
+- `.github/skills/code-review-local-changes/SKILL.md`
+- `.github/skills/code-review-committed-changes/SKILL.md`
+- `.github/skills/code-review-docs/SKILL.md`
+- `.github/skills/draft-pr-description/SKILL.md`
 
 Current classification:
 
@@ -282,10 +273,10 @@ Current classification:
 
 Near-term target state:
 
-- keep these prompts working
+- keep these slash commands working
 - move reusable review logic behind them into contracts and skills where practical
 - keep shrinking duplicated execution prose when the contract already defines the behavior
-- add user-invoked prompts only when they represent a distinct user task that should not be hidden behind automatic routing
+- add explicitly invoked skills only when they represent a distinct user task
 
 ### Runtime skills
 
@@ -332,22 +323,21 @@ These remain outside the installed payload.
 
 ## Review Workflow Position
 
-Because review UX is already considered difficult by the team, prompt multiplication is a regression risk.
+Adding more review commands risks making the workflow harder to use.
 
 Current review architecture direction:
 
-- keep the three review prompts as compatibility-sensitive entrypoints
-- move the concrete primary review pass into a dedicated shipped `review-reviewer` skill instead of embedding that behavior in prompt Step 5 prose
-- keep exact hard-stop text in the prompts where it is user-visible and regression-sensitive
-- keep shared successful-review presentation in a render-only skill-plus-contract layer instead of duplicating body templates in multiple prompts
+- keep the three review slash commands as compatibility-sensitive entry-point skills
+- keep the primary review pass in the routed `review-reviewer` skill rather than embedding its procedure in each entry-point skill
+- keep exact hard-stop text in the entry-point skills where it is user-visible and regression-sensitive
+- keep shared successful-review presentation in the render-only skill and its contract rather than duplicating templates in the entry-point skills
 - keep PR-scope logic, linter status mapping, and review-rule authority in the contracts
 - keep troubleshooting and reference docs aligned with that contract-first review model
 
 Near-term rule:
 
-- keep the three existing review prompts as compatibility entrypoints
-- do not require users to chain multiple prompt invocations to finish one review task
-- do not attempt to hide prompt orchestration inside instructions
+- do not require users to chain multiple skill invocations to finish one review task
+- do not move orchestration out of the entry-point skills into instructions
 
 Preferred future direction:
 
@@ -362,7 +352,7 @@ When modernizing the customization system:
 - do not remove a runtime prompt, skill, or instruction file until an equivalent replacement exists
 - do not move normative rule text out of contract files unless all consumers are updated accordingly
 - do not convert a user-facing prompt into a skill-only workflow if that would require more user steps than today
-- do not replace deterministic prompt-owned hard-stop behavior with open-ended skill prose
+- preserve the entry-point skills' exact hard stops
 - do not shrink always-on guidance until the missing facts are preserved in a more appropriate layer
 - do not assume newer layering automatically improves outcomes; validate it with the repo's harness and maintainer checks
 
@@ -446,7 +436,7 @@ Before any runtime customization behavior is changed:
 
 For review workflow changes specifically:
 
-- keep current review prompt functionality until replacement behavior is validated
+- preserve current review command behavior until its replacement is validated
 - add or update regression cases before retiring or collapsing prompts
 - prefer backwards-compatible entrypoint additions over destructive entrypoint replacements
 

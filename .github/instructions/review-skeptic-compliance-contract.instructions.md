@@ -16,7 +16,7 @@ One workflow MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: surface additional evidence-backed findings the primary audit may have missed, then pass them into the workflow's moderation path before output is frozen.
 
-The review prompts orchestrate when the skeptic pass runs.
+The review entry-point skills orchestrate when the skeptic pass runs.
 The skeptic skill encapsulates the reusable adversarial method.
 This contract defines the skeptic-specific deterministic rules.
 Direct invocation does not grant the skeptic pass authority to freeze review output or emit a standalone final review section.
@@ -46,7 +46,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so the skeptic skill and the review prompts reference the same requirement set without drifting.
+Rules are identified by stable IDs so the skeptic skill and the review entry-point skills reference the same requirement set without drifting.
 
 ID format:
 - REVIEW-SKEP-<NNN>

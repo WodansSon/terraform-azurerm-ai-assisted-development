@@ -524,6 +524,7 @@ verify_installation() {
         else
             echo "Run the installer to restore missing files."
         fi
+        return 1
     fi
 }
 
@@ -671,6 +672,7 @@ get_installer_managed_payload_paths() {
     local manifest_file="$1"
 
     awk '
+        { sub(/^[[:space:]]+/, ""); sub(/[[:space:]]+$/, "") }
         /^\[/ {
             in_section = ($0 == "[MAIN_FILES]" || $0 == "[INSTRUCTION_FILES]" || $0 == "[PROMPT_FILES]" || $0 == "[SKILL_FILES]" || $0 == "[UNIVERSAL_FILES]")
             next

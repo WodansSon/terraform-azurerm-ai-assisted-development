@@ -29,22 +29,20 @@ Rules:
 Practical split:
 - Contract: defines what is compliant.
 - This file: explains how to produce compliant docs efficiently.
-- Prompt/skill: define workflow and output behavior while consuming the contract.
+- Skills: define workflow and output behavior while consuming the contract.
 
 ## Optional AI docs review (recommended)
 
 <a id="optional-ai-docs-review"></a>
 
-To run a complete standards + schema parity audit for the currently-open docs page, run:
-
-- <a href="../prompts/code-review-docs.prompt.md">.github/prompts/code-review-docs.prompt.md</a>
+To audit the active docs page for standards and schema parity, run <a href="../skills/code-review-docs/SKILL.md"><code>/code-review-docs</code></a>.
 
 This audit is optional and user-invoked (no CI enforcement).
 
 Workflow note:
 
 - the `docs-writer` skill owns the normal docs-writing workflow
-- the docs review prompt remains the explicit deterministic auditor when formal audit-style output is needed
+- the `code-review-docs` entry-point skill handles explicitly requested formal audits
 
 ## AI docs checks (migrated from docs-writer skill)
 
@@ -272,7 +270,7 @@ After editing a docs page, re-check:
 - Examples are fenced correctly in `Example*` sections (`hcl` for config, `shell`/`shell-session` for CLI) and contain no hard-coded secrets
 - Import example ID shape matches importer/parser evidence
 
-For the authoritative pass/fail criteria, use the contract and the deterministic review prompt.
+The docs contract defines the pass/fail criteria; run `/code-review-docs` to apply them.
 
 ### Secrets in examples (mandatory)
 
@@ -297,7 +295,7 @@ resource "azurerm_..." "example" {
 
 After writing or updating a page, run a standards + schema parity pass.
 
-- For a deterministic audit procedure + output format, use `.github/prompts/code-review-docs.prompt.md`.
+- For a deterministic audit procedure + output format, use `.github/skills/code-review-docs/SKILL.md`.
 - If you cannot locate the schema under `internal/**` in the target repo, state that explicitly and perform a docs-standards-only review.
 
 The `docs-writer` skill owns the normal post-edit workflow; this section is the pointer to the dedicated auditor, not a second workflow authority.
@@ -330,7 +328,7 @@ Use this section as a companion reminder for the high-signal re-check areas:
 - examples, including fences, secrets, self-contained references, and implementation-backed values
 - import ID shape from implementation evidence when applicable
 
-When a deterministic audit is explicitly needed, use `.github/prompts/code-review-docs.prompt.md`.
+When a deterministic audit is explicitly needed, use `.github/skills/code-review-docs/SKILL.md`.
 
 The contract remains the source of truth for what constitutes an Issue.
 

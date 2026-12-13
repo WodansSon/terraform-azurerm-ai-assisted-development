@@ -18,27 +18,23 @@ Load docs/REVIEW_WORKFLOW_ROADMAP.md into working memory and use it as the canon
 
 ## Current State
 
-- The review prompt acts as the orchestration layer.
-- The prompt currently controls execution order, role gating, and the final output shape.
+- The local and committed review entry-point skills resolve scope, invoke the review stages in order, and hand the final payload to `review-presentation`.
 - `review-advocate` already functions as a governed second-pass role through `.github/skills/review-advocate/SKILL.md` and its companion contract `.github/instructions/review-advocate-compliance-contract.instructions.md`.
 - Additional routed roles now exist in the active single-workflow design: `review-architect` and `review-skeptic`.
 - The workflow now has a concrete shared handoff schema at `.github/instructions/review-workflow-handoff.schema.json` so routed findings move through one stable JSON-backed transport.
-- The generic review prompts now bind candidate-level adjudication to `review-advocate` and final synthesis to `review-moderator`.
+- Both entry-point skills route findings to `review-advocate` for commentary and to `review-moderator` for final classification.
 - `review-moderator` is now a routed part of the generic review workflow through `.github/skills/review-moderator/SKILL.md` and `.github/instructions/review-moderator-compliance-contract.instructions.md`.
 - Regression coverage now exists for schema-preserving routed-role handoff, moderator-owned duplicate merge, zero-findings moderation, deterministic issue-class coverage, and mixed-scope review preservation where evidence-backed concerns from one applicable issue class are not silently dropped behind stronger findings from another.
 
-### Current Prompt Responsibilities
+### Current Entry-Point Responsibilities
 
-Today the prompt is carrying several responsibilities at once:
+Each entry-point skill handles:
 
 - scope discovery and review setup
-- deciding whether a second-pass role is invoked
-- deciding what evidence is shown to that role
-- defining what that role may change, downgrade, or dismiss
-- binding the current final adjudication owner
-- defining the final user-visible review structure
+- invoking the required routed skills with the evidence for each pass
+- routing the findings to the moderator and its frozen results to the renderer
 
-That is acceptable for the current single-workflow design, but it is also the main reason future role growth must be handled carefully. If new roles are added without cleaner boundaries, the prompt becomes both the orchestration shell and the policy engine.
+That is acceptable for the current single-workflow design, but it is also the main reason future role growth must be handled carefully. If new roles are added without cleaner boundaries, the entry-point skill becomes both the orchestration shell and the policy engine.
 
 ## Near-Term Direction
 
@@ -51,7 +47,7 @@ The immediate goal is to make the current single-workflow review pipeline correc
 	- `.github/skills/review-skeptic/SKILL.md`
 	- `.github/instructions/review-architect-compliance-contract.instructions.md`
 	- `.github/instructions/review-skeptic-compliance-contract.instructions.md`
-2. Complete the remaining stabilization work around role boundaries, deterministic issue-class coverage, and user-facing documentation so the routed workflow semantics are fully aligned across prompts, contracts, skills, and repo-only docs.
+2. Complete the remaining stabilization work around role boundaries, deterministic issue-class coverage, and user-facing documentation so the routed workflow semantics are fully aligned across entry-point skills, contracts, routed skills, and repo-only docs.
 3. Run the stabilized single-workflow design for a period of time and refine it through regression coverage and real usage.
 4. Revisit whether `review-advocate` should remain a distinct false-positive-defense role or be simplified further now that `review-moderator` owns final synthesis.
 5. Revisit multi-agent execution only after the role model and handoff behavior are stable.
@@ -72,13 +68,13 @@ The stabilization phase should treat the current workflow as the canonical place
 
 The exact naming can still evolve, but the intended shape is:
 
-- `reviewer`: primary pass over the change set; currently embodied by the main review prompt rather than a standalone role-specific skill file
+- `reviewer`: primary pass over the change set, implemented by the routed `review-reviewer` skill
 - `review-architect`: structure, design, and maintainability concerns; currently represented by `.github/skills/review-architect/SKILL.md`
 - `review-skeptic`: challenge assumptions, push on edge cases, surface weaknesses; currently represented by `.github/skills/review-skeptic/SKILL.md`
 - `review-advocate`: current false-positive-defense and second-pass challenge role; currently represented by `.github/skills/review-advocate/SKILL.md`
-- `moderator`: current final synthesis and adjudication role; represented by `.github/skills/review-moderator/SKILL.md` and routed by the generic prompts
+- `moderator`: current final synthesis and adjudication role; represented by `.github/skills/review-moderator/SKILL.md` and routed by the review entry-point skills
 
-In this roadmap, `reviewer` refers to one logical primary review role. The local-changes and committed-changes review prompts are two different scope-acquisition entrypoints for that same role. Their difference is how they gather the code under review, not the semantics of the reviewer itself.
+In this roadmap, `reviewer` refers to one logical primary review role. The local-changes and committed-changes review entry-point skills are two different scope-acquisition entrypoints for that same role. Their difference is how they gather the code under review, not the semantics of the reviewer itself.
 
 One likely outcome of the stabilization phase is to separate the current advocate behavior into distinct skeptic and moderator responsibilities.
 
@@ -178,7 +174,7 @@ For avoidance of doubt after a reset:
 - `review-advocate` = existing second-pass false-positive-defense role
 - `review-architect` = structure and maintainability role added by the routed-role expansion
 - `review-skeptic` = challenge and edge-case role added by the routed-role expansion
-- `moderator` = current final synthesis and adjudication role, routed by the generic prompts after advocate adjudication completes
+- `moderator` = current final synthesis and adjudication role, routed by the review entry-point skills after advocate adjudication completes
 
 ## Ownership Boundaries And Allowed Actions
 
@@ -192,7 +188,7 @@ The current stabilization work should make the following questions explicit for 
 - whether it may change severity
 - whether it may alter wording versus only annotate decisions
 
-These boundaries should be documented in role definitions or companion contracts rather than left implicit in prompt prose.
+These boundaries should be documented in role definitions or companion contracts rather than left implicit in orchestration prose.
 
 ## Structured Handoff Model
 
@@ -251,9 +247,9 @@ That means:
 
 If that is done well, a future multi-agent migration becomes mostly a runtime orchestration change rather than a full redesign.
 
-### What Should Stay In The Prompt
+### What Should Stay in the Entry-Point Skill
 
-The prompt should continue to own:
+The entry-point skill should continue to own:
 
 - workflow entrypoint behavior
 - scope resolution rules
@@ -262,26 +258,26 @@ The prompt should continue to own:
 - high-level role sequencing rules
 - the binding of the current final adjudication owner
 
-### What Should Move Out Of The Prompt Over Time
+### What Should Move Out Of The Entry-Point Skill Over Time
 
-As the workflow matures, role-specific behavior should increasingly live in role-owned guidance rather than in a single large prompt. In particular:
+As the workflow matures, role-specific behavior should increasingly live in role-owned guidance rather than in a single entry-point skill. In particular:
 
 - role responsibilities
 - permitted role actions
 - role-specific decision heuristics
 - role-specific output expectations
 
-That separation reduces the chance that the orchestration prompt becomes the single fragile source of truth for every role.
+That separation reduces the chance that the entry-point skill becomes the single fragile source of truth for every role.
 
 ## Artifact Ownership
 
 To keep the architecture understandable after resets or future refactors, the repository should treat artifact ownership as follows:
 
-- the review prompt owns orchestration, execution order, scope rules, the current final adjudication owner binding, and the required final visible output shape
+- the review entry-point skills resolve scope, enforce execution order, and route the results to the moderator and renderer
 - role-specific skill or agent files own role behavior, role heuristics, and role-local expectations
 - companion contracts or instruction files own hard rules, allowed actions, and non-negotiable policy constraints
 
-In other words, the prompt should decide when roles run and what the final output must look like, while role definitions and contracts should decide how each role behaves and what it is permitted to do.
+The entry-point skills decide when roles run. Each routed skill follows its contract, including the renderer that produces the final review.
 
 ## Future End State
 
@@ -318,7 +314,7 @@ Do not cut over to multi-agent execution until the current workflow has all of t
 
 Additional cutover criteria should include:
 
-- role ownership is understandable without reading the entire prompt
+- role ownership is understandable without reading the entire entry-point skill
 - moderator behavior is deterministic enough to benchmark
 - handoff payloads are stable enough to be produced and consumed by separate executors
 - the current design has enough observability to compare single-workflow and multi-agent results
@@ -361,7 +357,7 @@ If the current branch also contains the following staged artifacts, treat **Phas
 - split advocate responsibilities where needed
 - clarify skeptic versus moderator versus architect ownership
 - define or tighten structured handoff expectations
-- reduce prompt ambiguity around role permissions
+- remove ambiguity in the entry-point instructions around role permissions
 - add regression coverage for role interactions and outcome classification
 
 This stabilization change set is also the explicit reconciliation point between the existing `review-advocate` behavior and the routed-role expansion that adds `review-skeptic`. The cleanup should not treat those as independent changes.
@@ -377,7 +373,7 @@ The branch is already partway through this phase now:
 
 - the shared handoff schema is defined and shipped
 - candidate-level adjudication is explicitly bound to advocate and final synthesis is explicitly bound to moderator
-- moderator semantics are routed in the generic prompts and exercised on successful review paths, including zero-findings paths
+- moderator semantics are routed in the review entry-point skills and exercised on successful review paths, including zero-findings paths
 - regression coverage exists for schema-preserving handoff, duplicate-merge moderation behavior, zero-findings moderation, and deterministic issue-class coverage
 
 #### Phase 2 Implementation Checklist
@@ -413,14 +409,14 @@ The stabilization change set should aim to leave the current workflow in a state
 - ensure every role can also emit explicit non-finding decisions such as confirmed, downgraded, or dismissed
 - ensure rule or contract citations fit naturally into the structure when available
 
-##### E. Tighten Orchestration Rules In The Prompt
+##### E. Tighten Orchestration Rules in the Entry-Point Skill
 
 - define when each role runs
 - define whether roles run only when candidate findings exist or also in zero-finding cases
 - define the execution order clearly
-- define what final output sections the orchestrating prompt must always preserve
-- reduce any prompt language that mixes orchestration with role-specific policy if that policy can be moved elsewhere
-- isolate the final adjudication owner binding so the advocate-to-moderator cutover is a narrow routing change rather than a broad prompt rewrite
+- define what final output sections the entry-point skill must always preserve
+- move role-specific policy out of the entry-point instructions when it belongs in a role contract
+- isolate the final adjudication owner binding so the advocate-to-moderator cutover is a narrow routing change rather than a broad orchestration rewrite
 
 ##### F. Define Moderator Rules Explicitly
 

@@ -8,6 +8,7 @@ on:
       - 'tools/PSAnalyzer/**'
       - 'tools/BashAnalyzer/**'
       - 'tools/build-release-bundle_dry_run.ps1'
+      - 'tools/Get-RuntimePayloadFiles.ps1'
       - 'tools/validate-runtime-line-endings.ps1'
       - 'tools/verify-bundle-checksum.ps1'
       - '.gitattributes'
@@ -19,6 +20,7 @@ on:
       - 'tools/PSAnalyzer/**'
       - 'tools/BashAnalyzer/**'
       - 'tools/build-release-bundle_dry_run.ps1'
+      - 'tools/Get-RuntimePayloadFiles.ps1'
       - 'tools/validate-runtime-line-endings.ps1'
       - 'tools/verify-bundle-checksum.ps1'
       - '.gitattributes'
@@ -121,6 +123,9 @@ jobs:
             Write-Host "✓ Successfully imported $($module.Name)"
           }
 
+      - name: Test fresh install and interactive skill migration
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} installer/tests/interactive_migration.py pwsh
+
       - name: Verify staged bundle checksum (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -172,6 +177,9 @@ jobs:
           done
           echo "✓ All bash scripts have valid syntax!"
 
+      - name: Test fresh install and interactive skill migration
+        run: python3 installer/tests/interactive_migration.py bash
+
   validate-manifests:
     name: Validate Configuration Files
     runs-on: ubuntu-latest
@@ -188,15 +196,19 @@ jobs:
             exit 1
           fi
 
-          # Check that all files in manifest exist
+          # Retired entries describe old target files, not payload sources.
+          section=""
           while IFS= read -r line; do
-            # Skip comments and empty lines
             [[ "$line" =~ ^#.*$ ]] && continue
             [[ -z "$line" ]] && continue
-
-            file=$(echo "$line" | cut -d'|' -f1)
-            if [ ! -f "$file" ] && [ ! -d "$file" ]; then
-              echo "Warning: File/directory listed in manifest not found: $file"
+            if [[ "$line" == \[*\] ]]; then
+              section="$line"
+              continue
+            fi
+            [[ "$section" == "[RETIRED_PROMPT_FILES]" ]] && continue
+            if [[ ! -f "$line" ]]; then
+              echo "Error: File listed in manifest not found: $line"
+              exit 1
             fi
           done < ./installer/file-manifest.config
 

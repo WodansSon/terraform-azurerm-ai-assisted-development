@@ -16,7 +16,7 @@ One workflow MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: evaluate the change-set for design fit, schema and naming direction, and long-term maintainability, raising mandatory-source-backed Issues and otherwise recording direction as Observations before output is frozen.
 
-The review prompts orchestrate when the architect pass runs.
+The review entry-point skills orchestrate when the architect pass runs.
 The architect skill encapsulates the reusable direction method.
 This contract defines the architect-specific deterministic rules.
 Direct invocation does not grant the architect pass authority to freeze review output or emit a standalone final review section.
@@ -46,7 +46,7 @@ Conflict resolution:
 
 ## Rule IDs
 
-Rules are identified by stable IDs so the architect skill and the review prompts reference the same requirement set without drifting.
+Rules are identified by stable IDs so the architect skill and the review entry-point skills reference the same requirement set without drifting.
 
 ID format:
 - REVIEW-ARCH-<NNN>

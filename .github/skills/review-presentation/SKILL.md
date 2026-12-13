@@ -1,4 +1,3 @@
-
 ---
 name: review-presentation
 description: Render frozen code review data into the standard final review template without changing findings, severity, or classification. Use when a code-review workflow has already frozen its findings and needs deterministic final presentation.
@@ -29,7 +28,7 @@ Before running the presentation pass, complete this checklist:
 
 - [ ] I have read this skill to EOF.
 - [ ] I have loaded `.github/instructions/review-presentation-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-PRESENT-*` rules.
-- [ ] I have explicitly loaded `.github/instructions/review-presentation-input.schema.json` to EOF in the current run and am not inferring schema knowledge from the contract, prompt text, or earlier summaries.
+- [ ] I have explicitly loaded `.github/instructions/review-presentation-input.schema.json` to EOF in the current run and am not inferring schema knowledge from the contract, entry-point instructions, or earlier summaries.
 - [ ] The findings set is already frozen and no more review reasoning remains to be done.
 
 If preflight is incomplete, do not run the presentation pass.
@@ -45,10 +44,10 @@ Rules:
 
 ## Scope
 
-This skill is the reusable final presentation technique orchestrated inside the generic code-review prompts:
+This skill is the reusable final presentation technique orchestrated inside the local and committed review entry-point skills:
 
-- `.github/prompts/code-review-local-changes.prompt.md`
-- `.github/prompts/code-review-committed-changes.prompt.md`
+- `.github/skills/code-review-local-changes/SKILL.md`
+- `.github/skills/code-review-committed-changes/SKILL.md`
 
 It runs after the findings set is frozen. It does not gather evidence, review code, classify findings, or modify verdicts. It only turns the supplied payload into the final review body.
 
@@ -80,9 +79,9 @@ Rendering decisions must be mechanical, not interpretive:
 - take the payload fields as authoritative inputs
 - use the schema and contract to decide where each field renders
 - when the payload provides structured findings for issues or observations, render the contract-defined structured layout for that section rather than flattening the finding into a string or substituting a different card shape
-- for non-empty `observations` and `issues`, do not use plain-string fallback; if the payload is not presentation-complete for those sections, the successful render path is unsatisfied and the prompt must hard-stop instead of rendering a normal review body
+- for non-empty `observations` and `issues`, do not use plain-string fallback; if the payload is not presentation-complete for those sections, the successful render path is unsatisfied and the entry-point skill must hard-stop instead of rendering a normal review body
 - render `immediateRecommendations` and `futureConsiderations` only as plain follow-up bullets, never as alternate finding cards
-- if the payload or rendered body contains forbidden local-link material such as `vscode-file://`, `vscode://`, `file://`, `workbench.html`, `AppData`, `workspaceStorage`, `C:\`, or `/Users/`, the successful render path is unsatisfied and the prompt must hard-stop instead of emitting that body
+- if the payload or rendered body contains forbidden local-link material such as `vscode-file://`, `vscode://`, `file://`, `workbench.html`, `AppData`, `workspaceStorage`, `C:\`, or `/Users/`, the successful render path is unsatisfied and the entry-point skill must hard-stop instead of emitting that body
 - do not infer missing content from surrounding context
 
 If a required field is missing, malformed, or unsupported by the schema, do not guess.

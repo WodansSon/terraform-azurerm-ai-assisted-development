@@ -45,10 +45,10 @@ Rules:
 
 ## Scope
 
-This skill is the reusable second-pass advocate technique for the code-review prompts:
+This skill is the reusable second-pass advocate technique for the review entry-point skills:
 
-- `.github/prompts/code-review-local-changes.prompt.md`
-- `.github/prompts/code-review-committed-changes.prompt.md`
+- `.github/skills/code-review-local-changes/SKILL.md`
+- `.github/skills/code-review-committed-changes/SKILL.md`
 
 It runs as invisible machinery between the earlier review passes and frozen output. It does not produce its own output section; it only adds advocate commentary to the shared findings set before moderation.
 It consumes the shared intermediate finding records produced earlier in the workflow. Those records should conform to `.github/instructions/review-workflow-handoff.schema.json`.

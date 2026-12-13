@@ -13,7 +13,7 @@ Use it when working on the AI toolkit infrastructure in this repo, especially wh
 
 - checking whether the toolkit is up to date
 - checking upstream contributor drift and interpreting whether local AI guidance still aligns
-- updating contracts, companion guidance, prompts, or skills together
+- keeping contracts, companion guidance, and skills aligned
 - deciding whether a file is runtime payload or repo-maintenance-only
 - updating `installer/file-manifest.config`
 - updating `docs/CODE_REVIEW_RULES.md`
@@ -35,7 +35,7 @@ When doing AI-toolkit maintenance in this repository, use these sources in this 
 - `tools/check-upstream-contributor-drift.ps1`
 - `tools/validate-contracts.ps1`
 - `.github/.markdownlint.json`
-- the current contract, companion, prompt, and skill files under `.github/`
+- the current contracts, companion guidance, and skills under `.github/`
 
 ## Mandatory: read the entire skill
 

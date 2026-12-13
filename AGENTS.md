@@ -15,21 +15,21 @@ These rules govern maintainer collaboration behavior before any formal review wo
 - Treat surfaced PR, resource, or service issues as evidence, not as the target fix, unless the user explicitly asks for a one-off fix.
 - Assume the first question is whether the problem is system-wide, flow-specific, or truly one-off.
 - Treat `vscode-file://...AppData...workbench.html` links in pasted Copilot review output as a likely runtime/editor link-rewrite artifact first, not as automatic proof that the workflow payload itself emitted forbidden local paths.
-- Before proposing workflow-contract or prompt fixes for pasted editor-local links, distinguish between runtime-rendered link rewriting and actual payload/body path generation defects.
+- Before proposing contract or skill changes for pasted editor-local links, distinguish between runtime-rendered link rewriting and actual payload/body path generation defects.
 - When evaluating generated PR-description output during live testing, assess factual support, surface and lifecycle attribution, scope completeness, and HashiCorp template and changelog compliance. Do not turn that evaluation into an independent code review, adjudicate implementation correctness, or reconstruct historical behavior beyond what is necessary to identify unsupported or misattributed draft claims.
 - Do not convert diagnosis or wording discussion into code edits unless the user explicitly asks to make the change.
 - Ask clarification and approval questions through natural conversational dialogue. Do not use multiple-choice questions or question widgets.
 - Treat a terminal with an active command as exclusively owned by that execution until it completes. Never issue another command into the same terminal; use a separate terminal for concurrent diagnostics.
 - Before proposing or making an edit, restate the shared invariant or architectural behavior that is actually being fixed.
-- Prefer fixes that generalize across all applicable reviews, prompts, contracts, or skills instead of fixes that only help the surfaced example.
+- Prefer fixes that generalize across all applicable reviews, contracts, or skills instead of fixes that only help the surfaced example.
 - If a proposed fix only helps the current PR, resource, service, or example, stop and call out that it is likely drift.
-- Do not introduce real resource or service names into shared policy or shared prompt wording unless the behavior truly depends on that concrete example.
+- Do not introduce real resource or service names into shared policy or skill instructions unless the behavior truly depends on that concrete example.
 - Prefer removing duplicated meaning over adding more wording when the same behavior already has an authoritative owner.
 
 ## Ownership Discipline
 
 - Repo-wide ad hoc collaboration behavior belongs in this file.
-- Formal review workflow behavior belongs in the shared review contracts, prompts, and skills.
+- Formal review workflow behavior belongs in the shared review contracts and the skills that apply them.
 - Shipped runtime guidance belongs only in files intentionally included by `installer/file-manifest.config`.
 - Repo-only maintainer workflow guidance must stay outside the shipped payload by default.
 
@@ -54,7 +54,7 @@ These rules govern maintainer collaboration behavior before any formal review wo
 - Follow the lead with two or three narrative paragraphs that explain the release's primary themes, practical impact, and important secondary theme. Use the explanatory maintainer voice rather than a terse release checklist.
 - Add `**Other highlights in** \`vX.Y.Z\`**:**` followed by four to six concise bullets covering distinct supporting changes.
 - End with `Release: [https://github.com/WodansSon/terraform-azurerm-ai-assisted-development/releases/tag/vX.Y.Z](https://github.com/WodansSon/terraform-azurerm-ai-assisted-development/releases/tag/vX.Y.Z)`.
-- Prefer user and contributor outcomes over internal file, contract, prompt, schema, or workflow implementation details.
+- Prefer user and contributor outcomes over internal file, contract, skill, schema, or workflow implementation details.
 
 ## Edit Gate
 

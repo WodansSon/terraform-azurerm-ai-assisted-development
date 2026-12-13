@@ -25,12 +25,11 @@
 │  │  │   │                                                │  │  │ │
 │  │  │   │  ├──.github/                                   │  │  │ │
 │  │  │   │  │  ├── copilot-instructions.md (Main)         │  │  │ │
-│  │  │   │  │  ├── prompts/                               │  │  │ │
-│  │  │   │  │  │   ├── code-review-local-changes...       │  │  │ │
-│  │  │   │  │  │   ├── code-review-committed-changes...   │  │  │ │
-│  │  │   │  │  │   ├── code-review-docs.prompt.md         │  │  │ │
-│  │  │   │  │  │   └── draft-pr-description.prompt.md     │  │  │ │
 │  │  │   │  │  ├── skills/                                │  │  │ │
+│  │  │   │  │  │   ├── code-review-local-changes/SKILL.md │  │  │ │
+│  │  │   │  │  │   ├── code-review-committed-changes/...  │  │  │ │
+│  │  │   │  │  │   ├── code-review-docs/SKILL.md          │  │  │ │
+│  │  │   │  │  │   ├── draft-pr-description/SKILL.md      │  │  │ │
 │  │  │   │  │  │   ├── acceptance-testing/SKILL.md        │  │  │ │
 │  │  │   │  │  │   ├── custom-poller-migration/SKILL.md   │  │  │ │
 │  │  │   │  │  │   ├── docs-writer/SKILL.md               │  │  │ │
@@ -117,13 +116,6 @@
 │  (offline, no GitHub/raw downloads at runtime):                  │
 │                                                                  │
 │  ├── .github/copilot-instructions.md                             │
-│  ├── .github/prompts/                                            │
-│  │   ├── code-review-local-changes.prompt.md                     │
-│  │   ├── code-review-committed-changes.prompt.md                 │
-│  │   ├── code-review-docs.prompt.md                              │
-│  │   └── draft-pr-description.prompt.md                          │
-│  ├── .github/skills/                                             │
-│  │   └── */SKILL.md                                              │
 │  ├── .github/instructions/                                       │
 │  │   ├── code-review-compliance-contract.instructions.md         │
 │  │   ├── review-linter-compliance-contract.instructions.md       │
@@ -140,6 +132,10 @@
 │  │   ├── ai-skill-routing-*.instructions.md                      │
 │  │   └── [31 instruction/schema files total]                     │
 │  ├── .github/skills/                                             │
+│  │   ├── code-review-local-changes/SKILL.md                      │
+│  │   ├── code-review-committed-changes/SKILL.md                  │
+│  │   ├── code-review-docs/SKILL.md                               │
+│  │   ├── draft-pr-description/SKILL.md                           │
 │  │   ├── acceptance-testing/SKILL.md                             │
 │  │   ├── custom-poller-migration/SKILL.md                        │
 │  │   ├── docs-writer/SKILL.md                                    │
@@ -358,12 +354,11 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── feature_request.md
 │   │   └── instruction_improvement.md
 │   │
-│   ├── prompts/
-│   │   ├── code-review-local-changes.prompt.md
-│   │   ├── code-review-committed-changes.prompt.md
-│   │   └── code-review-docs.prompt.md
-│   │
 │   ├── skills/
+│   │   ├── code-review-local-changes/SKILL.md
+│   │   ├── code-review-committed-changes/SKILL.md
+│   │   ├── code-review-docs/SKILL.md
+│   │   ├── draft-pr-description/SKILL.md
 │   │   ├── acceptance-testing/SKILL.md
 │   │   ├── ai-toolkit-maintenance/SKILL.md
 │   │   ├── changelog-maintenance/SKILL.md
@@ -460,7 +455,7 @@ terraform-azurerm-ai-assisted-development/
 The repository contains both shipped runtime guidance and repo-only maintainer tooling.
 
 - Runtime payload is defined by `installer/file-manifest.config` and installed into target repositories.
-- Runtime payload currently includes `.github/copilot-instructions.md`, `.github/instructions/**`, `.github/prompts/**`, the shipped runtime skills under `.github/skills/`, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, `.github/instructions/**`, the manifest-listed skills under `.github/skills/`, and `.vscode/settings.json`.
 - The shipped `pr-description` workflow is a four-phase local drafting shortcut: two canonical one-line direct-Git evidence batches issued once each, one concurrent direct-read plan that extracts a concise material behavior inventory from changed paths, one skill draft that represents each user-facing behavior once while preserving immutable template lines verbatim, an in-memory schema conformance check, and one cheap final `HEAD` and status check. The behavior inventory covers meaningful scope, lifecycle, ownership guards, computed outputs, list behavior, and state normalization without performing correctness assessment or defect discovery. When a stale named main ref produces an implausibly broad scope, one bounded local first-parent metadata pass and one replacement scope pass can isolate a narrower contributor stack; the second parent of the newest clear mainline integration merge takes precedence over the linear contributor-boundary fallback so merged mainline history is not drafted as PR content. Unsuccessful recovery retains the original scope for dependency analysis. Cross-service Resources and shared helpers remain one intent when direct evidence connects them, and only multiple independent user-facing intents that cannot share one honest title hard-stop. It does not retry Git batches in alternate syntax, search for known changed paths, enumerate tests merely to prove authored coverage, regenerate template prose or URLs, generate terminal scripts, fetch, search GitHub, reload upstream policy, run tests, scan alternate environments, or compute full-content fingerprints.
 - Repo-only maintenance surfaces stay in this repository and are not installed into target repos.
 - Repo-only surfaces include maintainer skills such as `ai-toolkit-maintenance` and `changelog-maintenance`, the `docs/` architecture and alignment references, and the validation and regression tooling under `tools/`.
@@ -476,36 +471,36 @@ The current repository architecture includes deterministic validation and benchm
 - `tools/validate-copied-markdown-links.ps1`: absolute HTTPS link validation for Markdown copied from the pull request template into pull request bodies.
 - `tools/validate-contracts.ps1`: contract structure and consumer wiring validation.
 - `tools/check-upstream-contributor-drift.ps1`: deterministic upstream contributor drift detection.
-- `tools/regression/`: adjudicated benchmark cases, fixtures, expected examples, scoring, run hydration, and history snapshots for prompt and contract regressions.
+- `tools/regression/`: adjudicated benchmark cases, fixtures, expected examples, scoring, run hydration, and history snapshots for skill and contract regressions.
 - `docs/AI_REGRESSION_HARNESS.md`: the benchmark model and scoring philosophy behind the regression suite.
 
-### Prompt Files (high-level)
+### Slash-command skills
 
-The prompt files under `.github/prompts/` are invoked via slash commands in GitHub Copilot Chat.
+The three review commands and `/draft-pr-description` are explicitly invoked skills, not automatically selected workflows.
 
 Docs components (quick links):
 - Contract: `.github/instructions/docs-compliance-contract.instructions.md`
-- Auditor prompt: `.github/prompts/code-review-docs.prompt.md`
+- Auditor skill: `.github/skills/code-review-docs/SKILL.md`
 - Writer skill: `.github/skills/docs-writer/SKILL.md`
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
 
 - `/code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
 - `/code-review-committed-changes`: reviews committed branch changes against `origin/main`, prefers authoritative PR scope when available, and uses PR-scoped linting. When PR context is not already available, users can pass a PR number explicitly, for example `/code-review-committed-changes PR 12345`.
 - `/code-review-docs`: deterministic docs review for `website/docs/**` pages (enforces `hcl` code fences in Terraform examples, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource doc shape, function doc shape, import example ID shape validation, and human-readable timeout defaults).
-- `/review-architect`: slash-invokable runtime skill, not a prompt file. The generic code review prompts invoke it as a workflow-governed design-direction pass before final moderation is frozen.
-- `/review-skeptic`: slash-invokable runtime skill, not a prompt file. The generic code review prompts invoke it as a workflow-governed adversarial pass before final moderation is frozen.
-- `/review-advocate`: slash-invokable runtime skill, not a prompt file. The generic code review prompts invoke it as the false-positive-defense commentary pass after the primary, architect, and skeptic passes have populated the shared findings set.
-- `/review-moderator`: slash-invokable runtime skill, not a prompt file. The generic code review prompts invoke it after advocate commentary to merge duplicates, choose final visibility and issue-versus-observation classification, and freeze the final moderated findings set.
-- `/review-presentation`: slash-invokable runtime skill, not a prompt file. The generic code review prompts invoke it after moderation as a render-only final step so local and committed review share one presentation template.
+- `/review-architect`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed design-direction pass before final moderation is frozen.
+- `/review-skeptic`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed adversarial pass before final moderation is frozen.
+- `/review-advocate`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as the false-positive-defense commentary pass after the primary, architect, and skeptic passes have populated the shared findings set.
+- `/review-moderator`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it after advocate commentary to merge duplicates, choose final visibility and issue-versus-observation classification, and freeze the final moderated findings set.
+- `/review-presentation`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it after moderation as a render-only final step so local and committed review share one presentation template.
 - Rule citations such as `REVIEW-SCOPE-005` and `DOCS-EX-003` are explained in `docs/CODE_REVIEW_RULES.md`.
 
-### Docs governance (contract, prompt, skill)
+### Docs governance (contract, auditor, writer)
 
 This repository intentionally separates docs *rules* from docs *workflows*:
 
 - **Contract (rules)**: `.github/instructions/docs-compliance-contract.instructions.md`
   - Single source of truth for docs compliance rules (`DOCS-*` IDs), precedence, and evidence guardrails.
-- **Prompt (auditor)**: `.github/prompts/code-review-docs.prompt.md`
+- **Skill (auditor)**: `.github/skills/code-review-docs/SKILL.md`
   - Audit-only validation of the currently-open `website/docs/**` page.
   - Does not run repo tooling; derives findings from static workspace evidence.
 - **Skill (writer)**: `.github/skills/docs-writer/SKILL.md`

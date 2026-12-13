@@ -68,37 +68,6 @@ function Copy-DirectoryContentsSafe {
     }
 }
 
-function Get-ManifestSectionEntries {
-    param(
-        [Parameter(Mandatory)]
-        [string]$ManifestPath,
-
-        [Parameter(Mandatory)]
-        [string[]]$Sections
-    )
-
-    $entries = [System.Collections.Generic.List[string]]::new()
-    $currentSection = ''
-
-    foreach ($line in Get-Content -Path $ManifestPath) {
-        $trimmed = $line.Trim()
-        if ($trimmed -match '^\[(.+)\]$') {
-            $currentSection = $matches[1]
-            continue
-        }
-
-        if (-not $trimmed -or $trimmed.StartsWith('#')) {
-            continue
-        }
-
-        if ($currentSection -in $Sections) {
-            $entries.Add($trimmed)
-        }
-    }
-
-    return @($entries | Select-Object -Unique)
-}
-
 function Resolve-ShortCommit {
     param([string]$RepoRoot)
 
@@ -224,8 +193,7 @@ Set-Content -Path (Join-Path $installerRoot 'VERSION') -Value $Version -NoNewlin
 $payloadRoot = Join-Path $installerRoot 'aii'
 New-Item -ItemType Directory -Path $payloadRoot -Force | Out-Null
 
-$manifestSections = @('MAIN_FILES', 'INSTRUCTION_FILES', 'PROMPT_FILES', 'SKILL_FILES', 'UNIVERSAL_FILES')
-$manifestEntries = Get-ManifestSectionEntries -ManifestPath $manifestPath -Sections $manifestSections
+$manifestEntries = & (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPath $manifestPath
 foreach ($entry in $manifestEntries) {
     $sourcePath = Join-Path $repoRoot $entry
     $destinationPath = Join-Path $payloadRoot $entry

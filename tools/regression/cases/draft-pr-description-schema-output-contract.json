@@ -98,7 +98,7 @@
       "Evidence Notes"
     ],
     "mustIncludeMarkers": [
-      "Cannot run draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and re-run this prompt.",
+      "Cannot run draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /draft-pr-description again.",
       "https://blog.github.com/2016-03-10-add-reactions-to-pull-requests-issues-and-comments/",
       "Preflight complete: yes",
       "Skill used: pr-description"

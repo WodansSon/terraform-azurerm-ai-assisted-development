@@ -13,9 +13,7 @@ $ErrorActionPreference = 'Stop'
 $RuntimeRoot = (Resolve-Path -LiteralPath $RuntimeRoot).Path
 $ManifestPath = (Resolve-Path -LiteralPath $ManifestPath).Path
 
-$manifestEntries = @(Get-Content -LiteralPath $ManifestPath | ForEach-Object { $_.Trim() } | Where-Object {
-    $_ -and -not $_.StartsWith('#') -and -not $_.StartsWith('[')
-})
+$manifestEntries = & (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPath $ManifestPath
 $runtimeTextFiles = @($manifestEntries | Where-Object {
     [IO.Path]::GetExtension($_).ToLowerInvariant() -in @('.md', '.json')
 })

@@ -1,6 +1,6 @@
 # Regression Harness Layout
 
-This directory contains the repo-only foundation for an objective regression harness for prompts, instructions, and skills.
+This directory contains the repo-only regression harness for toolkit instructions and skills.
 
 ## Purpose
 
@@ -65,7 +65,7 @@ The goal is to turn behavioral evaluation from subjective human agreement into r
 The future runner should:
 
 - Materialize or apply the fixture
-- Invoke the target prompt or skill
+- Invoke the skill under test
 - Capture the final output and relevant tool behavior
 - Score the run against the case expectations
 - Persist a result document matching `schema/review-result.schema.json`
@@ -104,7 +104,7 @@ The current direct target-skill scope for the harness is:
 - `resource-implementation`
 - `acceptance-testing`
 
-The harness also treats `draft-pr-description` as a prompt task and records the hidden `pr-description` skill as routed coverage when the output contains `Skill used: pr-description`.
+For the `/draft-pr-description` task, the harness records coverage of the routed `pr-description` skill when the output contains `Skill used: pr-description`.
 
 The repo-only `ai-toolkit-maintenance` skill is intentionally excluded from this benchmark surface.
 

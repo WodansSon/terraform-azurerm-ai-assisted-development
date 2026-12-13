@@ -852,8 +852,9 @@ function Main {
         # Installation path (when -RepoDirectory is provided and not other specific operations)
         if ($RepoDirectory -and -not ($Help -or $Verify -or $Bootstrap -or $Clean)) {
             # Proceed with installation - require that target is a Terraform provider repo
-            Invoke-InstallInfrastructure -WorkspaceRoot $Global:WorkspaceRoot -ManifestConfig $Global:ManifestConfig -TargetBranch $currentBranch -RequireProviderRepo $true -LocalSourcePath $LocalPath | Out-Null
-            return
+            $installed = Invoke-InstallInfrastructure -WorkspaceRoot $Global:WorkspaceRoot -ManifestConfig $Global:ManifestConfig -TargetBranch $currentBranch -RequireProviderRepo $true -LocalSourcePath $LocalPath
+            if (-not $installed.Success) { exit 1 }
+            exit 0
         }
 
         # Default: show source branch help only (no welcome message for help display)

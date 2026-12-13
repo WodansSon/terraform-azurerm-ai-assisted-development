@@ -1,27 +1,28 @@
 ---
-description: "Code review (docs) + schema parity prompt for Terraform AzureRM Provider"
+name: code-review-docs
+description: "Audit the active AzureRM documentation page for documentation standards and consistency with the Terraform schema."
+disable-model-invocation: true
 ---
-
 # 📋 Code Review - Docs (AzureRM)
 
 # 🚫 EXECUTION GUARDRAILS (READ FIRST)
 
 ## Audit-only mode
-This prompt is **audit-only**. Do not modify files. Do not propose or apply patches unless the user explicitly asks for fixes.
+This skill is **audit-only**. Do not modify files. Do not propose or apply patches unless the user explicitly asks for fixes.
 
 ## Renderer artifact
-Some chat UIs may display a leading `-` before this prompt's content. Treat that as a rendering artifact and **do not** comment on it. Proceed with the audit.
+Some chat UIs may display a leading `-` before the skill instructions. Treat that as a rendering artifact and **do not** comment on it. Proceed with the audit.
 
 ## Required active file
-This prompt audits the **currently-open documentation page** under `website/docs/**`.
+This skill audits the **currently-open documentation page** under `website/docs/**`.
 
-If the active editor is not a file under `website/docs/**` (for example if the active editor is this prompt file, or a README), do **not** attempt the audit.
+If the active editor is not a file under `website/docs/**` (for example, this skill's `SKILL.md` or a README), do **not** attempt the audit.
 
 Instead, respond with:
 
 Exact failure output (mandatory):
 - Output exactly this one line and nothing else:
-  - `Cannot run code-review-docs: active file is not under `website/docs/**`. Open the target docs page and re-run this prompt.`
+  - `Cannot run code-review-docs: active file is not under `website/docs/**`. Open the target docs page and run /code-review-docs again.`
 
 Audit the **currently-open** documentation page under `website/docs/**` for:
 - AzureRM documentation standards, and
@@ -35,12 +36,12 @@ Do not treat `.github/skills/docs-writer/SKILL.md` as a canonical rules source.
 This audit is **optional** and **user-invoked** (no CI enforcement).
 
 ## Minimal user input policy
-Assume the user may invoke this prompt with minimal instructions (for example: "make it compliant" / "make it match HashiCorp standards").
+Assume the user may invoke this skill with minimal instructions (for example: "make it compliant" / "make it match HashiCorp standards").
 
-When this prompt is invoked, you must run the **entire** mandatory procedure below and you must not skip checks simply because the user did not explicitly mention them.
+When this skill is invoked, you must run the **entire** mandatory procedure below and you must not skip checks simply because the user did not explicitly mention them.
 
 ## Determinism policy (mandatory)
-This prompt is used in a review→apply→re-review loop. To avoid run-to-run "guessing":
+This skill is used in a review→apply→re-review loop. To avoid run-to-run "guessing":
 
 - Do not present multiple fix options (no "either A or B"). Choose a single fix.
 - Every Issue must have a concrete, deterministic fix (no vague instruction).
@@ -64,20 +65,20 @@ No repo-tool invocation (mandatory):
 - Do NOT suggest, attempt, or instruct running any repository tooling as part of this audit.
   - This includes (but is not limited to) any docs schema validators, scaffolding tools, linters/formatters, or generator commands (for example `go run ...`, `make docs`, `website-scaffold`, `documentfmt`, `document-lint`, or similar).
 - All findings and fixes must be derived from static workspace evidence only (`website/docs/**`, `internal/**`, and `vendor/**` when referenced by validation logic).
-- Prefer the smallest deterministic fix that removes the Issue and is consistent with the rules in this prompt and HashiCorp's documentation standards (for example `contributing/topics/reference-documentation-standards.md`).
+- Prefer the smallest deterministic fix that removes the Issue and is consistent with the rules in this skill and HashiCorp's documentation standards (for example `contributing/topics/reference-documentation-standards.md`).
 
 No TODO lists / plans (mandatory; output determinism):
 - Do not output TODO lists, task lists, plans, or checklists.
 - Do not use checkbox syntax (e.g. `- [ ]` / `- [x]`).
 - Do not add extra sections like "Plan", "Todo", "Steps", or "Checklist".
-- The only allowed output is the 9-heading review template defined in this prompt.
+- The only allowed output is the 9-heading review template defined in this skill.
 
 If you cannot complete the audit (for example contract not loaded to EOF), follow the exact hard-stop output rules below.
 
 ## ⚡ Mandatory procedure
 
 ### Optional: VS Code Todos progress (must not regress)
-This prompt may use the VS Code Todos UI (via the `manage_todo_list` tool) to show progress.
+This skill may use the VS Code Todos UI (via the `manage_todo_list` tool) to show progress.
 
 Rules (mandatory):
 - If you create a Todo list, you MUST keep it updated as you progress.
@@ -95,7 +96,7 @@ Rules (mandatory):
   - Hard-stop: if you cannot load the contract file to EOF (for example due to partial context), do not proceed with the audit.
   - In that case, exact failure output (mandatory):
     - Output exactly this one line and nothing else:
-      - `Cannot run code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/docs-compliance-contract.instructions.md` to EOF and re-run this prompt.`
+      - `Cannot run code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/docs-compliance-contract.instructions.md` to EOF and run /code-review-docs again.`
   - Output rule (mandatory): do not narrate this step.
     - Do not say the contract is long.
     - Do not say you are continuing to read it.
@@ -297,7 +298,7 @@ Post-review patch question rule (mandatory; prevents restarts but keeps the hand
   - `Do you want me to apply a patch?`
 - Place it immediately after the OVERALL ASSESSMENT section.
 - It must appear at most once, must not be a heading, and must be the last non-footer line you generate.
-  - Absolute terminator: after outputting `Do you want me to apply a patch?`, stop generating prompt output immediately (the docs-writer skill may append its verification footer externally).
+  - Absolute terminator: after outputting `Do you want me to apply a patch?`, stop generating audit output immediately (the docs-writer skill may append its verification footer externally).
   - Formatting guardrail: the patch question MUST be on its own line and MUST end with a newline so it cannot concatenate with any following content.
 
 Docs-writer footer interaction rule (mandatory; prevents duplicated assessments):

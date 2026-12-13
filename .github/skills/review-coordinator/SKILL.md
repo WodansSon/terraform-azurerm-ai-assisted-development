@@ -32,7 +32,7 @@ Before running the review-coordinator pass, complete this checklist:
 - [ ] I have read this skill to EOF.
 - [ ] I have loaded `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-COORD-*` rules.
 - [ ] I have loaded `.github/instructions/review-coverage-matrix.schema.json` to EOF.
-- [ ] The prompt has already resolved authoritative changed-file scope for the current invocation.
+- [ ] The entry-point skill has already resolved authoritative changed-file scope for the current invocation.
 - [ ] I am building a read-only coverage matrix, not classifying or freezing findings.
 
 If preflight is incomplete, do not run the routing pass.
@@ -50,10 +50,10 @@ Rules:
 
 ## Scope
 
-This skill is the reusable deterministic coverage-routing technique orchestrated inside the code-review prompts:
+This skill is the reusable deterministic coverage-routing technique orchestrated inside the review entry-point skills:
 
-- `.github/prompts/code-review-local-changes.prompt.md`
-- `.github/prompts/code-review-committed-changes.prompt.md`
+- `.github/skills/code-review-local-changes/SKILL.md`
+- `.github/skills/code-review-committed-changes/SKILL.md`
 
 It runs after authoritative review scope is known and before findings are drafted. It does not classify issues, produce observations, or freeze outcomes. It has two workflow phases: an early build phase that constructs the structured matrix before standards loading, and a later validation phase that marks the matrix complete only after the relevant scoped standards are available.
 
@@ -85,7 +85,7 @@ The build phase runs before standards loading. It is responsible for:
 
 ### Validation phase
 
-The validation phase runs after the prompt has loaded the applicable workspace standards and scoped guidance. It is responsible for confirming that:
+The validation phase runs after the entry-point skill has loaded the applicable workspace standards and scoped guidance. It is responsible for confirming that:
 
 - every required row exists
 - every required window is present in `completedWindows` or `notApplicableWindows`
@@ -120,7 +120,7 @@ Be mechanical, not interpretive. Prefer broader deterministic inclusion over omi
 	- For `patch-residual-state`, treat `PUT` versus `PATCH` mismatches and other broader-than-expected update request shapes as explicit applicability signals. If current-run evidence proves only residual-state or request-shape risk, preserve that concern as an observation rather than letting it disappear behind stronger issue classes.
 	- For `optional-state-drift`, treat import-ignore exceptions on user-managed fields and helper paths that repopulate undeclared API-returned values as explicit applicability signals, not as reviewer discretion calls.
 9. **Attach handoff-link containers** — initialize `emittedRecordIds` and `issueClassToRecordIds` at both the row and matrix levels so the primary review pass can satisfy `REVIEW-HANDOFF-006A` immediately as concerns are discovered and later workflow stages can prove that every discovered concern became a structured handoff record before routed roles begin.
-10. **Build first, validate later** — use the build phase to create rows, overlap rows, required windows, required issue classes, explicit `notApplicableIssueClasses` containers, and empty handoff-link containers before standards loading. Use the later validation phase, after the prompt has loaded the relevant workspace standards and scoped guidance, to mark standards-dependent issue classes complete or not applicable.
+10. **Build first, validate later** — use the build phase to create rows, overlap rows, required windows, required issue classes, explicit `notApplicableIssueClasses` containers, and empty handoff-link containers before standards loading. Use the later validation phase, after the entry-point skill has loaded the relevant workspace standards and scoped guidance, to mark standards-dependent issue classes complete or not applicable.
 11. **Validate completion mechanically** — use the validation phase as the explicit completion gate that confirms row existence, window coverage, issue-class coverage, overlap-row materialization, evidence-backed not-applicable state, and readiness for later handoff-linkage validation before the matrix can be marked complete.
 12. **Run post-review linkage validation mechanically** — after the primary review pass has frozen its findings set, use the router-owned linkage-validation phase to enforce `REVIEW-COORD-006B` against the already-emitted linkage state required by `REVIEW-HANDOFF-006A`.
 13. **Gate routed roles after linkage validation** — routed roles must not start before both completion validation and post-review linkage validation have succeeded.
@@ -131,7 +131,7 @@ Coverage routing decisions must be mechanical and evidenced:
 
 - use the changed-file scope, path shape, nearby helper names, and current workspace structure to identify required rows
 - use the schema's row fields and completion fields explicitly rather than keeping the matrix only as prose intent
-- use the later validation phase to complete standards-dependent issue classes only after the prompt has loaded the relevant contributor guidance, file-scoped instructions, or docs contract guidance
+- use the later validation phase to complete standards-dependent issue classes only after the entry-point skill has loaded the relevant contributor guidance, file-scoped instructions, or docs contract guidance
 - require the primary review pass to satisfy `REVIEW-HANDOFF-006A` incrementally when mandatory issue-class checks discover concerns, then use the router-owned `REVIEW-COORD-006B` linkage-validation phase as the workflow backstop rather than as a deferred serialization mechanism
 - represent non-applicable issue-class state explicitly in `notApplicableIssueClasses` at both the row and matrix levels rather than inferring it only from prose
 - treat the validation phase as the canonical place where completion invariants are checked rather than as an informal follow-up reminder
@@ -145,8 +145,8 @@ This skill does not prove defects. It proves only what the workflow must inspect
 
 The coverage coordinator does not own findings. It produces only workflow-internal coverage state:
 
-- **Coverage matrix built** — the prompt now has a schema-conformant matrix that names required files, windows, issue classes, and explicit not-applicable issue-class state.
-- **Validation phases defined** — the prompt now has explicit router-owned completion and post-review linkage-validation gates for row existence, coverage invariants, overlap-row materialization, evidence-backed completion status, and reviewer-to-handoff synchronization.
+- **Coverage matrix built** — the entry-point skill now has a schema-conformant matrix that names required files, windows, issue classes, and explicit not-applicable issue-class state.
+- **Validation phases defined** — the entry-point skill now has explicit router-owned completion and post-review linkage-validation gates for row existence, coverage invariants, overlap-row materialization, evidence-backed completion status, and reviewer-to-handoff synchronization.
 - **Overlap surfaces identified** — unchanged sibling surfaces are explicitly included as file-path rows when new resources create ownership overlap risk.
 - **Completion gate armed** — the rest of the workflow, including routed roles, cannot continue until the matrix is complete.
 

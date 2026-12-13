@@ -18,12 +18,12 @@ Two independent workflows MUST follow this contract:
   - Goal: produce docs that satisfy all applicable rules in this contract.
   - Output format is not prescribed by this contract.
 
-- Consumer: `.github/prompts/code-review-docs.prompt.md`
+- Consumer: `.github/skills/code-review-docs/SKILL.md`
   - Role: Auditor
   - Command: `/code-review-docs`
   - Requires EOF Load: yes
   - Goal: detect and report violations of rules in this contract.
-  - Output structure is defined by the prompt, but the rules enforced MUST come from this contract.
+  - The `code-review-docs` entry-point skill defines the audit output structure, but the rules enforced MUST come from this contract.
 
 ## Canonical sources of truth (precedence)
 
