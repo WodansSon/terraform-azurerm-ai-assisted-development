@@ -81,6 +81,16 @@
       ]
     },
     {
+      "id": "ai-usage",
+      "domain": "pr-process",
+      "title": "AI Usage",
+      "rawUrl": "https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/contributing/topics/ai-usage.md",
+      "baselineSha256": "4636c65d9b036f8e158cfcc4a7fd4c7a41183ee857fca06ab600e4b1e04e854f",
+      "reviewNotes": [
+        "Review human authorship of the PR explanation, contributor accountability, and disclosure of the extent of AI assistance."
+      ]
+    },
+    {
       "id": "guide-opening-a-pr",
       "domain": "pr-process",
       "title": "Opening a PR",
@@ -88,6 +98,17 @@
       "baselineSha256": "e157cac522cd8d20cab9997ff8a5dbec1a49aec314dcdbab168794fb679ea6b9",
       "reviewNotes": [
         "Review PR-process expectations, testing expectations, and contributor-facing submission guidance."
+      ]
+    },
+    {
+      "id": "changelog-type-config",
+      "domain": "pr-process",
+      "title": "AzureRM Changelog Type Definitions",
+      "rawUrl": "https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/.changeloggy.hcl",
+      "referenceUrl": "https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl",
+      "baselineSha256": "55e7e4b72cc8513355586ff3035190fedb80b9a6ba4a0fc30500ce88509ed67e",
+      "reviewNotes": [
+        "Check whether changes to the configuration format affect review of entry labels or body patterns. The provider revision under review supplies the actual definitions."
       ]
     },
     {
@@ -178,7 +199,7 @@
       "rawUrl": "https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/contributing/topics/maintainer-merging.md",
       "baselineSha256": "452abd4676c0f03c2f58aca2e34e79f59c43ac8df7775de925b776c3be6b77dc",
       "reviewNotes": [
-        "Review when upstream changes maintainer-only changelog or merge expectations that affect local maintainer tooling."
+        "Review contributor-owned source-branch changelog files, exemptions, entry tooling, and maintainer merge expectations."
       ]
     },
     {
@@ -299,7 +320,7 @@
       "rawUrl": "https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/contributing/topics/guide-state-migrations.md",
       "baselineSha256": "96ab647f6bb85a2fd8cad89f023e4cc3f14aa997233183df2a55941dcf8df2a7",
       "reviewNotes": [
-        "Primary upstream source for migration file conventions, stripped schema copies, ResourceWithStateMigration wiring, and manual migration testing."
+        "Primary upstream source for historical schema snapshots, typed state upgrader registration, and per-path regression tests using a previous provider release."
       ]
     },
     {

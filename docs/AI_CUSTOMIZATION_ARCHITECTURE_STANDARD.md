@@ -64,6 +64,10 @@ For routed code-review workflows, keep the ownership split explicit:
 - presentation contract plus skill own final markdown rendering only
 - neither the entry-point skills nor the renderer may change finding selection, placement, or presentation details frozen by the moderator
 
+### Upstream requirements and toolkit examples
+
+HashiCorp's contributing guides and provider configuration are sources for AzureRM requirements. In this toolkit, put the rules Copilot must apply in a contract, and use companion instructions to show what satisfying those rules looks like. A requirement is not optional because its upstream source is called a "guide," and a toolkit example does not create a requirement by itself.
+
 ## Layer Responsibilities
 
 ### `.github/copilot-instructions.md`
@@ -204,9 +208,10 @@ In this repository, those validator and benchmark surfaces are part of the inten
 ### Normative runtime contracts
 
 - `.github/instructions/code-review-compliance-contract.instructions.md`
-- `.github/instructions/docs-compliance-contract.instructions.md`
+- `.github/instructions/documentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/pr-description-compliance-contract.instructions.md`
+- `.github/instructions/provider-changelog-compliance-contract.instructions.md`
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
 - `.github/instructions/review-architect-compliance-contract.instructions.md`
 - `.github/instructions/review-advocate-compliance-contract.instructions.md`
@@ -236,6 +241,7 @@ These should stay short and focused on deterministic routing.
 
 ### Runtime companion guides
 
+- `.github/instructions/provider-changelog.instructions.md`
 - `.github/instructions/implementation-guide.instructions.md`
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/code-clarity-enforcement.instructions.md`

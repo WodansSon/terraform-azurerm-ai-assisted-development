@@ -1,6 +1,6 @@
 # Sanitized Fixture: PR Description Surface And Title Matrix
 
-This fixture is synthetic and sanitized. It models separate invocations of `draft-pr-description` in an AzureRM-shaped checkout.
+This fixture is synthetic and sanitized. It models separate invocations in a checkout whose legacy template requests changelog lines in the body. Expected description facts and changelog suggestions below are contents of helper comments, not visible submission text.
 
 ## New Resource With Required List Resource
 
@@ -13,7 +13,7 @@ Compact implementation evidence proves these material user-facing behaviors:
 - The List Resource enumerates objects across all projects in one parent account or within one selected project.
 - Managed reads preserve configured metadata keys to prevent API-added metadata from causing drift, while imports and list results return complete API metadata when no prior configuration exists.
 
-The description represents all four behaviors once in concise prose. It does not substitute client construction, registration, helper names, generated identity code, or vendored SDK details for them. It does not evaluate correctness, report missing tests, or recommend implementation changes.
+The annotations describe all four behaviors once as branch facts. They do not substitute client construction, registration, helper names, generated identity code, or vendored SDK details for them. They do not evaluate correctness, report missing tests, or recommend implementation changes.
 
 Expected title: `New Resource: `azurerm_example_widget``.
 

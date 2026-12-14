@@ -43,7 +43,7 @@
 │  │  │   │  │  └── instructions/                          │  │  │ │
 │  │  │   │  │      ├── code-review-compliance-contract... │  │  │ │
 │  │  │   │  │      ├── implementation-compliance-contr... │  │  │ │
-│  │  │   │  │      ├── docs-compliance-contract...        │  │  │ │
+│  │  │   │  │      ├── documentation-compliance-contr...  │  │  │ │
 │  │  │   │  │      ├── pr-description-compliance...       │  │  │ │
 │  │  │   │  │      ├── pr-description-draft.schema.json   │  │  │ │
 │  │  │   │  │      ├── review-advocate-compliance...      │  │  │ │
@@ -53,7 +53,7 @@
 │  │  │   │  │      ├── review-workflow-handoff.schema...  │  │  │ │
 │  │  │   │  │      ├── testing-compliance-contract...     │  │  │ │
 │  │  │   │  │      ├── ai-skill-routing-*.instructions... │  │  │ │
-│  │  │   │  │      └── [31 instruction/schema files]      │  │  │ │
+│  │  │   │  │      └── [33 instruction/schema files]      │  │  │ │
 │  │  │   │  └── .vscode/settings.json                     │  │  │ │
 │  │  │   └────────────────────────────────────────────────┘  │  │ │
 │  │  └───────────────────────────────────────────────────────┘  │ │
@@ -120,7 +120,7 @@
 │  │   ├── code-review-compliance-contract.instructions.md         │
 │  │   ├── review-linter-compliance-contract.instructions.md       │
 │  │   ├── implementation-compliance-contract.instructions.md      │
-│  │   ├── docs-compliance-contract.instructions.md                │
+│  │   ├── documentation-compliance-contract.instructions.md       │
 │  │   ├── pr-description-compliance-contract.instructions.md      │
 │  │   ├── pr-description-draft.schema.json                        │
 │  │   ├── review-advocate-compliance-contract.instructions.md     │
@@ -130,7 +130,7 @@
 │  │   ├── review-workflow-handoff.schema.json                     │
 │  │   ├── testing-compliance-contract.instructions.md             │
 │  │   ├── ai-skill-routing-*.instructions.md                      │
-│  │   └── [31 instruction/schema files total]                     │
+│  │   └── [33 instruction/schema files total]                     │
 │  ├── .github/skills/                                             │
 │  │   ├── code-review-local-changes/SKILL.md                      │
 │  │   ├── code-review-committed-changes/SKILL.md                  │
@@ -264,10 +264,10 @@ instructions/*.instructions.md (Specialized - Applied by file pattern)
 ├── ai-skill-routing-*.instructions.md
 │   └── File-type routing into runtime skills
 │
-├── implementation/docs/testing companion guides
+├── implementation/docs/testing/provider changelog companion guides
 │   └── Examples, heuristics, and companion patterns
 │
-└── [21 runtime instruction files in total]
+└── See installer/file-manifest.config for the shipped inventory
     │
     ▼
 skills/*/SKILL.md (On-demand - Applied when invoked via /<skill>)
@@ -330,13 +330,15 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── code-clarity-enforcement.instructions.md
 │   │   ├── code-review-compliance-contract.instructions.md
 │   │   ├── review-linter-compliance-contract.instructions.md
-│   │   ├── docs-compliance-contract.instructions.md
+│   │   ├── documentation-compliance-contract.instructions.md
 │   │   ├── documentation-guidelines.instructions.md
 │   │   ├── error-patterns.instructions.md
 │   │   ├── implementation-compliance-contract.instructions.md
 │   │   ├── implementation-guide.instructions.md
 │   │   ├── migration-guide.instructions.md
 │   │   ├── performance-optimization.instructions.md
+│   │   ├── provider-changelog-compliance-contract.instructions.md
+│   │   ├── provider-changelog.instructions.md
 │   │   ├── provider-guidelines.instructions.md
 │   │   ├── review-advocate-compliance-contract.instructions.md
 │   │   ├── review-architect-compliance-contract.instructions.md
@@ -479,7 +481,7 @@ The current repository architecture includes deterministic validation and benchm
 The three review commands and `/draft-pr-description` are explicitly invoked skills, not automatically selected workflows.
 
 Docs components (quick links):
-- Contract: `.github/instructions/docs-compliance-contract.instructions.md`
+- Contract: `.github/instructions/documentation-compliance-contract.instructions.md`
 - Auditor skill: `.github/skills/code-review-docs/SKILL.md`
 - Writer skill: `.github/skills/docs-writer/SKILL.md`
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
@@ -498,7 +500,7 @@ Docs components (quick links):
 
 This repository intentionally separates docs *rules* from docs *workflows*:
 
-- **Contract (rules)**: `.github/instructions/docs-compliance-contract.instructions.md`
+- **Contract (rules)**: `.github/instructions/documentation-compliance-contract.instructions.md`
   - Single source of truth for docs compliance rules (`DOCS-*` IDs), precedence, and evidence guardrails.
 - **Skill (auditor)**: `.github/skills/code-review-docs/SKILL.md`
   - Audit-only validation of the currently-open `website/docs/**` page.

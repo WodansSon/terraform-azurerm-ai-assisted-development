@@ -46,7 +46,7 @@ When local AI guidance is meant to align with the upstream HashiCorp contributor
 
 - `tools/config/upstream-contributor.json`
 
-That file stores tracked upstream contributor source baselines under `hashicorp/terraform-provider-azurerm/contributing/topics/` and the upstream `.github/pull_request_template.md` baseline used by PR-description maintenance.
+That file tracks upstream contributor guidance, the PR template used by PR-description maintenance, and the [changelog type configuration](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl) used by review maintenance. These baselines detect upstream changes; each runtime workflow uses the files from the checkout being evaluated.
 
 Tracked-source baselines live in that file, but local topic-to-file and topic-to-rule relationships should be derived dynamically by the drift checker from exact upstream topic references already present in repo files and rule evidence blocks.
 
@@ -58,8 +58,9 @@ Use `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contribut
 
 The current contract-driven domains are:
 
+- `.github/instructions/provider-changelog-compliance-contract.instructions.md`
 - `.github/instructions/code-review-compliance-contract.instructions.md`
-- `.github/instructions/docs-compliance-contract.instructions.md`
+- `.github/instructions/documentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
 - `.github/instructions/review-architect-compliance-contract.instructions.md`

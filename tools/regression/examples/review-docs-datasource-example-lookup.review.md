@@ -9,7 +9,7 @@ The docs update changes the example strategy for a data source page so it demons
 - **Contract**: docs compliance contract applied
 - **Repo Guidance**: documentation guidance loaded
 - **Scope Rules**: docs-only review path applied
-- **Docs Contract**: `DOCS-EX-000`, `DOCS-EX-022`, and `DOCS-EX-010` were directly relevant
+- **Docs Contract**: `DOCS-EX-000`, `DOCS-EX-022`, and `DOCS-EX-010` cover the lookup. The `example-` names identify the queried object and its parents under `DOCS-EX-007` and `DOCS-EX-015`; no rename is needed.
 - **Notes**: the review treats the example as an existing-object lookup for a data source rather than requiring resource-style scaffolding ### 🧰 **AZPROVIDERLINT**
 - **Version**: n/a
 - **Status**: Not applicable

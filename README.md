@@ -300,12 +300,14 @@ AI Chat: "Create a new Azure CDN Front Door Profile resource using typed impleme
 /code-review-committed-changes
 ```
 
-### Draft A Pull Request Title And Body
+### Annotate A Pull Request Template
 ```
 /draft-pr-description
 ```
 
-This skill inspects the complete current branch change-set, preserves the AzureRM pull request template from the resolved base, and returns one suggested title plus a copy-ready body without changing the branch or opening a pull request.
+This skill suggests a title and returns your checked-out AzureRM PR template with branch facts in HTML comments and evidence-backed boxes checked. The comments are visible while editing but hidden in GitHub's rendered description. You write the rationale, end-user impact, and AI disclosure yourself. The command does not change the branch or open a pull request.
+
+For a user-facing provider change, commit `.changelog/<PR number>.hcl` to your PR branch. In the provider checkout, `make changelog-types` lists the accepted types; `make changelog TYPE=<type> BODY='<body>' PR=<number>` adds an entry. Before opening the PR, omit `PR` and rename the resulting `.changelog/0.hcl` once the number is available. The helper reports file status; it does not generate or commit the entry. See [AzureRM's changelog guidance](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/contributing/topics/maintainer-merging.md#adding-a-changelog-entry) for exemptions and formatting.
 
 ### How the Review Commands Handle Findings
 
@@ -473,7 +475,7 @@ These four slash commands keep their original names. Type the command in Copilot
 - **/code-review-committed-changes** - Review commits and PRs for standards
 - **/code-review-docs** - Review a `website/docs/**` page for docs standards + schema parity
 - **/code-review-local-changes** - Review uncommitted changes for compliance
-- **/draft-pr-description** - Draft one AzureRM pull request title and a template-preserving copy-ready body from the complete current branch change-set
+- **/draft-pr-description** - Suggest a title and annotate the current PR template with evidence from your branch
 
 ### 🧠 Agent Skills
 

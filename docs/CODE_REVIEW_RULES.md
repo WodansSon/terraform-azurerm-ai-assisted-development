@@ -19,7 +19,7 @@ The IDs are there to make the review explainable and deterministic. They are ref
 
 ## Where The Rules Live
 
-There are eleven main contract files:
+The main contract files are:
 
 - Generic code review contract: `.github/instructions/code-review-compliance-contract.instructions.md`
 - Generic review linter contract: `.github/instructions/review-linter-compliance-contract.instructions.md`
@@ -29,7 +29,8 @@ There are eleven main contract files:
 - Moderator synthesis-pass contract: `.github/instructions/review-moderator-compliance-contract.instructions.md`
 - Presentation render contract: `.github/instructions/review-presentation-compliance-contract.instructions.md`
 - PR description drafting contract: `.github/instructions/pr-description-compliance-contract.instructions.md`
-- Docs review contract: `.github/instructions/docs-compliance-contract.instructions.md`
+- Provider changelog contract: `.github/instructions/provider-changelog-compliance-contract.instructions.md`
+- Docs review contract: `.github/instructions/documentation-compliance-contract.instructions.md`
 - Implementation contract: `.github/instructions/implementation-compliance-contract.instructions.md`
 - Testing contract: `.github/instructions/testing-compliance-contract.instructions.md`
 
@@ -169,6 +170,16 @@ This means the review applied Go/provider-specific guidance because the change t
 
 It is the rule that tells the auditor to load the scoped Go instructions and skills instead of relying only on the generic review contract.
 
+For managed resources, `IMPL-WF-001B` distinguishes maintaining an existing service-root resource from adding or maintaining a per-resource package. The [paired layouts](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show both. When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
+
+For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explicit conversion. `IMPL-SCHEMA-018` covers upgrading persisted state, and `IMPL-SCHEMA-019` covers preserving current behavior during a next-major transition. Their test requirements live in `TEST-PATTERN-013` and `TEST-PATTERN-014`; the [migration guide](../.github/instructions/migration-guide.instructions.md) provides examples rather than additional review rules.
+
+### `REVIEW-SCOPE-007`
+
+AzureRM reviews use the [provider changelog contract](../.github/instructions/provider-changelog-compliance-contract.instructions.md) to decide whether a change needs a source-branch entry, even when no entry appears in the diff. A local review does not report a missing file just because the staged or unstaged diff omits it.
+
+For changed entries, reviews check each block independently against the reviewed provider revision's type definitions. Two blocks of the same type can both be valid; a valid block does not excuse a malformed sibling. See the [companion guide](../.github/instructions/provider-changelog.instructions.md) for a worked multi-block entry.
+
 ### `REVIEW-COORD-*`
 
 These rules explain how the review stays deterministic before findings are drafted.
@@ -214,7 +225,7 @@ This means the review checked two create-path behaviors that are easy to miss in
 
 In practice, the review should:
 
-- flag create-time `tf.ImportAsExistsError(...)` branches that ignore the `SkipImportCheckOnCreateAndAllowOverwritingExistingResources` feature gate
+- flag typed or untyped Create paths that still perform the import-only lookup or require import when overwrite is enabled (`IMPL-WF-002B`)
 - flag callback-based create flows for resources with Resource Identity when the callback only sets the Terraform ID and does not also set identity data
 - treat these as behavior issues, not stylistic preferences, because they can break configured overwrite-on-create behavior or leave Resource Identity incomplete after create
 
@@ -337,7 +348,7 @@ In practice, `REVIEW-PRES-*` rules explain things such as:
 
 ## `PRDESC-*` Rule Areas
 
-These IDs come from `.github/instructions/pr-description-compliance-contract.instructions.md` and are used by `/draft-pr-description` to author, rather than review, an AzureRM pull request title and body.
+These IDs come from `.github/instructions/pr-description-compliance-contract.instructions.md`. `/draft-pr-description` suggests a title and annotates the checked-out template; it does not author the contributor's PR description.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -346,18 +357,18 @@ These IDs come from `.github/instructions/pr-description-compliance-contract.ins
 | `PRDESC-SCOPE-*` | Change collection and classification | Which committed, staged, unstaged, and untracked files contributed to the draft and which surfaces were title-driving, title-subordinate user-facing changes, or implementation companions |
 | `PRDESC-EVID-*` | Evidence and validation claims | Why test, intent, issue, or completion claims were included, omitted, or left for contributor input |
 | `PRDESC-TITLE-*` | Title selection | Why one AzureRM title shape won under the fixed surface and change-type precedence |
-| `PRDESC-BODY-*` | Template-preserving body drafting | How immutable template prose, URLs, comments, headings, and checklist text stayed verbatim while designated response areas were populated conservatively |
+| `PRDESC-BODY-*` | Template and human authorship | Where verified facts appear and why the contributor writes the rationale, user impact, and AI disclosure |
 | `PRDESC-CHECK-*` | Checklist decisions | Why each template checklist item stayed unchecked or was supported as complete |
-| `PRDESC-CHANGELOG-*` | Changelog decisions | Whether maintainer automation-ready feature, enhancement, and bug-fix lines were warranted while implementation-only companions stayed subordinate |
+| `PRDESC-CHANGELOG-*` | Provider changelog evidence | Whether a source-branch entry is required and what Git shows about the changed file; body-entry formatting applies only to legacy templates that request it |
 | `PRDESC-ISSUE-*` | Confirmed issues | How explicit developer or current-branch commit references enter the body without a search |
-| `PRDESC-OUT-*` | Handoff and output | How the lean schema-backed payload becomes the exact four-section response and verification footer |
+| `PRDESC-OUT-*` | Handoff and output | How the suggested title, annotated template, and verification footer are rendered |
 | `PRDESC-FAIL-*` | Hard stops | Which ineligible repository, missing local base, ambiguous scope, changed state, or invalid payload prevents rendering |
 
-The hidden `pr-description` skill owns the reusable drafting procedure and emits the lean schema-version `2.0` handoff defined by `.github/instructions/pr-description-draft.schema.json`; the entry-point skill owns fixed direct-Git evidence collection, exact hard stops, the final `HEAD` and status comparison, in-memory schema conformance, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
+The hidden `pr-description` skill produces the handoff defined by `.github/instructions/pr-description-draft.schema.json`; the entry-point skill owns fixed direct-Git evidence collection, exact hard stops, the final `HEAD` and status comparison, in-memory checks against the schema and original template, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
 
 ## `DOCS-*` Rule Areas
 
-These IDs come from `.github/instructions/docs-compliance-contract.instructions.md` and are primarily used by `/code-review-docs` and `/docs-writer` for `website/docs/**/*.html.markdown` pages.
+These IDs come from `.github/instructions/documentation-compliance-contract.instructions.md` and are primarily used by `/code-review-docs` and `/docs-writer` for `website/docs/**/*.html.markdown` pages.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -390,7 +401,7 @@ These IDs come from `.github/instructions/implementation-compliance-contract.ins
 | `IMPL-PATCH-*` | PATCH and residual state | How Azure PATCH behavior should be handled so omitted fields do not leave stale state behind |
 | `IMPL-ERR-*` | Error handling | How provider-standard error wording and wrapping should be applied |
 | `IMPL-TEST-*` | Testing expectations | When implementation changes should carry test updates or rely on common acceptance-test patterns |
-| `IMPL-CODE-*` | Code clarity | Comment discipline and self-documenting code expectations |
+| `IMPL-CODE-*` | Code clarity and file headers | Comment discipline, self-documenting code, and the provider revision's Go copyright policy |
 
 ## `TEST-*` Rule Areas
 

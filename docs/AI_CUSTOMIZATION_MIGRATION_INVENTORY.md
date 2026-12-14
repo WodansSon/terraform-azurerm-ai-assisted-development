@@ -64,6 +64,21 @@ Skill conclusion:
 - The repository already has the right primitive for reusable workflow logic.
 - Near-term migration should favor enriching or better routing these skills rather than adding more slash commands.
 
+## Required for this update: author a provider resource layout migration
+
+**Status: open; end-to-end authoring has not been demonstrated.** The [migration guide](../.github/instructions/migration-guide.instructions.md#migration-decision-matrix) explains how to distinguish a package move from an SDK or Terraform state change. That guidance, and the ability to review someone else's diff, do not prove that the toolkit can perform the move.
+
+**Goal:** A contributor can ask, “Move this existing resource to the new package layout,” and the [implementation skill](../.github/skills/resource-implementation/SKILL.md) makes the change in the provider checkout. Apply `IMPL-WF-001A` and `IMPL-WF-001B` from the [implementation contract](../.github/instructions/implementation-compliance-contract.instructions.md): preserve the resource's SDK model unless conversion is explicitly requested. Routine field maintenance is not permission to move a resource.
+
+**Sequencing decision:** Pause the guidance audit after batch 22 (56 of 119 corrections closed). Test the current toolkit against the authoring and review criteria below before editing more examples: the results will show whether the remaining guidance needs to change. If a case fails, fix the gap it demonstrates and rerun that case. Once both authoring and review pass, record the evidence and resume at the next open audit item. Reopen a closed item only if a result contradicts it.
+
+**Acceptance criteria before marking this requirement complete:**
+
+- Start with a known flat typed resource in a disposable provider checkout. Give the AI the contributor request and the resource name, not a prepared patch or file-by-file instructions. Retain the starting revision and the diff the AI produces.
+- Verify that the service registers the same Terraform resource type exactly once from its new package. Compare the schema and validators, import and identity behavior, lifecycle methods, existing companions, and test coverage against the starting revision using the [migration walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move). The move alone must not change user configuration or persisted state, introduce a state upgrader, or migrate unrelated resources.
+- Build the affected packages and run focused tests on the generated result. Record the commands, outcomes, and any tests not run. Documentation checks, a historical upstream migration, or a proposed implementation plan are not substitutes for this authoring run.
+- Exercise the reviewer separately: a behavior-preserving move should produce no layout-related finding. In a copy of that diff, remove a validator with no equivalent check; the review should identify the newly accepted invalid input, not object to the file split.
+
 ## No-Regression Migration Sequence
 
 ### Step 1: Preserve entrypoints

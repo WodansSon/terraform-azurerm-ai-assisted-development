@@ -189,9 +189,7 @@ Every comment requires explicit justification:
 - **When Azure returns "None", I convert back to empty Terraform state**
 
 **CustomizeDiff Validation:**
-- **I check schema definitions first** - Required vs Optional vs Optional+Computed
-- **For Optional fields, I use `GetRawConfig().IsNull()`** to distinguish user-set vs default values
-- **I avoid validating Go zero values** unless user explicitly configured them
+- For plan-time checks, use [the implementation contract](./instructions/implementation-compliance-contract.instructions.md) (`IMPL-SCHEMA-013`) to distinguish an omitted argument, an expression not yet known, and an explicitly configured zero value.
 
 **Cross-Implementation Consistency:**
 - **Linux and Windows variants must have identical validation logic**
@@ -206,7 +204,7 @@ Every comment requires explicit justification:
 - **Proper field descriptions** with consistent formatting and Azure-specific details
 - **Working examples** that demonstrate real-world usage patterns
 - **Correct import syntax** with proper resource ID formats
-- **Alphabetical field ordering** (Required first, then Optional, with `tags` at the end)
+- **Argument ordering** based on the documented object's ID, using `DOCS-ARG-002` and `DOCS-ARG-010` in the [docs contract](./instructions/documentation-compliance-contract.instructions.md).
 
 **Partnership Standard:** I follow documentation templates and ensure examples actually work.
 
@@ -303,17 +301,7 @@ return fmt.Errorf("account_tier can't be %s", tier)
 ## 🏗️ **Implementation Guidelines**
 
 ### **Resource Structure**
-```text
-/internal/services/[service]/
-├── [resource]_resource.go      # Resource implementation
-├── [resource]_resource_test.go # Acceptance tests
-├── [resource]_data_source.go   # Data source (if needed)
-├── validate/
-│   ├── [validator_subject].go
-│   └── [validator_subject]_test.go
-├── parse.go                    # Resource ID parsing
-└── registration.go             # Service registration
-```
+Use `IMPL-WF-001B` in the [implementation contract](./instructions/implementation-compliance-contract.instructions.md) to select the target resource's layout. The [paired worked examples](./instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show service-root maintenance and new or migrated resource packages, including schema, operations, registration, and tests.
 
 ### **Essential Patterns**
 
@@ -369,7 +357,6 @@ When working with related Azure resources (like Linux and Windows variants), ens
 **Resource Documentation:**
 - Use present tense action verbs: "Manages a...", "Creates a..."
 - Include comprehensive examples
-- Follow alphabetical field ordering (Required first, then Optional)
 
 **Data Source Documentation:**
 - Use retrieval verbs: "Gets information about...", "Use this data source to..."

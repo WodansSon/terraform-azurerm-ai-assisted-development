@@ -29,7 +29,7 @@ Audit the **currently-open** documentation page under `website/docs/**` for:
 - parity with the Terraform schema under `internal/**`.
 
 When reviewing documentation standards, treat the **canonical sources + precedence** as defined by:
-- `.github/instructions/docs-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)")
+- `.github/instructions/documentation-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)")
 
 Do not treat `.github/skills/docs-writer/SKILL.md` as a canonical rules source.
 
@@ -90,13 +90,13 @@ Rules (mandatory):
 
 - If `contributing/topics/reference-documentation-standards.md` exists in the current workspace, read it and apply it.
 - Read and apply `.github/instructions/documentation-guidelines.instructions.md`.
-- Read and apply `.github/instructions/docs-compliance-contract.instructions.md` **to EOF** (entire file).
+- Read and apply `.github/instructions/documentation-compliance-contract.instructions.md` **to EOF** (entire file).
   - EOF marker verification (mandatory): the last non-empty line of the loaded contract MUST be `<!-- DOCS-CONTRACT-EOF -->`.
     - If you do not see that marker, treat the contract as not fully loaded and hard-stop.
   - Hard-stop: if you cannot load the contract file to EOF (for example due to partial context), do not proceed with the audit.
   - In that case, exact failure output (mandatory):
     - Output exactly this one line and nothing else:
-      - `Cannot run code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/docs-compliance-contract.instructions.md` to EOF and run /code-review-docs again.`
+      - `Cannot run code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and run /code-review-docs again.`
   - Output rule (mandatory): do not narrate this step.
     - Do not say the contract is long.
     - Do not say you are continuing to read it.
@@ -119,7 +119,7 @@ Also record the **doc type** from the path:
 ### 2) Locate the schema in `internal/**`
 - Search under `internal/**` for the Terraform name (e.g. `azurerm_<name>`).
 - Open the relevant registration/implementation files until you find the Terraform schema definition.
-- For list-resource docs, locate both the base resource implementation and the corresponding `*_resource_list.go` implementation so you can verify the list query config schema and the list-resource-specific example behavior.
+- For list-resource docs, follow the service's list registration to the implementation and its base resource. Verify the list query config schema there rather than assuming a service-root filename.
 - For ephemeral-resource docs, locate the corresponding `*_ephemeral.go` implementation and the service `registration.go` entry so you can verify the ephemeral schema and the registration pattern.
 - For function docs, locate the corresponding implementation under `internal/provider/function/<name>.go` and its test file under `internal/provider/function/`.
 - Record the schema file path(s) used.
@@ -136,7 +136,7 @@ From the schema, extract:
 
 List-resource specialization (mandatory):
 - For list-resource docs, treat the list resource config schema as the authoritative source for `Argument Reference`.
-- For list-resource docs, validate the `list "azurerm_<name>" ...` examples against the list resource config schema and any list-resource-specific behavior proven by the `*_resource_list.go` implementation.
+- For list-resource docs, validate the `list "azurerm_<name>" ...` examples against the list resource config schema and the behavior of that registered list implementation.
 
 Ephemeral-resource specialization (mandatory):
 - For ephemeral-resource docs, treat the `*_ephemeral.go` schema as the authoritative source for `Argument Reference` and `Attributes Reference`.
@@ -175,7 +175,7 @@ Vendored constants allowance (mandatory):
 
 Generalized deterministic-name preference (nit-level; evidence-gated):
 - For any Terraform `resource`/`data` block in `Example*` sections, when a `name = "..."` **string literal** is present:
-  - If the value does not follow `DOCS-EX-007` (missing `example-`/`existing-` where feasible), record a 🔵 Low nit Issue and propose a deterministic rename per `DOCS-EX-015`.
+  - For a prefix mismatch, apply `DOCS-EX-007` and its evidence gate before proposing a nit-level rename under `DOCS-EX-015`.
   - If the value follows the prefix convention but does not match the `DOCS-EX-015` type-derived value, you MUST record a 🔵 Low nit Issue recommending renaming to the type-derived value **only when** schema/implementation evidence proves that the derived value is valid for that specific field (`DOCS-EX-016`).
     - If the field has domain/label-style constraints (for example DNS zone names, hostnames) and the type-derived value cannot be proven valid, do not suggest an exact-match rename; keep it as-is and, if needed, record an Observation per `DOCS-EVID-001`.
 
@@ -210,7 +210,7 @@ Doc requirements (contract-driven):
 - If evidence cannot be proven, do not guess; record an Observation per `DOCS-EVID-001`.
 
 ### 4) Audit the documentation (contract-driven)
-Audit the active docs page against `.github/instructions/docs-compliance-contract.instructions.md`.
+Audit the active docs page against `.github/instructions/documentation-compliance-contract.instructions.md`.
 
 Full-coverage rule (mandatory; handles large docs without user guidance):
 - You MUST audit the entire page end-to-end.
@@ -346,7 +346,7 @@ Skill footer rule (mandatory; prevents duplicate sections):
 - **Note Accuracy**: Pass/Fail (note content matches schema/diff-time/implicit behavior; no contradictory or incomplete constraints)
 - **Timeouts Readability**: Pass/Fail (convert defaults >60 minutes to hours)
 - **Import Text**: Pass/Fail (resources only, resource-specific sentence per `DOCS-IMP-002`; list-resource, ephemeral-resource, and function docs should omit a top-level Import section)
-- **Import Example**: Pass/Fail (resources only, ID shape matches importer/parser)
+- **Import Example**: Pass/Fail (managed resources only; verify the CLI input under `DOCS-IMP-001` using the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory))
 - **Link Locales**: Pass/Fail (no locale segments like `/en-us/` in URLs)
 - **Examples**: Pass/Fail (resource docs: examples are functional and self-contained; data source docs: examples demonstrate existing-object lookup behavior without unnecessary backing-resource scaffolding; list-resource docs: examples demonstrate Terraform `list` query usage; ephemeral-resource docs: examples demonstrate Terraform `ephemeral` usage; function docs: examples demonstrate `provider::azurerm::<name>(...)` usage; no hard-coded secrets)
 - **Example Invariants**: Pass/Fail (resource docs: preserve example-adjacent notes per `DOCS-EX-018`, preserve existing `depends_on` per `DOCS-EX-004`, do not replace references with invented literals per `DOCS-EX-019`, ensure transitive self-containedness per `DOCS-EX-020`, preserve reference semantics per `DOCS-EX-021`; data source docs: follow `DOCS-EX-022` lookup-example rules; list-resource docs: follow `DOCS-EX-023` list-query rules; ephemeral-resource docs: follow `DOCS-EX-024`; function docs: follow `DOCS-EX-025`)
@@ -363,7 +363,7 @@ Skill footer rule (mandatory; prevents duplicate sections):
 ## 🔴 **ISSUES** (only actual problems)
 
 Rule tagging (mandatory; prevents drift):
-- Every Issue MUST include one or more `DOCS-...` rule IDs from `.github/instructions/docs-compliance-contract.instructions.md`.
+- Every Issue MUST include one or more `DOCS-...` rule IDs from `.github/instructions/documentation-compliance-contract.instructions.md`.
 - If you cannot map a finding to a contract rule, do not report it as an Issue. Instead, treat it as a suggested improvement or update the contract (out of band).
 
 ### ${🔧/⛏️/❓} ${summary}

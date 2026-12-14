@@ -1,20 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wodansson.github.io/terraform-azurerm-ai-assisted-development/.github/instructions/pr-description-draft.schema.json",
-  "title": "PR Description Draft Handoff",
+  "title": "Annotated PR Template Handoff",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaVersion",
     "repository",
     "title",
-    "whyThisTitle",
-    "draftBody",
-    "evidenceNotes"
+    "annotatedTemplate"
   ],
   "properties": {
     "schemaVersion": {
-      "const": "2.0"
+      "const": "3.0"
     },
     "repository": {
       "$ref": "#/$defs/repository"
@@ -23,21 +21,9 @@
       "type": "string",
       "minLength": 1
     },
-    "whyThisTitle": {
+    "annotatedTemplate": {
       "type": "string",
       "minLength": 1
-    },
-    "draftBody": {
-      "type": "string",
-      "minLength": 1
-    },
-    "evidenceNotes": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
-      },
-      "uniqueItems": true
     }
   },
   "$defs": {

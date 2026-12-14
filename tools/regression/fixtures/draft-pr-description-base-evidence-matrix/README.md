@@ -37,8 +37,24 @@ This fixture models independent `draft-pr-description` shortcut runs.
 
 ## Validation Claims
 
-- Matching changed tests satisfy authored-test checklist wording.
-- No test command runs during drafting, so every test-passed item remains unchecked and `Testing` says tests were not run during this invocation.
+### Provider changelog file evidence
+
+Use the checkout's file-based `Change Log` section in each independent scenario. The numbered filename below uses a synthetic number. No scenario runs `make`, writes a file, or looks up a PR.
+
+| Branch evidence | Expected helper comment |
+| --- | --- |
+| The developer supplied PR number `12345`; `.changelog/12345.hcl` was added in the committed branch diff. | Name the committed path. Do not claim its contents passed validation. |
+| The same file is only staged or untracked. | Describe the local entry without claiming it was committed. |
+| `.changelog/0.hcl` is committed; a local rename moves it to `.changelog/12345.hcl`. | Describe the committed placeholder and pending rename, not a committed numbered entry. |
+| A committed numbered entry has an unstaged edit or deletion. | Distinguish the committed version from the local change; do not describe a deleted working-tree file as present. |
+| The developer confirmed PR number `12345`, but the only entry is `.changelog/12346.hcl`. | Report the number mismatch. If only a related issue is known, report the path without inferring the PR number. |
+| A user-facing change includes tests and docs but no entry in the diff. | Note the absence in the change-set; do not substitute a body entry or stop drafting. |
+| Only documentation changes; no entry in the diff. | Do not describe a missing requirement or check the personal no-entry attestation. |
+
+### Test results
+
+- Matching changed tests establish authored coverage, not personal verification. An objective coverage-only item can be marked; a first-person attestation stays unchecked.
+- No test result was supplied in this case. Each test-passed item stays unchecked and a helper comment reports the missing result, without claiming the contributor did not run tests.
 
 ## Stability
 

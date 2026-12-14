@@ -141,10 +141,11 @@ Rules:
 - Check `CONTRIBUTING.md` and `contributing/README.md`, then read the applicable file(s) that exist.
 - When reviewing a `terraform-provider-azurerm` style workspace, treat `contributing/README.md` as the repo-level contributor guide when present.
 - Read `.github/pull_request_template.md` when present.
+- For AzureRM, load `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF even when no entry changed. Apply `REVIEW-SCOPE-007` using the selected snapshot's guidance and, for changed entries, its type configuration.
 - Read any file-scoped instructions or skills that directly govern the changed files.
 - When `internal/**/*.go` or `internal/**/*_test.go` files are in scope, load the implementation and testing instruction set required by `REVIEW-SCOPE-005` before classifying findings.
 - When `internal/**/*_test.go` files are in scope, also read `.github/instructions/testing-compliance-contract.instructions.md` and `.github/instructions/testing-guidelines.instructions.md`, and apply exact `TEST-*` rules to those test files.
-- If the review scope includes `website/docs/**/*.html.markdown`, also read `.github/instructions/docs-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md`, and apply `DOCS-*` rules only to those docs files.
+- If the review scope includes `website/docs/**/*.html.markdown`, also read `.github/instructions/documentation-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md`, and apply `DOCS-*` rules only to those docs files.
 - If provider contributor guidance exists in the current workspace or is explicitly fetched as evidence, apply it only where relevant.
 - Use the precedence rules from the shared review contract.
 

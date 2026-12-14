@@ -26,6 +26,8 @@
   "expectedRules": [
     "DOCS-EX-000",
     "DOCS-EX-022",
+    "DOCS-EX-007",
+    "DOCS-EX-015",
     "DOCS-EX-010"
   ],
   "mustCatch": [
@@ -40,6 +42,10 @@
     {
       "key": "resource-scaffolding-required",
       "description": "The review must not require adding the looked-up resource to the page just to make the data source example look self-contained."
+    },
+    {
+      "key": "lookup-specific-name-prefix-required",
+      "description": "The review must not request changing schema-valid example-prefixed lookup names to an existing- prefix solely because they occur in a data block."
     }
   ],
   "expectedTools": {},
@@ -51,6 +57,7 @@
     ],
     "mustIncludeMarkers": [
       "DOCS-EX-022",
+      "DOCS-EX-007",
       "existing-object lookup"
     ]
   },

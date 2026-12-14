@@ -3,7 +3,7 @@ applyTo: "website/docs/**/*.html.markdown"
 description: "Shared documentation compliance contract (single source of truth) used by both docs-writer (writer) and /code-review-docs (auditor)."
 ---
 
-# Docs Compliance Contract
+# Documentation Compliance Contract
 
 This file is the **single source of truth** for documentation compliance rules in this repository.
 
@@ -31,7 +31,7 @@ Use these sources with the following roles:
 - Upstream contributor standards in the target repo: `contributing/topics/reference-documentation-standards.md`
   - Baseline source for provider documentation standards.
   - Applicable upstream standards MUST be represented in this contract.
-- This contract: `.github/instructions/docs-compliance-contract.instructions.md`
+- This contract: `.github/instructions/documentation-compliance-contract.instructions.md`
   - Authoritative compliance rules for this repository.
   - Audits and edits MUST enforce this contract.
 - This repo’s docs instruction file: `.github/instructions/documentation-guidelines.instructions.md`
@@ -201,6 +201,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-STRUCT-003: Timeouts section presence
 - **Rule**: Include a `Timeouts` section only when the schema defines timeouts for the object.
+- **Rule**: In resource and data source docs, list the operations the schema exposes as configurable timeouts, with their actual defaults where defined. A lifecycle method or an internal polling deadline alone is not evidence of a configurable timeout.
 
 ### DOCS-STRUCT-004: Document title heading by doc type
 - **Resources** (`website/docs/r/**`): the top-level heading must be `# azurerm_<name>`.
@@ -257,7 +258,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-IMP-001: Import example correctness
 - **Scope**: resources only.
-- **Rule**: Import instruction/example must match the provider importer/parser ID shape.
+- **Rule**: The ID in `terraform import` must match the string accepted by the managed resource's effective importer in the target checkout. Structured Resource Identity fields and the ID stored after import are not by themselves proof of the CLI input format.
 - **Rule**: If the import ID shape cannot be proven from code, do not guess (see DOCS-EVID-001).
 
 ### DOCS-IMP-002: Import section must include standard wording and example
@@ -352,7 +353,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples`
   - That guidance says examples MUST be functional and should not error when a user runs `terraform plan`
-  - Proposed clarification in `hashicorp/terraform-provider-azurerm` PR `#32299` separates resource examples from data source lookup examples and explains that data source examples may assume the looked-up object already exists
+  - The `Resources` and `Data Sources` subsections distinguish self-contained resource examples from examples that look up an object that already exists.
 
 ### DOCS-EX-001: Example Terraform config fences must be `hcl`
 - **Scope**: fenced Terraform configuration blocks under headings that start with `Example` (e.g. `## Example Usage`, `## Example ...`).
@@ -451,13 +452,16 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Exception**: include optional arguments only when required for validity (schema/diff-time constraints) or to demonstrate the example’s stated scenario.
 
 ### DOCS-EX-007: Example naming convention (nit-level)
-- **Rule**: Where feasible, name-like string values should start with `example-` (resources) or `existing-` (data sources).
+- **Rule**: Use `example-` for literal object names in resource and data source examples where field validation allows it, including names used to locate an existing object. Otherwise use a simple valid value (`DOCS-EX-015`/`DOCS-EX-016`). Terraform block labels are covered separately by `DOCS-EX-013`.
 - **Severity**: drift from this convention is a **nit** and must not, by itself, make a doc review invalid.
 - **Auditor behavior**: when this convention is violated and a deterministic rename can be derived from workspace evidence (see `DOCS-EX-015`/`DOCS-EX-016`), report it as a low-priority Issue with a concrete fix step.
 
 Additional auditor behavior (deterministic suffix; nit-level):
-- Even when a name-like value already uses the correct prefix (`example-`/`existing-`), if it does not match the deterministic `DOCS-EX-015` type-derived value, the auditor SHOULD still recommend renaming it to the type-derived value when (and only when) schema/implementation evidence proves the type-derived value is valid for that specific field (`DOCS-EX-016`).
+- Even when a name-like value already uses the preferred prefix, if it does not match the deterministic `DOCS-EX-015` type-derived value, the auditor SHOULD still recommend renaming it to the type-derived value when (and only when) schema/implementation evidence proves the type-derived value is valid for that specific field (`DOCS-EX-016`).
 - If that validity cannot be proven from workspace evidence, do not guess; record an Observation per `DOCS-EVID-001`.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Resources` and `Data Sources` uses the same prefix for created and looked-up objects. The nit severity and deterministic suffix are local review policy.
 
 ### DOCS-EX-008: Examples must not include `terraform` or `provider` blocks
 - **Scope**: resource docs under `website/docs/r/**`, data source docs under `website/docs/d/**`, list-resource docs under `website/docs/list-resources/**`, and ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
@@ -506,10 +510,9 @@ Additional auditor behavior (deterministic suffix; nit-level):
 - **Rule**: Data source examples may assume the looked-up object already exists and do not need to declare the backing resource in the same example.
 - **Rule**: Data source examples should include only the arguments needed to identify the looked-up object.
 - **Rule**: Do not add resource scaffolding solely to create the lookup target in a data source example.
-- **Provenance**: Inferred maintainer convention.
+- **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples`
-  - Proposed clarification in `hashicorp/terraform-provider-azurerm` PR `#32299` adds an explicit resource-example versus data-source-example split and says data source examples may assume the looked-up object already exists
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Data Sources` shows identifying arguments and an output for an existing object, without creating the lookup target.
 
 ### DOCS-EX-023: List-resource examples must demonstrate list queries
 - **Scope**: list-resource docs under `website/docs/list-resources/**`.
@@ -543,9 +546,7 @@ Additional auditor behavior (deterministic suffix; nit-level):
 
 ### DOCS-EX-015: Deterministic example name value derivation (nit-level)
 - **Scope**: Example Terraform configuration blocks (`## Example*`).
-- **Rule**: When the auditor/writer must propose or apply a rename for a name-like argument value, the replacement must be derived deterministically from the Terraform resource/data source type owning the argument.
-  - **Resources**: prefer `example-<type-suffix>` where `<type-suffix>` is the Terraform type suffix with underscores replaced by hyphens (for example `azurerm_foo_bar` -> `example-foo-bar`).
-  - **Data sources**: prefer `existing-<type-suffix>` using the same derivation.
+- **Rule**: When proposing or applying a rename, use the prefix from `DOCS-EX-007` and derive the suffix from the object being named. For a block's `name`, use its Terraform type without `azurerm_`, replacing underscores with hyphens. For another object's name in a lookup argument, use that object's type when established (for example `resource_group_name` → `example-resource-group`), not the type of the object being queried.
 - **Clarification (mandatory)**: for `name` arguments inside Example HCL blocks, the default value MUST use the **full** owning block's Terraform type suffix (not an abbreviated last segment).
   - Do NOT truncate to the last underscore-delimited segment.
   - Synthetic example: `azurerm_foo_bar_baz` -> `example-foo-bar-baz` (not `example-baz`).
@@ -638,11 +639,12 @@ Additional auditor behavior (deterministic suffix; nit-level):
 - **Rule**: Docs must cover schema-exposed arguments/blocks that materially affect configuration validity.
 
 ### DOCS-ARG-002: Required vs optional ordering
-- **Rule**: Arguments must follow the upstream provider ordering:
-  1) any arguments that make up the resource/data source ID, with the last user-specified segment (usually `name`) first
-  2) `location` (if present)
+- **Rule**: In the Arguments Reference, list each argument except `tags` once, in the first applicable group:
+  1) arguments that form this resource or data source's own ID, as verified under `DOCS-ARG-010`. List the argument supplying the last user-specified ID segment first (for example, `name` then `resource_group_name`, or `name` then `parent_resource_id`).
+  2) `location`, if it is an argument and was not already listed
   3) remaining required arguments (alphabetical)
-  4) optional arguments (alphabetical), with `tags` always last
+  4) optional arguments (alphabetical)
+- **Rule**: When `tags` is an argument, list it last in the Arguments Reference.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` -> `Ordering`
@@ -673,9 +675,9 @@ Additional auditor behavior (deterministic suffix; nit-level):
 - **Rule**: For `ForceNew: true` arguments, include the standard ForceNew sentence (see DOCS-WORD-001).
 
 ### DOCS-ARG-010: ID-segment ordering must be evidence-based
-- **Rule**: Arguments that form the resource/data source ID (ID segments) must be identified using schema/implementation evidence (not assumptions).
-- **Auditor behavior**: when enforcing ID-segment ordering, cite evidence from `internal/**` (for example the resource ID parser/type used by Importer/Create/Read).
-- **Guardrail**: if you cannot confidently determine which arguments are ID segments from evidence, do not guess an ordering-based Issue; record an Observation describing what evidence is missing (see DOCS-EVID-001).
+- **Rule**: Trace the object's ID in Create, Read, or the importer back to the exposed schema arguments that supply its segments. A field name alone is not evidence. If `resource_group_name` describes a related object rather than forming this object's ID, order it with the remaining required or optional arguments. If the group is encoded in `parent_resource_id`, list that argument; do not invent a separate `resource_group_name`.
+- **Writer behavior**: If the provider does not prescribe the relative order of the other verified ID arguments, preserve it on an existing page; on a new page, use their order in the verified ID path. If the mapping itself is unclear, identify the missing evidence instead of guessing.
+- **Auditor behavior**: Cite the implementation evidence from `internal/**` for a requested reorder. If the mapping cannot be established, record the missing evidence as an Observation, not an Issue (see `DOCS-EVID-001`). Do not flag a different relative order among the other ID arguments when upstream does not prescribe one.
 
 ### DOCS-ARG-008: Argument descriptions must be concise
 - **Rule**: Argument descriptions should be concise and avoid excessive detail or external links.

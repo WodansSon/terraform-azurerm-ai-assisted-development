@@ -47,8 +47,13 @@ def exercise(shell, fixture):
             files.append(line)
     skills = [f".github/skills/{name}/SKILL.md" for name in COMMANDS]
     retired = [f".github/prompts/{name}.prompt.md" for name in COMMANDS]
+    contract = ".github/instructions/documentation-compliance-contract.instructions.md"
+    old_contract = ".github/instructions/docs-compliance-contract.instructions.md"
     assert not sections.get("PROMPT_FILES")
     assert set(retired) == set(sections["RETIRED_PROMPT_FILES"])
+    assert old_contract in sections["RETIRED_INSTRUCTION_FILES"]
+    assert contract in sections["INSTRUCTION_FILES"] and old_contract not in sections["INSTRUCTION_FILES"]
+    retired.append(old_contract)
     assert set(skills) <= set(sections["SKILL_FILES"])
 
     shutil.copyfile(manifest, bundle / manifest.name)
@@ -83,11 +88,12 @@ def exercise(shell, fixture):
 
     def check_installed():
         run([*invoke, "-verify"])
-        for path in skills:
+        for path in [*skills, contract]:
             assert (target / path).read_bytes() == (ROOT / path).read_bytes(), path
 
     run(invoke)
     assert not (target / ".github/prompts").exists()
+    assert not (target / old_contract).exists()
     check_installed()
     (target / skills[0]).unlink()
     missing = run([*invoke, "-verify"], success=False)
@@ -103,17 +109,17 @@ def exercise(shell, fixture):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"keep this custom file\n")
 
-    def install_legacy_prompts():
+    def install_retired_files():
         for path in retired:
             (target / path).write_bytes(b"previously installed\n")
 
-    install_legacy_prompts()
+    install_retired_files()
     run([*invoke, "-clean"])
-    assert all(not (target / path).exists() for path in retired), "clean left retired prompts"
+    assert all(not (target / path).exists() for path in retired), "clean left retired files"
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
 
-    # A failed copy must leave the working prompt commands in place for retry.
-    install_legacy_prompts()
+    # A failed copy must leave the previous commands and contract in place for retry.
+    install_retired_files()
     blocked = target / skills[0]
     blocked.mkdir(parents=True)
     run(invoke, success=False)
@@ -130,7 +136,7 @@ def exercise(shell, fixture):
     assert all(not (target / path).exists() for path in retired)
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
     run([*invoke, "-clean"])
-    assert all(not (target / path).exists() for path in skills)
+    assert all(not (target / path).exists() for path in [*skills, contract, *retired])
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
 
 

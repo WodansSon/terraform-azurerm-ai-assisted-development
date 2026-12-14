@@ -188,7 +188,7 @@
   "outputChecks": {
     "mustHaveSections": [
       "Suggested PR Title",
-      "Draft PR Body"
+      "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
       "New Resource: `azurerm_example_widget`",

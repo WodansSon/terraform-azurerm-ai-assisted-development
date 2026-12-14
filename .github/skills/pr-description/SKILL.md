@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: "Draft an AzureRM pull request title and copy-ready body from a compact current-branch evidence set."
+description: "Turn AzureRM branch evidence into a suggested title and an annotated copy of the checkout's PR template."
 user-invocable: false
 ---
 
@@ -60,47 +60,30 @@ Do not request exact-path searches or test-function inventories when the entry-p
 ### Select the title
 
 - Apply `PRDESC-TITLE-*` once in fixed precedence.
-- Produce exactly one title and one concise evidence-based explanation.
+- Produce exactly one evidence-backed title.
 - Do not propose alternatives.
 
-### Draft the template body
+### Annotate the loaded template
 
-- Assemble the body by inserting evidence-backed responses into the exact current pull request template. Do not reconstruct immutable lines from memory or another familiar template.
-- Preserve every immutable template line verbatim, including prose, links, URLs, comments, headings, checklist text, Community Note content, rollback text, and the final note.
-- Before handoff, compare ordered URL tokens in immutable draft lines with the corresponding loaded template lines and restore every mismatch, including valid-looking replacement URLs.
-- Change only evidence-populated response areas, example or claim placeholders, and checklist markers from `[ ]` to `[x]`.
-- Describe what changed and why from compact implementation evidence.
+- Start with the supplied worktree template and apply only the two edits allowed by `PRDESC-BODY-001`. Keep track of the inserted lines and changed markers for the entry point's in-memory comparison; do not strip existing comments or checkmarks.
+- Put evidence near the field it helps answer, leaving all visible text, including the author's Description and disclosure, untouched.
 - Before finalizing description or changelog wording, expand grouped subjects, lifecycle-path lists, and conjunctions into individual claims. Retain each claim only when one atomic record matches its owner, exact path, behavior kind, and observable outcome.
 - Represent every item in the material behavior inventory once. Combine related behavior into compact prose and do not replace it with supporting plumbing detail.
-- Keep changelog ownership one-to-one: render each existing Resource, Data Source, Action, or provider surface with distinct behavior on its own line, even when multiple surface kinds share one Terraform name.
-- Keep existing-surface changelog owner tokens undecorated; only the Terraform name uses code formatting.
+- Use `PRDESC-CHANGELOG-001` to annotate a file-based Change Log from the supplied Git inventories, without writing the file or generating entry text. Use `PRDESC-CHANGELOG-003` only when the checkout explicitly requests legacy body entries.
 - Do not grade correctness, surface defects, prescribe fixes, speculate about missing tests, or narrate every schema field and CRUD operation.
-- Populate existing-surface, testing, changelog, related issue, security, rollback, and type sections under the contract.
-- Include only explicit issue references from developer input or current-branch commit subjects.
-- Include the minimal AI disclosure required by `PRDESC-BODY-004`.
+- Apply `PRDESC-EVID-*` and `PRDESC-ISSUE-001` to section-specific comments. Identify known assistance under `PRDESC-BODY-004`.
 
 ### Decide checklist states
 
-- Leave personal acknowledgements, duplicate PR review, and issue review unchecked.
-- Check description and documentation items when content evidence proves them complete.
-- Check authored-test items when matching changed tests exist, independently of whether tests ran.
-- Check test-passed items only from explicit successful results.
-- Check applicable PR types from classified behavior and always check `AI Assisted`.
-
-### Build evidence notes
-
-- Include only concise facts the developer should review before pasting, such as missing applicable docs or tests, absent test execution, unresolved security impact, or explicit input still required.
-- Do not include process narration, unavailable searches, stale remote refs, or internal classification detail.
-- Use an empty array when no unresolved notes remain.
+- Apply `PRDESC-CHECK-*` to the actual template wording. Leave personal attestations unchecked; distinguish authored tests and docs from verified execution in the supporting facts.
 
 ## Output handoff
 
 Emit one object conforming to `.github/instructions/pr-description-draft.schema.json`:
 
-- Use `schemaVersion=2.0`.
-- Include `repository`, `title`, `whyThisTitle`, `draftBody`, and `evidenceNotes`.
-- Use repo-relative paths only inside generated body content.
-- Do not render the four-section user response.
+- Use `schemaVersion=3.0`.
+- Include `repository`, `title`, and `annotatedTemplate`. Use repo-relative paths in helper comments.
+- Leave final presentation to the entry point.
 
 Return the payload to the entry-point skill for one stability check, in-memory schema conformance check, and presentation. Do not ask the entry-point skill to reconstruct or serialize the payload through a terminal command.
 

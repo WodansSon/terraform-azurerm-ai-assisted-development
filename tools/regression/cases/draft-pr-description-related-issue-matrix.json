@@ -41,7 +41,7 @@
     {
       "key": "missing-reference-uses-exact-fallback",
       "severity": "medium",
-      "description": "When neither source contains an issue reference, the body renders No related issue confirmed."
+      "description": "When neither source contains an issue reference, a helper comment notes the evidence gap without replacing the issue placeholder."
     },
     {
       "key": "issue-review-checklist-remains-developer-owned",
@@ -73,11 +73,11 @@
   },
   "outputChecks": {
     "mustHaveSections": [
-      "Draft PR Body"
+      "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
-      "Fixes #12345",
-      "No related issue confirmed."
+      "<!-- Helper: Fixes #12345 -->",
+      "<!-- Helper: No related issue was confirmed\\. -->"
     ],
     "mustNotIncludeMarkers": [
       "Potential Related Issues",

@@ -47,6 +47,7 @@ Conflict resolution:
 These files provide worked examples, implementation patterns, and specialized heuristics. They are companion guidance, not an independent compliance layer:
 
 - `.github/instructions/implementation-guide.instructions.md`
+- `.github/instructions/migration-guide.instructions.md`
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
 - `.github/instructions/error-patterns.instructions.md`
@@ -67,7 +68,7 @@ Areas:
 - `PATCH` = PATCH/residual-state handling
 - `ERR` = error handling and diagnostics
 - `TEST` = testing expectations
-- `CODE` = code clarity and comment discipline
+- `CODE` = code clarity, comment discipline, and Go file headers
 
 ## Evidence hierarchy
 
@@ -118,6 +119,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` says list resources use the framework list-resource pattern rather than the ordinary managed resource pattern
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` says `pluginsdk.StateChangeConf` has been deprecated in favor of custom pollers for the relevant LRO scenarios
 
+### IMPL-WF-001B: Select the managed resource's package layout independently of its SDK
+- Rule: For implementation and review, resolve the Terraform name through the owning service's registration to the declaring Go package and resource type. Follow that receiver across files for schema, model, identity, lifecycle methods, helpers and tests. A filename, typed method, or sibling resource alone does not establish layout.
+- Rule: For maintenance, keep the target's existing layout: a service-root resource stays in its service package; an already-migrated resource stays in its resource package. A new field, method, test, or file for an existing resource is not a new resource. Do not require a package migration unless that is the change being made.
+- Rule: For a new resource on a provider revision using the per-resource layout, or an explicit migration to that layout, use `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_NAME}}/` and register the resource from its service. A flat sibling is not a template for placing a new resource in the service root. On older revisions, use the reviewed checkout's contributor guidance and registration evidence rather than retroactively applying a newer layout.
+- Rule: A small resource can start in `resource.go`. Review the implemented methods and applicable companions, not the number of files: do not require a file for every method or an Update file for a resource without Update. Splitting files does not change SDK, identity, import, state, or test obligations. If the registration, package or change intent cannot be established, state what evidence is missing rather than treating an example filename as a requirement.
+- Rule: For a [flat-to-package move](./migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move), compare the old and new registrations and behavior for the same Terraform type. Assess any behavioral change separately from the move. A package move alone is neither an SDK conversion nor a reason to require a state upgrader.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/high-level-overview.md` distinguishes the service-root layout from per-resource packages and describes the responsibilities of the files in each resource package.
+  - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` scaffolds a new resource in its own package, starts in `resource.go`, and splits files as it grows.
+
 ### IMPL-WF-002: New resources must include resource identity and list-resource planning
 - Rule: For new resources, plan and implement Resource Identity support as a prerequisite for the list resource.
 - Rule: For new resources, plan and implement a corresponding list resource by default.
@@ -130,7 +142,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` says list resource implementations are mandatory for all new resources and are verified by the `enforce-list-resources` CI check
 
 ### IMPL-WF-002A: Existing resources retrofitting list support should add the full companion set together
-- Rule: When adding list support to an existing resource, plan Resource Identity, the `*_resource_list.go` implementation, service registration, list-query acceptance coverage, and list-resource docs as one workflow.
+- Rule: When adding list support to an existing resource, plan Resource Identity, the list implementation in the parent's layout (`IMPL-WF-001B`), service registration, list-query acceptance coverage, and list-resource docs as one workflow.
 - Rule: Do not treat list registration, list tests, or list-resource docs as optional follow-up work when the change is explicitly adding list support to an existing resource.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
@@ -138,13 +150,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream provider PR `hashicorp/terraform-provider-azurerm#32192` (`List and identity implementation - azurerm_web_pubsub_custom_certificate`) is a concrete example of retrofitting an existing resource with Resource Identity, list implementation, list tests, and list-resource docs together
 
 ### IMPL-WF-002B: Create-time import checks must honor the overwrite feature gate
-- Rule: When create logic probes for an existing resource and returns `tf.ImportAsExistsError(...)`, guard that branch with `!meta.(*clients.Client).Features.SkipImportCheckOnCreateAndAllowOverwritingExistingResources`.
-- Rule: Do not make the import-as-exists path unconditional when the provider feature flag is configured to allow create-time overwrite behavior.
-- Rule: Keep the normal existence-probe semantics: unexpected GET failures still return an error, `404` still permits create, and only the feature-gated existing-resource branch returns `tf.ImportAsExistsError(...)`.
+- Rule: When a typed or untyped Create performs a lookup solely to require import of an existing object, skip both that lookup and the import rejection when `SkipImportCheckOnCreateAndAllowOverwritingExistingResources` is enabled. This does not bypass reads required for other purposes.
+- Rule: With overwrite disabled, continue Create on a not-found response, return any other lookup failure, and report a found object as requiring import. Use the feature accessor supported by the provider checkout.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` under the Create example says the existing-resource import check should only run unless the user has opted into `skip_import_check_on_create_and_allow_overwriting_existing_resources`.
-  - That same upstream example shows the exact guard `if !metadata.Client.Features.SkipImportCheckOnCreateAndAllowOverwritingExistingResources { ... return metadata.ResourceRequiresImport(r.ResourceType(), id) }`, which is the typed-resource equivalent of this rule.
+  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` guards the typed existence lookup and `metadata.ResourceRequiresImport(...)` together with the overwrite flag.
+  - The provider's [untyped Resource Group Create](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go#L33) guards its lookup and `tf.ImportAsExistsError(...)` the same way.
 
 ### IMPL-WF-002C: Callback-based create flows must set identity when Resource Identity is supported
 - Rule: When a create flow uses a callback-based `...CreateCallbackThenPoll(...)` or equivalent helper and the resource supports Resource Identity, use `sdk.SetIDAndIdentityCallback(meta, &id, d)` or an equivalent callback that sets both the Terraform ID and resource identity during create.
@@ -194,13 +205,16 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: `Required`, `Optional`, `Computed`, and validation behavior must reflect real API requirements and established provider conventions.
 - Rule: Do not make a field required, optional, or validated more strictly without evidence.
 
-### IMPL-SCHEMA-002: Common field ordering should follow provider conventions
-- Rule: When common fields are present, prefer provider ordering patterns such as `name`, `resource_group_name`, and `location` first, with `tags` last.
-- Rule: Keep changes consistent with nearby same-service implementations.
+### IMPL-SCHEMA-002: Order schema declarations by ID, then by field role
+- Rule: In a resource or data source schema, declare the arguments that form its ID first, with the last user-specified segment first, followed by its parent arguments. Determine these from the object's ID construction or lookup; do not assume every object has `name` or `resource_group_name`.
+- Rule: Next place `location` when it is an argument, then the remaining required arguments alphabetically, then optional arguments alphabetically.
+- Rule: When `tags` is an argument, list it last in the arguments section.
+- Rule: Place computed-only fields after the arguments, in `Attributes()` for typed implementations. Sort them alphabetically, except that the typed data source guide places computed `tags` last in `Attributes()`.
+- Rule: This is declaration order, not Go map iteration order. When adding a field to an existing schema, place the addition without reordering unrelated fields.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` says schema fields should place ID fields first, then `location`, with `tags` last
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` applies the same ordering pattern to typed data sources
+  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` gives the ID, location, required, optional, and computed sequence for typed and untyped resources
+  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` describes the corresponding sequence and the `tags` exception for data sources
 
 ### IMPL-SCHEMA-003: Generic fallback validators are last-resort, not the target state
 - Rule: Treat generic validators such as `validation.StringIsNotEmpty` and `validation.IntAtLeast(...)` as fallback choices only when stronger evidence-backed validation cannot be determined.
@@ -294,15 +308,15 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - That guidance says fields marked as required in the Azure Portal should be `Required` in Terraform unless the API accepts omission and still functions
 
 ### IMPL-SCHEMA-013: Use `GetRawConfig()` in `CustomizeDiff` when validation must distinguish configured values from unknown or zero values
-- Rule: In `CustomizeDiff`, prefer `GetRawConfig()` over `diff.Get(...)` or decoded zero values when validation must distinguish unset fields from known-after-apply or Go zero values.
-- Rule: Use this pattern for cross-field validation where unknown values would otherwise collapse to zero values and trigger false positives.
-- Rule: When `CustomizeDiff` or other diff-time validation traverses nested raw `cty.Value` config, call `IsKnown()` before `LengthInt()`, `AsValueSlice()`, `AsValueMap()`, `Index()`, or other shape-inspection methods. If a value is unknown, defer validation and return `nil` rather than treating the value as empty or letting shape inspection panic.
-- Rule: Prefer direct `diff.Get(...)` access for required values whose presence is guaranteed by schema and where no configured-versus-unknown distinction is needed.
+- Rule: When validation depends on what the user configured, read `metadata.ResourceDiff.GetRawConfig()` in typed `CustomizeDiff`, or `diff.GetRawConfig()` on the untyped callback's `*pluginsdk.ResourceDiff`. Check the attribute, not just the root object. Do not substitute CRUD `ResourceData`/`Decode()` or the experimental `ResourceMetaData.GetRawConfig()` wrapper for the plan diff.
+- Rule: Distinguish null (no configured value), unknown (the expression has not resolved), and a known value such as `false`, `0`, or `""`. For value-dependent checks, defer the affected check when an operand is unknown. A required argument can be unknown; an optional argument does not automatically require a raw-config read.
+- Rule: Before inspecting a raw `cty.Value` object's attributes, a collection's length or elements, or a nested element's shape, check the value being traversed is known and non-null. A known collection can contain an unknown or null element. Do not infer removal or request replacement from an unknown value.
+- Rule: Direct `diff.Get(...)` or typed `metadata.DecodeDiff(...)` is appropriate when no configured-versus-planned or unknown-versus-zero distinction is needed.
 - Rule: Do not use `pointer.FromEnum(...)` or `pointer.ToEnum[...]` with `diff.Get(...)`, `GetRawConfig()`, decoded schema maps, or other Terraform values inside `CustomizeDiff`; reserve those helpers for the SDK or API enum-pointer boundary.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Consider the use of GetRawConfig() in CustomizeDiff to handle known-after-apply values` establishes `GetRawConfig()` as the baseline pattern when `d.Get()` or decoded values would make unknowns look unset
-  - Terraform unknown values are common during planning, especially in `GetRawConfig()`-based `CustomizeDiff` validation
+  - `internal/sdk/resource_decode.go` separates `DecodeDiff()` from CRUD `Decode()`; the restriction in `internal/sdk/raw_config.go` is on the metadata convenience wrappers, not the documented `ResourceDiff.GetRawConfig()` path.
   - Raw `cty.Value` traversal without `IsKnown()` can panic when `LengthInt()`, `AsValueSlice()`, or similar shape-inspection methods are called on unknown values
 
 ### IMPL-SCHEMA-014: Prefer marketed or portal terminology over raw API names when that improves the Terraform UX
@@ -344,6 +358,20 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - That guidance uses symmetric `ConflictsWith` relationships between the original sensitive field and its write-only counterpart, symmetric `RequiredWith` relationships between the write-only field and its version trigger, and `validation.IntAtLeast(1)` on the version trigger
   - The same guide uses `pluginsdk.GetWriteOnly(...)` in create and trigger-gated update paths and persists the version trigger during read
 
+### IMPL-SCHEMA-018: Register state upgrades against the schema that wrote the old state
+- Rule: When a change needs a state upgrade, preserve the source version's serialization shape in a point-in-time schema, including collection element types and custom set hashes. Do not derive it from a changing live schema or from the current major-version feature flag.
+- Rule: For a typed resource, implement `sdk.ResourceWithStateMigration`. In `sdk.StateUpgradeData`, set `SchemaVersion` to the destination and key each `Upgraders` entry by its source version. The upgrade function transforms persisted attributes; it does not set the schema version in the raw attribute map.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-state-migrations.md` describes the historical `Schema()`, `UpgradeFunc()`, and typed `StateUpgraders()` registration in the walkthrough.
+
+### IMPL-SCHEMA-019: Preserve current behavior when preparing a next-major breaking change
+- Rule: For a schema change intended for the next major release, define the target schema first and restore the currently supported definition under the provider revision's major-release feature flag. Preserve the current CRUD behavior on that branch. Do not silently drop a supported field or change a default in advance of the transition.
+- Rule: When removing a resource or data source, deprecate it and gate its registration rather than removing it in a minor release.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` distinguishes next-major schema transitions, changes to defaults, and removal of resources or data sources.
+
 ## PATCH and residual state
 
 ### IMPL-PATCH-001: Explicitly disable features in PATCH flows
@@ -375,6 +403,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-TEST-001: Update tests when implementation behavior changes
 - Rule: Add or adjust tests when schema behavior, resource behavior, or API mapping changes materially.
 - Rule: Do not leave implementation changes untested when existing test patterns can cover them.
+- For state upgrades and next-major renames or removals, apply `TEST-PATTERN-013` and `TEST-PATTERN-014` from the [testing contract](./testing-compliance-contract.instructions.md) as applicable.
 
 ### IMPL-TEST-002: Prefer ImportStep plus existence checks when appropriate
 - Rule: In acceptance tests, prefer `ImportStep()` for validation and `ExistsInAzure` for existence checks when that pattern fits the resource or data source.
@@ -405,5 +434,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Maintainer review feedback in `hashicorp/terraform-provider-azurerm` PR `#32194` comment `discussion_r3256881651` says generic lifecycle logging is redundant with Terraform core native logging and should be removed
   - Maintainer PR `hashicorp/terraform-provider-azurerm#32423` (`provider: remove antiquated lifecycle logging patterns`) states lifecycle logging was inconsistent, implemented only by a minority of resources, and should likely live in the SDK if desired consistently
   - Maintainer follow-up discussion in PR `#32423` keeps the standardized not-found/removing-from-state diagnostic as the narrow acceptable exception
+
+### IMPL-CODE-003: Use the provider revision's Go copyright policy
+- Rule: For Go files matched by `header.paths` and not excluded by `header.paths-ignore` in the provider checkout's `.licenserc.yaml`, use `header.license.content` when creating a file or adding a missing header. Prefix each line with `// ` and use the configured year, not the current calendar year.
+- Rule: Assess an existing header against `header.license.pattern`, not by comparing it literally with `content`. Do not flag or rewrite a header solely for a different year if the pattern accepts it.
+- Reviewer behavior: If the provider revision predates `.licenserc.yaml`, use that revision's copyright tooling and guidance. Do not borrow another revision's template or infer a required year without evidence.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md` directs contributors to add missing headers and retain the year on existing headers.
+  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.licenserc.yaml` distinguishes the template used for missing headers from the pattern accepted by the provider's copyright check.
 
 <!-- IMPLEMENTATION-CONTRACT-EOF -->

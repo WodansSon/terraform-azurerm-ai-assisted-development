@@ -6,7 +6,7 @@ description: Write or update terraform-provider-azurerm documentation pages (web
 
 ## Canonical sources of truth (contract-driven)
 
-When writing or reviewing docs, use `.github/instructions/docs-compliance-contract.instructions.md` as the single source of truth for:
+When writing or reviewing docs, use `.github/instructions/documentation-compliance-contract.instructions.md` as the single source of truth for:
 - which sources are canonical
 - precedence/conflict resolution
 
@@ -21,7 +21,7 @@ Before you start an audit or edit, you MUST complete this checklist. If you cann
 
 Checklist:
 - [ ] I have read this skill file end-to-end (or loaded all remaining sections until EOF).
-- [ ] I have loaded the shared docs compliance contract `.github/instructions/docs-compliance-contract.instructions.md` to EOF and applied all applicable `DOCS-*` rules.
+- [ ] I have loaded the shared docs compliance contract `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and applied all applicable `DOCS-*` rules.
 - [ ] I have located and applied: **Example naming conventions** and **Naming constraints (ValidateFunc)**.
 - [ ] I have located and applied: **Code fence language (mandatory in Example sections)**.
 
@@ -91,7 +91,7 @@ Deterministic audit boundary:
 
 ## Contract compliance (mandatory; prevents drift)
 
-The shared rules contract `.github/instructions/docs-compliance-contract.instructions.md` is the hard compliance checklist.
+The shared rules contract `.github/instructions/documentation-compliance-contract.instructions.md` is the hard compliance checklist.
 
 Canonical sources + precedence:
 - Follow the contract section "Canonical sources of truth (precedence)".
@@ -109,7 +109,7 @@ Auditor independence:
 - This skill may still produce brief audit notes, but contract compliance must be enforced.
 
 ## Quick checklist (high-signal; contract-driven)
-Use this to avoid missing common compliance breakpoints. The authoritative details live in `.github/instructions/docs-compliance-contract.instructions.md`.
+Use this to avoid missing common compliance breakpoints. The authoritative details live in `.github/instructions/documentation-compliance-contract.instructions.md`.
 
 - Structure + frontmatter: `DOCS-FM-*`, `DOCS-STRUCT-*`
 - List-resource doc type rules: list-resource title/summary/sections/intro lines via `DOCS-FM-*`, `DOCS-STRUCT-*`, and `DOCS-FMT-*`
@@ -131,8 +131,7 @@ Use this to avoid missing common compliance breakpoints. The authoritative detai
 - Resource example self-containedness closure: `DOCS-EX-003`, `DOCS-EX-011`, `DOCS-EX-020`
 - Data source lookup examples: `DOCS-EX-022`
 - Example reference semantics: `DOCS-EX-021`
-- Example `name` values (including scaffolding): `DOCS-EX-015`, `DOCS-EX-016`
-- Example `name` values (type-derived): `DOCS-EX-015`, `DOCS-EX-016`
+- Example object names (including lookups and scaffolding): `DOCS-EX-007`, `DOCS-EX-015`, `DOCS-EX-016`
 - Import correctness (resources only): `DOCS-IMP-*`
 - Timeouts (only if schema defines): `DOCS-TIMEOUT-*`
 - Links + language polish: `DOCS-LINK-001`, `DOCS-LANG-001`
@@ -150,17 +149,9 @@ When auditing or updating docs notes for conditional requirements:
 - Evidence requirement (do not skip): record the `internal/**` file path and the function name (or closest identifiable helper function name) that contains the condition.
 - Guardrail: if you cannot reach the actual condition logic from available evidence (dynamic/opaque/indirection you cannot resolve), do not guess; state what could not be proven and list the relevant `DOCS-...` rule IDs impacted (see `DOCS-EVID-001`).
 
-### Importer / import ID shape derivation (follow parser → ID type → formatter)
-When auditing or writing the Import section:
-- Locate the object’s `Importer:` in `internal/**`.
-- Identify the parsing function or ID type used.
-- Open the parsing function/type and determine the canonical segment set/order it expects.
-- Cross-check Create/Read evidence:
-   - find where the resource/data source constructs the ID during Create/Update, and
-   - find where the ID is parsed/validated during Read.
-- Prefer the canonical ID formatter used by Create/Read (the `.ID()` method or constructor) to derive the import ID example shape.
-- Passthrough guardrail: if the importer is a passthrough import (for example `schema.ImportStatePassthrough` or similar) and no canonical parse/ID type can be proven from `Importer:`, derive the shape from Create/Read evidence instead.
-- Final guardrail: if no canonical ID shape can be proven from implementation evidence, do not guess an import ID; state what evidence is missing/unclear and treat it as non-actionable until proven (see `DOCS-EVID-001`).
+### Import ID for a managed resource
+
+Use the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory) to identify the CLI input accepted by the registered importer (`DOCS-IMP-001`). If it cannot be proven from the checkout, identify the missing evidence instead of drafting a guessed command (`DOCS-EVID-001`).
 
 ### Examples remediation (mandatory; no deletions)
 When fixing Example sections:

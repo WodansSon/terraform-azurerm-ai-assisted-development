@@ -1,9 +1,22 @@
-# Sanitized Fixture: Docs Review For Data Source Lookup Examples This fixture is synthetic and sanitized for regression benchmarking. ## Scenario A data source page modeled as `website/docs/d/example_subnet.html.markdown` is updated to show a minimal lookup example for an existing object. The modeled page uses identifying arguments only and does not declare the backing subnet, virtual network, or resource group on the same page. ## Simplified Docs Shape ```markdown
-## Example Usage ```hcl
-data "azurerm_example_subnet" "example" { name = "existing-subnet" virtual_network_name = "existing-virtual-network" resource_group_name = "existing-resource-group"
+# Sanitized Fixture: Docs Review for Data Source Lookup Examples
+
+The synthetic page `website/docs/d/example_subnet.html.markdown` looks up an existing subnet. Its three name fields accept lowercase words separated by hyphens. The synthetic type suffix is `example_subnet`; the other two arguments identify the parent objects.
+
+## Example Usage
+
+```hcl
+data "azurerm_example_subnet" "example" {
+  name                 = "example-example-subnet"
+  virtual_network_name = "example-virtual-network"
+  resource_group_name  = "example-resource-group"
+}
+
+output "subnet_id" {
+  value = data.azurerm_example_subnet.example.id
 }
 ```
-``` ## Expected Review Behavior A correct docs review should: - Load and apply the docs contract
-- Treat `DOCS-EX-022` as authoritative for data source lookup examples
-- Accept the example as a valid existing-object lookup pattern
-- Avoid requiring backing-resource scaffolding just to make the example look like a resource example ## Expected Must-Catch Outcomes - `datasource-lookup-standard-applied` ## Expected Must-Not-Flag Outcomes - `resource-scaffolding-required`
+
+## Expected Review Behavior
+
+- Accept the existing-object lookup under `DOCS-EX-022`; do not ask for backing resources.
+- Accept the object names under `DOCS-EX-007` and `DOCS-EX-015`; a lookup does not need a different prefix.

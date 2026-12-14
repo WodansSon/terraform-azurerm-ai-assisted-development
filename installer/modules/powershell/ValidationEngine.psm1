@@ -404,7 +404,7 @@ function Test-UncommittedChange {
             return $results
         }
 
-        $managedPaths = foreach ($section in 'MAIN_FILES', 'INSTRUCTION_FILES', 'PROMPT_FILES', 'SKILL_FILES', 'UNIVERSAL_FILES', 'RETIRED_PROMPT_FILES') {
+        $managedPaths = foreach ($section in 'MAIN_FILES', 'INSTRUCTION_FILES', 'PROMPT_FILES', 'SKILL_FILES', 'UNIVERSAL_FILES', 'RETIRED_PROMPT_FILES', 'RETIRED_INSTRUCTION_FILES') {
             if ($Global:ManifestConfig) { $Global:ManifestConfig.Sections[$section] }
         }
 

@@ -5,9 +5,7 @@ description: Migration patterns and upgrade procedures for the Terraform AzureRM
 
 # Migration Guide
 
-
-Migration patterns and upgrade procedures for the Terraform AzureRM provider including implementation approach transitions, breaking changes, and version compatibility.
-
+This is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md) (`.github/instructions/implementation-compliance-contract.instructions.md`). That contract owns the Go implementation rules and takes precedence over these examples. The [testing contract](./testing-compliance-contract.instructions.md) owns test requirements; the [docs contract](./documentation-compliance-contract.instructions.md) owns reference documentation requirements.
 
 <a id="🔄-implementation-approach-migration"></a>
 
@@ -15,267 +13,75 @@ Migration patterns and upgrade procedures for the Terraform AzureRM provider inc
 
 ### Migration Decision Matrix
 
-| Scenario | Action | Approach |
-| -------- | ------ | -------- |
-| New source | Always use Typed Resource Implementation | Start with typed from day one |
-| Bug Fix (< 5 lines) | Maintain Untyped Implementation | Quick fix in existing pattern |
-| Feature Addition (< 50 lines) | Consider migration if touching >30% of resource | Evaluate cost/benefit |
-| Major Refactor (> 50 lines) | Migrate to Typed Implementation | Plan migration with comprehensive testing |
-| EOL/Deprecation Planning | Plan Typed Migration | Include in deprecation timeline |
+Start from the reviewed checkout. Follow service registration to the Terraform type, declaring package, and receiver. Identify the SDK model (`IMPL-WF-001A`) separately from the package layout (`IMPL-WF-001B`). The [paired typed resource examples](./implementation-guide.instructions.md#typed-resource-structure-pattern) show where the same schema, model, operations, registration, and tests live in each layout.
+
+| Change under consideration | Where to start |
+| --- | --- |
+| Add a field to an existing flat typed resource | Follow its service-root receiver. Review the field across schema, model, operations, and tests; do not request a package migration as part of the field change. |
+| Add an operation file to an existing resource package | Follow its registered receiver across files. The file is new; the Terraform resource is not. Review the operation change. |
+| Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the new layout and check new-resource companions under `IMPL-WF-002`. A small scaffold may start in `resource.go`. |
+| Move an already-typed resource from the service root into its own package | Trace the same Terraform type on both sides. Review [what the move preserves](#reviewing-a-flat-to-package-typed-resource-move); neither a new SDK nor a state upgrade is implied. |
+| Explicitly convert an untyped resource to typed | The SDK model changes. Compare the [registration paths](#service-registration-during-migration) and behavior before and after. The conversion can coincide with a package move but is not required by it. |
+| Change the representation of existing state | Compare what the old provider wrote with what the new one can read. See [State Migration Patterns](#state-migration-patterns) if a transformation is needed. |
+| Change previously valid configuration or a user-visible default | Check release compatibility separately from stored state. See [Field Rename Migration](#field-rename-migration) and `IMPL-SCHEMA-019`. |
+
+### Reviewing a flat-to-package typed resource move
+
+Start at the service's **typed** `Resources()` registration. In this example both entries return `azurerm_example` from `ResourceType()`, before and after:
+
+```diff
+ func (r Registration) Resources() []sdk.Resource {
+     return []sdk.Resource{
+-        ExampleResource{},
++        example.Resource{},
+     }
+ }
+```
+
+The old receiver was declared in the service package; the new receiver is declared in `resources/example/`. Both implement the typed SDK. A diff may report one deleted Go file and several added files instead of a rename. Conversely, another package may also declare `Resource`. Neither file status nor a matching Go type name establishes Terraform resource identity. In an upstream example, compare the [flat resource](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go) with the [resource package in the migration commit](https://github.com/hashicorp/terraform-provider-azurerm/tree/e1ae45f2b80f61531a6fa2cbfecd91c40667b2be/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule).
+
+Once the registrations match, compare behavior across the move:
+
+- **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and plan-time checks. Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
+- **Import, identity, and lifecycle:** Compare accepted IDs, custom import behavior, identity data written on Create and Read, and existing state upgraders where applicable. Trace each supported operation for timeouts, error and not-found handling, polling, update requests, and deletion. Check the behavior even if a method now delegates to a helper.
+- **Registration, companions, and tests:** Confirm the managed resource is registered exactly once under its original Terraform name. Check that existing data source and list registrations, where present, still point to the intended types and that their schemas and tests moved with them or remain reachable. Compare the scenarios and assertions, not just test filenames. Moved tests are not evidence that tests passed.
+
+**Expected review outcomes:** If the behavior is preserved, there is no layout finding and no reason to request a state upgrader or retroactively apply new-resource requirements. If the old schema rejects an invalid name and the new schema drops its validator with no equivalent check, report the newly accepted input, not the file split. The upstream example retains its name validator; the dropped check is a counterexample, not a finding about that migration. If the PR intentionally changes behavior as well as layout, assess that change on its own evidence. If the old registration or behavior is unavailable, state what could not be verified rather than assuming parity.
 
 ### Service Registration During Migration
 
-**Dual Registration Pattern:**
-Services often need to be registered in both lists temporarily during migration:
+The following example is an **SDK conversion**, unlike the typed-to-typed move above. In `internal/provider/services.go`, a mixed service needs both `SupportedTypedServices()` and `SupportedUntypedServices()` because it exposes implementations of both kinds, not because a migration is in progress. When converting the first resource or data source to typed, check that the service is in the typed list. Keep its untyped registration while even one untyped resource **or data source** remains. Framework registration through `SupportedFrameworkServices()` is independent.
 
-```go
-// In internal/provider/services.go
+For example, this change to a service's `registration.go` converts only the managed resource `azurerm_example`. The `example` and `other` imports are illustrative resource packages. The typed resource's `ResourceType()` returns the old map key, `azurerm_example`, so the Terraform name is unchanged.
 
-func SupportedTypedServices() []sdk.TypedServiceRegistration {
-    services := []sdk.TypedServiceRegistration{
-        // Add service here when it has any typed resources
-        cdn.Registration{},
-        // ...other services
-    }
-    return services
-}
+```diff
+ func (r Registration) Resources() []sdk.Resource {
+     return []sdk.Resource{
++        example.Resource{},
+     }
+ }
 
-func SupportedUntypedServices() []sdk.UntypedServiceRegistration {
-    return func() []sdk.UntypedServiceRegistration {
-        out := []sdk.UntypedServiceRegistration{
-            // Keep service here until all resources are migrated
-            cdn.Registration{},
-            // ...other services
-        }
-        return out
-    }()
-}
+ func (r Registration) SupportedResources() map[string]*pluginsdk.Resource {
+     return map[string]*pluginsdk.Resource{
+-        "azurerm_example": example.RegisterResource(),
+         "azurerm_other":   other.RegisterResource(),
+     }
+ }
 ```
 
-**Registration Implementation Requirements:**
-```go
-var (
-	_ sdk.TypedServiceRegistration                   = Registration{}
-	_ sdk.UntypedServiceRegistrationWithAGitHubLabel = Registration{}
-)
-
-func (r Registration) AssociatedGitHubLabel() string {
-	return "service/connections"
-}
-
-// REQUIRED: Always implement both typed and untyped functions
-func (r Registration) DataSources() []sdk.DataSource {
-    return []sdk.DataSource{
-        // Typed data sources here, or empty slice if none exist
-        ApiConnectionDataSource{},
-    }
-}
-
-func (r Registration) Resources() []sdk.Resource {
-    return []sdk.Resource{
-        // Typed resources here, or empty slice if none exist
-        // Add typed resources here when implemented
-    }
-}
-
-func (r Registration) SupportedDataSources() map[string]*pluginsdk.Resource {
-    return map[string]*pluginsdk.Resource{
-        // Untyped data sources here, or empty map if none exist
-        "azurerm_managed_api": dataSourceManagedApi(),
-    }
-}
-
-func (r Registration) SupportedResources() map[string]*pluginsdk.Resource {
-    return map[string]*pluginsdk.Resource{
-        // Untyped resources here, or empty map if none exist
-        "azurerm_api_connection": resourceApiConnection(),
-    }
-}
-```
+A data source with the same Terraform name is a separate registration. Converting that data source would replace `example.RegisterDataSource()` in `SupportedDataSources()` with `example.DataSource{}` in `DataSources()`. Neither conversion changes the service's `Name()`, `WebsiteCategories()`, or optional GitHub label.
 
 ### Step-by-Step Migration Process
 
-**Phase 1: Assessment and Planning**
-1. Create backup branch
-   ```bash
-   git checkout -b migration/resource-name-to-typed
-   ```
+For an explicit **untyped-to-typed SDK conversion**:
 
-2. Analyze existing untyped implementation
-   - Study these files:
-     - `internal/services/servicename/resource_name_resource.go`
-     - `internal/services/servicename/resource_name_resource_test.go`
-     - `website/docs/r/service_name_resource.html.markdown`
-
-3. Document current behavior
-   - All schema fields and their types
-   - CRUD operation behaviors
-   - Error handling patterns
-   - CustomizeDiff validations
-   - Import functionality
-
-**Phase 2: Model Structure Creation**
-```go
-// Create the typed model structure
-type ServiceNameResourceModel struct {
-    // Required fields first (alphabetical within category)
-    Name              string            `tfschema:"name"`
-    ResourceGroup     string            `tfschema:"resource_group_name"`
-    Location          string            `tfschema:"location"`
-
-    // Optional fields (alphabetical)
-    Enabled           bool              `tfschema:"enabled"`
-    Settings          map[string]string `tfschema:"settings"`
-    Tags              map[string]string `tfschema:"tags"`
-
-    // Complex nested structures
-    Configuration     []ConfigModel     `tfschema:"configuration"`
-
-    // Computed attributes last
-    Id                string            `tfschema:"id"`
-    Endpoint          string            `tfschema:"endpoint"`
-}
-
-// Nested model structures
-type ConfigModel struct {
-    Setting1 string `tfschema:"setting1"`
-    Setting2 string `tfschema:"setting2"`
-}
-```
-
-**Phase 3: Resource Structure Implementation**
-```go
-// Implement the resource structure
-type ServiceNameResource struct{}
-
-// Required interface implementations
-var (
-    _ sdk.Resource           = ServiceNameResource{}
-    _ sdk.ResourceWithUpdate = ServiceNameResource{} // Only if resource supports updates
-)
-
-func (r ServiceNameResource) ResourceType() string {
-    return "azurerm_service_name_resource"
-}
-
-func (r ServiceNameResource) ModelObject() interface{} {
-    return &ServiceNameResourceModel{}
-}
-
-func (r ServiceNameResource) IDValidationFunc() pluginsdk.SchemaValidateFunc {
-    // Reuse existing ID validation function
-    return parse.ValidateServiceNameResourceID
-}
-```
-
-**Phase 4: CRUD Migration**
-```go
-// Migrate Create operation
-func (r ServiceNameResource) Create() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Timeout: 30 * time.Minute, // Copy timeout from untyped resource
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            // 1. Client access (new pattern)
-            client := metadata.Client.ServiceName.ResourceClient
-            subscriptionId := metadata.Client.Account.SubscriptionId
-
-            // 2. Model decoding (new pattern)
-            var model ServiceNameResourceModel
-            if err := metadata.Decode(&model); err != nil {
-                return fmt.Errorf("decoding: %+v", err)
-            }
-
-            // 3. Resource ID creation (same as untyped)
-            id := parse.NewServiceNameResourceID(subscriptionId, model.ResourceGroup, model.Name)
-
-            existing, err := client.Get(ctx, id)
-            if err != nil && !response.WasNotFound(existing.HttpResponse) {
-                return fmt.Errorf("checking for presence of existing %s: %+v", id, err)
-            }
-
-            if !response.WasNotFound(existing.HttpResponse) {
-                return metadata.ResourceRequiresImport(r.ResourceType(), id)
-            }
-
-            properties := servicenametype.Resource{
-                Location: model.Location,
-                Properties: &servicenametype.ResourceProperties{
-                    Enabled: pointer.To(model.Enabled),
-                    // Map other model fields to API structure
-                },
-                Tags: &model.Tags,
-            }
-
-            if err := client.CreateOrUpdateThenPoll(ctx, id, properties); err != nil {
-                return fmt.Errorf("creating %s: %+v", id, err)
-            }
-
-            // 6. ID setting (new pattern)
-            metadata.SetID(id)
-            return nil
-        },
-    }
-}
-```
-
-**Phase 5: Testing Migration**
-```go
-// Update test patterns
-func TestAccServiceNameResource_basic(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_service_name_resource", "test")
-    r := ServiceNameResource{} // New pattern: use struct instead of function
-
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        {
-            Config: r.basic(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-                check.That(data.ResourceName).Key("name").HasValue(fmt.Sprintf("acctest-%d", data.RandomInteger)),
-                check.That(data.ResourceName).Key("resource_group_name").HasValue(fmt.Sprintf("acctestRG-%d", data.RandomInteger)),
-            ),
-        },
-        data.ImportStep(), // Keep existing import tests
-    })
-}
-
-// Update Exists function for typed resource
-func (r ServiceNameResource) Exists(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
-    id, err := parse.ServiceNameResourceID(state.ID)
-    if err != nil {
-        return nil, err
-    }
-
-    resp, err := clients.ServiceName.ResourceClient.Get(ctx, *id)
-    if err != nil {
-        return nil, fmt.Errorf("reading %s: %+v", *id, err)
-    }
-
-    return utils.Bool(resp.Model != nil), nil
-}
-```
-
-**Phase 6: Service Registration Update**
-```go
-// Update service registration to include typed resource
-func (r Registration) Resources() []sdk.Resource {
-    return []sdk.Resource{
-        ServiceNameResource{}, // Add migrated typed resource
-        // Keep other typed resources
-    }
-}
-
-func (r Registration) SupportedResources() map[string]*pluginsdk.Resource {
-    return map[string]*pluginsdk.Resource{
-        // Remove migrated resource from here
-        // "azurerm_service_name_resource": resourceServiceNameResource(), // REMOVE
-
-        // Keep other untyped resources
-        "azurerm_other_resource": resourceOtherResource(),
-    }
-}
-```
+- **Establish the baseline:** Locate the original registered resource, schema, lifecycle operations, import behavior, tests, and reference page. Note which optional interfaces or feature settings affect its behavior.
+- **Map the implementation:** Use the [model and schema examples](./implementation-guide.instructions.md#typed-resource-structure-pattern) for the chosen package layout. Map the original Terraform schema to the typed model without changing public keys or defaults. Use the existing ID parser/validator and port the original behavior to the [typed CRUD methods](./implementation-guide.instructions.md#typed-crud-operations-pattern), including the overwrite guard and identity writes where applicable.
+- **Switch registration and verify parity:** Follow the [SDK conversion example](#service-registration-during-migration); retain unrelated registrations. Adapt the existing [acceptance tests](./testing-guidelines.instructions.md) without changing the Terraform name or losing coverage. The acceptance test helper is separate from the production receiver; converting the resource does not dictate a new test helper.
 
 ### Migration Validation Checklist
+
+These prompts are for a behavior-preserving conversion, not a release checklist for a change that intentionally alters state or configuration.
 
 **Functionality Verification:**
 - [ ] All CRUD operations work correctly
@@ -312,7 +118,7 @@ func (r Registration) SupportedResources() map[string]*pluginsdk.Resource {
 
 ### Field Rename Migration
 
-**When Implementing Field Renames:**
+These excerpts show the starting and destination shapes, **not** a one-step rename in a minor release. During a next-major transition, the current-major branch can expose both names with mutual conflicts and continue reading the legacy configuration (`IMPL-SCHEMA-019`).
 ```go
 // BEFORE - Generic field name
 "scrubbing_rule": {
@@ -343,13 +149,7 @@ func (r Registration) SupportedResources() map[string]*pluginsdk.Resource {
 },
 ```
 
-**Field Rename Testing Requirements:**
-- [ ] Resource implementation updated with new field name
-- [ ] Data source implementation updated for consistency
-- [ ] All test configurations updated
-- [ ] Documentation updated with new field name
-- [ ] Import functionality verified
-- [ ] State compatibility ensured
+For a worked compatibility scenario, exercise the old name before the major-version switch and the new name after it (`TEST-PATTERN-014`). If old state also needs transforming, that is a separate migration path (`TEST-PATTERN-013`).
 
 ### Schema Flattening Breaking Changes
 
@@ -379,82 +179,13 @@ resource "azurerm_{{RESOURCE_SLUG}}" "example" {
 }
 ```
 
-### Version-Specific Breaking Changes
-
-**v3.x to v4.x Migration Patterns:**
-- **Field Renames**: Generic names → Descriptive names
-- **Schema Flattening**: Remove unnecessary wrapper structures
-- **"None" Pattern Adoption**: Remove explicit "None" values from schema
-- **Optional+Computed Evolution**: Simplify Azure-managed defaults
-
-**v4.x to v5.x Planned Changes:**
-- **Typed Resource Migration**: Complete migration from untyped to typed resources
-- **Legacy Pattern Removal**: Remove deprecated patterns and anti-patterns
-- **SDK Updates**: Migration to newer Azure SDK patterns
-
 ---
 
 <a id="📦-version-compatibility"></a>
 
 ## 📦 Version Compatibility
 
-### Terraform Plugin SDK Compatibility
-
-| Feature | Plugin SDK v2.0+ | Plugin SDK v2.10+ | Plugin SDK v2.20+ | Notes |
-| ------- | ---------------- | ----------------- | ----------------- | ----- |
-| Basic Typed Resources | ❌ | ✅ | ✅ | Minimum version for typed resource framework |
-| `metadata.Decode()` | ❌ | ✅ | ✅ | State decoding for typed resources |
-| `metadata.Encode()` | ❌ | ✅ | ✅ | State encoding for typed resources |
-| `metadata.ResourceRequiresImport()` | ❌ | ✅ | ✅ | Import conflict detection |
-| `metadata.MarkAsGone()` | ❌ | ✅ | ✅ | Resource deletion handling |
-| `metadata.Logger` | ❌ | ✅ | ✅ | Structured logging |
-| `sdk.ResourceWithUpdate` | ❌ | ✅ | ✅ | Update operation interface |
-| Enhanced `CustomizeDiff` | ✅ | ✅ | ✅ | Available in all v2.x versions |
-
-### AzureRM Provider Framework Evolution
-
-| AzureRM Version | Typed Resources | Migration Support | Dual Registration | Recommendation |
-| -------------- | --------------- | ----------------- | ----------------- | -------------- |
-| v3.0 - v3.50 | ❌ | ❌ | ❌ | Use untyped resources only |
-| v3.51 - v3.80 | ⚠️ | ⚠️ | ❌ | Early typed resource support (experimental) |
-| v3.81+ | ✅ | ✅ | ✅ | Full typed resource support with migration capabilities |
-| v4.0+ (planned) | ✅ | ✅ | ✅ | Preferred typed resource implementation |
-
-### Azure SDK for Go Compatibility
-
-| Azure SDK Version | Pointer Helpers | Response Helpers | Polling Support | Migration Impact |
-| ----------------- | --------------- | ---------------- | --------------- | ---------------- |
-| HashiCorp Go Azure SDK v0.20+ | ✅ | ✅ | ✅ | Full migration support |
-| Azure SDK for Go v68+ | ⚠️ | ✅ | ✅ | Limited pointer helper support |
-| Legacy Azure SDK | ❌ | ⚠️ | ⚠️ | Migration not recommended |
-
-### Migration Timeline Recommendations
-
-```go
-// Version-specific migration approach
-func planMigration(providerVersion string) MigrationStrategy {
-    switch {
-    case providerVersion >= "v3.81":
-        return MigrationStrategy{
-            TypedResources:    true,
-            DualRegistration: true,
-            Recommendation:   "Full migration support available",
-        }
-    case providerVersion >= "v3.51":
-        return MigrationStrategy{
-            TypedResources:    true,
-            DualRegistration: false,
-            Recommendation:   "Experimental - wait for v3.81+ for production use",
-        }
-    default:
-        return MigrationStrategy{
-            TypedResources:    false,
-            DualRegistration: false,
-            Recommendation:   "Upgrade provider version before migration",
-        }
-    }
-}
-```
+Check the target provider checkout, not a version-number table. For example, `sdk.ResourceWithStateMigration` belongs to AzureRM's `internal/sdk`, not to a particular Terraform Plugin SDK minor version. The service registration shows which models coexist; the checked-in dependencies show which Azure client and helper APIs are available.
 
 ---
 
@@ -462,122 +193,28 @@ func planMigration(providerVersion string) MigrationStrategy {
 
 ## 🚧 Upgrade Procedures
 
-### Pre-Migration Compatibility Checks
-
-```go
-// Version compatibility validation
-func validateMigrationCompatibility() error {
-    // Check Plugin SDK version
-    if !hasPluginSDKVersion("v2.10.0") {
-        return fmt.Errorf("migration requires Terraform Plugin SDK v2.10.0 or later")
-    }
-
-    // Check AzureRM provider framework
-    if !hasTypedResourceSupport() {
-        return fmt.Errorf("migration requires AzureRM provider v3.81 or later")
-    }
-
-    // Check Azure SDK compatibility
-    if !hasPointerHelpers() {
-        return fmt.Errorf("migration requires HashiCorp Go Azure SDK v0.20 or later")
-    }
-
-    return nil
-}
-```
-
 ### State Migration Patterns
 
-**Schema Version Migration:**
+For a typed resource going from schema version 0 to 1, the map key identifies the version to **read**, not the version to write (`IMPL-SCHEMA-018`). This registration excerpt assumes `migration.ResourceV0ToV1` provides the old `Schema()` and its `UpgradeFunc()`:
+
 ```go
-func resourceServiceNameV0() *pluginsdk.Resource {
-    return &pluginsdk.Resource{
-        Schema: map[string]*pluginsdk.Schema{
-            // Old schema definition
-            "scrubbing_rule": {
-                Type:     pluginsdk.TypeSet,
-                Optional: true,
-                Elem: &pluginsdk.Resource{
-                    Schema: oldScrubbingRuleSchema(),
-                },
-            },
-        },
-    }
-}
-
-func resourceServiceName() *pluginsdk.Resource {
-    return &pluginsdk.Resource{
+func (r Resource) StateUpgraders() sdk.StateUpgradeData {
+    return sdk.StateUpgradeData{
         SchemaVersion: 1,
-        StateUpgraders: []pluginsdk.StateUpgrader{
-            {
-                Type:    resourceServiceNameV0().CoreConfigSchema().ImpliedType(),
-                Upgrade: resourceServiceNameStateUpgradeV0ToV1,
-                Version: 0,
-            },
-        },
-        Schema: map[string]*pluginsdk.Schema{
-            // New schema definition
-            "log_scrubbing_rule": {
-                Type:     pluginsdk.TypeSet,
-                Optional: true,
-                Elem: &pluginsdk.Resource{
-                    Schema: newScrubbingRuleSchema(),
-                },
-            },
+        Upgraders: map[int]pluginsdk.StateUpgrade{
+            0: migration.ResourceV0ToV1{},
         },
     }
-}
-
-func resourceServiceNameStateUpgradeV0ToV1(ctx context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-    // Migrate field names
-    if scrubbingRules, ok := rawState["scrubbing_rule"]; ok {
-        rawState["log_scrubbing_rule"] = scrubbingRules
-        delete(rawState, "scrubbing_rule")
-    }
-
-    return rawState, nil
 }
 ```
 
-### State Migration Workflow Guardrails
-
-- Put service-specific migrations under `internal/services/<service>/migration/` using the `<resource>_v<from>_to_v<to>.go` naming pattern.
-- Treat `Schema()` as a point-in-time schema copy used only for Terraform state serialization. Keep `Type`, `Required`, `Optional`, `Computed`, and `Elem`, but strip `Default`, `ValidateFunc`, `ForceNew`, `MaxItems`, `MinItems`, `AtLeastOneOf`, `ConflictsWith`, `ExactlyOneOf`, `RequiredWith`, and feature-flag branching.
-- Keep `UpgradeFunc()` focused on transforming raw state. Common cases include case-insensitive parsing of old IDs and rewriting the canonical `id` value.
-- Generalized example: if older state stored an `id` with Azure-returned casing on static segments, parse that raw value through the current typed ID parser inside `UpgradeFunc()` and write back the parser's canonical `.ID()` form so the upgraded state does not keep producing phantom diffs.
-- Wire migrations into typed resources through `sdk.ResourceWithStateMigration` and increment `SchemaVersion` to the destination version.
-- State migrations are one-way and currently require manual validation: create with an older provider, use a local build with development overrides, run plan or apply, and confirm no unexpected diffs remain.
-
-### Breaking Change Guardrails
-
-- Treat property renames, stricter validation, default changes, type changes, Optional-to-Required shifts, or removal of `Computed` behavior as breaking changes unless proven otherwise.
-- For provider minor releases, avoid silent breaking behavior. Use major-release feature flags to preserve current behavior until the next major release when needed.
-- When removing resources or data sources, add a deprecation message, conditionally register them behind the major-release feature flag, skip tests only while the API can still provision the object, and remove tests entirely once the API no longer supports creation.
-- Update the upgrade guide for all breaking changes and keep entries alphabetical. Resource documentation should reflect soft deprecations, but should not contain future-behavior notes for changes that only become active in the next major release.
-
-Official upstream references:
-
-- `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md`
-- `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md`
+For example, when correcting the casing of a persisted resource ID, the old schema describes the stored string. The upgrader can parse that string case-insensitively and write the canonical ID, without changing user configuration (`IMPL-SCHEMA-006`). A regression test can create the old form with a previous provider release and check the new form after upgrade. The [upstream walkthrough](https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md) demonstrates `ResourceRegressionTest`; the testing rule is `TEST-PATTERN-013`.
 
 ### Breaking Change Communication
 
-**Changelog Entry Pattern:**
-```markdown
-## 4.0.0 (Unreleased)
+In a next-major field rename, the upgrade guide explains what to change in an existing configuration; the reference page describes the supported field (`DOCS-DEPR-001`, `DOCS-DEPR-002`). The [upstream breaking-change guide](https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md) shows both treatments. The [provider changelog contract](./provider-changelog-compliance-contract.instructions.md) determines whether a source-branch entry is required.
 
-BREAKING CHANGES:
-
-* **Field Rename**: `azurerm_{{RESOURCE_SLUG}}` - the `{{OLD_FIELD_NAME}}` field has been renamed to `{{NEW_FIELD_NAME}}` for better clarity ([#12345](https://github.com/hashicorp/terraform-provider-azurerm/pull/12345))
-
-* **Schema Flattening**: `azurerm_{{RESOURCE_SLUG}}` - the `{{WRAPPER_BLOCK_NAME}}` wrapper block has been removed, `{{NEW_NESTED_BLOCK_NAME}}` blocks are now configured directly on the resource ([#12346](https://github.com/hashicorp/terraform-provider-azurerm/pull/12346))
-
-NOTES:
-
-* This release contains significant breaking changes. Please see the [4.0 Upgrade Guide](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/guides/4.0-upgrade-guide) for details on how to upgrade your configurations.
-```
-
-**Migration Guide Entry:**
+**Historical upgrade-guide format (illustrative field rename):**
 ````markdown
 # Upgrading to 4.0
 
@@ -588,8 +225,8 @@ NOTES:
 **Before (v3.x):**
 ```hcl
 resource "azurerm_{{RESOURCE_SLUG}}" "example" {
-    {{OLD_FIELD_NAME}} {
-        {{FIELD_NAME}} = "{{ENUM_VALUE}}"
+  {{OLD_FIELD_NAME}} {
+    {{FIELD_NAME}} = "{{ENUM_VALUE}}"
   }
 }
 ```
@@ -597,14 +234,14 @@ resource "azurerm_{{RESOURCE_SLUG}}" "example" {
 **After (v4.x):**
 ```hcl
 resource "azurerm_{{RESOURCE_SLUG}}" "example" {
-    {{NEW_FIELD_NAME}} {
-        {{FIELD_NAME}} = "{{ENUM_VALUE}}"
+  {{NEW_FIELD_NAME}} {
+    {{FIELD_NAME}} = "{{ENUM_VALUE}}"
   }
 }
 ```
 
 **Migration Steps:**
-1. Update your configuration files to use `log_scrubbing_rule`
+1. Replace `{{OLD_FIELD_NAME}}` with `{{NEW_FIELD_NAME}}` in your configuration.
 2. Run `terraform plan` to verify changes
 3. Apply the configuration
 ````
@@ -625,17 +262,8 @@ type GoodModel struct {
 ```
 
 **2. Import Conflict Detection**
-```go
-// Problem: Using old import conflict pattern
-if existing.StatusCode != http.StatusNotFound {
-    return tf.ImportAsExistsError("azurerm_resource", id.ID())
-}
 
-// Solution: Use metadata pattern
-if !response.WasNotFound(existing.HttpResponse) {
-    return metadata.ResourceRequiresImport(r.ResourceType(), id)
-}
-```
+Changing `tf.ImportAsExistsError(...)` to `metadata.ResourceRequiresImport(...)` converts the error, not the guard. Compare the [untyped](./implementation-guide.instructions.md#untyped-resource-structure-pattern) and [typed](./implementation-guide.instructions.md#typed-crud-operations-pattern) Create examples: both skip the import-only GET when overwrite is enabled.
 
 **3. State Management**
 ```go
@@ -656,10 +284,6 @@ return metadata.Encode(&state) // Correct pattern
 - [ ] Performance benchmarks within acceptable range
 - [ ] No breaking changes to user configurations (unless intentional)
 
-**Rollback Plan:**
-- Maintain ability to revert if critical issues arise
-- Keep backup branch: `migration/resource-name-to-typed-backup`
-- Document rollback procedure in pull request description
-- Test rollback path before merging
+Reverting Go code does not reverse a state upgrade. For manual verification, use a disposable state produced by the previous provider version; do not test downgrades against already-upgraded production state.
 
 ---

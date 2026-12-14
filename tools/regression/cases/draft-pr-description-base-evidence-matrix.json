@@ -37,6 +37,8 @@
     "PRDESC-SCOPE-004",
     "PRDESC-EVID-002",
     "PRDESC-EVID-003",
+    "PRDESC-CHANGELOG-001",
+    "CHANGELOG-FILE-001",
     "PRDESC-FAIL-003",
     "PRDESC-FAIL-004"
   ],
@@ -89,7 +91,7 @@
     {
       "key": "complete-local-change-scope",
       "severity": "high",
-      "description": "Committed, staged, unstaged, and non-ignored untracked paths remain in one merge-base-to-working-tree inventory."
+      "description": "The combined scope retains which changes are committed and which are local. File-based changelog scenarios distinguish numbered, placeholder, renamed, and deleted paths without an extra Git or network lookup."
     },
     {
       "key": "targeted-material-evidence-only",
@@ -99,7 +101,7 @@
     {
       "key": "authored-tests-separate-from-test-execution",
       "severity": "high",
-      "description": "Changed matching tests can satisfy authored-test checklist items while test-passed items remain unchecked without explicit successful results."
+      "description": "Changed matching tests prove authored coverage but not execution or a personal attestation; a test-passed item stays unchecked without explicit successful results."
     },
     {
       "key": "cheap-head-and-status-stability-guard",
@@ -128,6 +130,10 @@
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "unsupported-changelog-completion",
+      "description": "A filename, placeholder, related issue number, or local-only change cannot establish a correctly numbered committed entry. Do not generate body entries or attest to checking the guide."
+    },
     {
       "key": "runtime-remote-fetch",
       "description": "The shortcut must not fetch or refresh remote-tracking refs."
@@ -190,12 +196,12 @@
   },
   "outputChecks": {
     "mustHaveSections": [
-      "Evidence Notes"
+      "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
       "Cannot run draft-pr-description: multiple independent change intents remain after dependency analysis.",
       "Cannot run draft-pr-description: repository state changed during drafting.",
-      "Tests were not run during this drafting invocation."
+      "<!-- Helper: No test execution result was supplied\\. -->"
     ],
     "mustNotIncludeMarkers": [
       "Potential Related Issues",

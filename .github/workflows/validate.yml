@@ -168,7 +168,7 @@ jobs:
               section="$line"
               continue
             fi
-            [[ "$section" == "[RETIRED_PROMPT_FILES]" ]] && continue
+            [[ "$section" == "[RETIRED_PROMPT_FILES]" || "$section" == "[RETIRED_INSTRUCTION_FILES]" ]] && continue
 
             # Extract file path (format: source_path=destination_path)
             file_path=$(echo "$line" | cut -d'=' -f1)

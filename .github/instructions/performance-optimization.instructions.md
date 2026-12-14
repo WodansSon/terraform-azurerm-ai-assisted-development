@@ -13,31 +13,9 @@ Performance optimization patterns and efficiency guidelines for the Terraform Az
 
 ## ⚡ Azure API Efficiency Patterns
 
-### Batch Operations and Context Management
+### Avoid Redundant Create Lookups
 
-```go
-func (r ServiceResource) Create() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Timeout: 30 * time.Minute,
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            // Batch operations when possible
-            var operations []azuretype.Operation
-
-            // Use context with appropriate timeouts
-            ctx, cancel := context.WithTimeout(ctx, 25*time.Minute)
-            defer cancel()
-
-            // Efficient resource queries with minimal API calls
-            existing, err := client.Get(ctx, id)
-            if err != nil && !response.WasNotFound(existing.HttpResponse) {
-                return fmt.Errorf("checking for existing %s: %+v", id, err)
-            }
-
-            return nil
-        },
-    }
-}
-```
+The [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) performs one GET for import detection by default and none for that purpose when overwrite is enabled. A second existence check before the write would repeat that work or defeat the opt-in.
 
 ### Connection Pooling and Client Optimization
 

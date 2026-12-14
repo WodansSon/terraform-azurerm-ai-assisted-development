@@ -1,13 +1,13 @@
 ---
 name: draft-pr-description
-description: "Draft an AzureRM pull request title and copy-ready body from the current branch change-set."
+description: "Suggest an AzureRM PR title and annotate the checked-out template with branch evidence."
 disable-model-invocation: true
 ---
 # Draft AzureRM Pull Request Description
 
 ## Purpose
 
-Produce a useful copy-ready pull request title and body quickly from the checked-out AzureRM worktree. This is a drafting shortcut, not a repository audit.
+Help the contributor write their own PR description using the checked-out AzureRM template and verified branch facts. Do not write the submission or perform a repository audit.
 
 ## Guardrails
 
@@ -26,11 +26,12 @@ Produce a useful copy-ready pull request title and body quickly from the checked
 
 - Load these files concurrently to EOF:
   - `.github/instructions/pr-description-compliance-contract.instructions.md`
+  - `.github/instructions/provider-changelog-compliance-contract.instructions.md`
   - `.github/skills/pr-description/SKILL.md`
   - `.github/instructions/pr-description-draft.schema.json`
-- Verify the contract and skill EOF markers.
+- Verify both contract EOF markers and the skill EOF marker.
 - If a prerequisite is missing or incomplete, hard-stop with exactly:
-  - `Cannot run draft-pr-description: required workflow files are missing, incomplete, or stale. Confirm the PR description contract, skill, and schema are installed and readable to EOF.`
+  - `Cannot run draft-pr-description: required workflow files are missing, incomplete, or stale. Confirm the PR description and provider changelog contracts, skill, and schema are installed and readable to EOF.`
 - In one `[Read-only] Repository identity and base candidates` batch, run exactly this one-line command once:
   - `git rev-parse --show-toplevel; git remote -v; git branch --show-current; git rev-parse HEAD; git status --porcelain=v1 --untracked-files=all; git rev-parse --verify upstream/main; git rev-parse --verify origin/main; git rev-parse --verify main`
 - Do not issue the commands as newline-separated input or retry them in another shell form.
@@ -43,6 +44,7 @@ Produce a useful copy-ready pull request title and body quickly from the checked
 - Do not retry or reformat the batch. If merge base or path inventory output is incomplete, hard-stop with exactly:
   - `Cannot run draft-pr-description: the fixed repository change-scope batch returned incomplete output. Run /draft-pr-description again in a fresh terminal.`
 - Treat the union of committed, working-tree, and non-ignored untracked paths as the complete change scope.
+- Retain which inventory and status supplied each changed changelog path for `PRDESC-CHANGELOG-001`; a flattened filename list loses the distinction between committed and local-only work.
 - Classify whether the initial inventory is implausibly broad across service packages, commit subjects, or unrelated path families while keeping generated, vendored, test, documentation, registration, Resource Identity, and List Resource paths subordinate.
 - Treat breadth only as a possible stale-base signal. Do not classify cross-package scope as unrelated before material evidence is read.
 - If the initial inventory is implausibly broad enough to suggest incorporated history, run one `[Read-only] Local branch boundary evidence` batch with exactly this one-line command after substituting only the selected literal ref for `{{BASE_REFERENCE}}`:
@@ -98,28 +100,20 @@ Produce a useful copy-ready pull request title and body quickly from the checked
 ## Phase 3: Draft Once
 
 - Route the collected evidence through `.github/skills/pr-description/SKILL.md` once.
-- Require the description to represent every material user-facing behavior from the compact inventory once, combining related items into concise prose.
+- Require the helper comments to represent every material user-facing behavior from the compact inventory once.
 - Draft only from the atomic behavior records. Expand every grouped subject, lifecycle-path list, and conjunction into individual claims before finalizing prose or changelog lines; require an exact owner, path, behavior kind, and outcome record for every expanded claim.
 - When combining surfaces or lifecycle paths, state only the intersection of atomic claims proven for every named surface and path. Keep every non-shared retry, wait, validation, guard, clear, normalization, or outcome separately attributed.
-- When the inventory proves that removing or disabling configuration actively clears API-retained values, require the description to state that observable removal behavior without naming serialization, request-payload, custom-client, or polling mechanics.
+- When removing or disabling configuration actively clears API-retained values, include that observable behavior in the annotations without naming serialization, request-payload, custom-client, or polling mechanics.
 - When active clearing applies to multiple independently configured retained-value families, name each affected family compactly rather than retaining only the family observed by polling.
 - Do not claim new compatibility, support, or association behavior for an existing surface without changed enabling implementation evidence on that surface.
 - Suppress routine client wiring, registration, helper names, generated code, vendoring, and SDK plumbing when they only support those behaviors.
 - Do not add review findings, correctness judgments, missing-work analysis, recommendations, or field-by-field implementation narration.
-- Produce one schema-conformant payload containing:
-  - The selected worktree, branch, and `HEAD`.
-  - One title and one concise title explanation.
-  - The complete template-preserving body.
-  - Concise unresolved evidence notes.
-- Assemble the complete body by inserting responses into the loaded template skeleton. Do not recreate immutable template lines from remembered or familiar AzureRM template text.
+- Require one schema-conformant payload with repository identity, a suggested title, and the annotated template assembled from the loaded original under `PRDESC-BODY-*`.
 - Preserve conservative claims:
   - Do not claim tests ran without observed current-run output or explicit developer-provided results.
   - Determine whether tests and documentation exist from changed-file evidence independently from whether tests ran.
-  - Leave contributor acknowledgements and duplicate/issue-review confirmations unchecked.
-- Include confirmed related issues only from explicit developer input or qualifying current-branch commit messages. Otherwise use `No related issue confirmed.`
-- Include the template's minimal AI disclosure because this workflow drafted the title and body:
-  - Check `AI Assisted`.
-  - State `AI was used to draft the PR title and description.`
+  - Apply `PRDESC-CHECK-*` to separate objective evidence from personal attestations.
+- Apply `PRDESC-ISSUE-001` without replacing the existing issue placeholder.
 - Do not run duplicate pull request or potential issue searches.
 
 ## Phase 4: Check And Render
@@ -128,12 +122,11 @@ Produce a useful copy-ready pull request title and body quickly from the checked
   - `git rev-parse HEAD; git status --porcelain=v1 --untracked-files=all`
 - Compare the final `HEAD` and status output with Phase 1. If either differs, hard-stop with exactly:
   - `Cannot run draft-pr-description: repository state changed during drafting. Stop concurrent edits and run /draft-pr-description again.`
-- Compare every immutable body line with the already-loaded template. Permit only evidence insertion, example or claim placeholder replacement, and checklist-marker changes from `[ ]` to `[x]`; restore every other mismatch in memory.
-- Compare ordered URL tokens in immutable draft lines with the corresponding loaded template lines. Restore every mismatch before rendering, even when the replacement URL appears valid.
-- Verify that existing Resource and Data Source changelog owner tokens use the contract's exact undecorated form, with only Terraform names in code formatting.
+- Apply the `PRDESC-BODY-001` round-trip check against the already-loaded template. Verify the inserted comments contain evidence rather than submission prose and that each changed checkbox is justified by its entire wording.
+- Check the Change Log annotation against `PRDESC-CHANGELOG-001`: in a file-based template it describes the observed file status, not proposed entry text. Only check line formatting for a legacy body-entry template.
 - Re-expand grouped description and changelog wording into atomic claims and remove or narrow any claim without a matching owner, lifecycle path, behavior kind, and observable outcome record.
-- Do not rewrite or shorten template prose, links, URLs, comments, headings, checklist text, Community Note content, rollback text, or the final note.
-- Check the in-memory payload once against the already-loaded `.github/instructions/pr-description-draft.schema.json` before rendering.
+- Correct annotation or template mismatches against the original in memory. If exact restoration or the evidence checks cannot be verified, do not render; use the invalid-payload hard stop below.
+- Check the payload against the already-loaded `.github/instructions/pr-description-draft.schema.json`; do not convert or render a legacy body.
 - Do not invoke the terminal, serialize the payload into a command, reread the template, or construct a second payload solely for schema validation.
 - If validation fails, hard-stop with exactly:
   - `Cannot run draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /draft-pr-description again.`
@@ -146,23 +139,15 @@ Produce a useful copy-ready pull request title and body quickly from the checked
   {{TITLE}}
   ```
 
-  ## Why This Title
-
-  {{ONE_EVIDENCE_BASED_SENTENCE}}
-
-  ## Draft PR Body
+  ## Annotated PR Template
 
   ```markdown
-  {{COMPLETE_COPY_READY_BODY}}
+  {{ANNOTATED_TEMPLATE}}
   ```
-
-  ## Evidence Notes
-
-  {{EVIDENCE_GAP_BULLETS_OR_EXACT_EMPTY_SENTENCE}}
 
   Preflight complete: yes
   Skill used: pr-description
   ````
 
-- Render `No unresolved evidence gaps.` when no gaps remain.
+- Size the template's outer Markdown fence under `PRDESC-OUT-002`.
 - Emit no alternate titles, process narration, search section, or text after `Skill used: pr-description`.

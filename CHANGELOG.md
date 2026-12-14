@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **User-Priority:**
+  - **[Review]** - AzureRM reviews now flag missing or misnumbered changelog entries for user-facing changes and check entry types and wording against the reviewed provider version.
+
 - **Maintainer/Workflow:**
   - **[Internal]** - Added the repo-only `Get-PRReady.ps1` utility for reporting the current GitHub Project readiness value, contributor, and timestamps for one or more AzureRM pull requests, with ordered, deduplicated sequential lookups and deterministic offline regression coverage.
   - **[Internal]** - Repository validation now pins every GitHub Action to an immutable commit, limits validation checkout credentials to read-only use, audits integrity-locked npm dependency graphs before script-free installation, and checks links across tracked Markdown on every main pull request and push, failing on vulnerabilities or broken links while reserving staged dependency and transitive override remediation for explicit maintainer runs.
@@ -18,15 +21,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **User-Priority:**
   - **[Review]** - Local and committed code reviews now use AzureRM's configured `azproviderlint` checks and report findings on changed Go lines without flagging unrelated package warnings. Branch reviews no longer need a PR number for linting. On Windows, reviews explain when WSL cannot run in the provider checkout and continue without lint coverage.
   - **[Docs]** - Documentation reviews and writing now require four-backtick outer fences when examples contain nested fenced code blocks, matching upstream reference documentation standards.
-  - **[Installer]** - The four review and PR drafting slash commands now ship as skills under their existing names. Both upgrade and clean remove the retired prompt files without deleting unrelated workspace prompts.
+  - **[Docs]** - `/draft-pr-description` now suggests a title, annotates your PR template with branch facts and changelog file status, and checks only evidence-backed boxes. The rationale, end-user impact, and AI disclosure are yours to write.
+  - **[Installer]** - The four review and PR drafting slash commands now ship as skills under their existing names. The documentation contract now ships as `documentation-compliance-contract.instructions.md`; upgrade and clean remove the old contract and retired prompts without removing unrelated workspace files.
 
 ### Fixed
 
 - **User-Priority:**
   - **[Review]** - Committed PR reviews now reuse the PR patch for changed lines, including lint findings, without requiring the PR's base commit in the local clone.
+  - **[Docs]** - Data source examples now use the same `example-` names as resource examples where the field permits them. Docs reviews no longer ask contributors to rename an object just to show that it already exists.
+  - **[Docs]** - Documentation examples distinguish arguments from exported attributes: arguments start with the fields that form the object's ID, while exported attributes list `id` first and everything else alphabetically.
+  - **[Docs]** - Timeout examples now list only operations users can configure, rather than assuming every resource supports an `update` timeout.
+  - **[Docs]** - The documentation guide shows where to place and how to name resource, data source, list resource, ephemeral resource, and function pages. Resource and data source authors can copy the page header for their document type without publishing the other type's description or drafting notes.
+  - **[Docs]** - Field rename examples now define the supported argument on the reference page and show the configuration change in the version-specific upgrade guide.
+  - **[Docs]** - Import examples are checked against the ID string the resource accepts on the command line, including when a typed resource uses Resource Identity or a custom importer stores a different ID.
 
 - **Maintainer/Workflow:**
   - **[Implementation]** - Go copyright headers now follow the provider checkout's template, and reviews no longer require a year change when the checkout accepts the existing header.
+  - **[Implementation]** - Troubleshooting guidance now distinguishes unmanaged Azure objects from drift on managed resources. It recommends checking ownership before import and reviewing state changes after a confirmed deletion, rather than forcing replacement or removing state as a quick fix.
+  - **[Implementation]** - Create examples and reviews now cover both typed and untyped resources: they skip the import-only lookup when overwrite is enabled and distinguish a missing object from a failed lookup when it is disabled.
+  - **[Implementation]** - Migration guidance no longer recommends a typed rewrite based on diff size. It shows how to convert one resource without changing its Terraform name or unregistering other resources and data sources. State upgrades and next-major breaking changes are treated separately, with regression coverage for each state migration path.
+  - **[Implementation]** - Plan-time validation examples now distinguish omitted arguments, explicit zero values, and values not known until apply, so a valid reference is not rejected or mistaken for a request to replace a resource.
+  - **[Implementation]** - Go schema examples start with the arguments that form the object's ID, list the `tags` argument last, and separate computed attributes from configurable fields.
+  - **[Implementation]** - Go import examples now match the provider's formatter and show service code how to access its own client without depending on every service's client.
+  - **[Implementation]** - The optional-block example preserves an explicit `false` and returns an error for malformed configuration instead of silently omitting it from the request.
+  - **[Implementation]** - Error-handling examples show how one resource Read can succeed after the SDK retries a throttled GET. They distinguish throttling from a missing resource, report the actual Create error rather than labeling cancellation a timeout, and no longer recommend replaying writes based on error messages.
+  - **[Implementation]** - Typed Read examples now use the SDK's state-removal helper without logging the same missing object twice.
+  - **[Implementation]** - Typed resource guidance distinguishes maintenance, new resources, and moves into resource packages. Reviews of a move compare behavior before and after without treating the resource as new or requiring a Terraform state upgrade just because its Go files moved.
+  - **[Testing]** - Acceptance-test setup examples now use the provider's callback client and preserve cancellation while adding a polling deadline. The guidance distinguishes missing deadlines from quota contention across packages or jobs.
   - **[Internal]** - Upstream contributor drift checks now authenticate GitHub Contents API requests in CI, avoiding unauthenticated rate-limit failures.
   - **[Internal]** - Updated repository validation dependencies and reviewed transitive overrides to resolve reported npm security findings without downgrading the link checker or weakening audit thresholds; documented compatibility exceptions and the remaining encoding-package deprecation.
 

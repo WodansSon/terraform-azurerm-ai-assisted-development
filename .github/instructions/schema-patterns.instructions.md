@@ -11,6 +11,7 @@ This file is a companion guide. Implementation compliance rules are defined by t
 
 Use this guide for schema design patterns, validation heuristics, and Azure-specific schema considerations.
 Normative schema requirements live in the implementation contract under `IMPL-SCHEMA-*`.
+For the file and receiver that own `Arguments()`, `Attributes()` and the state model, use the [paired typed resource layouts](./implementation-guide.instructions.md#typed-resource-structure-pattern). The schema rules below apply in both layouts.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
 <a id="📋-schema-type-patterns"></a>
@@ -136,102 +137,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Schema Definition Verification Before Field Validation
 
-**CRITICAL RULE: AI Must Check Schema Definition Before Suggesting Field Validation Code**
-
-Before suggesting any empty/exists checks or validation logic for fields, the AI MUST first examine the field's schema definition to determine its type and suggest the appropriate validation approach.
-
-**Mandatory AI Pre-Code-Suggestion Analysis:**
-
-1. **AI Must Identify Field Schema Type**:
-   ```go
-   // AI should examine the schema definition first
-   "field_name": {
-       Type:     pluginsdk.TypeString,
-       Required: true,    // OR Optional: true, OR both Optional+Computed
-       Computed: false,   // May be true for Optional+Computed fields
-   }
-   ```
-
-2. **AI Decision Tree for Validation Pattern Selection**:
-
-   **Required Fields** → AI should suggest direct access:
-   ```go
-   // Typed Resource Implementation
-   var model ServiceNameModel
-   if err := metadata.Decode(&model); err != nil {
-       return fmt.Errorf("decoding: %+v", err)
-   }
-   // Use model.FieldName directly - Required fields guaranteed to have values
-
-   // Untyped Resource Implementation
-   value := diff.Get("field_name").(string)
-   // Use value directly - Required fields guaranteed to have values
-   ```
-
-   **Optional Fields** → AI should suggest raw config checking:
-   ```go
-   // Typed Resource Implementation
-   var model ServiceNameModel
-   if err := metadata.Decode(&model); err != nil {
-       return fmt.Errorf("decoding: %+v", err)
-   }
-   // Check if user explicitly configured the field
-   if !metadata.ResourceData.GetRawConfig().GetAttr("field_name").IsNull() {
-       // Only validate if user explicitly configured the field
-       if model.FieldName == "" {
-           return fmt.Errorf("field `field_name` cannot be empty when specified")
-       }
-   }
-
-   // Untyped Resource Implementation
-   if !diff.GetRawConfig().GetAttr("field_name").IsNull() {
-       value := diff.Get("field_name").(string)
-       // Only validate if user explicitly configured the field
-       if value == "" {
-           return fmt.Errorf("field `field_name` cannot be empty when specified")
-       }
-   }
-   ```
-
-   **Optional+Computed Fields** → AI should suggest user vs Azure value distinction:
-   ```go
-   // Typed Resource Implementation
-   var model ServiceNameModel
-   if err := metadata.Decode(&model); err != nil {
-       return fmt.Errorf("decoding: %+v", err)
-   }
-   // Distinguish user-configured vs Azure-computed values
-   if !metadata.ResourceData.GetRawConfig().GetAttr("field_name").IsNull() {
-       // Validate user-configured values only
-       if model.FieldName == "" {
-           return fmt.Errorf("field `field_name` cannot be empty when explicitly set")
-       }
-   }
-   // Skip validation for Azure-computed values
-
-   // Untyped Resource Implementation
-   if !diff.GetRawConfig().GetAttr("field_name").IsNull() {
-       value := diff.Get("field_name").(string)
-       // Validate user-configured values only
-       if value == "" {
-           return fmt.Errorf("field `field_name` cannot be empty when explicitly set")
-       }
-   }
-   // Skip validation for Azure-computed values
-   ```
-
-**AI Schema Analysis Checklist Before Code Suggestions:**
-- [ ] Examined field schema definition (Required/Optional/Optional+Computed)
-- [ ] Identified appropriate validation method based on schema type
-- [ ] Avoided suggesting `GetRawConfig()` for Required fields (unnecessary overhead)
-- [ ] Avoided suggesting Go zero value validation for Optional fields without raw config check
-- [ ] Distinguished between user-configured and Azure-computed values for Optional+Computed fields
-
-**AI Common Mistakes to Avoid:**
-- **Zero Value Confusion**: Suggesting validation of Go zero values (`0`, `false`, `""`) without checking if user actually configured them
-- **Required Field Over-validation**: Suggesting `GetRawConfig()` checks for Required fields
-- **Optional Field Under-validation**: Suggesting direct validation of Optional fields without checking user intent
-- **Schema Type Ignorance**: Making validation suggestions without first examining the field's schema definition
+`Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See `IMPL-SCHEMA-013` in the [implementation contract](./implementation-compliance-contract.instructions.md) and the [worked cross-field example](./implementation-guide.instructions.md#customizediff-validation-patterns).
 
 ### String Validation
 
@@ -420,13 +326,13 @@ For the authoritative preview-field requirement, see `IMPL-SCHEMA-007` in `.gith
 
 ```go
 // Use common Azure schema helpers
-"location": commonschema.Location(),
 "resource_group_name": commonschema.ResourceGroupName(),
+"location": commonschema.Location(),
 "tags": commonschema.Tags(),
 
 // For data sources
-"location": commonschema.LocationComputed(),
 "resource_group_name": commonschema.ResourceGroupNameForDataSource(),
+"location": commonschema.LocationComputed(),
 "tags": commonschema.TagsDataSource(),
 ```
 
@@ -955,51 +861,14 @@ resource "azurerm_resource" "test" {
 - **State Changes**: Enabling 6.0 mode may cause irreversible state changes
 - **Documentation**: Always document the migration path in breaking change guides
 
-**📚 Official Breaking Change Reference:**
-For authoritative breaking change procedures, see: `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md`
+These examples illustrate `IMPL-SCHEMA-019` (next-major behavior) and `TEST-PATTERN-014` (compatibility coverage). For the upstream procedure, see `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md`.
 
 ### Advanced Schema Validation Patterns
 
 For the authoritative requirements on list cardinality, non-empty optional `TypeList` blocks, single-property wrapper flattening, and portal-required fields, see `IMPL-SCHEMA-009` through `IMPL-SCHEMA-012` in `.github/instructions/implementation-compliance-contract.instructions.md`.
 
-**Multi-Field Dependency Validation:**
-```go
-// CustomizeDiff for complex field relationships
-func validateAdvancedConfiguration(ctx context.Context, diff *pluginsdk.ResourceDiff, v interface{}) error {
-    skuName := diff.Get("sku_name").(string)
+For a verified cross-field constraint inside a block, see the [nested raw-value example](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern). The schema gives the block its type, but cannot tell you that its elements or their values are known during planning.
 
-    // Validate advanced security is only available on Premium SKUs
-    if advSecurityRaw := diff.Get("advanced_security").([]interface{}); len(advSecurityRaw) > 0 {
-        if skuName != "Premium" && skuName != "BusinessCritical" {
-            return fmt.Errorf("`advanced_security` is only available with Premium or BusinessCritical SKUs")
-        }
-
-        advSecurity := advSecurityRaw[0].(map[string]interface{})
-
-        // Validate threat detection requires vulnerability assessment
-        if advSecurity["threat_detection_enabled"].(bool) && !advSecurity["vulnerability_assessment_enabled"].(bool) {
-            return fmt.Errorf("`vulnerability_assessment_enabled` must be true when `threat_detection_enabled` is true")
-        }
-    }
-
-    // Validate monitoring configuration hierarchy
-    if monitoringRaw := diff.Get("monitoring").([]interface{}); len(monitoringRaw) > 0 {
-        monitoring := monitoringRaw[0].(map[string]interface{})
-
-        if !monitoring["enabled"].(bool) {
-            // If monitoring is disabled, child features should also be disabled
-            if metricsRaw := monitoring["metrics"].([]interface{}); len(metricsRaw) > 0 {
-                metrics := metricsRaw[0].(map[string]interface{})
-                if metrics["enabled"].(bool) {
-                    return fmt.Errorf("`metrics.enabled` cannot be true when `monitoring.enabled` is false")
-                }
-            }
-        }
-    }
-
-    return nil
-}
-```
 <a id="🏗️-complex-schema-patterns"></a>
 
 ## 🏗️ Complex Schema Patterns
@@ -1192,21 +1061,11 @@ func validateAdvancedConfiguration(ctx context.Context, diff *pluginsdk.Resource
 
 ### Field Ordering Standards
 
-**Arguments Section Ordering:**
-- Required fields first (alphabetical within category)
-- Optional fields second (alphabetical within category)
-- Consistent structure across all resources
-
-**Attributes Section Ordering:**
-- Standard Azure fields first (`id`, `location`, etc.)
-- Service-specific computed fields
-- Complex nested computed structures
+Use `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md). In this typed resource, the ID ends with `name` and is scoped to `resource_group_name`. `tags` is the last entry in `Arguments()`.
 
 ```go
 func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
     return map[string]*pluginsdk.Schema{
-        // Required fields first (alphabetical)
-        "location": commonschema.Location(),
         "name": {
             Type:         pluginsdk.TypeString,
             Required:     true,
@@ -1214,19 +1073,26 @@ func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
             ValidateFunc: validation.StringIsNotEmpty,
         },
         "resource_group_name": commonschema.ResourceGroupName(),
+        "location":            commonschema.Location(),
 
-        // Optional fields second (alphabetical)
         "enabled": {
             Type:     pluginsdk.TypeBool,
             Optional: true,
             Default:  true,
         },
-        "tags": tags.Schema(),
         "timeout_seconds": {
             Type:         pluginsdk.TypeInt,
             Optional:     true,
             ValidateFunc: validation.IntBetween(1, 3600),
         },
+        "tags": commonschema.Tags(),
+    }
+}
+
+func (r ServiceResource) Attributes() map[string]*pluginsdk.Schema {
+    return map[string]*pluginsdk.Schema{
+        "endpoint": {Type: pluginsdk.TypeString, Computed: true},
+        "status":   {Type: pluginsdk.TypeString, Computed: true},
     }
 }
 ```

@@ -71,13 +71,14 @@ If preflight is incomplete, do not proceed with toolkit-maintenance work.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-opening-a-pr.md` under `Process` and `What makes a good PR?`
   - That guidance defines the baseline PR process, checklist, testing expectations, and title/body expectations that local maintainer workflow should not drift away from casually
 
-### MAINT-UPSTREAM-002: Keep local changelog-responsibility guidance aligned with upstream maintainer flow
+### MAINT-UPSTREAM-002: Distinguish provider PR entries from the toolkit release log
 
-- Rule: Do not tell normal contributors to update changelog entries as part of the routine PR workflow when upstream maintainer guidance says changelog handling belongs to maintainers during merge.
-- **Provenance**: Published upstream standard.
+- Rule: Keep AzureRM entry requirements in `.github/instructions/provider-changelog-compliance-contract.instructions.md` and worked examples in its companion guide. `REVIEW-SCOPE-007` owns review findings; `PRDESC-CHANGELOG-001` owns drafting annotations. Neither governs this toolkit's own `CHANGELOG.md`.
+- **Provenance**: Local safeguard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/maintainer-merging.md` says contributors should not be concerned with updating the changelog as part of a PR
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-opening-a-pr.md` says the maintainer updates `CHANGELOG.md`
+  - The [toolkit architecture standard](../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-requirements-and-toolkit-examples) establishes this ownership split. The provider guides below establish the source-branch entry requirement, not the toolkit's file layout.
+  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
 
 ### MAINT-UPSTREAM-003: Treat the drift checker as deterministic detection, then use AI for semantic review
 
@@ -117,7 +118,7 @@ If preflight is incomplete, do not proceed with toolkit-maintenance work.
   - Leave repo-only files out of `installer/file-manifest.config`.
 
 - Keep authority boundaries clear:
-  - Contracts remain the authority where they exist.
+  - When translating provider guidance into toolkit rules, follow [Upstream requirements and toolkit examples](../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-requirements-and-toolkit-examples).
   - Companion guidance should point back to the relevant contract.
   - Skills and routing files should not become competing authority sources.
 

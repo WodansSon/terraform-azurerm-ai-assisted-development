@@ -172,6 +172,8 @@ func resourceSchema() map[string]*pluginsdk.Schema {
 
 ### State Migration Handling
 
+For a versioned resource schema change, see the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns). This fragment only transforms attributes in the old state; the registered upgrader supplies the schema version (`IMPL-SCHEMA-018`).
+
 ```go
 func migrateStateV0ToV1(ctx context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
     // Handle field renames
@@ -186,9 +188,6 @@ func migrateStateV0ToV1(ctx context.Context, rawState map[string]interface{}, me
         rawState["new_config"] = newConfig
         delete(rawState, "old_config")
     }
-
-    // Update schema version
-    rawState["schema_version"] = 1
 
     return rawState, nil
 }

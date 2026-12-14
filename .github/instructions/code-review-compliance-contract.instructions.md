@@ -259,6 +259,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: When the same surface shows a read-time or update-time discriminator guard after generic resolution, inspect delete against that same path immediately. If delete still proceeds on the generic ID without the same guard, materialize the lifecycle-symmetry concern even when no explicit foreign-variant fixture exists in the current test suite.
 
 ### REVIEW-COORD-004: Provider reviews have mandatory issue-class checks
+- Rule: For AzureRM provider reviews, route `changelog-entry` once per change-set under `REVIEW-SCOPE-007`, including when the only change is a changelog entry. This check is not restricted to Go resources.
 - Rule: For new or changed provider resources, data sources, or list resources under `internal/**/*.go`, the workflow must perform mandatory issue-class checks rather than relying on ad hoc reviewer heuristics alone.
 - Rule: The mandatory issue-class families are ownership overlap, import or read or update or delete mode-gating symmetry, destructive-path gating, poller terminal-failure handling, validator-to-doc parity for blocking conditions, companion artifact completeness, list-resource exception handling, identity/list/docs/test companion coverage, update-shape-and-residual-state behavior, optional-state-drift behavior, and upstream-minimum acceptance-test matrix coverage for brand-new managed resources with acceptance tests.
 - Rule: When the same review scope also includes changed reference docs under `website/docs/**/*.html.markdown`, the mandatory issue-class set also includes evidence-backed docs example correctness under exact `DOCS-*` support from the docs contract.
@@ -280,6 +281,7 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-COORD-005A: Family grouping prefers explicit code anchors over filename intuition
 - Rule: When the workflow groups files into a resource family, it should prefer explicit code anchors over filename intuition alone.
+- Rule: Trace the service registration to the declaring package and receiver, then locate its methods across the package. An added operation file for an existing registered Terraform type is not by itself a brand-new resource; identical receiver names in different packages do not establish shared ownership.
 - Rule: Relevant anchors include shared ID parsers, shared validation helpers, shared registration entries, shared route or association references, shared ownership or mode helpers, shared ARM ID types, and shared SDK client methods or resource paths that manage the same remote object.
 - Rule: For a variant-constrained managed surface, an unchanged sibling resource, data source, or list resource is an overlap surface when it shares the same ARM ID type or the same SDK `Get`/`Create`/`Update`/`Delete` remote-object method family, even if the sibling surface is more generic than the changed resource.
 - Rule: When those shared-ID or shared-method anchors exist, the overlap surface must be materialized as its own explicit file-path row in the matrix rather than left implicit in prose.
@@ -400,7 +402,7 @@ Committed review scope decision table:
 - Rule: Exact hard-stop text, verification markers, and other deliberately stable user-facing strings must be preserved unless there is an intentional reason to change them.
 
 ### REVIEW-SCOPE-004A: Reference docs under website/docs defer to the docs compliance contract
-- Rule: When the review scope includes files under `website/docs/**/*.html.markdown`, load and apply `.github/instructions/docs-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md` for those files.
+- Rule: When the review scope includes files under `website/docs/**/*.html.markdown`, load and apply `.github/instructions/documentation-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md` for those files.
 - Rule: For those files, the `DOCS-*` rules are the canonical documentation compliance rules.
 - Rule: The generic code review contract continues to govern overall review flow, evidence handling, classification, and output shape.
 - Rule: The docs-writer verification footer and docs-only entry-point skill output contract do not apply to `/code-review-local-changes` or `/code-review-committed-changes`.
@@ -415,6 +417,7 @@ Committed review scope decision table:
 - Rule: For `internal/**/*.go` review scope, the minimum implementation guidance set is `.github/instructions/implementation-compliance-contract.instructions.md`, `.github/instructions/implementation-guide.instructions.md`, `.github/instructions/schema-patterns.instructions.md`, `.github/instructions/azure-patterns.instructions.md`, and `.github/instructions/code-clarity-enforcement.instructions.md`.
 - Rule: For `internal/**/*_test.go` review scope, also load `.github/instructions/testing-compliance-contract.instructions.md` and `.github/instructions/testing-guidelines.instructions.md`.
 - Rule: Use those sources as the primary checklist for provider implementation and acceptance-test concerns rather than relying on stale workflow summaries.
+- Rule: For managed resources, apply `IMPL-WF-001A` (SDK model) and `IMPL-WF-001B` (package layout) to the registered resource identified under `REVIEW-COORD-005A`. Cite the applicable rule for a layout finding, not a filename from a worked example.
 
 ### REVIEW-SCOPE-005A: New resources must include required companion artifacts
 - Rule: When the review scope adds a brand-new resource under `internal/**/*.go`, review whether the required companion artifacts are present or explicitly justified.
@@ -451,7 +454,7 @@ Committed review scope decision table:
 - Rule: Do not assume that a special-case PUT or PATCH branch is safe merely because it solves one field-specific API behavior; review whether it still preserves the full set of concurrent user changes.
 
 ### REVIEW-SCOPE-005G: Create-time import guards and callback identity setup are reviewable
-- Rule: When `internal/**/*.go` create logic probes for an existing resource and returns `tf.ImportAsExistsError(...)`, review whether that branch honors `SkipImportCheckOnCreateAndAllowOverwritingExistingResources`.
+- Rule: For typed and untyped Create paths with an existing-object import check, apply `IMPL-WF-002B` to the lookup and its result, not just the error helper.
 - Rule: When `internal/**/*.go` create logic uses callback-based `...CreateCallbackThenPoll(...)` flows for a resource that supports Resource Identity, review whether the callback sets both the Terraform ID and identity through `sdk.SetIDAndIdentityCallback(...)` or an equivalent callback.
 - Rule: Treat an unconditional import-as-exists path or a callback-based create flow that omits ID-plus-identity setup as a reviewable issue because those patterns break configured overwrite behavior or leave Resource Identity unset during create.
 
@@ -463,6 +466,13 @@ Committed review scope decision table:
 ### REVIEW-SCOPE-006: Manifest and bundle changes must match shipped content expectations
 - Rule: When file manifests, release-bundle lists, or installer packaging inputs change, review whether the changed entries remain consistent with the repository structure and the expected shipped assets.
 - Rule: Treat missing or mismatched prompt, instruction, skill, or installer entries as reviewable issues when the manifest is intended to distribute them.
+
+### REVIEW-SCOPE-007: Check the AzureRM source-branch changelog entry
+- **Eligibility:** Apply `CHANGELOG-FILE-001` from the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md) against the reviewed provider revision's contributor guidance, even when no entry file changed.
+- **Committed review:** Use the complete authoritative PR file list and its PR number, or the selected complete branch diff in branch mode. Count a rename at its destination, not a deletion, an unrelated existing entry, or a file present only in the working tree. Flag a proven omission as an Issue. If the change has an entry but its filename is wrong for the confirmed PR, request the rename instead of also reporting it missing. Without a confirmed PR number, do not claim a number mismatch.
+- **Local review:** An incremental diff cannot prove branch-wide absence. For the presence check only, compare `.changelog/` against a verified branch base, accounting for branch commits, staged changes, the selected working snapshot and reviewed untracked entries. Do not broaden the review or its lint scope. Distinguish a local-only entry awaiting commit from an absent entry. If the inventory is incomplete or an entry cannot be attributed to this change, disclose the limit rather than asserting absence. An unknown PR number prevents claiming a number mismatch, not reporting a proven omission.
+- **Entry contents:** Apply `CHANGELOG-ENTRY-001` to every block of every in-scope added or changed entry, even for an exempt change or pre-PR placeholder. Read the entry and catalog from the PR/branch head, the index for staged fallback (working tree for reviewed untracked entries), or the selected working tree. If the catalog is unavailable, disclose that type/body validation was not possible; a filename is not a pass.
+- **Findings:** Report malformed or empty entries, unknown `change` labels, missing bodies, and proven body-pattern violations as Issues. Recommend a more specific approved type only when the diff and catalog identify it; do not call a valid label unknown. Emit independent filename and content defects separately with `changelog-entry` lineage under `REVIEW-HANDOFF-006A`. Changelog findings are review findings, not `azproviderlint` output.
 
 ## Acceptance-test review guidance
 

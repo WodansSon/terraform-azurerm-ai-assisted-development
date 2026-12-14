@@ -19,7 +19,7 @@ description: "Shared PR description drafting contract for the draft-pr-descripti
 - Direct Git evidence from the validated current worktree
 - Current branch diff, changed paths, commit messages, and non-ignored untracked files
 - The current worktree's `.github/pull_request_template.md` for body shape and checklist wording
-- This contract for stable AzureRM title, checklist, changelog, evidence, and output rules
+- This contract for title, checklist, changelog reporting, evidence, and output rules; the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md) for file-based entry requirements
 
 Conflict resolution:
 
@@ -27,7 +27,7 @@ Conflict resolution:
 - Direct Git outranks editor, workspace, source-control, and pull request metadata.
 - Current changed-file evidence owns implementation, documentation, and test-existence claims.
 - Explicit current-run validation output or developer-provided results own test-execution claims.
-- The current template owns body shape; this contract owns how evidence fills that shape.
+- The checked-out template owns the body text and structure. The contract governs helper comments and checkbox evidence; the contributor writes the submitted PR description.
 - The `draft-pr-description` entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
 - The routed `pr-description` skill owns drafting procedure but must not redefine this contract.
 - The schema owns the lean handoff shape only and must not introduce policy defaults.
@@ -204,7 +204,7 @@ Conflict resolution:
 ### PRDESC-EVID-001: Make only supported claims
 
 - Support claims with changed paths, compact diffs, commit subjects, explicit developer input, current-run command output, or the current template.
-- Use `Needs contributor input.` when a material fact cannot be proven.
+- Omit unsupported claims. If a missing fact matters to a template item, identify the evidence gap in a helper comment, not in visible submission text.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Conservative drafting prevents unsupported contributor claims
@@ -214,14 +214,15 @@ Conflict resolution:
 - Determine whether matching tests exist from changed-file and compact test evidence.
 - Claim tests passed only from successful current-run output or explicit developer-provided command and result evidence.
 - Do not treat test files, comments, commit messages, or prior PR text as proof that tests ran.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
+  - The provider asks contributors to run relevant tests; the evidence threshold for reporting a pass in a draft belongs to the toolkit.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
 ### PRDESC-EVID-003: Keep absent validation visible but non-blocking
 
 - When no test result is available, leave execution-dependent checklist items unchecked.
-- State briefly in `Testing` that tests were not run during drafting and summarize matching coverage only when changed-file evidence proves it exists.
+- Under Testing, note `No test execution result was supplied.` in a helper comment when applicable. Distinguish missing results from proof that tests were not run. Describe matching coverage only when the evidence supports it.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Draft generation must remain useful without automatically running acceptance tests
@@ -269,99 +270,108 @@ Conflict resolution:
 ### PRDESC-BODY-001: Preserve the current template
 
 - Start from the current worktree's `.github/pull_request_template.md`.
-- Assemble the body by inserting evidence-backed responses into the loaded template skeleton. Do not reconstruct immutable template lines from memory or substitute familiar template wording from another checkout.
-- Preserve every template line verbatim unless that line is an evidence-populated response area, an example or claim placeholder being replaced, or a checklist marker changing only from `[ ]` to `[x]`.
-- Do not rewrite, shorten, normalize, or repair template prose, links, URLs, comments, headings, checklist text, the Community Note, the rollback plan, or the final note.
-- Replace examples and placeholders that could be mistaken for contributor claims.
-- Before rendering, compare immutable template lines with the already-loaded template and restore any mismatch in memory.
-- Compare ordered URL tokens in immutable draft lines with the corresponding loaded template lines and restore every mismatch before rendering, including a valid-looking replacement URL.
+- Make only two kinds of edits: insert a standalone `<!-- Helper: ... -->` line next to the relevant field, or change an existing `[ ]` to `[x]` when the entire item is supported under `PRDESC-CHECK-*`.
+- Preserve all original text, including examples, issue placeholders, existing comments, URLs, whitespace, and pre-checked boxes. Never add a field, visible answer, instruction, or section. Leave sections with nothing useful to annotate alone.
+- Put each helper comment outside existing comments and code blocks. Paraphrase evidence containing line breaks or comment delimiters so it cannot close or nest the comment.
+- Before rendering, remove only the comments inserted by this run and undo only its checkbox edits in memory. The result must match the loaded template exactly, including its original line endings and trailing whitespace. Do not strip pre-existing comments or reset all checkboxes to perform this check.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The checked-out template is the body the developer will submit against
   - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
 
-### PRDESC-BODY-002: Explain what and why
+### PRDESC-BODY-002: Supply facts for a human-crafted description
 
 - Before drafting, reduce the compact evidence to one concise behavior inventory for each independently user-facing changed surface.
-- Draft description claims only from the atomic owner, lifecycle-path, behavior-kind, and observable-outcome records collected under `PRDESC-SCOPE-002`. Before finalizing a sentence, expand conjunctions and grouped subjects into their individual claims and verify that each expanded claim has a matching evidence record.
-- Represent every inventory item once in the description when it changes what users can configure, manage, query, observe in state, import, or rely on to prevent drift or cross-type ownership mistakes.
+- Under Description, leave the reason for choosing the solution and the explanation of end-user impact for the contributor to write. Do not draft that narrative, even inside a comment.
+- Supply each material user-facing change once as a concise helper comment. Derive claims from the owner, lifecycle path, behavior kind, and observable outcome collected under `PRDESC-SCOPE-002`.
 - Preserve lifecycle-path specificity for every behavior. Use import, create, read, update, or delete wording supported by changed evidence; do not generalize a create-only retry to all operations or an importer-only guard to all management.
 - Preserve surface attribution when combining related behavior into compact prose. A shared sentence may group surfaces or lifecycle paths only for the intersection of atomic claims proven for every named surface and path; render non-shared retries, waits, validations, guards, clearing, normalization, or outcomes as separately attributed clauses or sentences.
 - When changed update behavior actively clears a removed or disabled value that the API would otherwise retain, state that observable removal behavior compactly. Do not replace it with the SDK serialization, custom client, request payload, or polling mechanism used to implement it.
 - When compact evidence proves active clearing for multiple independently configured retained-value families, name each family compactly. Do not mention only the family observed by polling while omitting another family cleared by the same update path.
 - Do not claim newly added compatibility, support, or association behavior for an existing surface when the changed implementation only affects another behavior and the compatibility already follows from an unchanged schema or ID path.
 - Prioritize observable behavior over plumbing. Do not let client construction, registration, helper reuse, SDK shims, generated code, or vendoring displace a material schema, lifecycle, list-scope, import, computed-output, validation, or state behavior. Mention plumbing only when it is itself the user-facing change or is necessary to explain availability.
-- Keep the description proportional: combine related behaviors into compact prose rather than listing every field or implementation step.
-- Describe what changed and why without grading correctness, reporting defects, proposing fixes, or speculating about missing tests. This workflow drafts the pull request; it does not perform code review.
+- Combine related facts rather than retelling the code path. Do not grade correctness, report defects, propose fixes, or speculate about missing tests.
 - Include breaking impact and upgrade steps only when explicitly confirmed.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - Helper comments supply verifiable facts without writing the contributor's explanation required by `PRDESC-BODY-005`.
 
 ### PRDESC-BODY-003: Fill standard sections conservatively
 
 - Preserve the Community Note and rollback plan.
-- Populate existing-surface, testing, changelog, related issue, and security sections from evidence.
-- Write `No changes to security controls.` when compact evidence does not touch access control, authentication, authorization, encryption, secret handling, or logging behavior.
+- Place existing-surface, testing, changelog, related issue, and security facts in helper comments at the applicable template item. If the branch evidence does not show a security-control change, leave that section untouched rather than asserting none occurred.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Standard fallbacks keep the copy-ready body complete without invented claims
+  - Section-specific facts give the contributor a starting point without inventing claims
 
-### PRDESC-BODY-004: Include minimal AI disclosure
+### PRDESC-BODY-004: Identify known assistance; leave disclosure to the contributor
 
-- Check the template's `AI Assisted` option.
-- State exactly `AI was used to draft the PR title and description.` unless the developer supplies broader wording.
-- Do not claim AI generated implementation, tests, or documentation without explicit evidence.
+- Check the existing `AI Assisted` option. In a helper comment identify the known assistance: this helper suggested a title and annotated the template with branch evidence.
+- Leave the visible disclosure for the contributor, including any other AI use and use for PR responses. Do not infer this helper was the only AI used.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Invoking this workflow is direct AI assistance
+  - The helper can identify its own work, but only the contributor can complete the disclosure required by `PRDESC-BODY-005`.
+
+### PRDESC-BODY-005: The contributor owns the submitted description and AI disclosure
+
+- The contributor must write the PR description, explain why they chose the solution, and explain its impact on end users.
+- When AI assisted the contribution, the contributor must disclose the extent of that assistance, including whether AI was or will be used to generate PR responses.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/ai-usage.md`
+  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
 
 ## Checklist rules
 
 ### PRDESC-CHECK-001: Leave developer acknowledgements unchecked
 
-- Leave contributor-guideline acknowledgement, duplicate PR review, and issue review unchecked.
+- Leave personal attestations unchecked, including the author's explanation, guideline acknowledgement, title choice, duplicate and issue reviews, documentation quality, and any claimed personal test execution or manual verification. Evidence beside an item does not attest on the contributor's behalf.
 - Do not run searches merely to check those items.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Repository evidence cannot prove personal review or acknowledgement
 
-### PRDESC-CHECK-002: Check description and documentation from content
+### PRDESC-CHECK-002: Distinguish documentation evidence from author explanation
 
-- Check the meaningful-description item after the generated description names what changed and why.
-- Check documentation items only when every applicable user-facing surface has matching changed documentation.
-- **Provenance**: Published upstream standard.
+- A suggested title and branch facts do not complete the explanation checklist item.
+- Identify matching changed documentation; mark an objective documentation item only when every applicable surface has matching evidence and the item is not a personal attestation.
+- **Provenance**: Local safeguard.
 - **Evidence**:
+  - The provider asks contributors to tick applicable boxes. The toolkit's evidence threshold does not authorize it to attest for the author.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
 ### PRDESC-CHECK-003: Check authored tests separately from passing tests
 
-- Check authored-test items when matching changed test coverage exists.
-- Check test-passed items only under `PRDESC-EVID-002`.
-- Do not leave a combined authored-tests-and-docs item unchecked solely because tests were not run when both changed surfaces exist.
-- **Provenance**: Published upstream standard.
+- For objective, non-personal items, matching changed tests prove authored coverage, not execution; a combined item requires evidence for every part. Only mark a passing result under `PRDESC-EVID-002`. For personal items leave the box unchecked and put the evidence in Testing.
+- **Provenance**: Local safeguard.
 - **Evidence**:
+  - The provider asks contributors to run relevant acceptance tests. The toolkit uses separate evidence for test authorship and test results when annotating its draft.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
 ### PRDESC-CHECK-004: Set pull request type from classified behavior
 
 - Check every applicable type among `Bug Fix`, `New Feature`, and `Enhancement`.
 - Check `Breaking Change` only when explicitly confirmed.
-- Always check `AI Assisted`.
+- Check `AI Assisted` because this invocation establishes assistance. Only change options present in the checkout's template.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Type follows classified behavior while breaking impact requires explicit evidence
 
 ## Changelog rules
 
-### PRDESC-CHANGELOG-001: Recommend body content, not a repository edit
+### PRDESC-CHANGELOG-001: Report the provider's source-branch changelog evidence
 
-- Put recommendations only in the template's `Change Log` section.
-- Do not tell the contributor to edit `CHANGELOG.md`.
-- Use `No changelog entry recommended.` for test-only, refactoring-only, documentation-only, or deprecation-only changes.
-- **Provenance**: Published upstream standard.
+- Apply `CHANGELOG-FILE-001` from the provider changelog contract for eligibility and filenames, including when no entry appears in the change-set.
+- Under a file-based `Change Log` section, put only the observed status in a helper comment. Use the existing committed, working-tree, and untracked inventories: distinguish a committed entry from a local-only change or a committed entry with pending edits. For a rename use its destination; a deleted path is not a present file. If no entry appears, say none is in the **change-set**, not that the repository contains none. Do not frame absence as missing work for an exempt change or stop drafting because an entry is missing.
+- Identify a placeholder as such. Report a numbered path as observed; note a number mismatch only against an explicitly confirmed PR number. Without a confirmed number, do not claim a match.
+- Drafting is read-only: do not validate or generate entry contents, run changelog targets, create or rename files, stage changes, or tell the contributor to edit `CHANGELOG.md`.
+- Do not substitute changelog prose for a required file, or check the template's no-entry attestation on the contributor's behalf. Only a legacy template explicitly requesting body entries uses the line formatting below; for an exempt change in such a template use `No changelog entry recommended.` inside a helper comment.
+- **Provenance**: Local safeguard.
 - **Evidence**:
+  - The contributor's file obligation comes from the provider. Reporting only the observed status in a helper comment is the toolkit's read-only drafting policy.
+  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
 
 ### PRDESC-CHANGELOG-002: Apply user-facing categories
 
@@ -374,7 +384,7 @@ Conflict resolution:
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
 
-### PRDESC-CHANGELOG-003: Render automation-ready entries
+### PRDESC-CHANGELOG-003: Format suggestions only for legacy body-entry templates
 
 - Map `FEATURES` to `[FEATURE]`, `ENHANCEMENTS` to `[ENHANCEMENT]`, and `BUG FIXES` to `[BUG]`.
 - Start each line with the keyword followed by `* `, name full Terraform surfaces, use lower-case change wording, omit a final period, and use the Oxford comma.
@@ -388,10 +398,10 @@ Conflict resolution:
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
 
-### PRDESC-CHANGELOG-004: Do not invent breaking automation
+### PRDESC-CHANGELOG-004: Do not waive the file requirement for breaking changes
 
-- For an explicitly confirmed breaking change, render `Breaking change; maintainer-managed changelog entry required.`
-- **Provenance**: Published upstream standard.
+- For an explicitly confirmed breaking change, apply the same file-status rule as for other user-facing changes. Do not shift the contributor's file obligation to a maintainer. Only in a legacy body-entry template, keep the advisory `Breaking change; maintainer-managed changelog entry required.` rather than inventing a legacy automation keyword.
+- **Provenance**: Local safeguard.
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
 
@@ -409,7 +419,7 @@ Conflict resolution:
 ### PRDESC-ISSUE-001: Include only confirmed references
 
 - Include related issues only from explicit developer input or `#{{ISSUE_NUMBER}}` or full GitHub issue URLs in current-branch commit messages.
-- Otherwise write `No related issue confirmed.`
+- Preserve the template's issue placeholder. Put confirmed references in a helper comment, or note `No related issue was confirmed.` there if there is no confirmed reference.
 - Do not search for or infer potential issues during drafting.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -420,15 +430,15 @@ Conflict resolution:
 ### PRDESC-OUT-001: Emit one lean payload
 
 - Emit one object conforming to `.github/instructions/pr-description-draft.schema.json`.
-- Include repository identity, one title, one title explanation, the complete body, and concise evidence notes.
+- Include repository identity, one suggested title, and the annotated checkout template. Do not include a finished description, title rationale, or separate evidence notes.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - A small payload preserves deterministic presentation without carrying audit-only state
 
-### PRDESC-OUT-002: Render four sections
+### PRDESC-OUT-002: Render the title and annotated template
 
-- Render `Suggested PR Title`, `Why This Title`, `Draft PR Body`, and `Evidence Notes` in that order.
-- Put the title in a text code block and the complete body in one Markdown code block.
+- Render only `Suggested PR Title` and `Annotated PR Template`, in that order, before the verification footer.
+- Put the title in a text code block and the template source in one Markdown code block. Use a longer outer fence if the template contains fenced code; do not modify the template to fit the wrapper.
 - Do not render potential issue search results or process narration.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -478,6 +488,6 @@ Conflict resolution:
 - Do not render partial output when the lean payload fails schema validation.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Validation prevents malformed copy-ready output
+  - Validation prevents a malformed handoff from being presented to the contributor
 
 <!-- PRDESC-CONTRACT-EOF -->

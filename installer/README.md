@@ -442,7 +442,7 @@ Type the same slash commands in a Copilot chat. These four skills run only when 
 | `/code-review-local-changes` | `code-review-local-changes/SKILL.md` | Review your uncommitted changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
 | `/code-review-committed-changes` | `code-review-committed-changes/SKILL.md` | Review committed changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
 | `/code-review-docs` | `code-review-docs/SKILL.md` | Review a `website/docs/**` page for docs standards + schema parity (includes deterministic checks like `hcl` example fences, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource docs shape, function docs shape, import ID shape, and timeout readability) |
-| `/draft-pr-description` | `draft-pr-description/SKILL.md` | Draft one AzureRM pull request title and a template-preserving copy-ready body from the complete current branch change-set |
+| `/draft-pr-description` | `draft-pr-description/SKILL.md` | Suggest a title and return the checked-out AzureRM PR template with helper comments and evidence-backed boxes checked |
 
 **Example Usage:**
 ```
@@ -459,7 +459,7 @@ Type the same slash commands in a Copilot chat. These four skills run only when 
 | `code-review-local-changes/SKILL.md` | **Review uncommitted changes** with Terraform provider best practices | Use before committing to get expert feedback on your local changes; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
 | `code-review-committed-changes/SKILL.md` | **Review committed changes** for pull request feedback | Use to review git commits with detailed technical analysis; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
 | `code-review-docs/SKILL.md` | **Review a docs page** for required sections and schema parity | Open a file under `website/docs/**` and run to get patch-ready fixes (examples must use `hcl`, resource examples must be self-contained, data source examples must reflect existing-object lookups, list-resource pages must use list query examples and the correct list-resource doc shape, ephemeral-resource pages must use the `Ephemeral:` workflow, function pages must use the `Function:` workflow, include correct import IDs, and document readable timeouts) |
-| `draft-pr-description/SKILL.md` | **Draft an AzureRM pull request title and body** from current branch evidence | Returns one suggested title and a copy-ready body without opening a pull request. It includes related issues only when you supply them or the branch commit messages reference them. |
+| `draft-pr-description/SKILL.md` | **Annotate the current PR template** using branch evidence | Read the HTML comments as you write your own explanation and AI disclosure. Related issues are suggested only when supplied by you or referenced in branch commit messages. |
 
 ## 🎛️ Command Reference
 
@@ -731,7 +731,9 @@ Run the installer as usual. PowerShell and Bash copy the manifest-listed skills 
 
 Upgrades leave unrelated workspace prompts, skills, and instructions alone. Fresh installs do not require a prompts directory. In a new Copilot chat, use the same slash commands as before.
 
-To uninstall instead of upgrading, run `-Clean` (Bash: `-clean`). It removes the listed legacy prompts even if the replacement skills were never installed, and leaves unrelated workspace files alone.
+The same upgrade installs `documentation-compliance-contract.instructions.md` and removes the former `docs-compliance-contract.instructions.md` from `.github/instructions/`. Only the exact instruction paths listed in `RETIRED_INSTRUCTION_FILES` are retired.
+
+To uninstall instead of upgrading, run `-Clean` (Bash: `-clean`). It removes the listed legacy files even if their replacements were never installed, and leaves unrelated workspace files alone.
 
 ## 🎯 Workflow Skill Usage Patterns
 

@@ -78,7 +78,7 @@ Use these categories:
         - ephemeral resources
         - provider-defined functions
     - Typical signals:
-        - list resources: `*_resource_list.go`, `sdk.FrameworkListWrappedResource`, list query tests, list-resource docs
+        - list resources: service `ListResources()` registration, `sdk.FrameworkListWrappedResource`, list query tests, list-resource docs
         - ephemeral resources: `*_ephemeral.go`, `sdk.EphemeralResource`, `Open`, `EphemeralResources()`
         - provider-defined functions: `internal/provider/function/`, `terraform-plugin-framework/function.Function`, `Definition`, `Run`
 
@@ -95,55 +95,120 @@ Quick identification checklist:
 
 - Is the target under `internal/provider/function/`? -> Use the provider-defined function model
 - Is the file `*_ephemeral.go` or registered via `EphemeralResources()`? -> Use the ephemeral resource model
-- Is the work for a list resource or `*_resource_list.go`? -> Use the framework list-resource model
+- Is the work for a registered list resource? -> Use the framework list-resource model
 - Is the existing implementation receiver-based with `sdk.ResourceFunc`? -> Use the typed managed resource model
 - Is the existing implementation `*pluginsdk.Resource` with function-based CRUD? -> Use the untyped maintenance model
 - Otherwise, for a new ordinary resource or data source -> Use the typed `internal/sdk` model
 
 ### Typed Resource Structure Pattern
 
+First identify the SDK model (`IMPL-WF-001A`), then select the package layout under [`IMPL-WF-001B`](./implementation-compliance-contract.instructions.md#impl-wf-001b-select-the-managed-resources-package-layout-independently-of-its-sdk). Both examples below manage the same Terraform type, `azurerm_service_name`. In both, the service's `registration.go` owns `Resources()`; follow its entry to the receiver that implements the resource.
+
+#### Existing flat typed resource: maintain the service package
+
+Suppose `Resources()` contains `ServiceNameResource{}`, declared in `package service`. Adding an `enabled` argument changes the existing model, `Arguments()`, and the Create/Read/Update mappings **there**, plus the existing tests. The new field does not create a new resource package.
+
+```text
+internal/services/service/
+  registration.go                 Resources(): ServiceNameResource{}
+  service_name_resource.go        package service
+    ServiceNameResource           ResourceType, Description, IDValidationFunc, Identity
+    ServiceNameResourceModel      ModelObject; fields tagged with tfschema
+    Arguments, Attributes         configurable enabled; computed endpoint
+    Create, Read, Update, Delete  methods on ServiceNameResource
+    flatten                       helper used by Read and the list companion
+  service_name_resource_test.go   package service_test; resource lifecycle and import tests
+  service_name_data_source.go     data source and its Read (when present)
+  service_name_data_source_test.go
+  service_name_resource_list.go   separately registered list resource (when present)
+  service_name_resource_list_test.go
+```
+
+For example, the service-root declaration and model accessor are in `service_name_resource.go`:
+
 ```go
-type ServiceNameResourceModel struct {
-    Name              string            `tfschema:"name"`
-    ResourceGroup     string            `tfschema:"resource_group_name"`
-    Location          string            `tfschema:"location"`
-    Sku               string            `tfschema:"sku_name"`
-    Enabled           bool              `tfschema:"enabled"`
-    TimeoutSeconds    int64             `tfschema:"timeout_seconds"`
-    Configuration     []ConfigModel     `tfschema:"configuration"`
-    Tags              map[string]string `tfschema:"tags"`
-
-    // Computed attributes
-    Id                string            `tfschema:"id"`
-    Endpoint          string            `tfschema:"endpoint"`
-    Status            string            `tfschema:"status"`
-}
-
-type ConfigModel struct {
-    Setting1 string `tfschema:"setting1"`
-    Setting2 string `tfschema:"setting2"`
-}
-
 type ServiceNameResource struct{}
 
+func (r ServiceNameResource) ModelObject() any {
+    return &ServiceNameResourceModel{}
+}
+```
+
+Use the schema and CRUD bodies below with `ServiceNameResource` as receiver in that file. Keep an existing custom importer, diff hook, validator, or shared helper with its actual owner; do not move it to satisfy the diagram. For a complete provider example, compare the [flat typed implementation](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go), its [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/registration.go), and its [acceptance tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource_test.go). This historical example illustrates placement, not which SDK helpers a different checkout exports.
+
+#### New or migrated typed resource: use the resource package
+
+For the same change in a split resource, `Resources()` contains `service_name.Resource{}`. The service imports the child package; the child does not import the service root. Follow `(r Resource)` **within that package**: add `enabled` to the model and schema, write it in Create and Update, flatten it on Read, and extend the same resource's tests.
+
+```text
+internal/services/service/
+  registration.go                 Resources(): service_name.Resource{}
+  resources/service_name/         package service_name
+    resource.go                   Resource, ResourceType, Description, IDValidationFunc, Identity
+    r_models.go                   ServiceNameResourceModel, ModelObject
+    r_schema.go                   Arguments, Attributes
+    r_create.go                   Create
+    r_read.go                     Read
+    r_update.go                   Update (if supported)
+    r_delete.go                   Delete
+    r_flatten.go                  shared flatten helper (if extracted)
+    resource_test.go              package service_name_test; resource lifecycle and import tests
+    data_source.go                data source and its Read (when present)
+    data_source_test.go
+    list.go                       separately registered list resource (when present)
+    list_test.go
+```
+
+Compare the [same Terraform resource in its migrated package](https://github.com/hashicorp/terraform-provider-azurerm/tree/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule) and its [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/registration.go). The package contains complete schema, model, CRUD, flatten, identity, list, and test examples. A small scaffold can keep the declarations in `resource.go` before splitting them; neither diagram is a mandatory file inventory. For applicable identity and list obligations see `IMPL-WF-002`.
+
+**`resource.go`** in the split example (`service_name_resource.go` on the flat receiver):
+
+```go
+type Resource struct{}
+
 var (
-    _ sdk.Resource           = ServiceNameResource{}
-    _ sdk.ResourceWithUpdate = ServiceNameResource{}
+    _ sdk.ResourceWithUpdate   = Resource{}
+    _ sdk.ResourceWithIdentity = Resource{}
 )
 
-func (r ServiceNameResource) ResourceType() string {
+func (r Resource) ResourceType() string {
     return "azurerm_service_name"
 }
 
-func (r ServiceNameResource) ModelObject() interface{} {
+func (r Resource) Description() string {
+    return "Manages a Service Name."
+}
+
+func (r Resource) IDValidationFunc() pluginsdk.SchemaValidateFunc {
+    return servicenametype.ValidateServiceNameID
+}
+
+func (r Resource) Identity() resourceids.ResourceId {
+    return new(servicenametype.ServiceNameId)
+}
+```
+
+**`r_models.go`** (same fields and tags in the flat resource file):
+
+```go
+type ServiceNameResourceModel struct {
+    Name          string            `tfschema:"name"`
+    ResourceGroup string            `tfschema:"resource_group_name"`
+    Location      string            `tfschema:"location"`
+    Enabled       bool              `tfschema:"enabled"`
+    Tags          map[string]string `tfschema:"tags"`
+    Endpoint      string            `tfschema:"endpoint"`
+}
+
+func (r Resource) ModelObject() any {
     return &ServiceNameResourceModel{}
 }
+```
 
-func (r ServiceNameResource) IDValidationFunc() pluginsdk.SchemaValidateFunc {
-    return parse.ValidateServiceNameID
-}
+**`r_schema.go`** (same schema methods on the flat receiver):
 
-func (r ServiceNameResource) Arguments() map[string]*pluginsdk.Schema {
+```go
+func (r Resource) Arguments() map[string]*pluginsdk.Schema {
     return map[string]*pluginsdk.Schema{
         "name": {
             Type:         pluginsdk.TypeString,
@@ -153,16 +218,17 @@ func (r ServiceNameResource) Arguments() map[string]*pluginsdk.Schema {
         },
         "resource_group_name": commonschema.ResourceGroupName(),
         "location": commonschema.Location(),
-        "tags": tags.Schema(),
+        "enabled": {
+            Type:     pluginsdk.TypeBool,
+            Optional: true,
+            Default:  false,
+        },
+        "tags": commonschema.Tags(),
     }
 }
 
-func (r ServiceNameResource) Attributes() map[string]*pluginsdk.Schema {
+func (r Resource) Attributes() map[string]*pluginsdk.Schema {
     return map[string]*pluginsdk.Schema{
-        "id": {
-            Type:     pluginsdk.TypeString,
-            Computed: true,
-        },
         "endpoint": {
             Type:     pluginsdk.TypeString,
             Computed: true,
@@ -173,22 +239,26 @@ func (r ServiceNameResource) Attributes() map[string]*pluginsdk.Schema {
 
 ### Typed CRUD Operations Pattern
 
+These are methods of the same resource in the [two layouts above](#typed-resource-structure-pattern), not two SDKs. `serviceclient` and `servicenametype` stand for the service client and generated resource SDK in the target checkout. The illustrative API accepts a string location, pointer-valued properties and a pointer to a map of string tags; check the real client's shapes before adapting these bodies.
+
+**Create:** `r_create.go` on `Resource`, or `service_name_resource.go` on `ServiceNameResource`. `IMPL-WF-002B` gates only the import-conflict lookup.
+
 ```go
-func (r ServiceNameResource) Create() sdk.ResourceFunc {
+func (r Resource) Create() sdk.ResourceFunc {
     return sdk.ResourceFunc{
         Timeout: 30 * time.Minute,
         Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            client := metadata.Client.ServiceName.ResourceClient
-            subscriptionId := metadata.Client.Account.SubscriptionId
+            client := serviceclient.From(metadata.Client).ResourceClient
+            subscriptionId := account.From(metadata.Client).SubscriptionId
 
             var model ServiceNameResourceModel
             if err := metadata.Decode(&model); err != nil {
                 return fmt.Errorf("decoding: %+v", err)
             }
 
-            id := parse.NewServiceNameID(subscriptionId, model.ResourceGroup, model.Name)
+            id := servicenametype.NewServiceNameID(subscriptionId, model.ResourceGroup, model.Name)
 
-            if !metadata.Client.Features.SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
+            if !features.From(metadata.Client).SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
                 existing, err := client.Get(ctx, id)
                 if err != nil && !response.WasNotFound(existing.HttpResponse) {
                     return fmt.Errorf("checking for presence of existing %s: %+v", id, err)
@@ -200,7 +270,7 @@ func (r ServiceNameResource) Create() sdk.ResourceFunc {
             }
 
             properties := servicenametype.Resource{
-                Location: model.Location,
+                Location: location.Normalize(model.Location),
                 Properties: &servicenametype.ResourceProperties{
                     Enabled: pointer.To(model.Enabled),
                 },
@@ -212,18 +282,22 @@ func (r ServiceNameResource) Create() sdk.ResourceFunc {
             }
 
             metadata.SetID(id)
-            return nil
+            return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
         },
     }
 }
+```
 
-func (r ServiceNameResource) Read() sdk.ResourceFunc {
+**Read:** `r_read.go` on `Resource`, or the same service-root file on `ServiceNameResource`. Only a not-found response removes the object. If a list resource also needs the state mapping, keep that mapping in a shared flatten helper.
+
+```go
+func (r Resource) Read() sdk.ResourceFunc {
     return sdk.ResourceFunc{
         Timeout: 5 * time.Minute,
         Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            client := metadata.Client.ServiceName.ResourceClient
+            client := serviceclient.From(metadata.Client).ResourceClient
 
-            id, err := parse.ServiceNameID(metadata.ResourceData.Id())
+            id, err := servicenametype.ParseServiceNameID(metadata.ResourceData.Id())
             if err != nil {
                 return err
             }
@@ -231,7 +305,6 @@ func (r ServiceNameResource) Read() sdk.ResourceFunc {
             resp, err := client.Get(ctx, *id)
             if err != nil {
                 if response.WasNotFound(resp.HttpResponse) {
-                    metadata.Logger.Debugf("[DEBUG] %s was not found - removing from state", id)
                     return metadata.MarkAsGone(id)
                 }
                 return fmt.Errorf("retrieving %s: %+v", id, err)
@@ -245,20 +318,78 @@ func (r ServiceNameResource) Read() sdk.ResourceFunc {
             state := ServiceNameResourceModel{
                 Name:          id.ServiceName,
                 ResourceGroup: id.ResourceGroupName,
-                Location:      pointer.From(model.Location),
+                Location:      location.Normalize(model.Location),
                 Tags:          pointer.From(model.Tags),
             }
 
             if props := model.Properties; props != nil {
-                state.Enabled = pointer.FromBool(props.Enabled, false)
-                state.Endpoint = pointer.FromString(props.Endpoint, "")
+                state.Enabled = pointer.From(props.Enabled)
+                state.Endpoint = pointer.From(props.Endpoint)
             }
 
+            if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id); err != nil {
+                return err
+            }
             return metadata.Encode(&state)
         },
     }
 }
 ```
+
+**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. This illustrative client supports a partial update of `enabled` and `tags` together. Select the payload and clear semantics from the service API, not the file layout.
+
+```go
+func (r Resource) Update() sdk.ResourceFunc {
+    return sdk.ResourceFunc{
+        Timeout: 30 * time.Minute,
+        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
+            client := serviceclient.From(metadata.Client).ResourceClient
+            id, err := servicenametype.ParseServiceNameID(metadata.ResourceData.Id())
+            if err != nil {
+                return err
+            }
+            var model ServiceNameResourceModel
+            if err := metadata.Decode(&model); err != nil {
+                return fmt.Errorf("decoding: %+v", err)
+            }
+            patch := servicenametype.ResourcePatch{}
+            if metadata.ResourceData.HasChange("enabled") {
+                patch.Properties = &servicenametype.ResourceProperties{Enabled: pointer.To(model.Enabled)}
+            }
+            if metadata.ResourceData.HasChange("tags") {
+                patch.Tags = &model.Tags
+            }
+            if err := client.UpdateThenPoll(ctx, *id, patch); err != nil {
+                return fmt.Errorf("updating %s: %+v", id, err)
+            }
+            return nil
+        },
+    }
+}
+```
+
+**Delete:** `r_delete.go` on `Resource`, or the flat receiver's resource file.
+
+```go
+func (r Resource) Delete() sdk.ResourceFunc {
+    return sdk.ResourceFunc{
+        Timeout: 30 * time.Minute,
+        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
+            client := serviceclient.From(metadata.Client).ResourceClient
+            id, err := servicenametype.ParseServiceNameID(metadata.ResourceData.Id())
+            if err != nil {
+                return err
+            }
+            if err := client.DeleteThenPoll(ctx, *id); err != nil {
+                return fmt.Errorf("deleting %s: %+v", id, err)
+            }
+            return nil
+        },
+    }
+}
+```
+
+**Acceptance coverage:** The [same basic and import test pattern](./testing-guidelines.instructions.md#-efficient-testing-with-importstep) belongs in `service_name_resource_test.go` (`package service_test`) for the flat resource, or `resources/service_name/resource_test.go` (`package service_name_test`) for the split resource. Both target `azurerm_service_name`. For the `enabled` change, extend coverage for the configuration transition in the existing resource suite, not in list query tests.
 
 ### Untyped Resource Structure Pattern
 
@@ -289,24 +420,26 @@ func resourceServiceName() *pluginsdk.Resource {
                 ForceNew:     true,
                 ValidateFunc: validation.StringIsNotEmpty,
             },
-            "location": commonschema.Location(),
             "resource_group_name": commonschema.ResourceGroupName(),
+            "location": commonschema.Location(),
             "tags": commonschema.Tags(),
         },
     }
 }
 
-func resourceServiceNameCreate(ctx context.Context, d *pluginsdk.ResourceData, meta interface{}) error {
-    client := meta.(*clients.Client).ServiceName.ResourceClient
-    subscriptionId := meta.(*clients.Client).Account.SubscriptionId
+func resourceServiceNameCreate(d *pluginsdk.ResourceData, meta any) error {
+    client := serviceclient.From(meta).ResourceClient
+    subscriptionId := account.From(meta).SubscriptionId
+    ctx, cancel := timeouts.ForCreate(meta, d)
+    defer cancel()
 
     name := d.Get("name").(string)
     resourceGroupName := d.Get("resource_group_name").(string)
-    location := azure.NormalizeLocation(d.Get("location").(string))
+    normalizedLocation := location.Normalize(d.Get("location").(string))
 
     id := parse.NewServiceNameID(subscriptionId, resourceGroupName, name)
 
-    if !meta.(*clients.Client).Features.SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
+    if !features.From(meta).SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
         existing, err := client.Get(ctx, id)
         if err != nil && !response.WasNotFound(existing.HttpResponse) {
             return fmt.Errorf("checking for existing %s: %+v", id, err)
@@ -317,7 +450,7 @@ func resourceServiceNameCreate(ctx context.Context, d *pluginsdk.ResourceData, m
     }
 
     parameters := servicenametype.Resource{
-        Location: location,
+        Location: normalizedLocation,
         Properties: &servicenametype.ResourceProperties{
             // Add properties here
         },
@@ -332,7 +465,7 @@ func resourceServiceNameCreate(ctx context.Context, d *pluginsdk.ResourceData, m
     }
 
     d.SetId(id.ID())
-    return resourceServiceNameRead(ctx, d, meta)
+    return resourceServiceNameRead(d, meta)
 }
 ```
 
@@ -360,64 +493,23 @@ Use the ID-plus-identity callback form for resources that support Resource Ident
 
 ### Import Management Pattern
 
+Follow the provider checkout's `.golangci.yml` and import only the packages the file uses. In this example, the standard library comes first. The Azure helper and provider packages share one alphabetized group. If a file needs a blank (`_`) import for side effects, the configured `gci` order places it between those groups.
+
 ```go
 import (
-    // Standard library imports first
-    "context"
-    "fmt"
-    "log"
-    "time"
+	"fmt"
 
-    // External dependencies second
-    "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-    "github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
-
-    // Internal imports last
-    "github.com/hashicorp/terraform-provider-azurerm/internal/clients"
-    "github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
-    "github.com/hashicorp/terraform-provider-azurerm/utils"
+	"github.com/hashicorp/go-azure-helpers/resourcemanager/commonschema"
+	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
+	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/validation"
 )
 ```
+
+In service implementations, use `internal/tf/pluginsdk` for schema types and `internal/tf/validation` for the validators it exposes. When a resource needs a service client, import `internal/services/{{SERVICE_NAME}}/client` as `{{SERVICE_NAME}}client`. Call its `From(metadata.Client)` in a typed callback or `From(meta)` in an untyped handler instead of importing or asserting `*clients.Client`.
 
 ### CustomizeDiff Import Requirements
 
-**IMPORTANT**: The dual import pattern is **only** required for specific scenarios:
-
-**When DUAL IMPORTS are Required (Typed Resources):**
-```go
-import (
-    "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"            // For *schema.ResourceDiff
-    "github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk" // For helpers
-)
-
-// When using *schema.ResourceDiff directly in CustomizeDiff functions
-CustomizeDiff: pluginsdk.All(
-    pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
-        // Custom validation using *schema.ResourceDiff
-        return nil
-    }),
-),
-```
-
-**When SINGLE IMPORT is Sufficient (Untyped Resources):**
-```go
-import (
-    "github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk" // Only this import needed
-)
-
-// When using *pluginsdk.ResourceDiff in CustomizeDiffShim functions
-CustomizeDiff: pluginsdk.CustomDiffWithAll(
-    pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *pluginsdk.ResourceDiff, v interface{}) error {
-        // Custom validation using *pluginsdk.ResourceDiff (which is an alias for *schema.ResourceDiff)
-        return nil
-    }),
-),
-```
-
-**Rule of Thumb:**
-- **Typed Resources**: Usually need dual imports `schema` and `pluginsdk` when using `*schema.ResourceDiff` directly
-- **Untyped Resources**: Usually only need `pluginsdk` import when using `*pluginsdk.ResourceDiff`
-- **Check the function signature**: If you see `*pluginsdk.ResourceDiff` or `pluginsdk.CustomDiffWithAll`, single import is sufficient
+A typed resource returns an `sdk.ResourceFunc` from its `CustomizeDiff()` method. An untyped resource sets `CustomizeDiff` on `pluginsdk.Resource`. Service code that names the diff type uses `*pluginsdk.ResourceDiff` from `internal/tf/pluginsdk`; neither callback needs a direct `helper/schema` import. See [CustomizeDiff Validation Patterns](#customizediff-validation-patterns) for both forms.
 
 ---
 
@@ -428,9 +520,7 @@ CustomizeDiff: pluginsdk.CustomDiffWithAll(
 ### Naming Conventions
 
 #### Package Names
-- Use lowercase, single-word package names
-- Match the service name (e.g., `compute`, `storage`, `network`)
-- Avoid underscores or mixed caps
+- Use the declaring package: the service name for a flat resource, or the resource directory's name (including underscores) for a per-resource package. Acceptance tests use the corresponding external `_test` package.
 
 #### Function Names
 - **Exported functions**: PascalCase (e.g., `CreateResource`, `ValidateInput`)
@@ -438,7 +528,7 @@ CustomizeDiff: pluginsdk.CustomDiffWithAll(
 
 **Typed Resource Implementation:**
 - **Resource struct methods**: Use receiver methods on struct types
-  - Examples: `(r ServiceNameResource) Create()`, `(r ServiceNameResource) Read()`
+  - Examples: `(r ServiceNameResource) Create()` in the flat example, `(r Resource) Create()` in the resource package
 - **Model structs**: Use PascalCase with descriptive suffixes
   - Examples: `ServiceNameModel`, `ServiceNameDataSourceModel`
 
@@ -457,26 +547,8 @@ CustomizeDiff: pluginsdk.CustomDiffWithAll(
 ### Error Handling Standards
 
 #### Typed Resource Error Patterns
-```go
-// Use metadata.Decode for model decoding errors
-var model ServiceNameModel
-if err := metadata.Decode(&model); err != nil {
-    return fmt.Errorf("decoding: %+v", err)
-}
 
-// Use metadata.Logger only for distinct diagnostics that add value beyond Terraform core/provider-native logging
-metadata.Logger.Debugf("[DEBUG] %s was not found - removing from state", id)
-
-// Use metadata.ResourceRequiresImport for import conflicts
-if !response.WasNotFound(existing.HttpResponse) {
-    return metadata.ResourceRequiresImport(r.ResourceType(), id)
-}
-
-// Use metadata.MarkAsGone for deleted resources
-if response.WasNotFound(resp.HttpResponse) {
-    return metadata.MarkAsGone(id)
-}
-```
+See the [typed Read error example](./error-patterns.instructions.md#typed-resource-error-patterns) for a missing object or failed lookup and the [typed Create example](#typed-crud-operations-pattern) for model decoding and the overwrite-aware import check.
 
 #### UnTyped Error Patterns
 ```go
@@ -504,9 +576,7 @@ if response.WasNotFound(resp.HttpResponse) {
 ### File Organization
 
 #### Directory Structure
-- **Resource files**: `internal/services/[service]/[resource_type]_resource.go`
-- **Resource Test files**: Same directory and name as source with `_test.go` suffix
-- **Data source files**: `internal/services/[service]/[resource_type]_data_source.go`
+- **Resources, data source and list companions, and tests**: See the [two file layouts](#typed-resource-structure-pattern); do not infer the owning resource from a basename such as `r_read.go` or `resource_test.go`.
 - **Validation files**: Reserve `internal/services/[service]/validate/` for genuinely complex bespoke schema validators, using subject-specific names with matching `_test.go` coverage
 - **Utility files**: Group other related functions (e.g., `parse.go`, `flatten.go`, `expand.go`)
 - **Registration**: Each service has a `registration.go` file
@@ -531,18 +601,21 @@ Validation placement note:
 
 ## 🎨 Coding Style
 
-### Copyright Header (Required)
+### Copyright Header
 
-Use the provider checkout's `.licenserc.yaml` for files covered by `header.paths` and not excluded by `header.paths-ignore`.
+For example, if the checkout's `header.license.content` specifies 2026, the header for a new Go file covered by [IMPL-CODE-003](./implementation-compliance-contract.instructions.md#impl-code-003-use-the-provider-revisions-go-copyright-policy) looks like this:
 
-- **Adding a missing Go header:** Use `header.license.content`, prefixing each line with `// `. Use the configured year, not the current calendar year.
-- **Reviewing an existing header:** Check it against `header.license.pattern`. Do not flag or rewrite a header solely because its year differs from the new-file template if the pattern accepts it.
-- If the reviewed revision predates `.licenserc.yaml`, follow that revision's copyright tooling and guidance. Do not apply a newer branch's template or infer a required year without evidence.
+```go
+// Copyright IBM Corp. 2014, 2026
+// SPDX-License-Identifier: MPL-2.0
+```
+
+In that same checkout, an existing header ending its copyright line with `2025` needs no change if the whole header matches `header.license.pattern`.
 
 ### Code Formatting (gofmt/gofumpt Enforced)
 - **gofmt**: All Go code must be formatted with `gofmt` (automatically handled by most editors)
 - **gofumpt**: Use `gofumpt` for stricter formatting that enforces additional style rules beyond gofmt
-- **goimports**: Use `goimports` to automatically organize import statements
+- **Imports**: The provider's `make goimports` target runs both `goimports` and `gci`; standalone `goimports` can preserve incorrect groups. See [Import Management Pattern](#import-management-pattern).
 - **Indentation**: Use tabs (Go standard, handled by gofmt/gofumpt)
 - **Line Length**: Aim for 120 characters max, break longer lines sensibly
 
@@ -649,7 +722,7 @@ if props.Name != nil {
 - Use `pointer.FromEnum(...)` only when dereferencing an SDK/API enum pointer such as `*EnumType` from an Azure model.
 - Use `pointer.ToEnum[...]` only when assigning a Terraform/config string into an SDK/API field that expects `*EnumType`.
 - Do not use `pointer.FromEnum(...)` or `pointer.ToEnum[...]` with `diff.Get(...)`, `GetRawConfig()`, decoded schema maps, or other Terraform values because those values are not enum pointers.
-- In `CustomizeDiff`, continue using `diff.Get(...)` for required values and `GetRawConfig()` when the logic must distinguish unset values from known-after-apply or zero values.
+- For plan-time presence and knownness, see [CustomizeDiff Validation Patterns](#customizediff-validation-patterns).
 
 ```go
 // GOOD - Flatten an SDK enum pointer into Terraform state
@@ -692,33 +765,8 @@ if props.DisplayName != nil {
 ### Client Management Pattern
 
 #### Typed Resource Client Usage
-```go
-// Use metadata.Client for accessing clients
-client := metadata.Client.ServiceName.ResourceClient
-subscriptionId := metadata.Client.Account.SubscriptionId
 
-// Use pointer package for pointer operations
-enabled := pointer.To(true)
-name := pointer.To("example")
-
-// Use structured logging only for distinct diagnostics, not generic CRUD lifecycle narration
-metadata.Logger.Debugf("[DEBUG] %s was not found - removing from state", id)
-
-// Use proper error context with typed resource
-if err := client.CreateOrUpdateThenPoll(ctx, id, properties); err != nil {
-    return fmt.Errorf("creating %s: %+v", id, err)
-}
-
-// Use metadata for resource ID management
-metadata.SetID(id)
-
-// Use metadata for state encoding/decoding
-var model ServiceNameModel
-if err := metadata.Decode(&model); err != nil {
-    return fmt.Errorf("decoding: %+v", err)
-}
-return metadata.Encode(&model)
-```
+Use the service's `From(metadata.Client)` accessor for its client and `account.From(metadata.Client)` for account details, as shown in the [typed Create and Read examples](#typed-crud-operations-pattern).
 
 #### Untyped Client Usage
 ```go
@@ -741,27 +789,26 @@ if err := client.CreateOrUpdateThenPoll(ctx, id, parameters); err != nil {
 ### Schema Design Patterns
 
 #### Common Schema Patterns
-```go
-// Use common Azure schema helpers
-"location": commonschema.Location(),
-"resource_group_name": commonschema.ResourceGroupName(),
-"tags": commonschema.Tags(),
 
-// Consistent validation
+For this resource, `name` identifies the final ID segment and `resource_group_name` identifies its parent. The following entries are from its argument map:
+
+```go
 "name": {
     Type:         pluginsdk.TypeString,
     Required:     true,
     ForceNew:     true,
     ValidateFunc: validation.StringIsNotEmpty,
 },
-
-// Proper ForceNew usage
+"resource_group_name": commonschema.ResourceGroupName(),
+"location":            commonschema.Location(),
 "size": {
     Type:     pluginsdk.TypeString,
     Optional: true,
-    // Omitting ForceNew defaults to false, allowing in-place updates
 },
+"tags": commonschema.Tags(),
 ```
+
+Omitting `ForceNew` does not implement an update to `size`; verify that the resource's Update path applies the change. See [Field Ordering Standards](./schema-patterns.instructions.md#field-ordering-standards) for a typed schema with separate computed attributes.
 
 #### ValidateFunc Patterns
 
@@ -1004,7 +1051,7 @@ Rule: evaluate in order and stop at the first matching condition.
 
 - If the target is under `internal/provider/function/` -> Use the provider-defined function model
 - Else if the target is an ephemeral resource (`*_ephemeral.go` or `EphemeralResources()`) -> Use the ephemeral resource model
-- Else if the target is a list resource (`*_resource_list.go` or `sdk.FrameworkListWrappedResource`) -> Use the framework list-resource model
+- Else if the target is a list resource (ListResources registration or sdk.FrameworkListWrappedResource) -> Use the framework list-resource model
 - Else if this is maintenance of an existing `*pluginsdk.Resource` implementation -> Continue the untyped maintenance model
 - Else if this is a new ordinary resource or data source -> Use the typed resource implementation model
 - Else if this is an explicit major refactor of an existing untyped implementation -> Consider migration to the typed resource implementation model
@@ -1012,6 +1059,7 @@ Rule: evaluate in order and stop at the first matching condition.
 
 After choosing the model:
 
+- For a typed managed resource -> Resolve its package layout under IMPL-WF-001B before choosing files
 - For ordinary managed resources and data sources -> Define model structs (typed) or schema (untyped), implement identity, CRUD, validation, tests, and docs
 - For list resources -> Implement resource identity first, then the list wrapper, list tests, and list-resource docs
 - For ephemeral resources -> Implement `Metadata`, `Configure`, `Schema`, and `Open`, then add docs and Terraform 1.10-gated tests
@@ -1083,41 +1131,18 @@ Use this guide for the surrounding patterns and examples, and use the skill for:
 ### Common Implementation Patterns
 
 #### Quick Pattern Reference
+
+- Choosing files or reviewing a move: see the [two typed layouts](#typed-resource-structure-pattern) and the [before-and-after review walkthrough](./migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move).
+- Parsing IDs and obtaining the client: use [parser precedence](#resource-id-parser-precedence) and the [service client accessors](#import-management-pattern) for the target checkout.
+- Import conflicts, ID and identity writes, missing objects, and state encoding: follow the [typed CRUD examples](#typed-crud-operations-pattern) or the [untyped example](#untyped-resource-structure-pattern) for the selected SDK.
+
+Use `pointer.From` when nil means the Go zero value. If nil means a specific nonzero default but an explicitly empty string is meaningful, preserve that distinction:
+
 ```go
-// AZURE RESOURCE ID PARSING
-id, err := parse.ServiceNameID(metadata.ResourceData.Id())
-if err != nil {
-    return err
+name := "default"
+if response.Name != nil {
+    name = pointer.From(response.Name)
 }
-
-// AZURE API CLIENT ACCESS (Typed)
-client := metadata.Client.ServiceName.ResourceClient
-
-// AZURE API CLIENT ACCESS (Untyped)
-client := meta.(*clients.Client).ServiceName.ResourceClient
-
-// ERROR HANDLING WITH CONTEXT
-if err != nil {
-    return fmt.Errorf("creating %s: %+v", id, err)
-}
-
-// AZURE RESOURCE EXISTENCE CHECK
-if !response.WasNotFound(existing.HttpResponse) {
-    return metadata.ResourceRequiresImport(r.ResourceType(), id)
-}
-
-// POINTER OPERATIONS
-enabled := pointer.To(true)
-value := pointer.From(response.Enabled)
-valueWithDefault := pointer.FromString(response.Name, "default")
-
-// AZURE RESOURCE STATE MANAGEMENT (Typed)
-metadata.SetID(id)
-return metadata.Encode(&model)
-
-// AZURE RESOURCE CLEANUP (Untyped)
-d.SetId("")
-return nil
 ```
 
 ### Azure-Specific Coding Patterns
@@ -1153,115 +1178,50 @@ func expandPolicy(input []interface{}) *azuretype.Policy {
 
 #### CustomizeDiff Validation Patterns
 
-**Typed Resource CustomizeDiff Pattern:**
+Suppose a resource accepts a required string `mode` and an optional boolean `enabled`. Its only invalid combination is `mode = "active"` with an **explicit** `enabled = false`. Omission is valid even if the schema supplies a default. This illustrates `IMPL-SCHEMA-013` in the [implementation contract](./implementation-compliance-contract.instructions.md), not a constraint on any Azure service.
+
 ```go
-// NOTE: Typed resources typically use dual imports when using *schema.ResourceDiff directly
-import (
-    "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"            // For *schema.ResourceDiff
-    "github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk" // For helpers
-)
-
-// Typed resource CustomizeDiff implementation
-func (r ServiceNameResource) CustomizeDiff() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            var model ServiceNameModel
-            if err := metadata.Decode(&model); err != nil {
-                return fmt.Errorf("decoding: %+v", err)
-            }
-
-            // Azure SKU validation for typed resources
-            if model.SkuName == "Premium" && !model.ZoneRedundant {
-                return fmt.Errorf("`zone_redundant` must be true for Premium SKU")
-            }
-
-            return nil
-        },
-    }
+func validateExampleConfig(diff *pluginsdk.ResourceDiff) error {
+	raw := diff.GetRawConfig()
+	if !raw.IsKnown() || raw.IsNull() {
+		return nil
+	}
+	mode, enabled := raw.GetAttr("mode"), raw.GetAttr("enabled")
+	if !mode.IsKnown() || mode.IsNull() || !enabled.IsKnown() || enabled.IsNull() {
+		return nil
+	}
+	if mode.AsString() == "active" && !enabled.True() {
+		return fmt.Errorf("`enabled` cannot be `false` when `mode` is `active`")
+	}
+	return nil
 }
 ```
 
-**Untyped Resource CustomizeDiff Pattern:**
+In the typed callback the diff is `metadata.ResourceDiff`. `metadata.DecodeDiff(&model)` reads planned values when a model is useful; it cannot tell whether a zero value means unknown, unset, or explicitly configured.
+
 ```go
-// NOTE: Untyped resources often use single import with *pluginsdk.ResourceDiff
-import (
-    "github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk" // Only this import needed
-)
-
-// Untyped resource CustomizeDiff implementation
-func resourceServiceName() *pluginsdk.Resource {
-    return &pluginsdk.Resource{
-        Create: resourceServiceNameCreate,
-        Read:   resourceServiceNameRead,
-        Update: resourceServiceNameUpdate,
-        Delete: resourceServiceNameDelete,
-
-        Schema: map[string]*pluginsdk.Schema{
-            // Schema definitions
-        },
-
-        CustomizeDiff: pluginsdk.CustomDiffWithAll(
-            pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *pluginsdk.ResourceDiff, v interface{}) error {
-                // Azure SKU validation
-                if diff.Get("sku_name").(string) == "Premium" && !diff.Get("zone_redundant").(bool) {
-                    return fmt.Errorf("`zone_redundant` must be true for Premium SKU")
-                }
-
-                // Azure region constraints
-                location := diff.Get("location").(string)
-                if location == "West US" && diff.Get("advanced_features").(bool) {
-                    return fmt.Errorf("advanced features not available in West US region")
-                }
-
-                return nil
-            }),
-            // Force recreation for immutable Azure properties
-            pluginsdk.ForceNewIfChange("location", func(ctx context.Context, old, new, meta interface{}) bool {
-                return old.(string) != new.(string)
-            }),
-
-            // Programmatic ForceNew for complex state transitions
-            pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *pluginsdk.ResourceDiff, v interface{}) error {
-                oldSkuProfile, newSkuProfile := diff.GetChange("sku_profile")
-                oldSkuProfileList := oldSkuProfile.([]interface{})
-                newSkuProfileList := newSkuProfile.([]interface{})
-
-                // Detect complex state transition requiring recreation
-                skuProfileBeingRemoved := len(oldSkuProfileList) > 0 && len(newSkuProfileList) == 0
-                if skuProfileBeingRemoved {
-                    oldSkuName, newSkuName := diff.GetChange("sku_name")
-
-                    // Force recreation for Azure API constraint
-                    if oldSkuName.(string) == "Mix" && newSkuName.(string) != "Mix" {
-                        if err := diff.ForceNew("sku_profile"); err != nil {
-                            return fmt.Errorf("forcing new resource when removing `sku_profile` with `sku_name` change from `Mix`: %+v", err)
-                        }
-                    }
-                }
-                return nil
-            }),
-        ),
-    }
+func (r ExampleResource) CustomizeDiff() sdk.ResourceFunc {
+	return sdk.ResourceFunc{
+		Timeout: 5 * time.Minute,
+		Func: func(_ context.Context, metadata sdk.ResourceMetaData) error {
+			if metadata.ResourceDiff == nil {
+				return nil
+			}
+			return validateExampleConfig(metadata.ResourceDiff)
+		},
+	}
 }
 ```
 
-**Key Differences:**
-- **Typed Resources**: Use receiver methods and `sdk.ResourceFunc` patterns, validate against model structs
-- **Untyped Resources**: Use function-based patterns and `*schema.ResourceDiff` for field access
-- **Import Requirements**: Typed typically need dual imports, untyped often use single import
-- **Validation Style**: Typed validate against decoded models, untyped use `diff.Get()` patterns
+In an untyped `pluginsdk.Resource` the callback receives the diff directly:
 
-**🚨 CRITICAL: AI Schema Definition Verification Requirement**
+```go
+CustomizeDiff: func(_ context.Context, diff *pluginsdk.ResourceDiff, _ interface{}) error {
+	return validateExampleConfig(diff)
+},
+```
 
-**BEFORE the AI suggests ANY field validation logic, the AI MUST verify the field's schema definition:**
-- **Required fields**: AI should suggest direct access (`diff.Get()`, `metadata.Decode()`)
-- **Optional fields**: AI should suggest `GetRawConfig().IsNull()` to check explicit configuration
-- **Optional+Computed fields**: AI should suggest distinguishing user-configured vs Azure-computed values
-- **Enum pointer helpers**: AI should reserve `pointer.FromEnum(...)` and `pointer.ToEnum[...]` for the SDK/API boundary only, never for `diff.Get(...)`, `GetRawConfig()`, or decoded schema maps
-
-**For comprehensive AI schema verification guidance, see:** [Schema Patterns - AI Schema Definition Verification](./schema-patterns.instructions.md#schema-definition-verification-before-field-validation)
-
-**For Azure-specific CustomizeDiff validation techniques including zero value handling patterns, see:** [Azure Patterns - Zero Value Validation](./azure-patterns.instructions.md#zero-value-validation-pattern)
+For checks inside blocks, see the [nested raw-value example](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern).
 
 **Programmatic ForceNew Pattern Explanation:**
 Use `diff.ForceNew()` within CustomizeDiffShim when:

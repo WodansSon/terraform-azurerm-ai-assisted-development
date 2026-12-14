@@ -32,14 +32,13 @@ If this guide conflicts with the implementation contract, follow the contract an
 - Leverage `metadata.Client` for Azure SDK client access and structured logging
 - Implement proper resource ID validation with Azure-specific parsing utilities
 - Use `metadata.Decode()` and `metadata.Encode()` for state management
-- Handle Azure resource lifecycle with proper import conflict detection
-- Implement Azure resource existence checks using `metadata.MarkAsGone()`
+- See the [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) for import conflict detection; `metadata.MarkAsGone()` handles a missing managed object during Read
 
 **UnTyped Resource Implementation (Maintenance Only):**
 - Use direct schema manipulation with proper Azure resource validation
 - Implement Azure API client initialization through `clients.Client`
 - Handle Azure resource state using `d.Set()` and `d.Get()` patterns
-- Use `tf.ImportAsExistsError()` for Azure resource import conflicts
+- See the [untyped Create example](./implementation-guide.instructions.md#untyped-resource-structure-pattern) for the corresponding import check
 - Implement Azure resource cleanup with proper error handling
 
 **Common Azure Requirements (Both Approaches):**
@@ -58,77 +57,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Standard CustomizeDiff Pattern
 
-**Note:** CustomizeDiff implementation differs between typed and untyped resources. Choose the appropriate pattern based on your resource implementation approach.
-
-**Untyped Resource CustomizeDiff Pattern:**
-```go
-import (
-    "github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk" // Only this import needed
-)
-
-func resourceAzureServiceName() *pluginsdk.Resource {
-    return &pluginsdk.Resource{
-        Create: resourceAzureServiceNameCreate,
-        Read:   resourceAzureServiceNameRead,
-        Update: resourceAzureServiceNameUpdate,
-        Delete: resourceAzureServiceNameDelete,
-
-        Timeouts: &pluginsdk.ResourceTimeout{
-            Create: pluginsdk.DefaultTimeout(30 * time.Minute),
-            Read:   pluginsdk.DefaultTimeout(5 * time.Minute),
-            Update: pluginsdk.DefaultTimeout(30 * time.Minute),
-            Delete: pluginsdk.DefaultTimeout(30 * time.Minute),
-        },
-
-        Importer: pluginsdk.ImporterValidatingResourceId(func(id string) error {
-            _, err := parse.ServiceNameID(id)
-            return err
-        }),
-
-        Schema: map[string]*pluginsdk.Schema{
-            // Azure resource schema
-        },
-
-        CustomizeDiff: pluginsdk.CustomDiffWithAll(
-            // Azure-specific validation with CustomizeDiffShim wrapper
-            pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *pluginsdk.ResourceDiff, v interface{}) error {
-                // Validate Azure resource dependencies
-                if diff.Get("sku_name").(string) == "Premium" &&
-                   diff.Get("zone_redundant").(bool) == false {
-                    return fmt.Errorf("`zone_redundant` must be `true` for `Premium` SKU")
-                }
-                return nil
-            }),
-            // Force recreation for Azure resource properties that require it
-            pluginsdk.ForceNewIfChange("location", func(ctx context.Context, old, new, meta interface{}) bool {
-                return old.(string) != new.(string)
-            }),
-        ),
-    }
-}
-```
-
-**Typed Resource CustomizeDiff Pattern:**
-```go
-// Typed resources use receiver methods with sdk.ResourceFunc
-func (r ServiceNameResource) CustomizeDiff() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            var model ServiceNameModel
-            if err := metadata.Decode(&model); err != nil {
-                return fmt.Errorf("decoding: %+v", err)
-            }
-
-            // Azure SKU validation for typed resources
-            if model.SkuName == "Premium" && !model.ZoneRedundant {
-                return fmt.Errorf("`zone_redundant` must be `true` for `Premium` SKU")
-            }
-
-            return nil
-        },
-    }
-}
-```
+Use the [worked example for typed and untyped resources](./implementation-guide.instructions.md#customizediff-validation-patterns) when a cross-field check depends on the configured values. Confirm the constraint against the target service rather than assuming a dependency from a SKU or region name.
 
 ### Azure-Specific CustomizeDiff Use Cases
 - **SKU validation**: Ensure Azure SKU combinations are valid
@@ -140,35 +69,7 @@ func (r ServiceNameResource) CustomizeDiff() sdk.ResourceFunc {
 
 ### Boolean Comparison Best Practices in CustomizeDiff
 
-**Simplified Boolean Expressions:**
-```go
-// PREFERRED - Simplified boolean expressions
-pluginsdk.ForceNewIfChange("resilient_vm_creation_enabled", func(ctx context.Context, old, new, meta interface{}) bool {
-    fieldExists := !d.GetRawConfig().GetAttr("resilient_vm_creation_enabled").IsNull()
-    return fieldExists && old.(bool) && !new.(bool)
-}),
-```
-
-**FORBIDDEN - Verbose boolean comparisons:**
-```go
-// FORBIDDEN - Verbose expressions that trigger gosimple linting errors
-return fieldExists && old.(bool) == true && new.(bool) == false
-```
-
-**Key Principles:**
-- Use direct boolean expressions: `old.(bool) && !new.(bool)`
-- Leverage Go's boolean semantics: `bool` values can be used directly in logical expressions
-- Comply with linting standards: Simplified expressions pass gosimple and other Go linting tools
-- Maintain readability: Shorter expressions are easier to understand and maintain
-
-**🚨 CRITICAL: AI Schema Definition Verification Before Field Validation Suggestions**
-
-**BEFORE the AI suggests ANY field validation logic, the AI MUST verify the field's schema definition:**
-- **Required fields**: AI should suggest direct access (`diff.Get()`, `metadata.Decode()`)
-- **Optional fields**: AI should suggest `GetRawConfig().IsNull()` to check explicit configuration
-- **Optional+Computed fields**: AI should suggest distinguishing user-configured vs Azure-computed values
-
-**For comprehensive AI schema verification patterns, see:** [Schema Patterns - AI Schema Definition Verification](./schema-patterns.instructions.md#schema-definition-verification-before-field-validation)
+See [Boolean Comparison Best Practices in CustomizeDiff](./azure-patterns.instructions.md#boolean-comparison-best-practices-in-customizediff) for the distinction between an old/new boolean predicate and a callback that can inspect the configuration.
 
 - `CustomizeDiff` validations should be thoroughly tested with acceptance tests to ensure they work correctly:
 - Test invalid configurations that should trigger validation errors

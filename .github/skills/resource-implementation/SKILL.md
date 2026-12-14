@@ -35,6 +35,7 @@ If preflight is incomplete, do not proceed with implementation work.
 Use these files for worked examples and specialized implementation guidance after loading the contract:
 
 - `.github/instructions/implementation-guide.instructions.md`
+- [Migration guide](../../instructions/migration-guide.instructions.md#migration-decision-matrix) for layout-only moves, explicit SDK conversions, state upgrades, and breaking changes
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
 - `.github/instructions/error-patterns.instructions.md`
@@ -92,15 +93,6 @@ Rules:
 Keep these compact patterns in working memory during implementation sessions:
 
 ```go
-// Typed resource quick template
-type ServiceNameResourceModel struct {
-   Name          string            `tfschema:"name"`
-   ResourceGroup string            `tfschema:"resource_group_name"`
-   Location      string            `tfschema:"location"`
-   Tags          map[string]string `tfschema:"tags"`
-   Id            string            `tfschema:"id"`
-}
-
 // PATCH operation quick pattern
 func ExpandFeature(input []interface{}) *azuretype.Feature {
    result := &azuretype.Feature{
@@ -122,7 +114,7 @@ return fmt.Errorf("creating %s: %+v", id, err)
 ## Workflow (recommended)
 
 - Find similar existing implementations:
-   - Locate the closest resource(s) by service and complexity.
+   - Resolve the target's SDK model (`IMPL-WF-001A`) and package layout (`IMPL-WF-001B`) before selecting a sibling. Use the [paired typed resource examples](../../instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) for the model, schema, receiver, and file placement.
    - Mirror patterns for schema layout, expand/flatten, timeouts, and tests.
 
 - Confirm API model structure before mapping fields:
@@ -137,7 +129,7 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - If no list API exists, do not silently omit the list resource; call out the exception path and the need for maintainer-reviewed `allow-without-list` or `list-not-supported` labeling.
 
 - Existing-resource list-retrofit expectations:
-   - When the task is to add list support to an existing resource, plan Resource Identity, the `*_resource_list.go` implementation, service registration, list-query tests, and list-resource docs together.
+   - When the task is to add list support to an existing resource, plan Resource Identity, the parent's list implementation, service registration, list-query tests, and list-resource docs together.
    - Do not treat registration, tests, or list-resource docs as optional follow-up work once the list-support retrofit is in scope.
 
 - Ephemeral-resource workflow expectations:
@@ -152,7 +144,7 @@ return fmt.Errorf("creating %s: %+v", id, err)
 
 - Schema design:
    - Required vs Optional must reflect real API requirements and provider conventions.
-   - Treat `tags` consistently and keep it last.
+   - Use `IMPL-SCHEMA-002` for schema declaration order; identify the object's ID arguments before ordering the other fields.
    - Prefer marketed Azure or portal terminology over awkward raw REST property names when that gives practitioners the clearer user-facing term.
    - Group semantically related arguments when the portal or CLI already presents them as one settings area and a flat schema would scatter that configuration.
    - Avoid ambiguous collection-shaped schemas where multiple entries can describe the same conceptual slot.
@@ -188,7 +180,7 @@ return fmt.Errorf("creating %s: %+v", id, err)
 
 - Tests:
    - Add or adjust tests when implementation behavior changes materially.
-   - For new resources that add a list resource, plan a dedicated `*_resource_list_test.go` query-test path in addition to the resource lifecycle tests.
+   - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
    - When changing create, update, delete, import, overwrite, or destroy logic behind a provider features block setting, do not stop at the code guard alone.
    - Check whether the non-default branch should gain one focused unit or acceptance test.
    - For pre-existing remote object scenarios, prefer existing acceptance harness client callback patterns such as `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient`, as appropriate, instead of inventing alternate test shapes.
@@ -203,18 +195,18 @@ return fmt.Errorf("creating %s: %+v", id, err)
 Keep the implementation targets aligned to the surface type. Do not assume all framework-style work uses the same client, registration, test, or documentation targets.
 
 - Ordinary resource or data source:
-   - implementation target: service-local resource or data source file under `internal/services/<service>/`
+   - implementation target: the resource or data source in its owning package
    - registration target: service `registration.go` through the ordinary `DataSources()`, `Resources()`, `SupportedDataSources()`, or `SupportedResources()` methods already used by that service
    - client target: usually the service-local `client/client.go` plus `internal/clients/client.go` only when the Azure API dependency requires new client wiring
    - docs target: `website/docs/r/` or `website/docs/d/`
-   - test target: the ordinary `*_resource_test.go` or `*_data_source_test.go` path
+   - test target: the resource or data source acceptance tests in that package's directory
 
 - List resource:
-   - implementation target: `*_resource_list.go`
+   - implementation target: the list companion in the parent's layout (see the paired examples)
    - registration target: service `registration.go` through `ListResources()`
    - client target: normally reuse the parent service client and the parent resource's Azure client wiring; do not assume a new `internal/clients/client.go` entry is required unless the list implementation needs a new Azure client
    - docs target: `website/docs/list-resources/`
-   - test target: `*_resource_list_test.go`
+   - test target: the list query tests in that directory
 
 - Ephemeral resource:
    - implementation target: `*_ephemeral.go`

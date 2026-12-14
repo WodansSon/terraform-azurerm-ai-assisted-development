@@ -1,6 +1,6 @@
 ---
 applyTo: "website/docs/**/*.html.markdown"
-description: This document outlines the standards and guidelines for writing documentation for Terraform resources and data sources in the AzureRM provider.
+description: Guidance for AzureRM resource, data source, list resource, ephemeral resource, and provider-defined function documentation.
 ---
 
 # Documentation Guidelines
@@ -18,7 +18,7 @@ This document outlines the standards and guidelines for writing documentation fo
 ## Canonical sources (must follow)
 
 This file is a companion guide. Documentation compliance rules are defined by the docs compliance contract:
-- `.github/instructions/docs-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)").
+- `.github/instructions/documentation-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)").
 
 Rules:
 - Treat `contributing/topics/reference-documentation-standards.md` (in the target `hashicorp/terraform-provider-azurerm` repo) as the baseline reference.
@@ -48,7 +48,7 @@ Workflow note:
 
 <a id="ai-docs-checks"></a>
 
-When using AI assistance to write or review docs, treat canonical sources + precedence as defined by `.github/instructions/docs-compliance-contract.instructions.md`.
+When using AI assistance to write or review docs, treat canonical sources + precedence as defined by `.github/instructions/documentation-compliance-contract.instructions.md`.
 
 Use the contract for exact compliance requirements:
 - `DOCS-FM-*`: frontmatter
@@ -167,7 +167,7 @@ At minimum, enforce these high-signal items:
 
 ### Timeouts and import
 
-For exact requirements, see `DOCS-TIMEOUT-*`, `DOCS-IMP-*`, and `DOCS-EVID-001` in the contract.
+For timeout coverage, see `DOCS-STRUCT-003`; for formatting, imports, and evidence, see `DOCS-TIMEOUT-*`, `DOCS-IMP-*`, and `DOCS-EVID-001` in the contract.
 
 Companion guidance:
 - Use the current timeouts link for new or standardized sections.
@@ -264,7 +264,7 @@ Do not leave `TODO` placeholders in the final documentation (do not leave `TODO`
 ### Post-edit validation checklist (high-signal)
 
 After editing a docs page, re-check:
-- Arguments ordering (required/optional grouping, `name`/`resource_group_name`/`location` first when present, `tags` last)
+- Top-level resource and data source argument order matches the ID used by the implementation (see [Field Ordering Standards](#field-ordering-standards)).
 - Attributes ordering (`id` first, then alphabetical)
 - Notes use correct markers (`->`/`~>`/`!>`) and placement
 - Examples are fenced correctly in `Example*` sections (`hcl` for config, `shell`/`shell-session` for CLI) and contain no hard-coded secrets
@@ -361,7 +361,7 @@ When the wording is not already obvious from the page:
 <a id="ai-docs-common-checklist"></a>
 
 - Use Terraform names exactly (`azurerm_*`).
-- Keep Arguments Reference ordered (required then optional; `name`/`resource_group_name`/`location` first when present; `tags` last).
+- Use the ordering rule for the page and section; [Field Ordering Standards](#field-ordering-standards) illustrates the top-level resource and data source case.
 - Keep Attributes Reference ordered (`id` first, then alphabetical).
 - Do not invent fields that are not in the schema.
 - Keep examples realistic and minimal; include only required fields unless an optional field is required to demonstrate behavior.
@@ -394,17 +394,6 @@ High-signal mistakes to avoid:
 - **Resources**: Use action verbs - `Manages`, `Creates`, `Configures`
 - **Data Sources**: Use retrieval verbs - `Gets information about`, `Use this data source to access information about`
 
-**Description Patterns:**
-```markdown
-# Resource Description
-description: |-
-  Manages a Service Resource.
-
-# Data Source Description
-description: |-
-  Gets information about an existing Service Resource.
-```
-
 **Argument Types:**
 - **Resources**: Arguments are for configuration (Required/Optional)
 - **Data Sources**: Arguments are for identification/filtering (Required for lookup)
@@ -414,8 +403,7 @@ description: |-
 - **Data Sources**: Exports all available information from existing resources
 
 **Timeout Blocks:**
-- **Resources**: Include all CRUD operations
-- **Data Sources**: Only include read operation
+- Check the timeouts exposed by the resource or data source. If none are configurable, omit `## Timeouts`.
 
 **Import Documentation:**
 - **Resources**: Include import section with example
@@ -427,21 +415,17 @@ description: |-
 
 ## 🏗️ Documentation Structure
 
-**File Organization:**
-```text
-website/docs/
- r/                                # Resource documentation
-    service_resource.html.markdown
- d/                                # Data source documentation
-    service_resource.html.markdown
- guides/                           # Provider guides and tutorials
-     guide_name.html.markdown
-```
+For the reference pages covered by this guide, choose the directory by page type, not by service. The paths below are relative to `website/docs/` (see `DOCS-STRUCT-006` in the [docs contract](./documentation-compliance-contract.instructions.md)).
 
-**File Naming:**
-- **Resources**: `r/service_resourcetype.html.markdown`
-- **Data Sources**: `d/service_resourcetype.html.markdown`
-- Use lowercase with underscores, match Terraform resource name exactly
+| Page type | Path |
+| --- | --- |
+| Resource | `r/{{TYPE_SUFFIX}}.html.markdown` |
+| Data source | `d/{{TYPE_SUFFIX}}.html.markdown` |
+| List resource | `list-resources/{{TYPE_SUFFIX}}.html.markdown` |
+| Ephemeral resource | `ephemeral-resources/{{TYPE_SUFFIX}}.html.markdown` |
+| Provider-defined function | `functions/{{FUNCTION_NAME}}.html.markdown` |
+
+For `azurerm_service_resource`, the type suffix is `service_resource`. For `provider::azurerm::example_function(...)`, the function name is `example_function`. Provider guides and tutorials live separately under `website/docs/guides/`.
 
 ---
 
@@ -451,7 +435,7 @@ website/docs/
 
 ### Standard Resource Documentation Structure
 
-This template is illustrative. Exact compliance still comes from the docs compliance contract.
+This template illustrates a resource with configurable create, read, update, and delete timeouts. Use the actual resource's operations and defaults.
 
 ````markdown
 ---
@@ -559,7 +543,7 @@ terraform import azurerm_service_resource.example /subscriptions/00000000-0000-0
 
 ### Standard Data Source Documentation Structure
 
-This template is illustrative. Exact compliance still comes from the docs compliance contract.
+This template illustrates a data source with a configurable read timeout.
 
 ````markdown
 ---
@@ -578,8 +562,8 @@ Use this data source to access information about an existing Service Resource.
 
 ```hcl
 data "azurerm_service_resource" "example" {
-  name                = "existing-service-resource"
-  resource_group_name = "existing-resource-group"
+  name                = "example-service-resource"
+  resource_group_name = "example-resource-group"
 }
 
 output "service_resource_id" {
@@ -633,18 +617,10 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
   - Terraform CLI command examples (for example `terraform import ...`) must use `shell` fenced code blocks (for example: ```shell)
 
 ### Front Matter Requirements
-```yaml
----
-subcategory: "Service Name"                                  # Azure service category
-layout: "azurerm"                                            # Always "azurerm"
-page_title: "Azure Resource Manager: azurerm_resource_name"  # Resource page title; for data sources use: "Azure Resource Manager: Data Source: azurerm_resource_name"
-description: |-                                              # Brief description
-  Manages a Service Resource.                                # For resources
-  Gets information about an existing Service Resource.       # For data sources
----
-```
 
-**Note:** The `subcategory` value should match the service name from `./internal/services/[service-name]/registration.go`. For exact frontmatter requirements, use `DOCS-FM-*` in the contract.
+Copy the opening YAML block from the [resource template](#standard-resource-documentation-structure) or the [data source template](#standard-data-source-documentation-structure). Keep only that page's summary under `description: |-`; indented `#` labels there are published as text, not treated as comments.
+
+Replace the example `subcategory` with the service's website category. Check the target provider's `website/allowed-subcategories` and, when more than one category applies, match the service's existing docs. See `DOCS-FM-004` and `DOCS-FM-005` in the [docs contract](./documentation-compliance-contract.instructions.md).
 
 ### Nested Block Documentation
 ```markdown
@@ -678,7 +654,6 @@ Rules:
 - Resource examples must be functional and self-contained.
 - If a user copies a resource example and runs `terraform plan`, it should not fail because of undeclared backing infrastructure.
 - Resource examples do not need to include every argument; the basic acceptance-test shape is usually enough, including any required dependencies.
-- Resource name-like values should start with `example-` where feasible.
 
 ### Data source examples
 
@@ -687,19 +662,13 @@ Rules:
 - Data source examples may assume the looked-up object already exists and do not need to declare the backing resource in the same example.
 - Data source examples should include only the arguments needed to identify the looked-up object.
 - Do not add resource scaffolding solely to create the lookup target for a data source example.
-- Data source identifier-like values should start with `existing-` where feasible.
 
 ### Example naming conventions (provider style)
 
-Rules:
-- Derive example values from the Terraform **block type being named**, not from the doc topic.
-- Prefer deriving the suffix from the full Terraform resource or data source type so examples are predictable.
-  - Default: kebab-case (underscores replaced with hyphens), for example `azurerm_resource_group` -> `example-resource-group` and `data.azurerm_subnet` -> `existing-subnet`.
-  - ValidateFunc-safe fallback: if the schema `ValidateFunc` evidence indicates hyphens are not allowed, do not use kebab-case. Use a lowercase no-separator form instead (for example `azurerm_storage_account` -> `examplestorageaccount` when that is the simplest valid value).
-- Honor naming constraints from the schema field `ValidateFunc` when present; abbreviate only as much as required to satisfy validation.
+The [docs contract](./documentation-compliance-contract.instructions.md) owns the prefix (`DOCS-EX-007`), type-derived suffix (`DOCS-EX-015`), and field-validation constraints (`DOCS-EX-016`).
 
-Naming constraints (mandatory; use schema evidence):
-- Before finalizing a name-like example value, consult the Terraform schema for that specific field and use the field's `ValidateFunc` to determine naming constraints.
+- A resource group created in a resource example and one looked up by name can both be called `example-resource-group`. In the [data source template](#standard-data-source-documentation-structure), the `data` block performs the lookup; the `output` returns its result.
+- When validation forbids separators and permits only lowercase letters and digits, a value such as `examplestorageaccount` can satisfy the constraint without a hyphen.
 
 ### Example `depends_on` guidance (deterministic)
 
@@ -774,10 +743,11 @@ terraform import azurerm_service_resource.example /subscriptions/00000000-0000-0
 
 ### Import example correctness (mandatory)
 
-Rules:
-- The Import example resource ID must match the provider implementation for the resource.
-- Derive the expected ID shape from the resource `Importer:` implementation (the parsing function used) and the ID type/constructor used in Create/Read.
-- Do not guess ID formats; if you cannot locate the importer/parser evidence, treat the example as unverifiable and locate the evidence first.
+To apply `DOCS-IMP-001` in the [docs contract](./documentation-compliance-contract.instructions.md), trace the **string passed on the command line** in the target checkout:
+
+- **Untyped resource:** Follow the registered `Importer:` helper or state callback to the parser, validator, or ID type it uses. If it validates Resource Identity, follow the branch for a non-empty ID string, not the branch for structured identity fields.
+- **Typed resource (`internal/sdk`):** Follow the resource wrapper rather than looking for an `Importer:` field on the resource. The default importer calls `IDValidationFunc()`. When the wrapper selects the `ResourceWithIdentity` importer instead, the CLI parser uses the ID type returned by `Identity()`. On either path, follow `CustomImporter()` if implemented: it can further restrict the input or transform it before Read.
+- **Check the example:** Use the effective parser's segments, separators, and canonical casing. Cross-check against Read and the ID formatter used in Create. If import passes the string through unchanged without validating its shape, follow it into Read. If import transforms the string, document the **input**, not the resulting state ID. When the evidence does not establish a format, report what is missing rather than inventing one.
 
 ### Data Source Import (Not Applicable)
 Data sources do not support import operations, so this section should be omitted from data source documentation.
@@ -789,6 +759,9 @@ Data sources do not support import operations, so this section should be omitted
 ## ⏱️ Timeout Documentation
 
 ### Resource Timeout Block
+
+This resource exposes create, read, and delete timeouts but no update timeout. Contrast it with the [full resource template](#standard-resource-documentation-structure).
+
 ```markdown
 ## Timeouts
 
@@ -796,7 +769,6 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 30 minutes) Used when creating the Resource.
 * `read` - (Defaults to 5 minutes) Used when retrieving the Resource.
-* `update` - (Defaults to 30 minutes) Used when updating the Resource.
 * `delete` - (Defaults to 30 minutes) Used when deleting the Resource.
 ```
 
@@ -806,6 +778,9 @@ Companion guidance:
 - When documenting timeout defaults greater than 60 minutes, express them in hours (for example `12 hours`, `24 hours`) rather than raw minutes.
 
 ### Data Source Timeout Block
+
+For a data source that exposes a read timeout:
+
 ```markdown
 ## Timeouts
 
@@ -840,7 +815,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ```
 
 - Treat `Resource Group` as the canonical Azure object name in field prose; do not downcase it to `resource group` when referring to the Azure object.
-- See `DOCS-WORD-007` in `.github/instructions/docs-compliance-contract.instructions.md`.
+- See `DOCS-WORD-007` in `.github/instructions/documentation-compliance-contract.instructions.md`.
 
 ### Tags Documentation
 ```markdown
@@ -866,15 +841,12 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ## 📋 Attributes Reference Differences
 
+For both resources and data sources, list `id` first, then all other exported attributes alphabetically, including `location` and `tags` (`DOCS-ATTR-001` and `DOCS-ATTR-004`).
+
 ### Resource Attributes
 - Focus on what becomes available after creation
 - Include computed values and system-generated properties
 - Show what can be referenced by other resources
-
-**Ordering:**
-- List `id` first.
-- List all remaining attributes in alphabetical order.
-- Do not special-case `name`, `resource_group_name`, `location`, or `tags` under `## Attributes Reference`.
 
 ```markdown
 ## Attributes Reference
@@ -898,15 +870,15 @@ In addition to the Arguments listed above - the following Attributes are exporte
 
 * `id` - The ID of the Service Resource.
 
-* `location` - The Azure Region where the Service Resource exists.
-
-* `sku_name` - The SKU name of the Service Resource.
-
-* `resource_enabled` - Is the `resource` enabled?
-
 * `configuration` - A `configuration` block as defined below.
 
 * `endpoint` - The endpoint URL of the Service Resource.
+
+* `location` - The Azure Region where the Service Resource exists.
+
+* `resource_enabled` - Whether `resource` is enabled.
+
+* `sku_name` - The SKU name of the Service Resource.
 
 * `tags` - A mapping of tags assigned to the resource.
 ```
@@ -917,42 +889,18 @@ In addition to the Arguments listed above - the following Attributes are exporte
 
 ## 📝 Field Documentation Rules
 
-### 🚨 **CRITICAL: Field Ordering Standards - MUST FOLLOW**
-
-For exact ordering requirements, use `DOCS-ARG-*`, `DOCS-ATTR-*`, and `DOCS-SHAPE-*` in the contract. This section explains the house style and common review expectations.
-
-**⚠️ MANDATORY ALPHABETICAL ORDERING ⚠️**
-
-**BEFORE writing ANY field documentation, you MUST:**
-
-1. **📋 CATEGORIZE FIELDS**
-   - Required fields → Group 1 (comes first)
-   - Optional fields → Group 2 (comes second)
-
-2. **🔤 ALPHABETIZE WITHIN GROUPS**
-   - Sort required fields alphabetically: `api_version`, `capacity`, `database_name` (after the common Azure fields)
-   - Sort optional fields alphabetically: `auto_scaling_enabled`, `retention_days`, `sku_name`, with `tags` at end
-
-   **📝 Note**: Common Azure fields follow a specific standard order within their category:
-   - **Required**: `name`, `resource_group_name`, `location` (in this exact order), then other required fields A-Z
-   - **Optional**: Other optional fields A-Z, then `tags` at the very end
-
-3. **✅ FINAL VALIDATION**
-   - Check: Are all required fields listed before optional fields?
-   - Check: Are fields within each group in alphabetical order?
-   - Check: Does this match the pattern in other resources?
-
 ### Field Ordering Standards
-- **Required fields first**: Always list required fields before optional fields in argument documentation
-- **Alphabetical within category**: Within required and optional groups, list fields alphabetically
-- **Consistent structure**: Maintain the same field ordering pattern across all block documentation
 
-### 📋 **Alphabetical Ordering Checklist**
-- [ ] Required fields grouped first
-- [ ] Required fields follow standard order: `name`, `resource_group_name`, `location` first, then other required fields A-Z
-- [ ] Optional fields grouped second
-- [ ] Optional fields sorted A-Z, with `tags` at the very end
-- [ ] Common Azure field pattern followed consistently across all resources
+For top-level resource and data source arguments, use `DOCS-ARG-002` for the order and `DOCS-ARG-010` for the evidence in the [docs contract](./documentation-compliance-contract.instructions.md). Trace the ID used by Create or Read back to its schema arguments. A related resource's ID is not necessarily part of this object's ID.
+
+For example, suppose a child resource builds its ID as `{parent_resource_id}/bindings/{binding_key}`. Its schema also has optional `location`, required `capacity` and `mode`, and optional `zone_enabled` and `tags`. Its Arguments Reference reads:
+
+- `binding_key`, `parent_resource_id` — the last user-specified ID segment first, then the parent argument.
+- `location` — before the remaining required fields, even though it is optional here.
+- `capacity`, `mode` — the remaining required arguments, alphabetically.
+- `zone_enabled`, `tags` — `tags` goes last in the Arguments Reference, even though it sorts before `zone_enabled`.
+
+There is no separate `resource_group_name` to document if the group is supplied only through `parent_resource_id`. If the same schema also exposes a required `resource_group_name` for a **related object**, it belongs with the remaining required arguments: `capacity`, `mode`, `resource_group_name`. It does not go before `location`. Nested block arguments, exported attributes, list queries, and function parameters use their own ordering rules.
 
 ### Note Format Standards
 - **Use note blocks for conditional behavior**: When field usage depends on other field values, use note format instead of inline descriptions
@@ -960,7 +908,7 @@ For exact ordering requirements, use `DOCS-ARG-*`, `DOCS-ATTR-*`, and `DOCS-SHAP
 - **Clear conditional logic**: Explain exactly when fields are used vs ignored
 - **Separate concerns**: Keep the main field description simple, use notes for complex conditional behavior
 
-Example of proper field documentation:
+In this resource-group-scoped example, the ID is built from `resource_group_name` and a final `name` segment:
 ```markdown
 ## Arguments Reference
 
@@ -981,10 +929,6 @@ The following arguments are supported:
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 ```
 
-**✅ Notice the alphabetical pattern:**
-- **Required**: `name`, `resource_group_name`, `location` (A-Z)
-- **Optional**: `auto_scaling_enabled`, `sku_name`, `timeout_seconds`, `tags` (A-Z)
-
 ### Azure-Specific Documentation Standards
 - **Valid values only**: Only document values that are actually supported by the provider implementation and service behavior
 - **API validation**: Verify all possible values against Terraform schema evidence first, then Azure SDK constants and service documentation when appropriate
@@ -993,28 +937,23 @@ The following arguments are supported:
 
 ### Deprecation and Breaking Change Documentation
 
-**Deprecated Field Documentation:**
-When fields are deprecated using the provider's "next major version" feature flag system (for example `SixPointOh` today), follow HashiCorp's standard practice:
+When the provider schema shows that a field is accepted only for compatibility and will be absent in the next major version, leave it out of the current reference page. Use `DOCS-DEPR-001` and `DOCS-DEPR-002` in the [docs contract](./documentation-compliance-contract.instructions.md) to determine which fields to document.
 
-**Remove deprecated fields from documentation** - Users will receive deprecation warnings directly from the resource implementation when they use deprecated fields. Documentation should only show the current, supported fields.
+For example, suppose an optional boolean is renamed without changing its meaning or values.
+
+**Current reference page:**
 
 ```markdown
-# Only document the new field - remove the deprecated field entirely
-* `new_field` - (Optional) New field description that replaces the deprecated `legacy_field`.
+* `archiving_enabled` - (Optional) Whether `archiving` is enabled.
 ```
 
-**Breaking Change Documentation Rules:**
-- **Remove deprecated fields**: Do not document deprecated fields - users get warnings from the resource itself
-- **Document replacement fields**: Focus documentation on the new, supported field patterns
-- **Upgrade guides**: Document migration paths in version-specific upgrade guides, not in resource documentation
-- **Clean documentation**: Keep resource documentation focused on current functionality
+**Version-specific upgrade guide:**
 
-**Documentation Updates During Breaking Changes:**
-- **Current version docs**: Remove deprecated fields, document only current supported fields
-- **Major version docs**: Clean up all legacy references and focus on current API
-- **Upgrade guides**: Migration instructions belong in upgrade guides, not resource docs
+```markdown
+* Rename `enable_archiving` to `archiving_enabled` in your configuration. Keep the existing boolean value.
+```
 
-**For complete deprecation patterns and next-major feature flag usage, see:** [Schema Patterns - SixPointOh Feature Flag Patterns](./schema-patterns.instructions.md#sixpointoh-feature-flag-patterns)
+For the implementation pattern, see [next-major feature flags](./schema-patterns.instructions.md#sixpointoh-feature-flag-patterns).
 
 ### Cross-Implementation Documentation Consistency
 

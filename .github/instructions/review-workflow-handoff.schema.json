@@ -117,7 +117,8 @@
           "patch-residual-state",
           "optional-state-drift",
           "acceptance-test-matrix",
-          "docs-example-correctness"
+          "docs-example-correctness",
+          "changelog-entry"
         ]
       },
       "uniqueItems": true

@@ -206,37 +206,46 @@ validate_operation_allowed() {
     return 0
 }
 
-get_retired_prompt_files() {
+get_retired_files() {
     local workspace_root="$1"
     local manifest_file="$2"
-    local retired active path
-    retired=$(get_manifest_files RETIRED_PROMPT_FILES "${manifest_file}") || return 1
-    [[ -n "${retired}" ]] || return 0
-    if [[ -L "${workspace_root}/.github" || -L "${workspace_root}/.github/prompts" ]]; then
-        write_error_message "Cannot retire prompts through a linked directory" >&2
-        return 1
-    fi
-    active=$(get_manifest_files PROMPT_FILES "${manifest_file}") || return 1
-    while IFS= read -r path; do
-        if [[ ! "${path}" =~ ^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$ ]] || grep -Fxiq -- "${path}" <<< "${active}"; then
-            write_error_message "Invalid retired prompt path: ${path}" >&2
+    local section directory pattern retired active path
+    for section in PROMPT_FILES INSTRUCTION_FILES; do
+        retired=$(get_manifest_files "RETIRED_${section}" "${manifest_file}") || return 1
+        [[ -n "${retired}" ]] || continue
+        if [[ "${section}" == PROMPT_FILES ]]; then
+            directory=.github/prompts
+            pattern='^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$'
+        else
+            directory=.github/instructions
+            pattern='^\.github/instructions/[a-z0-9][a-z0-9-]*\.instructions\.md$'
+        fi
+        if [[ -L "${workspace_root}/.github" || -L "${workspace_root}/${directory}" ]]; then
+            write_error_message "Cannot retire files through a linked directory: ${directory}" >&2
             return 1
         fi
-        if [[ -f "${workspace_root}/${path}" ]]; then
-            printf '%s\n' "${path}"
-        fi
-    done <<< "${retired}"
+        active=$(get_manifest_files "${section}" "${manifest_file}") || return 1
+        while IFS= read -r path; do
+            if [[ ! "${path}" =~ ${pattern} ]] || grep -Fxiq -- "${path}" <<< "${active}"; then
+                write_error_message "Invalid path in RETIRED_${section}: ${path}" >&2
+                return 1
+            fi
+            if [[ -f "${workspace_root}/${path}" ]]; then
+                printf '%s\n' "${path}"
+            fi
+        done <<< "${retired}"
+    done
 }
 
 remove_deprecated_files() {
     local workspace_root="$1"
     local manifest_file="${2:-${HOME}/.terraform-azurerm-ai-installer/file-manifest.config}"
     local quiet="${3:-false}" retired path
-    retired=$(get_retired_prompt_files "${workspace_root}" "${manifest_file}") || return 1
+    retired=$(get_retired_files "${workspace_root}" "${manifest_file}") || return 1
     while IFS= read -r path; do
         [[ -n "${path}" ]] || continue
         rm -f -- "${workspace_root}/${path}" || return 1
-        if [[ "${quiet}" == "false" ]]; then echo "  Removed retired prompt: ${path}"; fi
+        if [[ "${quiet}" == "false" ]]; then echo "  Removed retired file: ${path}"; fi
     done <<< "${retired}"
 }
 
@@ -446,7 +455,7 @@ clean_infrastructure() {
     local manifest_file="${INSTALLER_DIR:-${HOME}/.terraform-azurerm-ai-installer}/file-manifest.config"
     local cleanup_files=() file payload_paths retired
     payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
-    retired=$(get_retired_prompt_files "${workspace_root}" "${manifest_file}") || return 1
+    retired=$(get_retired_files "${workspace_root}" "${manifest_file}") || return 1
     while IFS= read -r file; do
         [[ -n "${file}" ]] || continue
         cleanup_files+=("${file}")
@@ -910,4 +919,4 @@ bootstrap_files_to_profile() {
 export -f validate_operation_allowed
 export -f get_file_size get_directory_size create_directory_structure
 export -f remove_path backup_file verify_file make_executable
-export -f get_retired_prompt_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile
+export -f get_retired_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile

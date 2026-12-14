@@ -149,32 +149,19 @@ return fmt.Errorf("field `enabled` can't be disabled once set to true")
 
 ### Typed Resource Error Patterns
 
+In a typed managed resource Read, handle a failed lookup before flattening the model. The [provider Read implementation](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_management_private_link_association/r_read.go#L31) uses this pattern:
+
 ```go
-// Use metadata.Decode for model decoding errors
-var model ServiceNameModel
-if err := metadata.Decode(&model); err != nil {
-    return fmt.Errorf("decoding: %+v", err)
+resp, err := client.Get(ctx, *id)
+if err != nil {
+    if response.WasNotFound(resp.HttpResponse) {
+        return metadata.MarkAsGone(*id)
+    }
+    return fmt.Errorf("retrieving %s: %+v", *id, err)
 }
-
-// Use metadata.Logger only for distinct diagnostics that add value beyond Terraform core/provider-native logging
-metadata.Logger.Debugf("[DEBUG] %s was not found - removing from state", id)
-
-// Use metadata.ResourceRequiresImport for import conflicts
-if !response.WasNotFound(existing.HttpResponse) {
-    return metadata.ResourceRequiresImport(r.ResourceType(), id)
-}
-
-// Use metadata.MarkAsGone for deleted resources
-if response.WasNotFound(resp.HttpResponse) {
-    return metadata.MarkAsGone(id)
-}
-
-// Use metadata.SetID for resource ID management
-metadata.SetID(id)
-
-// Use metadata.Encode for state management
-return metadata.Encode(&model)
 ```
+
+[`MarkAsGone`](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/resource.go#L220) logs the removal and clears the Terraform ID. Do not log the same event at the call site. On success, continue with the normal state mapping and `metadata.Encode`. A [create-time import conflict](#import-conflict-detection) is a separate outcome, not a Read diagnostic.
 
 ---
 
@@ -184,22 +171,17 @@ return metadata.Encode(&model)
 
 ### UnTyped Resource Error Patterns
 
+In a managed resource Read, a confirmed not-found response can remove the resource from state. A throttled request or a transport error is not evidence that the object is gone. This example handles the result after the client's request policy has run:
+
 ```go
-// Use consistent error formatting with context
+resp, err := client.Get(ctx, id)
 if err != nil {
-    return fmt.Errorf("creating Resource `%s`: %+v", name, err)
-}
-
-// Include resource information in error messages
-if response.WasNotFound(resp.HttpResponse) {
-    log.Printf("[DEBUG] Resource `%s` was not found - removing from state", id.ResourceName)
-    d.SetId("")
-    return nil
-}
-
-// Handle Azure-specific errors
-if response.WasThrottled(resp.HttpResponse) {
-    return resource.RetryableError(fmt.Errorf("request was throttled"))
+    if response.WasNotFound(resp.HttpResponse) {
+        log.Printf("[DEBUG] %s was not found - removing from state", id)
+        d.SetId("")
+        return nil
+    }
+    return fmt.Errorf("retrieving %s: %+v", id, err)
 }
 ```
 
@@ -309,17 +291,7 @@ if err != nil {
 
 ### Import Conflict Detection
 
-```go
-// Typed resource import conflict
-if !response.WasNotFound(existing.HttpResponse) {
-    return metadata.ResourceRequiresImport(r.ResourceType(), id)
-}
-
-// UnTyped resource import conflict
-if existing.StatusCode != http.StatusNotFound {
-    return tf.ImportAsExistsError("azurerm_resource", id.ID())
-}
-```
+The [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) returns `metadata.ResourceRequiresImport(...)`; the [untyped example](./implementation-guide.instructions.md#untyped-resource-structure-pattern) returns `tf.ImportAsExistsError(...)`. Both distinguish a failed lookup from a found object inside the overwrite guard (`IMPL-WF-002B`).
 
 ### State Validation Errors
 
@@ -336,51 +308,39 @@ if props := model.Properties; props == nil {
 
 ### Timeout Error Handling
 
-```go
-// Use context-aware timeout errors
-ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
-defer cancel()
+Use the operation's configured deadline. The [typed Create callback](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_management_private_link_association/r_create.go#L67) receives `ctx` and passes it directly to the client:
 
-if err := client.CreateOrUpdateThenPoll(ctx, id, properties); err != nil {
-    select {
-    case <-ctx.Done():
-        return fmt.Errorf("creating %s: operation timed out after 30 minutes", id)
-    default:
-        return fmt.Errorf("creating %s: %+v", id, err)
-    }
+```go
+if _, err := client.Put(ctx, id, payload); err != nil {
+    return fmt.Errorf("creating %s: %+v", id, err)
 }
 ```
+
+The [untyped Create handler](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go#L28) uses `ctx, cancel := timeouts.ForCreate(meta, d)`, defers `cancel()`, and passes the same `ctx` to the request and its poller. Do not start a second fixed timer just to report an error.
+
+`ctx.Done()` closes on both cancellation and deadline expiry. Neither proves why an SDK call failed: Azure may have returned a service error just as the context ended. Report the returned error rather than replacing it with a guessed timeout or elapsed duration.
+
 ---
 
 ## 🚨 Common Error Scenarios
 
 ### Azure API Rate Limiting
 
-```go
-// Exponential backoff for throttled requests
-if response.WasThrottled(resp.HttpResponse) {
-    return resource.RetryableError(fmt.Errorf("request was throttled, retrying"))
-}
+The [untyped resource group Read](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_read.go#L27) and [typed private link association Read](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_management_private_link_association/r_read.go#L31) each call `client.Get` once. Here is how that one call can succeed after throttling:
 
-// Check for specific throttling error codes
-if strings.Contains(err.Error(), "TooManyRequests") {
-    return resource.RetryableError(fmt.Errorf("Azure API rate limit exceeded, retrying: %+v", err))
-}
+```text
+Resource Read:  client.Get(ctx, id)
+HTTP attempt 1: GET -> 429 Too Many Requests, Retry-After: 2
+SDK transport:  waits 2 seconds, then retries the same GET
+HTTP attempt 2: GET -> 200 OK
+Resource Read:  receives the successful response and reads the model
 ```
+
+For these clients, the [vendored SDK transport](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/client.go) uses a numeric `Retry-After` delay in seconds, or capped exponential backoff if the header is absent or not an integer. The resource does not sleep or start a second retry loop. If the call ultimately fails, both Reads return an error without clearing state unless the final response is a 404. `response.WasStatusCode(resp.HttpResponse, http.StatusTooManyRequests)` can identify a final 429 for diagnostics; it does not perform the retry. See [Request Retries and Polling](#request-retries-and-polling).
 
 ### Azure Resource Dependencies
 
-```go
-// Handle dependency conflicts
-if strings.Contains(err.Error(), "ResourceGroupBeingDeleted") {
-    return resource.RetryableError(fmt.Errorf("resource group is being deleted, retrying: %+v", err))
-}
-
-// Handle resource locks
-if strings.Contains(err.Error(), "ScopeLocked") {
-    return fmt.Errorf("resource `%s` is locked and cannot be modified: %+v", id, err)
-}
-```
+Treat a dependency conflict as temporary only when the service's response and the operation's semantics identify a transition that can complete. A lock that requires user action is not such a transition. Without evidence for a retry, return the service error rather than classifying it by a substring of its message.
 
 ### Azure Service Quotas
 
@@ -431,89 +391,46 @@ func ValidateResourceName(v interface{}, k string) (warnings []string, errors []
 
 ## 🏗️ Error Recovery Patterns
 
-### Graceful Degradation
+### Distinguish an omitted block from an expansion error
+
+In this untyped Plugin SDK example, `optional_feature` is an optional `TypeList` with `MaxItems: 1` and a required boolean `enabled`. An empty list means no block was configured. A configured `false` is a value, not an omission.
 
 ```go
-// Handle optional features gracefully
-func expandOptionalFeature(input []interface{}) *azureapi.OptionalFeature {
-    defer func() {
-        if r := recover(); r != nil {
-            log.Printf("[WARN] Failed to expand optional feature, using defaults: %v", r)
-        }
-    }()
-
+func expandFeatureEnabled(input []any) (*bool, error) {
     if len(input) == 0 {
-        return nil
+        return nil, nil
+    }
+    if len(input) != 1 {
+        return nil, errors.New("expected at most one `optional_feature` block")
     }
 
-    // Process optional feature
-    return processFeature(input)
+    block, ok := input[0].(map[string]any)
+    if !ok {
+        return nil, errors.New("expected an object for `optional_feature`")
+    }
+    enabled, ok := block["enabled"].(bool)
+    if !ok {
+        return nil, errors.New("expected a boolean for `optional_feature.0.enabled`")
+    }
+    return &enabled, nil
 }
 ```
 
-### Retry Logic with Exponential Backoff
+Check the error before building or sending the request. Do not recover a panic or substitute a default to make failed expansion look like omission. On update, whether an omitted block must explicitly clear an existing value depends on the API.
 
 ```go
-func retryWithExponentialBackoff(ctx context.Context, operation func() error, logger interface{}) error {
-    const maxRetries = 5
-    const baseDelay = 1 * time.Second
-    const maxDelay = 32 * time.Second
-
-    for attempt := 0; attempt < maxRetries; attempt++ {
-        err := operation()
-        if err == nil {
-            return nil
-        }
-
-        // Check if it's a retryable error
-        if !isRetryableError(err) {
-            return err
-        }
-
-        if attempt == maxRetries-1 {
-            return fmt.Errorf("operation failed after %d attempts: %+v", maxRetries, err)
-        }
-
-        // Calculate exponential backoff delay
-        delay := time.Duration(math.Pow(2, float64(attempt))) * baseDelay
-        if delay > maxDelay {
-            delay = maxDelay
-        }
-
-        select {
-        case <-ctx.Done():
-            return ctx.Err()
-        case <-time.After(delay):
-            continue
-        }
-    }
-
-    return fmt.Errorf("operation failed after %d attempts", maxRetries)
+enabled, err := expandFeatureEnabled(input)
+if err != nil {
+    return err
 }
-
-func isRetryableError(err error) bool {
-    if err == nil {
-        return false
-    }
-
-    errStr := strings.ToLower(err.Error())
-    retryableErrors := []string{
-        "throttled",
-        "toomanyrequests",
-        "internalservererror",
-        "serviceunavailable",
-        "timeout",
-    }
-
-    for _, retryableErr := range retryableErrors {
-        if strings.Contains(errStr, retryableErr) {
-            return true
-        }
-    }
-
-    return false
-}
+properties.FeatureEnabled = enabled
 ```
+
+### Request Retries and Polling
+
+- **Retrying a request** sends it again. Check the SDK client's existing retry policy and whether that specific operation can safely be repeated. A timeout does not prove that a write failed to reach Azure. Do not wrap a whole CRUD operation in a second retry loop based on error text.
+- **Polling an accepted operation** checks its status or reads the object; it does not resubmit the write. Use the operation context and the service's completion criteria. For example, a not-found response during a documented post-create replication delay may mean “not visible yet”; the same response during a normal managed resource Read has a different meaning.
+- **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`custom-poller-migration`](../skills/custom-poller-migration/SKILL.md) under `IMPL-WF-001A`.
 
 ## 📚 Related Implementation Guidance (On-Demand)
 

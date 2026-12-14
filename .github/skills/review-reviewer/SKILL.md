@@ -13,7 +13,7 @@ When running the reviewer pass, use these sources in this order:
   - authoritative for review flow, classification, evidence handling, handoff requirements, and mandatory issue-class behavior
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
   - authoritative when Step 4 produced linter scope or linter findings for provider Go or test files
-- `.github/instructions/docs-compliance-contract.instructions.md`
+- `.github/instructions/documentation-compliance-contract.instructions.md`
   - authoritative for documentation compliance whenever `website/docs/**/*.html.markdown` files are in the current review scope
 - `.github/instructions/testing-compliance-contract.instructions.md`
   - authoritative for testing compliance whenever `internal/**/*_test.go` files are in the current review scope
@@ -37,7 +37,7 @@ Before running the reviewer pass, complete this checklist:
 - [ ] I have loaded `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-*` rules.
 - [ ] I have the resolved review scope and a schema-conformant coverage matrix that has already passed the coordinator's completion gate.
 - [ ] If provider Go or test files are in scope, the linter applicability decision for this run is already known from the entry-point skill's linter step.
-- [ ] If `website/docs/**/*.html.markdown` files are in scope, I have loaded `.github/instructions/docs-compliance-contract.instructions.md` to EOF and am applying exact `DOCS-*` rules to those docs files.
+- [ ] If `website/docs/**/*.html.markdown` files are in scope, I have loaded `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and am applying exact `DOCS-*` rules to those docs files.
 - [ ] If `internal/**/*_test.go` files are in scope, I have loaded `.github/instructions/testing-compliance-contract.instructions.md` to EOF and am applying exact `TEST-*` rules to those test files.
 - [ ] I am producing structured handoff records and updated linkage state, not final reader-visible review output.
 
@@ -83,6 +83,7 @@ You are the **reviewer** for the change-set. Your job is to:
 - **Consume scope and matrix, do not improvise route order** — use the resolved change-set and the validated coverage matrix as the review surface.
 - **Walk required rows and control windows in matrix order** — inspect each required surface, overlap surface, and lifecycle or control window before freezing findings.
 - **Apply mandatory issue-class checks deliberately** — for provider surfaces, execute the contract-owned issue-class families rather than relying on ad hoc intuition.
+  - Apply `REVIEW-SCOPE-007` once for the provider change-set. Record the eligibility and file-status evidence separately from per-block content checks; link each independent concern as `changelog-entry`.
   - Use `REVIEW-COORD-003A`, `REVIEW-COORD-004`, and the related `REVIEW-HANDOFF-*` requirements from the shared contract to keep first-pass ownership checks, mandatory issue-class execution, and immediate record emission aligned, and stamp emitted records with the exact schema `issueClasses` tokens that apply.
   - For variant-constrained managed surfaces, inspect importer, ID validation, lookup, and read first to decide whether foreign variants can be accepted or hydrated into state. If they can, emit the ownership-boundary record immediately instead of continuing to secondary findings.
   - Treat a generic ID type, generic ID validator, or generic lookup helper plus a later read-time or update-time discriminator check as sufficient evidence that foreign variants can enter the lifecycle unless the earlier path already enforced the discriminator.

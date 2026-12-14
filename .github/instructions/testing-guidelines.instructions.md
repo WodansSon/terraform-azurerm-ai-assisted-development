@@ -347,18 +347,20 @@ func TestAcc{{RESOURCE_NAME}}_featureFlaggedBranch(t *testing.T) {
 }
 ```
 
-The callback passed to these helpers should keep the upstream acceptance harness `ClientCheckFunc` shape from `internal/acceptance/steps.go`:
+Here `createOutsideTerraform` returns the harness's `acceptance.ClientCheckFunc`. In this illustrative callback, `r.setupRequest` builds the service-specific ID and payload from the prerequisite state and test data; `serviceclient` is the service's `client` package and `ExampleClient` stands for its generated client. The 30-minute bound illustrates one operation, not a harness default.
 
 ```go
-func (r {{RESOURCE_HELPER}}) createOutsideTerraform(data acceptance.TestData) func(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) error {
-    return func(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) error {
-        // Read the prerequisite resource ID or attributes from state when setup depends on a
-        // related Terraform-managed object.
-        // Use the service-local client from clients.*.
-        // Create or mutate the remote object that should already exist before the next Terraform step.
-        // Return an error if that setup fails.
-        return nil
-    }
+func (r ExampleResource) createOutsideTerraform(data acceptance.TestData) acceptance.ClientCheckFunc {
+	return func(ctx context.Context, clients sdk.ClientProvider, state *pluginsdk.InstanceState) error {
+		id, payload, err := r.setupRequest(data, state)
+		if err != nil {
+			return err
+		}
+		client := serviceclient.From(clients).ExampleClient
+		pollCtx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+		defer cancel()
+		return client.CreateOrUpdateThenPoll(pollCtx, id, payload)
+	}
 }
 ```
 
@@ -378,57 +380,13 @@ That resource-scoped form is the pattern to use when the pre-existing remote set
 Use the helper variants this way:
 
 - use `CheckWithClientForResource(...)` when setup depends on a related Terraform-managed prerequisite resource
-- use `CheckWithClientWithoutResource(...)` when no Terraform state object is needed for the outside-Terraform setup
+- use `CheckWithClientWithoutResource(...)` when no Terraform state object is needed; its callback receives `nil` state, so use inputs captured by the callback instead
 - use `CheckWithClient(...)` when the main resource is already in state and you are mutating a related remote object, not when proving a create-time pre-existing-remote-object branch
 
-When one of these callback helpers needs to call an Azure polling helper such as `CreateOrUpdateThenPoll(...)`, `CreateOrReplaceThenPoll(...)`, `UpdateThenPoll(...)`, or `DeleteThenPoll(...)`, do not pass the provided callback `ctx` directly into the poller. First wrap it with `context.WithTimeout(...)` or `context.WithDeadline(...)`.
+**Troubleshooting callback failures** (see `TEST-PATTERN-012` in the [testing contract](./testing-compliance-contract.instructions.md)):
 
-This is a repo-specific acceptance-test pattern rather than generic Go advice: in target-provider `internal/acceptance/steps.go`, these callback helpers pass `client.StopContext`, which is not guaranteed to carry a deadline, while Azure polling helpers require one.
-
-Concrete fixed examples of this pattern came from Durable Task acceptance tests in `durable_task_scheduler_resource_test.go`, `durable_task_hub_resource_test.go`, and `durable_task_retention_policy_resource_test.go`.
-
-**Bad Poller Pattern:**
-```go
-data.CheckWithClientForResource(func(ctx context.Context, clients *clients.Client, state *terraform.InstanceState) error {
-    return clients.SomeService.SomeClient.CreateOrUpdateThenPoll(ctx, id, payload)
-}, "azurerm_resource.test")
-```
-
-**Deadline-Wrapped Poller Pattern:**
-```go
-data.CheckWithClientForResource(func(ctx context.Context, clients *clients.Client, state *terraform.InstanceState) error {
-    ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
-    defer cancel()
-
-    return clients.SomeService.SomeClient.CreateOrUpdateThenPoll(ctx, id, payload)
-}, "azurerm_resource.test")
-```
-
-Use a timeout appropriate for the operation, commonly 15 to 60 minutes for Azure LRO-style acceptance-test setup or mutation.
-
-**Troubleshooting Signal:**
-
-If a test fails with `the context used must have a deadline attached for polling purposes`, first inspect callback-based acceptance setup using:
-
-- `CheckWithClientForResource(...)`
-- `CheckWithClientWithoutResource(...)`
-- `CheckWithClient(...)`
-
-and any callback that then calls an Azure poller such as:
-
-- `CreateOrUpdateThenPoll(...)`
-- `CreateOrReplaceThenPoll(...)`
-- `UpdateThenPoll(...)`
-- `DeleteThenPoll(...)`
-
-In that failure mode, the usual fix is in the test callback itself: wrap the callback context with `context.WithTimeout(...)` or `context.WithDeadline(...)` before calling the poller.
-
-Quota-sensitive acceptance execution is a separate problem from callback-context deadlines:
-
-- for services with hard subscription quotas or low service limits, prefer sequential acceptance execution patterns such as `ResourceSequentialTest(...)`, `DataSourceTestInSequence(...)`, or runner-level `-parallel=1`
-- do not misclassify quota failures as missing-deadline failures in callback-based poller setup
-
-These examples are generalized from upstream provider patterns, but the durable part is the harness shape: `data.CheckWithClientForResource(...)`, `data.CheckWithClientWithoutResource(...)`, `data.CheckWithClient(...)`, and the `func(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) error` callback signature.
+- **Missing deadline:** In the example above, `client.CreateOrUpdateThenPoll(ctx, id, payload)` would pass the unbounded callback context through if the provider did not supply a deadline. Passing `pollCtx` instead adds a deadline without losing parent cancellation or extending an earlier deadline.
+- **Subscription quota exhausted:** A longer timeout does not free capacity. If two packages in the same `go test` invocation contend for the quota, `-parallel=1` alone does not serialize them; `-p=1` limits package concurrency for that invocation. Independent jobs sharing the subscription need separate scheduling or isolation.
 
 Prefer this direct Azure setup pattern over creating two Terraform-managed resources that intentionally target the same remote ID. Keep the scenario narrow and usually prove the shared branch behavior with one focused test unless sibling resources differ materially.
 

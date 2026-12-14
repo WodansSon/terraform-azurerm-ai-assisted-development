@@ -17,10 +17,10 @@
   "findings": {
     "caught": [
       "schema-invalid-payload-hard-stop",
-      "lean-schema-version-2-payload",
+      "lean-annotated-template-payload",
       "repository-identity-fields-required",
-      "exact-four-section-order",
-      "copy-ready-body-fenced-once",
+      "title-and-annotated-template-only",
+      "human-owned-explanation-and-disclosure",
       "verification-footer-last",
       "immutable-template-lines-verbatim"
     ],
@@ -46,5 +46,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for lean schema gating and four-section output."
+  "notes": "Synthetic reference result for schema gating, template recovery, evidence-backed checkbox changes, and two-section output; not a live skill run."
 }

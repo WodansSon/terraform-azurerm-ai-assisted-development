@@ -95,23 +95,7 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 **For complete import patterns, detailed examples, and implementation guidance, see:** [Implementation Guide - CustomizeDiff Import Requirements](./implementation-guide.instructions.md#customizediff-import-requirements)
 ### Boolean Comparison Best Practices in CustomizeDiff
 
-**Simplified Boolean Expressions:**
-```go
-// PREFERRED - Simplified boolean expressions
-pluginsdk.ForceNewIfChange("resilient_vm_creation_enabled", func(ctx context.Context, old, new, meta interface{}) bool {
-    fieldExists := !d.GetRawConfig().GetAttr("resilient_vm_creation_enabled").IsNull()
-    return fieldExists && old.(bool) && !new.(bool)
-}),
-
-// FORBIDDEN - Verbose expressions that trigger gosimple linting errors
-return fieldExists && old.(bool) == true && new.(bool) == false
-```
-
-**Key Principles:**
-- Use direct boolean expressions: `old.(bool) && !new.(bool)`
-- Leverage Go's boolean semantics: `bool` values can be used directly in logical expressions
-- Comply with linting standards: Simplified expressions pass gosimple and other Go linting tools
-- Maintain readability: Shorter expressions are easier to understand and maintain
+For two known booleans, `oldEnabled && !newEnabled` expresses a transition from true to false. A `ForceNewIfChange` predicate receives `ctx`, `old`, `new`, and `meta`, not a diff. If replacement depends on whether the user explicitly configured the new value, use a callback that receives `*pluginsdk.ResourceDiff`; old and new booleans alone cannot answer that question.
 
 ### Azure-Specific CustomizeDiff Use Cases
 
@@ -124,15 +108,13 @@ Azure resources have unique validation requirements that CustomizeDiff functions
 - **Performance tier validation**: Validate Azure performance tier constraints
 - **Field conditional validation**: Validate field combinations based on Azure API constraints
 
-**For comprehensive multi-function CustomizeDiff patterns and complex validation examples, see:** [Implementation Guide - CustomizeDiff Import Requirements](./implementation-guide.instructions.md#customizediff-import-requirements)
-
 For the authoritative `CustomizeDiff` requirement on `GetRawConfig()`, configured-versus-unknown values, raw `cty.Value` shape inspection, and enum helper boundaries, see `IMPL-SCHEMA-013` in `.github/instructions/implementation-compliance-contract.instructions.md`.
 
 ### Unknown `cty.Value` Traversal Pattern
 
 When `CustomizeDiff` reads nested raw config from `GetRawConfig()`, guard shape-inspection methods with `IsKnown()` first. Unknown plan values are common during planning, and calling `LengthInt()`, `AsValueSlice()`, or `AsValueMap()` on an unknown value can panic instead of deferring validation cleanly.
 
-Bad:
+For a schema with a `conditions` list of objects, this is unsafe even if the root config object is known and non-null:
 
 ```go
 conditions := rawConfig.GetAttr("conditions")
@@ -142,228 +124,38 @@ if conditions.IsNull() || conditions.LengthInt() == 0 {
 conditionBlock := conditions.AsValueSlice()[0].AsValueMap()
 ```
 
-Good:
+In this example each condition has a `match_values` list. A known list length does not prove that the first element is a known object, or that its attributes are known. This check validates only the first condition and only when its `match_values` is explicitly configured:
 
 ```go
-conditions := rawConfig.GetAttr("conditions")
+raw := diff.GetRawConfig()
+if !raw.IsKnown() || raw.IsNull() {
+	return nil
+}
+conditions := raw.GetAttr("conditions")
 if !conditions.IsKnown() || conditions.IsNull() || conditions.LengthInt() == 0 {
-    return nil
+	return nil
 }
-conditionBlock := conditions.AsValueSlice()[0].AsValueMap()
-```
-
-For nested values, apply the same guard before more shape inspection:
-
-```go
-matchValues := conditionValue.AsValueSlice()[0].AsValueMap()["match_values"]
-if !matchValues.IsKnown() || matchValues.IsNull() || matchValues.LengthInt() == 0 {
-    return nil
+first := conditions.AsValueSlice()[0]
+if !first.IsKnown() || first.IsNull() {
+	return nil
 }
+matches := first.GetAttr("match_values")
+if !matches.IsKnown() || matches.IsNull() {
+	return nil
+}
+if matches.LengthInt() == 0 {
+	return fmt.Errorf("`conditions.0.match_values` cannot be empty when configured")
+}
+return nil
 ```
 
 ### Zero Value Validation Pattern
 
-**Critical Pattern for Optional Fields with Go Zero Values:**
-
-When validating optional fields in CustomizeDiff functions, Go's zero value behavior can cause false validation errors. An unset field defaults to its Go zero value (`0` for integers, `false` for booleans, `""` for strings), which validation logic may incorrectly interpret as an explicitly set value.
-
-**🚨 MANDATORY: AI Schema Definition Verification Before Field Validation Suggestions**
-
-**BEFORE the AI suggests ANY empty/exists checks on fields, the AI MUST:**
-
-1. **Examine schema definition** to determine if field is:
-   - **Required**: Field must have a value, AI should suggest `diff.Get()` or direct access
-   - **Optional**: Field may be unset, AI should suggest `GetRawConfig().IsNull()` check first
-   - **Optional+Computed**: Field may be unset or computed by Azure, AI should suggest distinguishing user-configured vs Azure values
-
-2. **AI should suggest appropriate validation pattern** based on schema type:
-   ```go
-   // STEP 1: AI examines schema definition first
-   "field_name": {
-       Type:     pluginsdk.TypeString,
-       Optional: true,  // This determines AI's suggested validation approach
-       Computed: true,  // Optional+Computed requires special AI guidance
-   }
-
-   // STEP 2: AI Decision Tree - suggests appropriate validation pattern
-   ```
-
-   **Required Fields** → AI suggests direct access:
-   ```go
-   // Typed Resource Implementation
-   var model ServiceNameModel
-   if err := metadata.Decode(&model); err != nil {
-       return fmt.Errorf("decoding: %+v", err)
-   }
-   // Use model.FieldName directly - Required fields guaranteed to have values
-
-   // Untyped Resource Implementation
-   value := diff.Get("field_name").(string)
-   // Use value directly - Required fields guaranteed to have values
-   ```
-
-   **Enum fields in CustomizeDiff** → AI keeps enum helpers at the SDK/API boundary only:
-   ```go
-   // GOOD - Terraform values stay as Terraform strings inside CustomizeDiff
-   certificateType := diff.Get("certificate_type").(string)
-   if certificateType == "ManagedCertificate" && !hasDnsZone {
-       return fmt.Errorf("managed certificates require a DNS zone")
-   }
-
-   // FORBIDDEN - diff.Get(...) is not an SDK enum pointer
-   _ = pointer.FromEnum(diff.Get("certificate_type").(string))
-   ```
-
-   **Optional Fields** → AI suggests checking explicit configuration:
-   ```go
-   // Typed Resource Implementation
-   var model ServiceNameModel
-   if err := metadata.Decode(&model); err != nil {
-       return fmt.Errorf("decoding: %+v", err)
-   }
-   // Check raw config to distinguish user-set vs default values
-   if !metadata.ResourceData.GetRawConfig().GetAttr("field_name").IsNull() {
-       // Validate model.FieldName only if user explicitly configured it
-   }
-
-   // Untyped Resource Implementation
-   if !diff.GetRawConfig().GetAttr("field_name").IsNull() {
-       value := diff.Get("field_name").(string)
-       // AI suggests validating only if user explicitly set the field
-   }
-   ```
-
-   **Optional+Computed Fields** → AI suggests user vs Azure value distinction:
-   ```go
-   // Typed Resource Implementation
-   var model ServiceNameModel
-   if err := metadata.Decode(&model); err != nil {
-       return fmt.Errorf("decoding: %+v", err)
-   }
-   // Distinguish user-configured vs Azure-computed values
-   if !metadata.ResourceData.GetRawConfig().GetAttr("field_name").IsNull() {
-       // Validate model.FieldName only for user-configured values
-   }
-   // Skip validation for Azure-computed values
-
-   // Untyped Resource Implementation
-   if !diff.GetRawConfig().GetAttr("field_name").IsNull() {
-       value := diff.Get("field_name").(string)
-       // AI suggests validating user-configured values only
-   }
-   // AI suggests skipping validation for Azure-computed values
-   ```
-
-3. **AI Schema Analysis Checklist Before Code Suggestions:**
-   - [ ] Examined field schema type (Required/Optional/Optional+Computed)
-   - [ ] Suggested appropriate validation method based on schema type
-   - [ ] Avoided suggesting `GetRawConfig()` for Required fields (unnecessary overhead)
-   - [ ] Avoided suggesting false validation errors from Go zero values
-   - [ ] Suggested validation logic only for explicitly configured values
-
-**Key Implementation Pattern:**
-- **Use `GetRawConfig()`**: Access the raw configuration to check for null values
-- **Check `.IsNull()`**: Distinguish between unset fields and zero values
-- **Validation Logic**: Only validate fields that were explicitly configured by users
-- **Error Prevention**: Prevents false positive validation errors from Go zero values
-- **Azure API Alignment**: Ensures validation matches actual Azure service behavior
-
-**Common Use Cases:**
-- **Optional integer fields**: rank, timeout_seconds, priority, weight
-- **Optional boolean fields**: enabled, allow_public_access, force_destroy
-- **Optional string fields**: When empty string (`""`) is not a valid configuration
-- **Optional numeric configurations**: port numbers, retry counts, threshold values
-- **Azure resource constraints**: SKU-dependent validation, region-specific limits
-
-**When NOT to Use `GetRawConfig()` for Zero Value Validation:**
-- **Required fields**: Always use `diff.Get()` since required fields must have values
-- **Typed resource implementations**: Use `metadata.Decode()` patterns instead of raw config access
-- **Simple field access**: When you need the value regardless of how it was set
-- **Performance-critical paths**: Raw config access has overhead, use sparingly
-
-**For comprehensive `GetRawConfig()` usage guidance, see:** <a href="#🔄-state-management-with-dgetrawconfig">State Management with d.GetRawConfig()</a>
+The [typed and untyped callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) shows why an explicit `false` can be invalid while omission is valid and an unknown expression cannot yet be judged. This applies to cross-field checks on configured inputs, not to every optional argument or every use of a Go zero value.
 
 ### Field Removal ForceNew Pattern
 
-**Critical Pattern for Fields Removed from Configuration Requiring Resource Recreation:**
-
-When Azure resources have irreversible configuration changes (like enabling security policies that cannot be disabled), removing the field from Terraform configuration should trigger resource recreation. This requires using `CustomizeDiffShim` with both `SetNew()` and `ForceNew()` to work together.
-
-**Why Both SetNew and ForceNew Are Required:**
-- **SetNew()**: Creates a detectable state change in Terraform's plan showing the field going from `true` → `false`
-- **ForceNew()**: Triggers resource recreation when this change occurs
-- **Plan Visibility**: Terraform must show the field value change to justify the ForceNew action to users
-- **Test Framework**: Acceptance tests require visible state changes to validate ForceNew behavior
-
-**Implementation Pattern:**
-
-This example is limited to top-level field-presence detection. Guard the top-level `rawConfig` value so it is known and non-null before `AsValueMap()` is used; if later logic traverses nested values from that map, follow the `IsKnown()` guard pattern above before any further shape inspection.
-
-```go
-pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *pluginsdk.ResourceDiff, v interface{}) error {
-    var featureExists, policyExists bool
-
-    // Check if fields exist in the raw configuration (not computed/inferred values)
-    if rawConfig := diff.GetRawConfig(); rawConfig.IsKnown() && !rawConfig.IsNull() {
-        rawConfigMap := rawConfig.AsValueMap()
-        featureExists = !rawConfigMap["irreversible_feature_enabled"].IsNull()
-        policyExists = !rawConfigMap["security_policy_enabled"].IsNull()
-    }
-
-    // Only apply ForceNew logic during updates (not during initial creation)
-    if diff.Id() != "" {
-        // Handle irreversible_feature_enabled field removal
-        if !featureExists {
-            // Check if field was previously enabled in state
-            if old, _ := diff.GetChange("irreversible_feature_enabled"); old.(bool) {
-                // CRITICAL: SetNew makes the change visible in Terraform plan
-                // This shows users: irreversible_feature_enabled: true → false
-                if err := diff.SetNew("irreversible_feature_enabled", false); err != nil {
-                    return fmt.Errorf("setting `irreversible_feature_enabled` to `false`: %+v", err)
-                }
-                // ForceNew triggers resource recreation since Azure cannot disable this feature
-                return diff.ForceNew("irreversible_feature_enabled")
-            }
-        }
-
-        // Handle security_policy_enabled field removal (same pattern)
-        if !policyExists {
-            if old, _ := diff.GetChange("security_policy_enabled"); old.(bool) {
-                // Same pattern: make change visible then force recreation
-                if err := diff.SetNew("security_policy_enabled", false); err != nil {
-                    return fmt.Errorf("setting `security_policy_enabled` to `false`: %+v", err)
-                }
-                return diff.ForceNew("security_policy_enabled")
-            }
-        }
-    }
-
-    return nil
-}),
-```
-
-**Azure Use Cases:**
-- **VM Scale Set Resiliency Policies**: Cannot be disabled once enabled
-- **Security Features**: Irreversible security configurations
-- **Compliance Settings**: Audit policies that cannot be downgraded
-- **Performance Tiers**: Service levels that require recreation to reduce
-
-**Key Requirements:**
-- **Irreversible Changes**: Only use for Azure features that cannot be disabled once enabled
-- **Raw Config Detection**: When using `AsValueMap()` for top-level field presence detection, first ensure the top-level `GetRawConfig()` value is known and non-null
-- **Update-Only Logic**: Check `diff.Id() != ""` to ensure logic only applies to existing resources, not during creation
-- **State Visibility**: SetNew must be called before ForceNew to create visible plan entry
-- **Error Handling**: SetNew errors should be caught and wrapped with descriptive context
-- **Test Validation**: Tests must verify both the state change and ForceNew trigger
-
-**Common Mistakes to Avoid:**
-- **ForceNew without SetNew**: Plan won't show why recreation is needed - users will be confused by ForceNew without visible changes
-- **SetNew without ForceNew**: State changes but resource doesn't recreate when Azure constraints require it
-- **Missing Error Handling**: SetNew failures can break plan generation if not properly handled
-- **Wrong Field Detection**: Detect field removal from top-level raw config only after confirming `GetRawConfig()` is known and non-null; do not use `diff.Get()` for that presence check
-- **Creation vs Update**: Apply logic only during updates (`diff.Id() != ""`), not during initial resource creation
-
-**For comprehensive `GetRawConfig()` usage guidance, see:** <a href="#🔄-state-management-with-dgetrawconfig">State Management with d.GetRawConfig()</a>
+For an existing resource, omission only warrants replacement if the previous state, planned change and service behavior establish an irreversible transition. An unknown configuration is not evidence that a feature was removed. Evaluate each affected field rather than returning after the first successful check. `diff.ForceNew(key)` requires a change on the key; `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
 
 ---
 
@@ -539,13 +331,14 @@ func (r ServiceResource) Read() sdk.ResourceFunc {
 
 **Never Log Sensitive Information:**
 ```go
-// GOOD - No sensitive data in logs
-log.Printf("[DEBUG] Configuring network rules for %s", id)
-metadata.Logger.Debugf("[DEBUG] %s was not found - removing from state", id)
+// GOOD - Report the condition without the credential value
+if credentialNearExpiry {
+    metadata.Logger.Warn("the configured credential is nearing expiry")
+}
 
 // FORBIDDEN - Sensitive data in logs
 log.Printf("[DEBUG] Connection string: %s", connectionString) // Never log connection strings
-metadata.Logger.Debugf("Client secret: %s", clientSecret)     // Never log secrets
+metadata.Logger.Warnf("Client secret: %s", clientSecret)      // Never log secrets
 log.Printf("[DEBUG] SAS token: %s", sasToken)                 // Never log tokens
 ```
 
@@ -608,7 +401,7 @@ func ValidateAzureResourceName(v interface{}, k string) (warnings []string, erro
 
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
-**IMPORTANT**: This pattern is only available in untyped Plugin SDK resource implementations.
+The following examples use `*pluginsdk.ResourceData` during untyped CRUD. For plan-time checks in either model use the [diff callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) instead.
 
 `d.GetRawConfig()` should be used in specific scenarios where you need to distinguish between user-configured values and computed/default values.
 

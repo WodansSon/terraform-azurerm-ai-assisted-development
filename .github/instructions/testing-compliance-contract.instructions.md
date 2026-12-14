@@ -254,14 +254,26 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - Existing acceptance harness helpers already support direct Azure setup through client callback checks, which is the provider-consistent way to prepare pre-existing remote state for these scenarios.
 
 ### TEST-PATTERN-012: Callback-based Azure pollers need explicit deadlines in acceptance setup helpers
-- Rule: When `CheckWithClientForResource(...)`, `CheckWithClientWithoutResource(...)`, or `CheckWithClient(...)` callbacks call Azure polling helpers such as `CreateOrUpdateThenPoll(...)`, `CreateOrReplaceThenPoll(...)`, `UpdateThenPoll(...)`, or `DeleteThenPoll(...)`, do not pass the provided callback `ctx` directly into the poller.
-- Rule: First wrap the callback `ctx` with `context.WithTimeout(...)` or `context.WithDeadline(...)` before calling the poller.
-- Rule: Use a timeout appropriate for the setup or mutation operation, commonly 15 to 60 minutes for Azure LRO-style acceptance-test setup.
-- Rule: Treat quota-sensitive failures separately from missing-deadline failures; if a service has hard subscription quotas or low service limits, prefer sequential acceptance execution patterns or runner-level `-parallel=1` rather than misclassifying those failures as context-deadline issues.
+- Rule: In a `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient` callback that starts and polls an Azure operation, derive a child context from the supplied `ctx` with `context.WithTimeout` or `context.WithDeadline`. Choose a bound appropriate to the operation, `defer cancel()`, and pass the child to the polling helper. Do not detach the operation from provider cancellation.
+- Rule: Diagnose quota exhaustion separately from a missing polling deadline. `go test -parallel=1` limits parallel tests within one test binary, not across packages or independent runs. Coordinate runs that share a subscription quota at the scope of that quota.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - In target-provider `internal/acceptance/steps.go`, callback helpers invoke the callback with `client.StopContext`, which is not guaranteed to carry a deadline.
-  - Azure polling helpers require a deadline-bearing context, so direct use of the callback `ctx` can fail with `the context used must have a deadline attached for polling purposes, but got no deadline`.
-  - Durable Task fixes in `durable_task_scheduler_resource_test.go`, `durable_task_hub_resource_test.go`, and `durable_task_retention_policy_resource_test.go` resolved this exact failure mode by wrapping the callback `ctx` with `context.WithTimeout(ctx, 30*time.Minute)` before the poller call.
+  - `internal/acceptance/steps.go` passes `client.ClientStopContext()` and an `sdk.ClientProvider` to `ClientCheckFunc`; `CheckWithClient` delegates to `CheckWithClientForResource`. The stop context has no guaranteed deadline.
+  - The provider's vendored `go-azure-sdk/sdk/client/resourcemanager/client.go` checks `ctx.Deadline()` in `NewRequest`; `sdk/client/pollers/poller.go` also checks it in `PollUntilDone`.
+  - `internal/services/resource/resources/resource_group/resource_test.go` (`createNetworkOutsideTerraform`) obtains the service client via `networkclient.From(clients)` and passes a timeout child of the callback context to `CreateOrUpdateThenPoll`.
+  - `go help testflag` distinguishes `-parallel` within a test binary from `-p` across packages in one `go test` invocation.
+
+### TEST-PATTERN-013: Cover each state migration path with a regression test
+- Rule: For a state migration, exercise each supported migration path in a separate test. Set up state with a released provider version and configuration that can produce the old state, then verify the expected result with the provider under test. Manual checks supplement rather than replace this coverage.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-state-migrations.md` under `Testing` shows `ResourceRegressionTest` with an explicit previous version and separate tests for distinct migration paths.
+
+### TEST-PATTERN-014: Keep coverage for the supported side of a next-major transition
+- Rule: For a renamed property, move normal configurations to the new name and retain a compatibility configuration that exercises the old name in current-major mode and the replacement in next-major mode.
+- Rule: For a resource or data source scheduled for removal, retain applicable tests outside next-major mode while the Azure API still supports provisioning. If the API can no longer provision the test object, remove the obsolete tests rather than keeping permanently skipped coverage.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` describes test handling under `Breaking Schema Changes and Deprecations` and `Removing Resources or Data Sources`.
 
 <!-- TESTING-CONTRACT-EOF -->

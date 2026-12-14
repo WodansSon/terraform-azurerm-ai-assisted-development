@@ -511,7 +511,7 @@ function Remove-AllAIFile {
         $allFiles += $manifestConfig.Sections.UNIVERSAL_FILES
     }
 
-    $allFiles += @(Get-RetiredPromptFile -ManifestConfig $manifestConfig -WorkspaceRoot $WorkspaceRoot)
+    $allFiles += @(Get-RetiredFile -ManifestConfig $manifestConfig -WorkspaceRoot $WorkspaceRoot)
 
     # Dynamically determine directories to check based on manifest file paths
     $directoriesToCheck = @()
@@ -792,7 +792,7 @@ function Remove-AllAIFile {
     return $results
 }
 
-function Get-RetiredPromptFile {
+function Get-RetiredFile {
     param(
         [Parameter(Mandatory)]
         [hashtable]$ManifestConfig,
@@ -801,21 +801,29 @@ function Get-RetiredPromptFile {
         [string]$WorkspaceRoot
     )
 
-    if (-not $ManifestConfig.Sections.RETIRED_PROMPT_FILES) { return }
-    foreach ($directory in '.github', '.github/prompts') {
-        $parent = Get-Item -LiteralPath (Join-Path $WorkspaceRoot $directory) -Force -ErrorAction SilentlyContinue
-        if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw "Cannot retire prompts through a linked directory: $directory"
+    foreach ($section in 'PROMPT_FILES', 'INSTRUCTION_FILES') {
+        $retired = $ManifestConfig.Sections["RETIRED_$section"]
+        if (-not $retired) { continue }
+        if ($section -eq 'PROMPT_FILES') {
+            $directory = '.github/prompts'
+            $pattern = '^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$'
+        } else {
+            $directory = '.github/instructions'
+            $pattern = '^\.github/instructions/[a-z0-9][a-z0-9-]*\.instructions\.md$'
         }
-    }
-
-    foreach ($path in $ManifestConfig.Sections.RETIRED_PROMPT_FILES) {
-        if ($path -cnotmatch '^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$' -or $path -in $ManifestConfig.Sections.PROMPT_FILES) {
-            throw "Invalid retired prompt path: $path"
+        foreach ($parentPath in '.github', $directory) {
+            $parent = Get-Item -LiteralPath (Join-Path $WorkspaceRoot $parentPath) -Force -ErrorAction SilentlyContinue
+            if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Cannot retire files through a linked directory: $parentPath"
+            }
         }
-        $target = Join-Path $WorkspaceRoot $path
-        if (Test-Path -LiteralPath $target -PathType Leaf) {
-            $path
+        foreach ($path in $retired) {
+            if ($path -cnotmatch $pattern -or $path -in $ManifestConfig.Sections[$section]) {
+                throw "Invalid path in RETIRED_${section}: $path"
+            }
+            if (Test-Path -LiteralPath (Join-Path $WorkspaceRoot $path) -PathType Leaf) {
+                $path
+            }
         }
     }
 }
@@ -831,9 +839,9 @@ function Remove-DeprecatedFile {
         [bool]$Quiet = $false
     )
 
-    foreach ($path in (Get-RetiredPromptFile -ManifestConfig $ManifestConfig -WorkspaceRoot $WorkspaceRoot)) {
+    foreach ($path in (Get-RetiredFile -ManifestConfig $ManifestConfig -WorkspaceRoot $WorkspaceRoot)) {
         Remove-Item -LiteralPath (Join-Path $WorkspaceRoot $path) -Force -ErrorAction Stop
-        if (-not $Quiet) { Write-Host "  Removed retired prompt: $path" -ForegroundColor Green }
+        if (-not $Quiet) { Write-Host "  Removed retired file: $path" -ForegroundColor Green }
         $path
     }
 }
