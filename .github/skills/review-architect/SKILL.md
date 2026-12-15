@@ -21,14 +21,13 @@ The architect proposes findings only. It never finalizes outcomes: every archite
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-ARCH-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running an architect pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/review-architect-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-ARCH-*` rules.
+- [ ] I have read `.github/instructions/review-architect-compliance-contract.instructions.md` to EOF and verified `REVIEW-ARCH-CONTRACT-EOF` before applying the relevant `REVIEW-ARCH-*` rules.
 - [ ] The primary review pass has gathered the change-set and its evidence, and the review workflow has routed this governed architect pass (otherwise this skill does not run).
 - [ ] I am evaluating design direction and structural fit, not line-level correctness defects.
 

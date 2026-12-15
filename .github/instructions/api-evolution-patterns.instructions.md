@@ -5,475 +5,116 @@ description: API evolution and versioning patterns for the Terraform AzureRM pro
 
 # API Evolution Patterns
 
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md). That contract owns the Go implementation rules and takes precedence over these examples.
 
-API evolution and versioning patterns for the Terraform AzureRM provider including handling Azure API changes, backward compatibility, and migration strategies.
-
+When selected, read this guide to EOF and verify `API-EVOLUTION-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
 <a id="azure-api-version-management"></a>
 
 ## 🔄 Azure API Version Management
 
-### Handling Azure API Version Changes
+### Worked example: a field needs a newer service API
 
-```go
-// Handling Azure API version changes
-func expandResourceV2(input []interface{}, apiVersion string) interface{} {
-    switch apiVersion {
-    case "2023-01-01":
-        return expandResourceV2_20230101(input)
-    case "2024-01-01":
-        return expandResourceV2_20240101(input)
-    default:
-        return expandResourceV2_Latest(input)
-    }
-}
+Suppose the generated request model used by `{{SERVICE_NAME}}` lacks `{{FIELD_NAME}}`. Trace the service's client imports to the vendored SDK, then compare the request and response models with the proposed version (`IMPL-EVID-001`). Apply [IMPL-WF-006](./implementation-compliance-contract.instructions.md#impl-wf-006-select-a-stable-arm-api-version-for-the-service) before writing the field mapping.
 
-// Version-specific expansion
-func expandResourceV2_20230101(input []interface{}) *azuretype.ResourceV1 {
-    if len(input) == 0 || input[0] == nil {
-        return nil
-    }
+| What the SDK shows | How to proceed |
+| --- | --- |
+| The current stable version already supports the field. | Use its generated client and concrete model. Check field eligibility separately under `IMPL-SCHEMA-007`. |
+| A newer stable version adds the field. | In the upgrade PR, update the service client and affected model mappings together. Compare existing defaults and round trips, then verify the service acceptance tests. Add the Terraform field in the subsequent feature PR. |
+| Only a preview version contains the field. | Check the exception criteria in `IMPL-WF-006`. Without approval, defer the dependency. An approved API exception does not itself authorize exposing a preview field. |
 
-    raw := input[0].(map[string]interface{})
+For example, if the newer model renames a property, map the existing Terraform argument to the new property on write and back to the same argument on read. A change in the API default also needs a [compatibility assessment](./migration-guide.instructions.md#migration-decision-matrix) under `IMPL-SCHEMA-019`. A runtime switch returning different model types or falling back to “latest” cannot establish that either mapping is correct.
 
-    return &azuretype.ResourceV1{
-        // Legacy field mapping for older API version
-        LegacyField: pointer.To(raw["legacy_field"].(string)),
-        CommonField: pointer.To(raw["common_field"].(string)),
-    }
-}
+### Distinguish request errors and provider settings from version selection
 
-func expandResourceV2_20240101(input []interface{}) *azuretype.ResourceV2 {
-    if len(input) == 0 || input[0] == nil {
-        return nil
-    }
-
-    raw := input[0].(map[string]interface{})
-
-    return &azuretype.ResourceV2{
-        // New field mapping for current API version
-        NewField:    pointer.To(raw["new_field"].(string)),
-        CommonField: pointer.To(raw["common_field"].(string)),
-        // Enhanced properties not available in v1
-        EnhancedProperties: expandEnhancedProperties(raw["enhanced_properties"].([]interface{})),
-    }
-}
-```
-
-### API Version Detection
-
-```go
-func detectAPIVersion(ctx context.Context, client *azuretype.Client) (string, error) {
-    // Try latest API version first
-    latestVersion := "2024-01-01"
-    if err := testAPIVersion(ctx, client, latestVersion); err == nil {
-        return latestVersion, nil
-    }
-
-    // Fallback to previous versions
-    fallbackVersions := []string{"2023-06-01", "2023-01-01", "2022-12-01"}
-    for _, version := range fallbackVersions {
-        if err := testAPIVersion(ctx, client, version); err == nil {
-            return version, nil
-        }
-    }
-
-    return "", fmt.Errorf("no compatible API version found")
-}
-
-func testAPIVersion(ctx context.Context, client *azuretype.Client, apiVersion string) error {
-    // Test API version by making a lightweight call
-    _, err := client.GetWithAPIVersion(ctx, "test", apiVersion)
-    return err
-}
-```
-
-### Stable ARM API Selection and Preview Exceptions
-
-- Prefer stable ARM API and SDK versions by default. A preview API exception is a last resort, not a normal implementation choice.
-- A feature being in preview is not enough on its own to justify a preview ARM API version. Keep feature preview status and ARM API stability decoupled where possible.
-- Before using a preview API version, require a compelling reason, service-team commitment against breaking changes, a target date for a stable version, a clearly named responsible individual, and explicit Microsoft/HashiCorp agreement.
-- Add preview exceptions to `internal/tools/preview-api-version-linter/exceptions.yml` sorted by `module`, `service`, and `version`, then rerun `go run internal/tools/preview-api-version-linter/main.go`.
-- When an API version change alters defaults or behavior for existing resources, treat that as a breaking-change review item and coordinate with the major-release feature-flag and migration guidance instead of silently changing minor-release behavior.
-
-Official upstream references:
-
-- `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-api-version.md`
-- `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md`
-
-### Feature Flag Management
-
-```go
-type FeatureFlags struct {
-    UseNewAPI       bool
-    EnablePreview   bool
-    BackwardCompat  bool
-}
-
-func (r ServiceResource) Create() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            flags := getFeatureFlags(metadata)
-
-            if flags.UseNewAPI {
-                return r.createWithNewAPI(ctx, metadata)
-            }
-
-            return r.createWithLegacyAPI(ctx, metadata)
-        },
-    }
-}
-
-func getFeatureFlags(metadata sdk.ResourceMetaData) FeatureFlags {
-    // Extract feature flags from provider configuration
-    return FeatureFlags{
-        UseNewAPI:      metadata.Client.Features.UseLatestAPI,
-        EnablePreview:  metadata.Client.Features.EnablePreviewFeatures,
-        BackwardCompat: metadata.Client.Features.MaintainBackwardCompatibility,
-    }
-}
-```
+- A GET for a placeholder object can fail because the object does not exist or the caller lacks access. Neither result shows that the service needs an older API. Handle the actual operation's error instead of probing a series of versions.
+- A provider setting can change how an operation uses the selected client. For example, the [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) reads the overwrite setting to decide whether to perform an import check. It does not choose an SDK version. Check the provider revision's feature definitions before referencing a flag.
 
 <a id="backward-compatibility-patterns"></a>
 
 ## ⬆️ Backward Compatibility Patterns
 
-### Legacy Field Support
+### Worked example: rename an optional boolean
+
+Suppose `enable_scaling` is being renamed to `scaling_enabled` in Terraform, not just in the Azure SDK. The replacement is available now, but the old name is supported until the next major release. Under [IMPL-SCHEMA-019](./implementation-compliance-contract.instructions.md#impl-schema-019-preserve-current-behavior-when-preparing-a-next-major-breaking-change), the provider's release mode determines which schema applies. Running the same binary in the same mode tomorrow does not change which arguments are valid.
+
+This excerpt from a typed resource's `Arguments()` illustrates the [5.x to 6.0 transition](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/guide-breaking-changes.md#breaking-schema-changes-and-deprecations). Check the target checkout for its [major-release flag](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/six_point_oh.go) and intended default.
 
 ```go
-// Backward compatibility patterns
-func flattenResourceWithCompatibility(input *azuretype.Resource) []interface{} {
-    result := flattenResourceStandard(input)
-
-    // Handle deprecated fields for state compatibility
-    if input.LegacyField != nil {
-        // Maintain backward compatibility while migrating
-        result[0].(map[string]interface{})["legacy_field"] = pointer.From(input.LegacyField)
-    }
-
-    return result
+args := map[string]*pluginsdk.Schema{
+    "scaling_enabled": {
+        Type:     pluginsdk.TypeBool,
+        Optional: true,
+        Default:  false,
+    },
 }
 
-// Schema with deprecated field support
-func resourceSchema() map[string]*pluginsdk.Schema {
-    return map[string]*pluginsdk.Schema{
-        "new_field": {
-            Type:     pluginsdk.TypeString,
-            Optional: true,
-        },
-        "legacy_field": {
-            Type:       pluginsdk.TypeString,
-            Optional:   true,
-            Deprecated: "This field is deprecated. Use 'new_field' instead.",
-        },
+if !features.SixPointOh() {
+    args["enable_scaling"] = &pluginsdk.Schema{
+        Type:          pluginsdk.TypeBool,
+        Optional:      true,
+        Computed:      true,
+        ConflictsWith: []string{"scaling_enabled"},
+        Deprecated:    "`enable_scaling` is deprecated in favour of `scaling_enabled` and will be removed in v6.0 of the AzureRM Provider",
     }
+    args["scaling_enabled"] = &pluginsdk.Schema{
+        Type:          pluginsdk.TypeBool,
+        Optional:      true,
+        Computed:      true,
+        ConflictsWith: []string{"enable_scaling"},
+    }
+}
+
+return args
+```
+
+In the current mode, the two arguments represent **one** Azure setting. For example, a typed Create that has decoded both fields can select the value for its request like this:
+
+```go
+enabled := model.ScalingEnabled
+if !features.SixPointOh() && !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, "enable_scaling") {
+    enabled = model.EnableScaling
 }
 ```
 
-### State Migration Handling
+The [configuration check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/tf/pluginsdk/explicitly_null_config.go) distinguishes an explicit `enable_scaling = false` from omission. Checking whether the decoded boolean is true would lose that distinction. The release guard runs first so the next-major path never looks up the removed key.
 
-For a versioned resource schema change, see the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns). This fragment only transforms attributes in the old state; the registered upgrader supplies the schema version (`IMPL-SCHEMA-018`).
+| Configuration | Current mode | Next-major mode |
+| --- | --- | --- |
+| `enable_scaling = false` | Warn and use `false` | Old name is not in the schema |
+| `scaling_enabled = true` | Use `true` | Use `true` |
+| Both names configured | Reject the conflict | Old name is not in the schema |
+| Neither configured | Preserve the existing omission behavior | Use the target default (`false` here) |
 
-```go
-func migrateStateV0ToV1(ctx context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-    // Handle field renames
-    if legacyValue, exists := rawState["legacy_field"]; exists {
-        rawState["new_field"] = legacyValue
-        delete(rawState, "legacy_field")
-    }
-
-    // Handle structure changes
-    if oldConfig, exists := rawState["old_config"]; exists {
-        newConfig := migrateConfigStructure(oldConfig)
-        rawState["new_config"] = newConfig
-        delete(rawState, "old_config")
-    }
-
-    return rawState, nil
-}
-
-func migrateConfigStructure(oldConfig interface{}) interface{} {
-    // Convert old configuration structure to new format
-    oldList := oldConfig.([]interface{})
-    if len(oldList) == 0 {
-        return []interface{}{}
-    }
-
-    oldMap := oldList[0].(map[string]interface{})
-
-    // Transform to new structure
-    newMap := map[string]interface{}{
-        "setting":     oldMap["old_setting"],
-        "new_setting": "default_value", // New field with default
-    }
-
-    return []interface{}{newMap}
-}
-```
-
-### Gradual Migration Strategy
-
-```go
-func (r ServiceResource) Update() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            var model ServiceResourceModel
-            if err := metadata.Decode(&model); err != nil {
-                return fmt.Errorf("decoding: %+v", err)
-            }
-
-            // Check if resource is using legacy configuration
-            if isLegacyConfiguration(model) {
-                // Migrate to new configuration during update
-                model = migrateLegacyConfiguration(model)
-
-                // Log migration for tracking
-                metadata.Logger.Infof("Migrated legacy configuration for %s", model.Id)
-            }
-
-            // Use new API for update
-            return r.updateWithNewAPI(ctx, metadata, model)
-        },
-    }
-}
-
-func isLegacyConfiguration(model ServiceResourceModel) bool {
-    // Check for presence of legacy fields or patterns
-    return model.LegacyField != "" || len(model.OldConfiguration) > 0
-}
-
-func migrateLegacyConfiguration(model ServiceResourceModel) ServiceResourceModel {
-    // Transform legacy configuration to new format
-    if model.LegacyField != "" {
-        model.NewField = model.LegacyField
-        model.LegacyField = ""
-    }
-
-    // Migrate configuration blocks
-    if len(model.OldConfiguration) > 0 {
-        model.NewConfiguration = transformConfigurationStructure(model.OldConfiguration)
-        model.OldConfiguration = nil
-    }
-
-    return model
-}
-```
+Trace the same setting through Update and Read. For example, after changing the old argument from `true` to `false`, refresh and plan again with that configuration. A stale `true` in the replacement field must not override the explicit change. Exercise the replacement name in next-major mode as well.
 
 <a id="migration-strategies"></a>
 
 ## 🚀 Migration Strategies
 
-### Phased Migration Approach
+### Separate configuration changes from stored state
 
-```go
-type MigrationPhase int
+For the rename above, a practitioner can switch to the replacement while both names are supported. Replace the argument rather than adding a second one, then inspect the plan. With the same value, the rename alone should not change the remote setting.
 
-const (
-    PhaseDetection MigrationPhase = iota
-    PhaseWarning
-    PhaseMigration
-    PhaseEnforcement
-)
-
-func (r ServiceResource) getCurrentMigrationPhase() MigrationPhase {
-    // Determine current migration phase based on timeline
-    now := time.Now()
-
-    switch {
-    case now.Before(time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)):
-        return PhaseDetection
-    case now.Before(time.Date(2024, 9, 1, 0, 0, 0, 0, time.UTC)):
-        return PhaseWarning
-    case now.Before(time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC)):
-        return PhaseMigration
-    default:
-        return PhaseEnforcement
-    }
-}
-
-func (r ServiceResource) handleMigrationPhase(ctx context.Context, metadata sdk.ResourceMetaData) error {
-    phase := r.getCurrentMigrationPhase()
-
-    switch phase {
-    case PhaseDetection:
-        return r.detectLegacyUsage(metadata)
-    case PhaseWarning:
-        return r.warnLegacyUsage(metadata)
-    case PhaseMigration:
-        return r.migrateLegacyUsage(ctx, metadata)
-    case PhaseEnforcement:
-        return r.enforceMigration(metadata)
-    }
-
-    return nil
-}
+```diff
+-  enable_scaling = false
++  scaling_enabled = false
 ```
 
-### Automated Migration Tools
+Independently, inspect state written by the previous provider. Can the new schema read that state and preserve the value even when no remote Update runs? Changing a decoded model inside Update does not upgrade saved state or rewrite the user's configuration.
 
-```go
-func generateMigrationScript(oldConfig, newConfig interface{}) (string, error) {
-    script := `# Terraform Configuration Migration Script
-# Generated: ` + time.Now().Format(time.RFC3339) + `
-
-# Replace the following configuration:
-# OLD:
-/*
-` + formatConfiguration(oldConfig) + `
-*/
-
-# NEW:
-/*
-` + formatConfiguration(newConfig) + `
-*/
-
-# Migration commands:
-terraform state replace-provider old/provider new/provider
-terraform plan  # Review changes
-terraform apply # Apply migration
-`
-
-    return script, nil
-}
-
-func analyzeConfigurationChanges(old, new interface{}) ConfigurationDiff {
-    diff := ConfigurationDiff{
-        FieldChanges: make(map[string]FieldChange),
-        Warnings:     []string{},
-        Errors:       []string{},
-    }
-
-    // Analyze field-by-field differences
-    oldFields := extractFields(old)
-    newFields := extractFields(new)
-
-    for fieldName, oldValue := range oldFields {
-        if newValue, exists := newFields[fieldName]; exists {
-            if !reflect.DeepEqual(oldValue, newValue) {
-                diff.FieldChanges[fieldName] = FieldChange{
-                    Old: oldValue,
-                    New: newValue,
-                    Type: "modified",
-                }
-            }
-        } else {
-            diff.FieldChanges[fieldName] = FieldChange{
-                Old: oldValue,
-                Type: "removed",
-            }
-            diff.Warnings = append(diff.Warnings, fmt.Sprintf("Field '%s' will be removed", fieldName))
-        }
-    }
-
-    return diff
-}
-```
+If the stored representation needs transforming, follow the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns) under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command](https://developer.hashicorp.com/terraform/cli/commands/state/replace-provider) changes which provider manages resources in state; it does not rename arguments.
 
 <a id="deprecation-management"></a>
 
 ## 📊 Deprecation Management
 
-### Deprecation Timeline
+### Communicate the rename
 
-```go
-type DeprecationSchedule struct {
-    FeatureName    string
-    DeprecatedIn   string // Provider version
-    WarningPhase   time.Time
-    RemovalPhase   time.Time
-    ReplacementAPI string
-}
-
-var deprecationSchedule = []DeprecationSchedule{
-    {
-        FeatureName:    "legacy_field",
-        DeprecatedIn:   "3.80.0",
-        WarningPhase:   time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC),
-        RemovalPhase:   time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
-        ReplacementAPI: "new_field",
-    },
-}
-
-func checkDeprecationStatus(featureName string) (DeprecationSchedule, bool) {
-    for _, schedule := range deprecationSchedule {
-        if schedule.FeatureName == featureName {
-            return schedule, true
-        }
-    }
-    return DeprecationSchedule{}, false
-}
-```
-
-### Deprecation Warnings
-
-```go
-func validateDeprecatedFeatures(metadata sdk.ResourceMetaData, model interface{}) []string {
-    warnings := []string{}
-
-    // Check for deprecated fields
-    if hasDeprecatedField(model, "legacy_field") {
-        schedule, _ := checkDeprecationStatus("legacy_field")
-        warning := fmt.Sprintf(
-            "Field 'legacy_field' is deprecated as of provider version %s. "+
-            "It will be removed on %s. Use '%s' instead.",
-            schedule.DeprecatedIn,
-            schedule.RemovalPhase.Format("2006-01-02"),
-            schedule.ReplacementAPI,
-        )
-        warnings = append(warnings, warning)
-    }
-
-    return warnings
-}
-
-func logDeprecationWarnings(warnings []string, logger interface{}) {
-    for _, warning := range warnings {
-        // Log with appropriate severity
-        if logger != nil {
-            if sdkLogger, ok := logger.(sdk.Logger); ok {
-                sdkLogger.Warnf("DEPRECATION: %s", warning)
-            }
-        }
-    }
-}
-```
-
-### Breaking Change Communication
-
-```go
-func generateBreakingChangeNotice(changes []BreakingChange) string {
-    notice := fmt.Sprintf(`
-BREAKING CHANGES DETECTED
-========================
-
-The following breaking changes will affect your configuration:
-
-`)
-
-    for i, change := range changes {
-        notice += fmt.Sprintf(`
-%d. %s
-   Impact: %s
-   Action Required: %s
-   Migration Deadline: %s
-
-`, i+1, change.Description, change.Impact, change.ActionRequired, change.Deadline.Format("2006-01-02"))
-    }
-
-    notice += `
-For detailed migration instructions, see:
-https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/guides/migration-guide
-`
-
-    return notice
-}
-
-type BreakingChange struct {
-    Description    string
-    Impact         string
-    ActionRequired string
-    Deadline       time.Time
-}
-```
+- **Schema:** `Deprecated` on `enable_scaling` tells practitioners which name to use and which release removes the old name. A provider log message is not a Terraform deprecation diagnostic.
+- **Reference page:** Describe `scaling_enabled` and its current behavior. A future change to the default does not describe what the current release does.
+- **Upgrade guide:** Explain how to change existing configuration in the [guide for the target version](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/website/docs/6.0-upgrade-guide.html.markdown). For this example: “Replace `enable_scaling` with `scaling_enabled`, keeping the same boolean value.” See [Breaking Change Communication](./migration-guide.instructions.md#breaking-change-communication) for the before-and-after format.
 
 ---
+
+<!-- API-EVOLUTION-PATTERNS-EOF -->

@@ -4,6 +4,7 @@ on:
   push:
     branches: [ main ]
     paths:
+      - 'AGENTS.md'
       - '.github/instructions/**'
       - 'installer/file-manifest.config'
       - 'tools/Get-RuntimePayloadFiles.ps1'
@@ -26,6 +27,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - 'AGENTS.md'
       - '.github/instructions/**'
       - 'installer/file-manifest.config'
       - 'tools/Get-RuntimePayloadFiles.ps1'
@@ -66,4 +68,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./tools/validate-ai-toolkit.ps1 -SkipRegressionHarness -SkipUpstreamDrift -AllowCatalogIssues
+          ./tools/validate-ai-toolkit.ps1 -SkipChangelog -SkipRegressionHarness -SkipUpstreamDrift -AllowCatalogIssues

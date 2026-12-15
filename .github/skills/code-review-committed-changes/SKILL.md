@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # 🚫 EXECUTION GUARDRAILS (READ FIRST)
 
+Read this skill to EOF and verify `CODE-REVIEW-COMMITTED-CHANGES-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment counts as incomplete. If this skill is incomplete, stop with `Cannot run code-review-committed-changes: entry-point skill not fully loaded.`
+
 ## Audit-only mode
 This skill is audit-only. Do not modify files. Do not propose or apply patches unless the user explicitly asks for fixes.
 Do not run unit tests, acceptance tests, `go test`, `runTests`, or other test commands as part of the normal review flow unless the user explicitly asks for test execution.
@@ -58,11 +60,9 @@ Do not emit a preamble that asks permission or waits for approval before running
 ## Mandatory procedure
 
 ### 0) Load the shared review contracts
-- Read and apply `.github/instructions/code-review-compliance-contract.instructions.md` to EOF.
-- Read and apply `.github/instructions/review-linter-compliance-contract.instructions.md` to EOF.
-- EOF marker verification is mandatory for both contracts:
-  - `.github/instructions/code-review-compliance-contract.instructions.md` -> `<!-- REVIEW-CONTRACT-EOF -->`
-  - `.github/instructions/review-linter-compliance-contract.instructions.md` -> `<!-- REVIEW-LINT-CONTRACT-EOF -->`
+- Read `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and verify `REVIEW-CONTRACT-EOF`.
+- Read `.github/instructions/review-linter-compliance-contract.instructions.md` to EOF and verify `REVIEW-LINT-CONTRACT-EOF`.
+- Apply both contracts, including `REVIEW-EVID-011` for all subsequent guidance reads.
 - If either contract is not fully loaded, hard-stop and output exactly this one line and nothing else:
   - `Cannot run code-review-committed-changes: review contracts not fully loaded. Load .github/instructions/code-review-compliance-contract.instructions.md and .github/instructions/review-linter-compliance-contract.instructions.md to EOF and run /code-review-committed-changes again.`
 
@@ -72,26 +72,18 @@ Do not emit a preamble that asks permission or waits for approval before running
   - `Cannot run code-review-committed-changes: review coverage matrix schema not fully loaded. Load .github/instructions/review-coverage-matrix.schema.json to EOF and run /code-review-committed-changes again.`
 
 ### 0B) Load routed workflow and final presentation prerequisites
-- Before Step 1 begins, explicitly load each routed workflow skill and contract that the normal successful review path may require:
-  - `.github/skills/review-coordinator/SKILL.md`
-  - `.github/skills/review-architect/SKILL.md`
-  - `.github/instructions/review-architect-compliance-contract.instructions.md`
-  - `.github/skills/review-skeptic/SKILL.md`
-  - `.github/instructions/review-skeptic-compliance-contract.instructions.md`
-  - `.github/skills/review-advocate/SKILL.md`
-  - `.github/instructions/review-advocate-compliance-contract.instructions.md`
-  - `.github/skills/review-moderator/SKILL.md`
-  - `.github/instructions/review-moderator-compliance-contract.instructions.md`
-  - `.github/skills/review-presentation/SKILL.md`
-  - `.github/instructions/review-presentation-compliance-contract.instructions.md`
-  - `.github/instructions/review-presentation-input.schema.json`
-- For routed workflow skill files in this step, EOF marker verification is mandatory. The last non-empty line must be the matching skill EOF marker comment:
-  - `.github/skills/review-coordinator/SKILL.md` -> `<!-- REVIEW-COORD-SKILL-EOF -->`
-  - `.github/skills/review-architect/SKILL.md` -> `<!-- REVIEW-ARCH-SKILL-EOF -->`
-  - `.github/skills/review-skeptic/SKILL.md` -> `<!-- REVIEW-SKEP-SKILL-EOF -->`
-  - `.github/skills/review-advocate/SKILL.md` -> `<!-- REVIEW-ADV-SKILL-EOF -->`
-  - `.github/skills/review-moderator/SKILL.md` -> `<!-- REVIEW-MOD-SKILL-EOF -->`
-  - `.github/skills/review-presentation/SKILL.md` -> `<!-- REVIEW-PRESENT-SKILL-EOF -->`
+- Before Step 1, load and verify the following prerequisites without invoking the stages:
+  - Read `.github/skills/review-coordinator/SKILL.md` to EOF and verify `REVIEW-COORD-SKILL-EOF`.
+  - Read `.github/skills/review-architect/SKILL.md` to EOF and verify `REVIEW-ARCH-SKILL-EOF`.
+  - Read `.github/instructions/review-architect-compliance-contract.instructions.md` to EOF and verify `REVIEW-ARCH-CONTRACT-EOF`.
+  - Read `.github/skills/review-skeptic/SKILL.md` to EOF and verify `REVIEW-SKEP-SKILL-EOF`.
+  - Read `.github/instructions/review-skeptic-compliance-contract.instructions.md` to EOF and verify `REVIEW-SKEP-CONTRACT-EOF`.
+  - Read `.github/skills/review-advocate/SKILL.md` to EOF and verify `REVIEW-ADV-SKILL-EOF`.
+  - Read `.github/instructions/review-advocate-compliance-contract.instructions.md` to EOF and verify `REVIEW-ADV-CONTRACT-EOF`.
+  - Read `.github/skills/review-moderator/SKILL.md` to EOF and verify `REVIEW-MOD-SKILL-EOF`.
+  - Read `.github/instructions/review-moderator-compliance-contract.instructions.md` to EOF and verify `REVIEW-MOD-CONTRACT-EOF`.
+  - Read `.github/skills/review-presentation/SKILL.md` to EOF and verify `REVIEW-PRESENT-SKILL-EOF`.
+  - Read `.github/instructions/review-presentation-compliance-contract.instructions.md` to EOF and verify `REVIEW-PRESENT-CONTRACT-EOF`.
 - The presentation schema file `.github/instructions/review-presentation-input.schema.json` does not use a Markdown EOF marker; verify that it is readable end-to-end in the current run.
 - Do not defer routed-skill, routed-contract, or presentation-path availability checks until after findings are drafted or frozen.
 - If any routed workflow skill, routed contract, presentation contract, or presentation schema cannot be loaded to EOF in this preflight phase, hard-stop and output exactly this one line and nothing else:
@@ -168,11 +160,13 @@ Rules:
 - Check `CONTRIBUTING.md` and `contributing/README.md`, then read the applicable file(s) that exist.
 - When reviewing a `terraform-provider-azurerm` style workspace, treat `contributing/README.md` as the repo-level contributor guide when present.
 - Read `.github/pull_request_template.md` when present.
-- For AzureRM, load `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF even when no entry changed. Apply `REVIEW-SCOPE-007` using the reviewed revision's guidance and, for changed entries, its type configuration.
+- For AzureRM, read `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF and verify `CHANGELOG-CONTRACT-EOF` even when no entry changed. Apply `REVIEW-SCOPE-007` using the reviewed revision's guidance and, for changed entries, its type configuration.
 - Read any file-scoped instructions or skills that directly govern the changed files.
-- When `internal/**/*.go` or `internal/**/*_test.go` files are in scope, load the implementation and testing instruction set required by `REVIEW-SCOPE-005` before classifying findings.
-- When `internal/**/*_test.go` files are in scope, also read `.github/instructions/testing-compliance-contract.instructions.md` and `.github/instructions/testing-guidelines.instructions.md`, and apply exact `TEST-*` rules to those test files.
-- If the review scope includes `website/docs/**/*.html.markdown`, also read `.github/instructions/documentation-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md`, and apply `DOCS-*` rules only to those docs files.
+- For `internal/**/*.go`, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
+- For `internal/**/*_test.go`, also read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply exact `TEST-*` rules to those tests.
+- For `website/docs/**/*.html.markdown`, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Apply `DOCS-*` only to those docs.
+- Include all guides required by `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-005`. Read each selected companion to EOF and verify its final marker under `REVIEW-EVID-011`.
+- If any required toolkit guidance is incomplete, stop before Step 3A with `Cannot run code-review-committed-changes: scoped guidance not fully loaded: {{PATH}}.` Substitute the first incomplete file's repository-relative path.
 - When `website/docs/**/*.html.markdown` files are in scope, audit those docs files using the docs contract instead of generic schema-parity assumptions.
 - For docs files in committed review scope, treat `DOCS-DEPR-*` as authoritative for next-major deprecations: legacy non-vNext fields may be intentionally removed from live reference docs and moved to versioned upgrade guides.
 - Do not raise an Issue solely because a legacy field still exists on a non-vNext implementation path when the docs contract and docs guidance classify that field as legacy-only and require it to stay out of current reference docs.
@@ -194,7 +188,7 @@ Rules:
 
 ### 5) Primary reviewer pass (binding: review-reviewer)
 - This step is mandatory after Step 3A has validated the coverage matrix and after Step 4 has handled the linter path when applicable.
-- Invoke the `review-reviewer` skill (`.github/skills/review-reviewer/SKILL.md`), read it to EOF, and have it load and apply `.github/instructions/code-review-compliance-contract.instructions.md` plus the already-loaded docs, testing, and other scoped guidance relevant to the current run.
+- Read `.github/skills/review-reviewer/SKILL.md` to EOF and verify `REVIEW-REVIEWER-SKILL-EOF`. Invoke `review-reviewer` with the verified review contract and scoped guidance for this run.
 - The `review-reviewer` skill owns full change-set inspection, mandatory issue-class execution, `REVIEW-COORD-003A` first-pass ownership and lifecycle handling where applicable, immediate `REVIEW-HANDOFF-006A` emission, and linkage-state maintenance for the primary review pass.
 - The entry-point skill owns only stage order, hard-stop strings, routed-role invocation, and final output orchestration. It delegates the primary review method to `review-reviewer` rather than restating it.
 - Observable proof requirement: when this step runs, `review-reviewer` is an actually-used skill, so the verification footer MUST include a `Skill used: review-reviewer` line before any later routed-skill entries.
@@ -299,3 +293,5 @@ Rules:
 - On the normal successful path, the final review body is owned by Step 8's `review-presentation` renderer.
 - Do not duplicate or override that template in this skill.
 - The entry-point skill owns the hard-stop messages.
+
+<!-- CODE-REVIEW-COMMITTED-CHANGES-SKILL-EOF -->

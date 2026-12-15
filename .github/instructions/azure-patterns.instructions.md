@@ -6,9 +6,9 @@ description: Azure-specific implementation patterns for the Terraform AzureRM pr
 # Azure-Specific Implementation Patterns
 
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `AZURE-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for Azure-specific implementation patterns such as PATCH behavior, CustomizeDiff patterns, and Azure SDK integration heuristics.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
@@ -18,71 +18,41 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ## 🔄 PATCH Operations
 
-### Critical PATCH Behavior Understanding
+### Choosing the update method
 
-**Azure Resource Manager PATCH Operations:**
-Many Azure services use PATCH operations for resource updates, which have fundamentally different behavior from PUT operations:
+Apply [IMPL-PATCH-002](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) to the operation and properties in the target API version. The [typed PUT example](./implementation-guide.instructions.md#typed-crud-operations-pattern) changes the retrieved object rather than constructing a replacement from configuration alone.
 
-- **PATCH preserves existing values** when fields are omitted from the request
-- **PUT replaces the entire resource** with the provided configuration
-- **Azure SDK nil filtering** removes `nil` values before sending requests to Azure
-- **Residual state persistence** means previously enabled features remain active unless explicitly disabled
+| Illustrative API behavior | Update decision |
+| --- | --- |
+| PUT and PATCH both support the changed fields | Use PUT. The existence of `UpdateThenPoll` does not make PUT a review concern. |
+| PUT updates tags but ignores `mode`; only PATCH can set and reset `mode` | Apply changed tags by PUT and a changed `mode` by a separate PATCH. Explain the limitation above that request. Check a plan changing both fields. |
+| Only PATCH is available, but removing an optional value needs JSON `null` and the client omits it | A comment cannot fix the missing clear operation. Establish a supported way to send the reset before claiming removal works. |
 
 ### PATCH Operation Pattern
 
+Suppose an endpoint offers only PATCH for updates, retains an omitted policy and accepts `enabled: false` without a mode to disable it ([IMPL-PATCH-001](./implementation-compliance-contract.instructions.md#impl-patch-001-explicitly-disable-features-in-patch-flows)). This untyped Update fragment assumes an optional `TypeList` block with `MaxItems: 1` and a required string `mode`. The illustrative SDK uses optional pointers with `omitempty`.
+
 ```go
-func ExpandPolicy(input []interface{}) *azuretype.Policy {
-    // PATCH Operations Requirement: Always return a complete structure
-    // with explicit enabled=false for disabled features to clear residual state
-
-    // Define complete structure with all features disabled by default
-    result := &azuretype.Policy{
-        AutomaticFeature: &azuretype.AutomaticFeature{
-            Enabled: pointer.To(false), // Explicit disable for PATCH
-            // Include all required fields even when disabled
-            RequiredSetting: pointer.To(azuretype.DefaultValue),
-        },
-        OptionalFeature: &azuretype.OptionalFeature{
-            Enabled: pointer.To(false), // Explicit disable for PATCH
-        },
+// This endpoint has no PUT for updates and retains an omitted policy.
+if d.HasChange("policy") {
+    blocks := d.Get("policy").([]any)
+    policy := &serviceapi.Policy{Enabled: pointer.To(false)}
+    if len(blocks) > 0 && blocks[0] != nil {
+        block := blocks[0].(map[string]any)
+        policy.Enabled = pointer.To(true)
+        policy.Mode = pointer.To(block["mode"].(string))
     }
-
-    // If no configuration, return everything disabled (clears residual state)
-    if len(input) == 0 || input[0] == nil {
-        return result
-    }
-
-    raw := input[0].(map[string]interface{})
-
-    // Enable only explicitly configured features
-    if automaticRaw, exists := raw["automatic_feature"]; exists {
-        automaticList := automaticRaw.([]interface{})
-        if len(automaticList) > 0 && automaticList[0] != nil {
-            // Enable the feature and apply user configuration
-            result.AutomaticFeature.Enabled = pointer.To(true)
-
-            automatic := automaticList[0].(map[string]interface{})
-            if setting := automatic["required_setting"].(string); setting != "" {
-                result.AutomaticFeature.RequiredSetting = pointer.To(azuretype.Setting(setting))
-            }
-        }
-        // If exists but empty block, feature remains disabled
-    }
-    // If not exists, feature remains disabled
-
-    return result
+    patch.Policy = policy
 }
 ```
 
-### Documentation Requirements for PATCH Operations
+| Planned change | Policy in the serialized request |
+| --- | --- |
+| Only an unrelated field changes | No `policy` key |
+| Add or change the block with `mode = "active"` | `{"policy":{"enabled":true,"mode":"active"}}` |
+| Remove the block | `{"policy":{"enabled":false}}` |
 
-```go
-// PATCH Behavior Note: Azure VMSS uses PATCH operations which preserve existing values
-// when fields are omitted. This means previously enabled policies will remain active
-// unless explicitly disabled with enabled=false. Sending nil values gets filtered out
-// by the Azure SDK, so Azure never receives disable commands. We must explicitly
-// send enabled=false for all policies that should be disabled.
-```
+Check the generated client's HTTP method, JSON tags and any custom marshaler for the target API version. With standard JSON encoding, a `nil` pointer with `omitempty` omits the key rather than sending `null`. Inspect the removal request, refresh and plan again: the old policy should not reappear. Other endpoints may need a different clear value.
 
 ---
 
@@ -99,14 +69,7 @@ For two known booleans, `oldEnabled && !newEnabled` expresses a transition from 
 
 ### Azure-Specific CustomizeDiff Use Cases
 
-Azure resources have unique validation requirements that CustomizeDiff functions must enforce:
-
-- **SKU validation**: Ensure Azure SKU combinations are valid
-- **Location constraints**: Validate region-specific feature availability
-- **Resource dependencies**: Check Azure resource prerequisite relationships
-- **API version compatibility**: Ensure feature combinations match Azure API versions
-- **Performance tier validation**: Validate Azure performance tier constraints
-- **Field conditional validation**: Validate field combinations based on Azure API constraints
+For a fixed set of SKU values, use schema validation. If a feature is only available with certain SKUs and the schema cannot express the relationship, a plan-time check can compare the two known values. Do not infer restrictions from a different API version or service.
 
 For the authoritative `CustomizeDiff` requirement on `GetRawConfig()`, configured-versus-unknown values, raw `cty.Value` shape inspection, and enum helper boundaries, see `IMPL-SCHEMA-013` in `.github/instructions/implementation-compliance-contract.instructions.md`.
 
@@ -165,90 +128,56 @@ For an existing resource, omission only warrants replacement if the previous sta
 
 ### When to Apply Schema Flattening
 
-Schema flattening should be considered when Azure APIs contain unnecessary wrapper structures that don't provide value to Terraform users:
-
-- **Single-purpose wrappers**: Remove intermediate blocks that only contain a single array or enable flag
-- **Azure API convenience structures**: Eliminate wrapper objects that exist purely for API organization
-- **User experience improvement**: Flatten when it simplifies configuration without losing functionality
-- **Logical grouping preservation**: Maintain nested structures when they provide logical organization
+For a new schema, consider a `MaxItems: 1` wrapper whose only meaningful input is a collection of rules (`IMPL-SCHEMA-011`). Suppose the service enables the policy exactly when at least one rule exists. If users can instead disable the policy while keeping its rules, `enabled` is an independent setting. Removing it would lose information.
 
 ### Schema Flattening Example
 
-**Before Flattening (Complex Structure):**
-```go
-resource "azurerm_{{RESOURCE_SLUG}}" "example" {
-    name = "example"
+**With the redundant wrapper** (illustrative HCL):
 
-    {{WRAPPER_BLOCK_NAME}} {
+```hcl
+resource "azurerm_example" "example" {
+  name = "example"
+
+  policy {
     enabled = true
 
-        {{NESTED_BLOCK_NAME}} {
-            {{FIELD_NAME}} = "{{ENUM_VALUE}}"
+    rule {
+      name = "first"
+    }
+
+    rule {
+      name = "second"
     }
   }
 }
 ```
 
-**After Flattening (Simplified Structure):**
-```go
-resource "azurerm_{{RESOURCE_SLUG}}" "example" {
+**With the same two rules exposed directly:**
+
+```hcl
+resource "azurerm_example" "example" {
   name = "example"
 
-    {{FLATTENED_BLOCK_NAME}} {
-        {{FIELD_NAME}} = "{{ENUM_VALUE}}"
+  policy_rule {
+    name = "first"
+  }
+
+  policy_rule {
+    name = "second"
   }
 }
 ```
 
 ### Implementation Pattern for Schema Flattening
 
-```go
-// Schema definition - direct access to the meaningful configuration
-"{{FLATTENED_BLOCK_NAME}}": {
-    Type:     pluginsdk.TypeSet,
-    MaxItems: 3,
-    Optional: true,
-    Elem: &pluginsdk.Resource{
-        Schema: map[string]*pluginsdk.Schema{
-            "{{FIELD_NAME}}": {
-                Type:     pluginsdk.TypeString,
-                Required: true,
-                ValidateFunc: validation.StringInSlice(
-                    {{SDK_PACKAGE}}.PossibleValuesFor{{POSSIBLE_VALUES_FUNCTION}}(),
-                    false),
-            },
-        },
-    },
-},
+For an existing schema, first assess [configuration and state compatibility](./migration-guide.instructions.md#migration-decision-matrix). A simpler configuration is not a reason to remove a supported block in a minor release.
 
-// Expand function - handle the wrapper structure internally
-func expand{{RESOURCE_NAME}}{{WRAPPER_TYPE}}(input []interface{}) *{{SDK_PACKAGE}}.{{WRAPPER_TYPE}} {
-    if len(input) == 0 {
-        // When no rules configured, set to disabled (following "None" pattern)
-        return &{{SDK_PACKAGE}}.{{WRAPPER_TYPE}}{
-            State:          pointer.To({{SDK_PACKAGE}}.{{DISABLED_STATE}}),
-            ScrubbingRules: nil,
-        }
-    }
+In a separate, real provider example, trace `log_scrubbing_rule` through the following steps:
 
-    // When rules are present, always enable the feature
-    return &{{SDK_PACKAGE}}.{{WRAPPER_TYPE}}{
-        State:          pointer.To({{SDK_PACKAGE}}.{{ENABLED_STATE}}),
-        ScrubbingRules: expand{{NESTED_BLOCK_NAME}}(input),
-    }
-}
+- **Schema:** The [rule set](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_schema.go) has `MaxItems: 3` and validates `match_variable` against an SDK enum. Neither the limit nor the enum follows from flattening (`IMPL-SCHEMA-004`, `IMPL-SCHEMA-009`).
+- **Update:** The [change check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_update.go) converts the changed `*pluginsdk.Set` with `.List()`. For an empty set, the [expander](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_create.go) builds a wrapper with `State` set to `Disabled`, not a boolean or an omitted wrapper.
+- **Read:** The [flatten helper](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_read.go) returns no rules for a missing or disabled wrapper and includes only enabled entries otherwise. Verify that this mapping preserves the target service's user-configurable values before reusing it.
 
-// Flatten function - hide wrapper complexity from users
-func flatten{{RESOURCE_NAME}}{{WRAPPER_TYPE}}(input *{{SDK_PACKAGE}}.{{WRAPPER_TYPE}}) []interface{} {
-    if input == nil || pointer.From(input.State) == {{SDK_PACKAGE}}.{{DISABLED_STATE}} {
-        // When disabled, return empty list (following "None" pattern)
-        return make([]interface{}, 0)
-    }
-
-    // Return only the meaningful rules, hiding the wrapper
-    return flatten{{NESTED_BLOCK_NAME}}(input.ScrubbingRules)
-}
-```
 ---
 
 <a id="🚫-none-value-pattern"></a>
@@ -363,36 +292,10 @@ func validateTestCredentials() error {
 
 ### Input Validation and Sanitization
 
-**Prevent Injection Attacks:**
-```go
-func ValidateAzureResourceName(v interface{}, k string) (warnings []string, errors []error) {
-    value := v.(string)
+Use the service's existing validator when it matches the argument ([IMPL-SCHEMA-003](./implementation-compliance-contract.instructions.md#impl-schema-003-generic-fallback-validators-are-last-resort-not-the-target-state) and `IMPL-SCHEMA-005`). For example, the [storage account name validator](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name.go) accepts 3 to 24 lowercase ASCII letters or digits. Its [boundary tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name_test.go) accept `abc` and reject `ab` and `ABC`.
 
-    // Validate length
-    if len(value) < 1 || len(value) > 64 {
-        errors = append(errors, fmt.Errorf("property %s must be between 1 and 64 characters, got %d", k, len(value)))
-        return warnings, errors
-    }
+In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This checks syntax, not name availability. Do not generalize the limits to other services or invent a reserved-name list.
 
-    // Validate allowed characters only (prevent injection)
-    allowedPattern := regexp.MustCompile(`^[a-zA-Z0-9-_]+$`)
-    if !allowedPattern.MatchString(value) {
-        errors = append(errors, fmt.Errorf("property %s can only contain alphanumeric characters, hyphens, and underscores", k))
-        return warnings, errors
-    }
-
-    // Azure Storage Account specific reserved names
-    reservedNames := []string{"admin", "root", "system", "default"}
-    for _, reserved := range reservedNames {
-        if strings.EqualFold(value, reserved) {
-            errors = append(errors, fmt.Errorf("property `%s` cannot use reserved name `%s`", k, reserved))
-            return warnings, errors
-        }
-    }
-
-    return warnings, errors
-}
-```
 ---
 
 <a id="🔄-state-management-with-dgetrawconfig"></a>
@@ -401,59 +304,27 @@ func ValidateAzureResourceName(v interface{}, k string) (warnings []string, erro
 
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
-The following examples use `*pluginsdk.ResourceData` during untyped CRUD. For plan-time checks in either model use the [diff callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) instead.
+Use `d.Get()` for the effective value. When configuration presence matters during CRUD, `d` is the untyped handler's `*pluginsdk.ResourceData` or the typed callback's `metadata.ResourceData`. The [experimental metadata wrappers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/raw_config.go) are not for general contributor use. For plan-time checks in either model, use the [diff callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) instead.
 
-`d.GetRawConfig()` should be used in specific scenarios where you need to distinguish between user-configured values and computed/default values.
+**Example: configuring a value at Create**
 
-**Appropriate Use Cases:**
+Suppose a service applies its own timeout when the property is absent but accepts an explicit zero. In the [untyped Create](./implementation-guide.instructions.md#untyped-resource-structure-pattern), after initializing the request, the assignment for this optional integer would be:
+
 ```go
-// 1. Detecting if a user explicitly set a value vs using a default
-func resourceServiceNameUpdate(ctx context.Context, d *pluginsdk.ResourceData, meta interface{}) error {
-    client := meta.(*clients.Client).ServiceName.ResourceClient
-
-    id, err := parse.ServiceNameID(d.Id())
-    if err != nil {
-        return err
-    }
-
-    parameters := serviceapi.UpdateParameters{
-        Name: d.Get("name").(string),
-    }
-
-    // Check if user explicitly configured the setting
-    if raw := d.GetRawConfig().GetAttr("timeout_seconds"); !raw.IsNull() {
-        // User explicitly set this value, use it
-        timeoutValue := d.Get("timeout_seconds").(int)
-        parameters.TimeoutSeconds = &timeoutValue
-    }
-    // If raw is null, don't send timeout_seconds parameter to Azure API
-    // This allows Azure to use its service default
-
-    if err := client.UpdateThenPoll(ctx, *id, parameters); err != nil {
-        return fmt.Errorf("updating %s: %+v", *id, err)
-    }
-
-    return nil
+raw := d.GetRawConfig()
+if !raw.IsKnown() || raw.IsNull() {
+    return fmt.Errorf("reading configuration for `timeout_seconds`: configuration unavailable")
 }
-
-// 2. Handling optional complex blocks that should be omitted when not configured
-func resourceServiceNameCreate(ctx context.Context, d *pluginsdk.ResourceData, meta interface{}) error {
-    // ... standard setup code
-
-    parameters := serviceapi.CreateParameters{
-        Name:     name,
-        Location: location,
-    }
-
-    // Only include advanced_config if user explicitly configured it
-    if raw := d.GetRawConfig().GetAttr("advanced_config"); !raw.IsNull() {
-        parameters.AdvancedConfig = pointer.To(expandAdvancedConfig(d.Get("advanced_config").([]interface{})))
-    }
-    // If raw is null, don't include AdvancedConfig in API call
-
-    // ... continue with resource creation
+timeout := raw.GetAttr("timeout_seconds")
+if !timeout.IsKnown() {
+    return fmt.Errorf("reading `timeout_seconds`: value unknown during create")
+}
+if !timeout.IsNull() {
+    parameters.TimeoutSeconds = pointer.To(int64(d.Get("timeout_seconds").(int)))
 }
 ```
+
+For a `*int64` field with `omitempty`, a null argument leaves the pointer nil; an explicit zero sends `0`. Omitting a property at Create does not prove that omitting it during Update restores its default. Check the [update method and clearing behavior](#choosing-the-update-method) independently.
 
 ---
 
@@ -465,7 +336,9 @@ func resourceServiceNameCreate(ctx context.Context, d *pluginsdk.ResourceData, m
 
 When implementing Azure resource expand/flatten functions, especially for PATCH operations, complex conditional logic can often be simplified through strategic refactoring.
 
-**Step 2: Define Complete Disabled Structure (Recommended)**
+**Example: build a replacement policy after a policy change**
+
+Here the provider owns both features, the API requires both in a changed policy, and a removed feature needs an explicit disable. As in the [PATCH example](#patch-operation-pattern), an unrelated update does not call this helper.
 ```go
 func ExpandPolicy(input []interface{}) *azuretype.Policy {
     // Define complete result with all features disabled by default
@@ -521,3 +394,5 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 - 🔄 **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Azure API evolution patterns
 
 ---
+
+<!-- AZURE-PATTERNS-EOF -->

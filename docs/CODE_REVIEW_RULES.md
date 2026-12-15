@@ -161,6 +161,10 @@ In practice, the review should:
 - avoid automatic `gh api` fallback and use `gh` only when the user explicitly asks for it
 - fail closed with a specific file-availability error when authoritative PR scope names a non-deleted changed file that is missing from the local committed checkout, instead of degrading that condition into a generic coverage-matrix failure
 
+### `REVIEW-EVID-011`
+
+Reviews stop if required toolkit guidance cannot be read completely or its final marker does not match. Only the guides selected for the change are required. Your repository's own contributor instructions do not need toolkit markers.
+
 ### `REVIEW-SCOPE-005`
 
 This means the review applied Go/provider-specific guidance because the change touched:
@@ -170,9 +174,15 @@ This means the review applied Go/provider-specific guidance because the change t
 
 It is the rule that tells the auditor to load the scoped Go instructions and skills instead of relying only on the generic review contract.
 
-For managed resources, `IMPL-WF-001B` distinguishes maintaining an existing service-root resource from adding or maintaining a per-resource package. The [paired layouts](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show both. When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
+On current AzureRM, a new managed resource starts in its own typed package, even next to flat typed siblings. `IMPL-WF-001B` preserves the registered layout during maintenance. The [paired layouts](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show both. When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
 For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explicit conversion. `IMPL-SCHEMA-018` covers upgrading persisted state, and `IMPL-SCHEMA-019` covers preserving current behavior during a next-major transition. Their test requirements live in `TEST-PATTERN-013` and `TEST-PATTERN-014`; the [migration guide](../.github/instructions/migration-guide.instructions.md) provides examples rather than additional review rules.
+
+### `REVIEW-SCOPE-005I`
+
+Local and committed reviews check [update method selection](../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) and removal behavior under `patch-residual-state`. A suitable PUT is the default. A PATCH needs both a supported reason and an explanation above the request. Reviewers check what happens when a value is removed, not just when it is set.
+
+A proven policy violation is an Issue even without a live failure. A specific but unproven risk is an Observation. The availability of a second SDK method alone warrants neither. See the [worked examples](../.github/instructions/azure-patterns.instructions.md#choosing-the-update-method).
 
 ### `REVIEW-SCOPE-007`
 

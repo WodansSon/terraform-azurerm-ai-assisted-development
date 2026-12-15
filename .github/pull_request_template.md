@@ -60,7 +60,7 @@ If this is a breaking change, explain the user impact, why it is necessary, and 
 
 ## Changelog
 
-- [ ] Updated `CHANGELOG.md` (if user-visible)
+- [ ] Included `.changelog/<PR number>.json` for user-visible changes, or explained why no release note is needed
 
 ## AI Assistance Disclosure
 <!--

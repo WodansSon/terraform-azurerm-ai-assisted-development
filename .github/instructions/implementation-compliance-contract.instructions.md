@@ -17,6 +17,17 @@ Implementation consumers MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: implement or modify Terraform AzureRM provider resources and data sources under `internal/**` while applying `IMPL-*` rules.
 
+- Consumer: `.github/skills/custom-poller-migration/SKILL.md`
+  - Role: Poller migration specialist
+  - Requires EOF Load: yes
+
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+  - Role: Implementation auditor under `REVIEW-SCOPE-005`
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+  - Role: Implementation auditor under `REVIEW-SCOPE-005`
+  - Requires EOF Load: yes
+
 - Consumer: `.github/instructions/ai-skill-routing-resource-implementation.instructions.md`
   - Role: Router
   - Requires EOF Load: no
@@ -44,15 +55,21 @@ Conflict resolution:
 
 ## Detailed companion guidance
 
+Select only guides required by the task or workflow. Read each selected companion to EOF and verify its final marker before use. A link alone does not select another guide.
+
 These files provide worked examples, implementation patterns, and specialized heuristics. They are companion guidance, not an independent compliance layer:
 
 - `.github/instructions/implementation-guide.instructions.md`
 - `.github/instructions/migration-guide.instructions.md`
+- `.github/instructions/api-evolution-patterns.instructions.md`
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
 - `.github/instructions/error-patterns.instructions.md`
 - `.github/instructions/provider-guidelines.instructions.md`
 - `.github/instructions/code-clarity-enforcement.instructions.md`
+- `.github/instructions/troubleshooting-decision-trees.instructions.md`
+- `.github/instructions/performance-optimization.instructions.md`
+- `.github/instructions/security-compliance.instructions.md`
 
 ## Rule IDs
 
@@ -99,7 +116,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ## Workflow
 
 ### IMPL-WF-001: Prefer typed implementations for new work
-- Rule: Prefer the typed `internal/sdk` implementation style for new resources and data sources.
+- Rule: Default to the typed `internal/sdk` implementation for new ordinary resources and data sources. For a new managed resource, select its package under `IMPL-WF-001B` before using a sibling as a template. Typed describes the SDK, not the layout.
 - Rule: Use untyped patterns primarily for maintenance of existing untyped implementations unless there is a strong evidence-backed reason to do otherwise.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -198,6 +215,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/normalise_resource_id.go`
   - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/functions/parse_resource_id.html.markdown`
   - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/functions/normalise_resource_id.html.markdown`
+
+### IMPL-WF-006: Select a stable ARM API version for the service
+- Rule: Prefer a single stable ARM API/SDK version per service. If a feature needs a newer version, first submit a separate PR to upgrade the service and verify that its acceptance tests pass before adding the feature.
+- Rule: A new preview API exception requires a compelling reason a stable API cannot be used, a service commitment to avoid breaking changes affecting provider users, a specific near-term stable release date committed by the service team, a named contact with deep API knowledge, and agreement between Microsoft and HashiCorp. A feature's preview status is not sufficient. Evaluate schema exposure separately under `IMPL-SCHEMA-007`.
+- Rule: Record an approved exception in `internal/tools/preview-api-version-linter/exceptions.yml`, sorted by `module`, `service`, then `version`. Run `go run internal/tools/preview-api-version-linter/main.go` after adding an exception or removing a flagged preview dependency.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-api-version.md` under `Avoid preview versions`, `Obtaining exception to use preview API`, and `Avoid mixing API versions within the same service`.
 
 ## Schema and mapping
 
@@ -377,6 +402,15 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-PATCH-001: Explicitly disable features in PATCH flows
 - Rule: When Azure PATCH behavior preserves omitted values, do not rely on omission to disable a feature.
 - Rule: Return complete structures with explicit disabled state where needed to clear residual state reliably.
+
+### IMPL-PATCH-002: Default resource updates to PUT
+- Rule: For typed and untyped managed resources, default to GET, require a non-nil model, modify it and PUT the full writable payload. Apply each changed field independently and verify that removing an optional field clears its previous value. Preserve unchanged and ignored values and omit read-only or write-once fields that the endpoint rejects on update.
+- Rule: Use PATCH only if the API offers no PUT or the property can only be set through PATCH because PUT ignores it. Limit a property-specific exception to the properties that need it.
+- Rule: In either case, no field updated by PATCH may require clearing unless the request can explicitly send the service's clear value for that field. Verify the serialized payload, including `omitempty` and custom marshaling, against the endpoint's behavior. Distinguish removal from an unrelated change (`IMPL-PATCH-001`).
+- Rule: Above each PATCH request, include a comment explaining why PUT cannot be used. This documents an API constraint under `IMPL-CODE-001`; naming the HTTP method alone is not an explanation.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Updates should default to the PUT method` describes the read-modify-write pattern, both exceptions, clearing support and the required comment.
 
 ## Error handling
 

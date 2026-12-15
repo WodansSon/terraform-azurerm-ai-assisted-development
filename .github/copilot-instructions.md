@@ -177,10 +177,7 @@ Every comment requires explicit justification:
 **Why this matters:** Common Azure pitfalls waste hours of debugging time and cause frustrating rework. I prevent these before they happen.
 
 **PATCH Operations & Residual State:**
-- Azure PATCH operations preserve existing values when fields are omitted
-- Azure SDK nil filtering removes `nil` values before sending requests
-- Previously enabled features remain active unless explicitly disabled
-- **I always return complete structures with explicit `enabled=false` for disabled features**
+- Default to GET, modify and PUT under [IMPL-PATCH-002](./instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put). For a [PATCH exception](./instructions/azure-patterns.instructions.md#patch-operation-pattern), explain why PUT cannot be used above the request and verify clearing under `IMPL-PATCH-001`.
 
 **"None" Value Pattern:**
 - Many Azure APIs accept "None", "Off", or "Default" as default values
@@ -295,13 +292,13 @@ return fmt.Errorf("account_tier can't be %s", tier)
 - **Terraform Plugin SDK** v2.10+
 - **Azure SDK for Go** (HashiCorp Go Azure SDK)
 - **Implementation Approaches:**
-  - **Typed Resources** (preferred for new): Uses `internal/sdk` framework
+  - **Typed Resources**: `internal/sdk`; new managed resources use the per-resource layout under `IMPL-WF-001B`
   - **Untyped Resources** (maintenance): Traditional Plugin SDK patterns
 
 ## 🏗️ **Implementation Guidelines**
 
 ### **Resource Structure**
-Use `IMPL-WF-001B` in the [implementation contract](./instructions/implementation-compliance-contract.instructions.md) to select the target resource's layout. The [paired worked examples](./instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show service-root maintenance and new or migrated resource packages, including schema, operations, registration, and tests.
+For a new managed resource on current AzureRM, start with the [typed resource package](./instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package). For maintenance, preserve the registered resource's layout and SDK. See `IMPL-WF-001A` and `IMPL-WF-001B` in the [implementation contract](./instructions/implementation-compliance-contract.instructions.md) for migrations and older revisions.
 
 ### **Essential Patterns**
 
@@ -380,7 +377,7 @@ When working with related Azure resources (like Linux and Windows variants), ens
 - **Terraform Plugin SDK** v2.10+
 - **Azure SDK for Go** (HashiCorp Go Azure SDK)
 - **Implementation Approaches:**
-  - **Typed Resources** (preferred for new): Uses `internal/sdk` framework
+  - **Typed Resources**: `internal/sdk`; new managed resources use the per-resource layout under `IMPL-WF-001B`
   - **Untyped Resources** (maintenance): Traditional Plugin SDK patterns
 
 ## 🎯 **PRIORITY ENFORCEMENT**

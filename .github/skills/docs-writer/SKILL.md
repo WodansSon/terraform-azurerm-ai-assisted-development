@@ -13,15 +13,15 @@ When writing or reviewing docs, use `.github/instructions/documentation-complian
 Do not duplicate drift-prone canonical-source lists in this skill.
 
 ## Mandatory: read the entire skill
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `DOCS-WRITER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist (hard stop; do not proceed on partial reads)
 
 Before you start an audit or edit, you MUST complete this checklist. If you cannot truthfully complete it (for example because the UI only loaded part of this skill), you MUST stop and request the remaining context.
 
 Checklist:
-- [ ] I have read this skill file end-to-end (or loaded all remaining sections until EOF).
-- [ ] I have loaded the shared docs compliance contract `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and applied all applicable `DOCS-*` rules.
+- [ ] I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF` before applying all applicable `DOCS-*` rules.
+- [ ] I have read each selected companion to EOF and verified its final marker, including `DOCUMENTATION-GUIDELINES-EOF` for the documentation guide.
 - [ ] I have located and applied: **Example naming conventions** and **Naming constraints (ValidateFunc)**.
 - [ ] I have located and applied: **Code fence language (mandatory in Example sections)**.
 
@@ -208,3 +208,5 @@ Rules (mandatory):
 
 Validation reporting (no false claims):
 - Never claim a command "passes" unless you actually ran it and saw a successful exit.
+
+<!-- DOCS-WRITER-SKILL-EOF -->

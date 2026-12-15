@@ -17,22 +17,21 @@ Do not treat this skill as a second independent compliance source.
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before editing tests with this skill, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/testing-compliance-contract.instructions.md` to EOF and applied the relevant `TEST-*` rules.
+- [ ] I have read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verified `TESTING-CONTRACT-EOF` before applying the relevant `TEST-*` rules.
 - [ ] I have identified the closest same-service `_test.go` pattern under `internal/**`.
-- [ ] I have identified whether the task needs companion testing guidance from `.github/instructions/testing-guidelines.instructions.md`.
+- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`).
 
 If preflight is incomplete, do not proceed with acceptance-test work.
 
 ## Companion guidance
 
-Use this file for worked examples and specialized testing guidance after loading the contract:
+Select this guide only when the task needs worked examples or specialized testing guidance:
 
 - `.github/instructions/testing-guidelines.instructions.md`
 
@@ -210,3 +209,5 @@ When asked to write tests, produce:
 - A `complete` TestAcc
 - Import validation via `ImportStep()`
 - Only omit `requiresImport` coverage when the resource pattern gives a concrete reason that it is not applicable
+
+<!-- ACCEPTANCE-TESTING-SKILL-EOF -->

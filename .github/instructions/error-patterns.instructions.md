@@ -6,9 +6,9 @@ description: Error handling patterns and standards for the Terraform AzureRM pro
 # Error Handling Patterns
 
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `ERROR-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for provider-standard error wording, error handling patterns, and debugging heuristics.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
@@ -447,3 +447,5 @@ properties.FeatureEnabled = enabled
 - 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Error message standards
 
 ---
+
+<!-- ERROR-PATTERNS-EOF -->

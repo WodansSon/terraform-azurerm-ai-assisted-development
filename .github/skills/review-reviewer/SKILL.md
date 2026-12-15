@@ -27,18 +27,16 @@ Do not treat this skill as a moderator, architect, skeptic, advocate, or present
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-REVIEWER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running the reviewer pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-*` rules.
+- [ ] I have read `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and verified `REVIEW-CONTRACT-EOF` before applying the relevant `REVIEW-*` rules.
 - [ ] I have the resolved review scope and a schema-conformant coverage matrix that has already passed the coordinator's completion gate.
 - [ ] If provider Go or test files are in scope, the linter applicability decision for this run is already known from the entry-point skill's linter step.
-- [ ] If `website/docs/**/*.html.markdown` files are in scope, I have loaded `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and am applying exact `DOCS-*` rules to those docs files.
-- [ ] If `internal/**/*_test.go` files are in scope, I have loaded `.github/instructions/testing-compliance-contract.instructions.md` to EOF and am applying exact `TEST-*` rules to those test files.
+- [ ] The entry point verified the scoped contracts and guides under `REVIEW-EVID-011` before coverage validation. Use those current-run reads to apply `IMPL-*`, `DOCS-*`, and `TEST-*` only to the applicable files.
 - [ ] I am producing structured handoff records and updated linkage state, not final reader-visible review output.
 
 If preflight is incomplete, do not run the reviewer pass.
@@ -91,8 +89,7 @@ You are the **reviewer** for the change-set. Your job is to:
   - After the ownership-boundary outcome is known, inspect update and delete against that same foreign-variant path. If later lifecycle windows reject, mutate inconsistently, or still delete the foreign variant, emit a separate lifecycle-symmetry record before moving on to metadata drift, update-shape, acceptance-matrix, or docs-example checks.
   - If read or update performs the discriminator guard only after generic resolution, verify that delete mirrors that guard; if it does not, emit the lifecycle-symmetry record even when the current tests do not include an explicit foreign-variant fixture.
   - When delete can still mutate or destroy the foreign variant after read or update already applies the discriminator guard, classify the `mode-gating-symmetry` record as an `issue`, not an `observation`.
-  - After the ownership and lifecycle checks, inspect the update path for broader request-shape or residual-state risk. If current-run evidence shows a `PUT` versus `PATCH` mismatch or another broader update request shape that may preserve, replace, or broaden unspecified fields, emit a separate `patch-residual-state` concern instead of folding it into ownership, lifecycle, or metadata drift.
-  - When current-run evidence proves only that broader update-shape or residual-state risk and not concrete destructive harm, classify the `patch-residual-state` record as an `observation`, not an `issue`.
+  - After the ownership and lifecycle checks, follow `REVIEW-SCOPE-005I` for each applicable request. Trace the method choice and what the client sends on removal versus an unrelated edit. Classify distinct `patch-residual-state` concerns under `REVIEW-CLASS-002B`, separately from ownership or metadata drift.
   - For user-managed map or object arguments, inspect read and import round-tripping after the ownership and lifecycle checks. If helper logic can repopulate undeclared API-returned keys or values when prior configured state is absent, treat that as an `optional-state-drift` concern rather than folding it into a generic metadata note.
   - When an acceptance test already ignores a user-managed field during import verification, treat that import-ignore exception as affirmative evidence to inspect for `optional-state-drift`; do not assume the ignore is harmless without proving the field can still round-trip cleanly.
   - When current-run evidence shows that a user-managed map or object field can round-trip service-added or undeclared values back into state, classify the `optional-state-drift` record as an `issue`, not an `observation`.

@@ -19,14 +19,14 @@ This skill is a specialist companion to `.github/skills/resource-implementation/
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `CUSTOM-POLLER-MIGRATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before editing polling logic with this skill, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and applied the relevant `IMPL-*` rules.
+- [ ] I have read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
+- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`). Reuse complete reads from this invocation.
 - [ ] I have confirmed the task is a polling migration rather than a normal CRUD/schema change.
 - [ ] I have identified the exact legacy polling behavior that must be preserved.
 
@@ -202,3 +202,5 @@ When asked to perform a polling migration, provide:
 - the custom poller structure you will introduce
 - the integration point that replaces the old polling block
 - how you validated that the migration preserved behavior
+
+<!-- CUSTOM-POLLER-MIGRATION-SKILL-EOF -->

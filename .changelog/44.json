@@ -1,0 +1,12 @@
+[
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Use four-backtick outer fences to display nested code blocks correctly."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Upstream Drift",
+    "body": "Authenticate upstream guidance checks in CI to avoid anonymous GitHub API rate limits."
+  }
+]

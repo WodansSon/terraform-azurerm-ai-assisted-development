@@ -5,7 +5,9 @@ description: "Worked examples and contributor commands for AzureRM provider chan
 
 # Writing AzureRM Provider Changelog Entries
 
-This is a companion guide to the [provider changelog compliance contract](./provider-changelog-compliance-contract.instructions.md). For eligibility, filenames, and validity, follow `.github/instructions/provider-changelog-compliance-contract.instructions.md`. The examples illustrate the format; they are not a catalog of approved types.
+This guide is a companion to the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md). That contract governs eligibility, filenames, and validity. The examples illustrate the format; they are not a catalog of approved types.
+
+When selected, read this guide to EOF and verify `PROVIDER-CHANGELOG-EOF` as the final marker. Stop if either check fails.
 
 ## One PR file with several entries
 
@@ -36,3 +38,5 @@ make changelog TYPE=new-property BODY='`azurerm_example_widget` - add support fo
 ```
 
 This writes to `.changelog/0.hcl`. With a known PR number, passing `PR={{PR_NUMBER}}` selects the numbered file instead. For an existing placeholder, rename it rather than creating a second copy.
+
+<!-- PROVIDER-CHANGELOG-EOF -->

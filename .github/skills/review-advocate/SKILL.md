@@ -19,14 +19,13 @@ This skill performs false-positive defense commentary before the review is froze
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-ADV-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running an advocate pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/review-advocate-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-ADV-*` rules.
+- [ ] I have read `.github/instructions/review-advocate-compliance-contract.instructions.md` to EOF and verified `REVIEW-ADV-CONTRACT-EOF` before applying the relevant `REVIEW-ADV-*` rules.
 - [ ] The review workflow has already produced a schema-conformant findings set or an explicit empty record set from the earlier routed passes.
 - [ ] I am evaluating existing findings only, not strengths or positive observations.
 

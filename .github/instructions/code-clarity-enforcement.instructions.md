@@ -6,9 +6,9 @@ description: Code clarity and policy enforcement guidelines for Terraform AzureR
 # Code Clarity and Policy Enforcement Guidelines
 
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `CODE-CLARITY-ENFORCEMENT-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for comment discipline, code-clarity heuristics, and worked implementation-quality patterns.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
@@ -25,7 +25,7 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 ## Comment Discipline Heuristics
 
-For the authoritative comment policy, see `IMPL-CODE-001` in `.github/instructions/implementation-compliance-contract.instructions.md`.
+For the authoritative comment policy, see [IMPL-CODE-001](./implementation-compliance-contract.instructions.md#impl-code-001-avoid-unnecessary-comments). The [PATCH justification](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) is a required explanation of an API constraint, not redundant narration of the call.
 
 Code must be self-documenting. Comments are the exception, not the rule.
 
@@ -212,18 +212,9 @@ Before allowing any comment, ask:
 
 ## ⚡ Quick Decision Trees
 
-### **Comment Decision Tree (30-second evaluation)**
-```text
-Rule: evaluate in order and stop at the first matching condition.
+### Comment examples
 
-Evaluate in order and stop at the first matching condition.
-
-- If the code is not being written or reviewed -> Skip comment evaluation
-- Else if the code documents a non-obvious Azure API quirk -> Comment MAY be acceptable
-- Else if the code contains complex business logic -> Refactor first; comment only if the logic still cannot be made self-explanatory
-- Else if the code documents an SDK workaround or limitation -> Comment MAY be acceptable
-- Else -> Do not add a comment; refactor instead
-```
+Compare `// Update the policy` with the comment in the [PATCH example](./azure-patterns.instructions.md#patch-operation-pattern). The first repeats the operation. The second explains why PUT cannot work and why omitting the policy would leave it enabled. The method name cannot convey either constraint. For other comments, use the [four cases above](#comment-discipline-heuristics).
 
 ### **Cross-Pattern Consistency Check (15-second scan)**
 ```text
@@ -238,16 +229,9 @@ When quick consistency validation applies:
 - Verify error messages use the same format
 ```
 
-### **Azure API Integration Priority (10-second assessment)**
-```text
-Evaluate in order and stop at the first matching condition.
+### Azure API integration checks
 
-- If Azure API behavior is not involved -> Use standard coding patterns
-- Else if the change involves a PATCH operation -> Check residual state handling
-- Else if the change involves a long-running operation -> Verify polling implementation
-- Else if the change involves Azure API error handling -> Ensure 404 detection patterns
-- Else -> Apply high-priority Azure API validation
-```
+For a long-running update, check the [method choice](./azure-patterns.instructions.md#choosing-the-update-method) and removal behavior, then follow the poller and error paths. A justified PATCH can still fail during polling; a successful poll does not prove that removing a field cleared it.
 
 ### **Implementation Approach Decision Tree (15-second assessment)**
 ```text
@@ -256,40 +240,21 @@ Evaluate in order and stop at the first matching condition.
 - If the target is under `internal/provider/function/` -> Use the provider-defined function model
 - Else if the target is an ephemeral resource or uses `EphemeralResources()` -> Use the ephemeral resource model
 - Else if the target is a list resource or uses `sdk.FrameworkListWrappedResource` -> Use the framework list-resource model
-- Else if this is a new ordinary resource or data source request -> Use the typed resource implementation model
+- Else if this is a new managed resource -> Use the typed resource package on current AzureRM (IMPL-WF-001B)
+- Else if this is a new ordinary data source -> Use the typed data source model
 - Else if this is maintenance of an existing untyped implementation -> Continue the current untyped implementation model
 - Else if this is a major refactor of an existing untyped implementation -> Consider migration to the typed resource implementation model
 - Else if this is a bug fix -> Maintain the existing implementation approach
 - Else -> Match the model already used by the target file or workflow unless there is a clear migration reason
 ```
 
-### **Pointer Package Decision Tree (5-second check)**
-```text
-Evaluate in order and stop at the first matching condition.
+### Pointer defaults
 
-- If creating pointers -> Use pointer.To()
-- Else if reading pointer values -> Use pointer.From() or pointer.FromType()
-- Else if handling an SDK/API enum pointer field -> Use pointer.ToEnum[...] or pointer.FromEnum(...) only at the SDK boundary
-- Else if handling a Terraform diff/schema value -> Do not use enum pointer helpers
-- Else if defaults are needed -> Use pointer.FromTypeWithDefault()
-- Else -> Replace manual pointer operations with pointer package functions
-```
+Check what nil means before simplifying an assignment. The [pointer examples](./implementation-guide.instructions.md#pointer-package-usage) distinguish zero defaults, explicit values and SDK enum conversions. For a nonzero fallback, see the [nil guard](./implementation-guide.instructions.md#quick-pattern-reference).
 
-### **CustomizeDiff Validation Decision Tree (20-second evaluation)**
-```text
-Rule: evaluate in order and stop at the first matching condition.
+### Choosing where to validate
 
-- If the validation is for an Azure service constraint -> Use CustomizeDiff
-- Else if the validation is simple field validation -> Use schema ValidateFunc
-- Else if the validation is for a complex state transition -> Use programmatic ForceNew in CustomizeDiff
-- Else -> Choose the lightest validation mechanism that still matches the real Azure constraint
-
-When CustomizeDiff applies:
-- If the constraint is a SKU dependency -> Add validation logic
-- If the constraint is a region limitation -> Add a constraint check
-- If the constraint is a field combination rule -> Add conditional validation
-- If CustomizeDiff validation is added -> Add ExpectError coverage where appropriate
-```
+For a single argument, first check whether the schema can express the constraint directly (`IMPL-SCHEMA-005`). A [service name validator](./azure-patterns.instructions.md#input-validation-and-sanitization) does not need `CustomizeDiff`. When a rule depends on a combination of arguments or a transition that the schema cannot express, follow the [diff examples](./implementation-guide.instructions.md#customizediff-validation-patterns) and `IMPL-SCHEMA-013`. Test both a prohibited combination and a valid plan with an unresolved input.
 
 ---
 
@@ -298,9 +263,9 @@ When CustomizeDiff applies:
 ## 📊 Performance Metrics & Success Indicators
 
 ### **Real-Time Decision Quality Checklist**
-- ✅ **Comment Decision**: Made in <30 seconds using decision tree
+- ✅ **Comment Decision**: Check the reason for the comment against the applicable contract
 - ✅ **Cross-Pattern Check**: Sibling resource validated in <15 seconds
-- ✅ **Azure Integration**: Priority assessment completed in <10 seconds
+- ✅ **Azure Integration**: Check all applicable request, polling and error paths
 - ✅ **Quality Gate**: Pre-submission validation criteria met
 - ✅ **Consistency**: Related implementations checked for alignment
 
@@ -339,3 +304,5 @@ When CustomizeDiff applies:
 - **Low Intensity**: Documentation updates, minor configuration changes
 
 ---
+
+<!-- CODE-CLARITY-ENFORCEMENT-EOF -->

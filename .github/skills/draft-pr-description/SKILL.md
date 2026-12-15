@@ -5,6 +5,8 @@ disable-model-invocation: true
 ---
 # Draft AzureRM Pull Request Description
 
+Read this skill to EOF and verify `DRAFT-PR-DESCRIPTION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails Phase 1.
+
 ## Purpose
 
 Help the contributor write their own PR description using the checked-out AzureRM template and verified branch facts. Do not write the submission or perform a repository audit.
@@ -24,12 +26,12 @@ Help the contributor write their own PR description using the checked-out AzureR
 
 ## Phase 1: Load And Inspect
 
-- Load these files concurrently to EOF:
-  - `.github/instructions/pr-description-compliance-contract.instructions.md`
-  - `.github/instructions/provider-changelog-compliance-contract.instructions.md`
-  - `.github/skills/pr-description/SKILL.md`
-  - `.github/instructions/pr-description-draft.schema.json`
-- Verify both contract EOF markers and the skill EOF marker.
+- Load these files concurrently, checking each Markdown marker on the last non-empty line:
+  - Read `.github/instructions/pr-description-compliance-contract.instructions.md` to EOF and verify `PRDESC-CONTRACT-EOF`.
+  - Read `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF and verify `CHANGELOG-CONTRACT-EOF`.
+  - Read `.github/skills/pr-description/SKILL.md` to EOF and verify `PRDESC-SKILL-EOF`.
+  - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
+- Read each selected companion to EOF and verify its final marker. Do not load the provider changelog examples for a file-status check.
 - If a prerequisite is missing or incomplete, hard-stop with exactly:
   - `Cannot run draft-pr-description: required workflow files are missing, incomplete, or stale. Confirm the PR description and provider changelog contracts, skill, and schema are installed and readable to EOF.`
 - In one `[Read-only] Repository identity and base candidates` batch, run exactly this one-line command once:
@@ -151,3 +153,5 @@ Help the contributor write their own PR description using the checked-out AzureR
 
 - Size the template's outer Markdown fence under `PRDESC-OUT-002`.
 - Emit no alternate titles, process narration, search section, or text after `Skill used: pr-description`.
+
+<!-- DRAFT-PR-DESCRIPTION-SKILL-EOF -->

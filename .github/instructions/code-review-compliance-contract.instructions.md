@@ -18,6 +18,12 @@ Two independent review workflows MUST follow this contract:
   - Role: Auditor
   - Requires EOF Load: yes
   - Goal: review committed branch changes deterministically.
+- Consumer: `.github/skills/review-coordinator/SKILL.md`
+  - Role: Coverage coordinator
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/review-reviewer/SKILL.md`
+  - Role: Primary reviewer
+  - Requires EOF Load: yes
 
 The entry-point skills define the execution flow and output template.
 This core contract defines the shared review rules, evidence hierarchy, finding classification, handoff model, coverage routing, and output semantics.
@@ -131,6 +137,12 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: In review flow, a nonexistent or unstated script name such as a made-up `validate-*.ps1` helper is not valid evidence gathering.
 - Reviewer behavior: if a needed validation path is not explicitly provided by the entry-point skill or workspace guidance, use the approved direct evidence paths instead of creating or invoking a guessed script.
 
+### REVIEW-EVID-011: Verify required guidance before use
+- Rule: Marker checks apply only to toolkit files. Follow the provider checkout's own instructions, including applicable `AGENTS.md` files, without requiring toolkit markers on them.
+- Rule: Keep the minimum guidance required by `REVIEW-SCOPE-*` and select additional guides only as needed. A link alone does not require following every reference.
+- Rule: Read each required toolkit contract, skill, and selected companion to EOF in the current run. Verify the expected HTML comment on the last non-empty line. For companions, uppercase the filename without `.instructions.md` and append `-EOF`. A search result or marker alone does not establish a complete read.
+- Rule: Stop before using incomplete guidance or claiming preflight success if any required read or marker cannot be verified. Reuse complete, verified reads within this run.
+
 ## Finding classification
 
 ### REVIEW-CLASS-001: Issues are for actual problems only
@@ -158,8 +170,9 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: If a mandatory issue-class check or routed pass yields an evidence-backed non-blocking concern, that concern must appear in the final output under `OBSERVATIONS`.
 - Rule: Do not omit such a concern solely because another issue already blocks merge, because the concern does not change the overall verdict, or because a shorter review would be more convenient.
 
-### REVIEW-CLASS-002B: Update-shape and residual-state risks default to observations unless concrete harm is proven
-- Rule: When current-run evidence shows an update-shape or residual-state risk such as a `PUT` versus `PATCH` mismatch, broader-than-expected update request shape, or omitted-field preservation concern, but does not prove a present destructive behavior, policy violation, or concrete state corruption path, classify that concern as an `OBSERVATION`.
+### REVIEW-CLASS-002B: Distinguish update policy violations from residual-state risks
+- Rule: A proven violation under `REVIEW-SCOPE-005I` or a concrete update defect is an `ISSUE` under `REVIEW-CLASS-001A`. Do not require observed data loss to report a mandatory policy violation.
+- Rule: When current-run evidence supports a specific request-shape or residual-state risk but proves neither a violation nor a defect, classify it as an `OBSERVATION`. An SDK exposing both PUT and PATCH is not itself a concern.
 - Rule: Do not drop that concern merely because stronger ownership, lifecycle, or import-drift issues already exist in the same review.
 
 ### REVIEW-CLASS-003: Strengths must be factual
@@ -268,8 +281,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: For variant-constrained managed surfaces, ownership-boundary and lifecycle-symmetry checks remain mandatory first-pass issue classes under `REVIEW-COORD-003A`, and later issue classes do not satisfy them.
 - Rule: For user-managed map or object fields on changed provider surfaces, optional-state-drift is applicable when current-run evidence shows read or import can rehydrate API-added keys or values that were not declared in configuration, including cases where the implementation falls back to full API metadata when prior configured values are absent.
 - Rule: For that same optional-state-drift issue class, an acceptance test that already needs to ignore a user-managed field during import verification is affirmative current-run evidence that the field may not round-trip cleanly and must be reviewed as a potential emitted concern rather than dismissed as a mere test quirk.
-- Rule: For update-shape-and-residual-state behavior, `patch-residual-state` is applicable when current-run evidence shows that the update path uses a broader request method or shape than the surrounding provider or service pattern expects, including `PUT` versus `PATCH` mismatches, and that mismatch could preserve, replace, or broaden unspecified fields in ways the current run cannot fully prove safe.
-- Rule: When current-run evidence proves only that broader request-shape or residual-state risk, emit `patch-residual-state` as an observation rather than suppressing it for lack of already-proven destructive harm.
+- Rule: Route new or materially changed managed-resource update requests through `REVIEW-SCOPE-005I` under `patch-residual-state`, even when the payload is narrow. Include evidence-backed risks from broader request shapes or omitted values. Apply `REVIEW-CLASS-002B` to each concern.
 - Rule: Treat the primary review pass as a broad serializer: when an applicable issue class yields an evidence-backed concern, emit that concern immediately as its own shared handoff record and keep it separate unless it is genuinely the same underlying concern as another emitted record.
 - Rule: The primary review pass must not suppress, merge, downgrade, dismiss, or otherwise filter an evidence-backed concern merely because another concern appears stronger or more likely to determine the final verdict; downstream routed stages own that filtering work.
 - Rule: If an applicable mandatory issue class does not yield a concern, the current run must still complete it with evidence-backed justification through the structured matrix state rather than leaving it implicit.
@@ -311,7 +323,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: If the router-owned linkage-validation sub-phase cannot confirm that every evidence-backed concern discovered in the primary review pass is represented by at least one emitted handoff record ID, the workflow must hard-stop rather than continue to architect, skeptic, advocate, or moderator.
 - Rule: For variant-constrained ownership reviews whose current-run evidence supports separate ownership-boundary, lifecycle-symmetry, update-shape-and-residual-state, and optional-state-drift concerns, linkage validation must confirm those concerns remain separate records at the justified classifications rather than a collapsed prose summary.
 - Rule: For variant-constrained managed-surface reviews whose current-run evidence makes ownership-boundary, lifecycle-symmetry, update-shape-and-residual-state, optional-state-drift, minimum acceptance-matrix coverage, or docs-example correctness applicable, linkage validation must confirm each applicable issue class ended as a separate emitted record or an evidence-backed completed/non-applicable state rather than disappearing into a partial subset of findings.
-- Rule: When current-run evidence for the update path includes a `PUT` versus `PATCH` mismatch or another broader request-shape residual-state risk, linkage validation must not accept `patch-residual-state` as implicitly covered by ownership, lifecycle, optional-state-drift, or acceptance-matrix concerns; it must end as its own emitted record or an evidence-backed non-applicable state.
+- Rule: Validate `patch-residual-state` independently of ownership, lifecycle, optional-state-drift and acceptance-matrix checks. Require links for each distinct policy violation, defect or supported risk; a compliant request completes the check without a finding.
 - Rule: When current-run evidence for a user-managed map or object field includes import-ignore exceptions or implementation helpers that repopulate undeclared API-returned values, linkage validation must not accept `optional-state-drift` as implicitly covered by another metadata, docs, or acceptance-matrix concern; it must end as its own emitted record or an evidence-backed non-applicable state.
 
 ### REVIEW-COORD-007: Routed roles start only after coverage completion
@@ -462,6 +474,11 @@ Committed review scope decision table:
 - Rule: When `internal/**/*.go` changes modify behavior behind a provider-level `features` setting and that setting changes create, update, delete, import, overwrite, or destroy semantics, review whether targeted coverage exists for the changed non-default branch or whether there is a concrete reason that such coverage is not practical.
 - Rule: Do not treat the code-side feature guard alone as sufficient when the changed branch is materially behavior-affecting and meaningfully testable with the existing harness.
 - Rule: For pre-existing remote object scenarios, treat `CheckWithClientForResource`, `CheckWithClientWithoutResource`, and `CheckWithClient`, as appropriate, as valid acceptance setup mechanisms.
+
+### REVIEW-SCOPE-005I: Check update method selection and clearing
+- Rule: Apply `IMPL-PATCH-002` and `IMPL-PATCH-001` to new or materially changed update requests, including a separate property update after Create. Trace the actual HTTP verb, endpoint and API version through helpers and the generated client. Do not infer support from a method name, a sibling, or another version.
+- Rule: Inspect the PUT read-modify-write path or, for PATCH, check the applicable exception, the explanation above the request and the serialized removal behavior independently. Report a missing required explanation, a PATCH for a property proven writable by PUT, or a proven inability to clear a removable value as an `ISSUE`. Cite the specific rule and request evidence. A comment does not override contradictory implementation evidence.
+- Rule: Do not flag a conforming PUT merely because PATCH exists, a justified PATCH with adequate clearing behavior, or an untouched legacy request merely encountered during review. Apply the reviewed revision's guidance when it predates this policy. If evidence is incomplete, disclose the gap rather than assuming an available PUT works or a removal fails.
 
 ### REVIEW-SCOPE-006: Manifest and bundle changes must match shipped content expectations
 - Rule: When file manifests, release-bundle lists, or installer packaging inputs change, review whether the changed entries remain consistent with the repository structure and the expected shipped assets.

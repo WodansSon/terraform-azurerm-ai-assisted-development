@@ -23,14 +23,13 @@ Do not treat this skill as a reviewer, moderator, or adjudicator. It is read-onl
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-COORD-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running the review-coordinator pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-COORD-*` rules.
+- [ ] I have read `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and verified `REVIEW-CONTRACT-EOF` before applying the relevant `REVIEW-COORD-*` rules.
 - [ ] I have loaded `.github/instructions/review-coverage-matrix.schema.json` to EOF.
 - [ ] The entry-point skill has already resolved authoritative changed-file scope for the current invocation.
 - [ ] I am building a read-only coverage matrix, not classifying or freezing findings.
@@ -117,7 +116,7 @@ Be mechanical, not interpretive. Prefer broader deterministic inclusion over omi
 7. **Materialize overlap rows by file path** — every unchanged overlap surface must appear as its own explicit file-path row in the structured matrix; do not record overlap coverage only as a category-level note.
 	- Do not collapse a generic sibling resource that manages the same remote object into a shared-helper note; it must be its own row when those shared-ID or shared-method anchors exist.
 8. **Attach mandatory issue-class checks** — for provider surfaces, require the contract-defined issue-class families and map them to the exact schema `issueClasses` tokens: `ownership-overlap`, `mode-gating-symmetry`, `destructive-path-gating`, `poller-terminal-failure`, `validator-doc-parity`, `companion-completeness`, `list-resource-exception`, `identity-list-docs-tests`, `patch-residual-state`, `optional-state-drift`, and `acceptance-test-matrix`. When changed reference docs are in scope, also require `docs-example-correctness` under exact `DOCS-*` support. Treat the primary pass as a broad serializer: when an applicable issue class yields an evidence-backed concern, emit it immediately and let later routed stages handle dismissal, downgrade, merge, or final visible-set reduction. For variant-constrained ownership surfaces, apply `REVIEW-COORD-003A` before later issue classes and require all applicable issue classes on that surface to end the primary pass as explicit emitted records or evidence-backed completed/non-applicable states using those same exact schema tokens.
-	- For `patch-residual-state`, treat `PUT` versus `PATCH` mismatches and other broader-than-expected update request shapes as explicit applicability signals. If current-run evidence proves only residual-state or request-shape risk, preserve that concern as an observation rather than letting it disappear behind stronger issue classes.
+	- Route `patch-residual-state` under `REVIEW-COORD-004` and `REVIEW-SCOPE-005I`. Include the relevant Create or Update window and request helpers; do not wait for a broader-than-expected payload before scheduling the check.
 	- For `optional-state-drift`, treat import-ignore exceptions on user-managed fields and helper paths that repopulate undeclared API-returned values as explicit applicability signals, not as reviewer discretion calls.
 	- Route the change-set-wide `changelog-entry` check under `REVIEW-SCOPE-007` on the affected entry or a changed path that establishes eligibility. Do not create a row for a nonexistent file or repeat a missing-file check for every resource.
 9. **Attach handoff-link containers** — initialize `emittedRecordIds` and `issueClassToRecordIds` at both the row and matrix levels so the primary review pass can satisfy `REVIEW-HANDOFF-006A` immediately as concerns are discovered and later workflow stages can prove that every discovered concern became a structured handoff record before routed roles begin.

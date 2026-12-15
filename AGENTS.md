@@ -4,6 +4,13 @@ This file is maintainer-only workspace guidance for this repository.
 
 It must not be added to `installer/file-manifest.config` unless maintainers intentionally decide to ship it.
 
+## Mandatory Guidance Loading
+
+- In this toolkit source checkout only, read this file to EOF and verify `AGENTS-EOF` as the final marker. Never apply this check to a provider checkout's own `AGENTS.md`.
+- Select only the toolkit guidance required for the task. Read each required contract, companion guide, and skill to EOF and verify its expected marker as an HTML comment on the last non-empty line. A search hit, excerpt, or marker alone is not a complete read.
+- Stop if a required read or marker cannot be verified. Routing pointers and incidental links do not select every guide they mention.
+- When adding or changing guidance, keep its marker, owning contract, consumer preflights, and [automated checks](tools/validate-contracts.ps1) aligned with the [alignment checklist](docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md).
+
 ## Purpose
 
 Use these rules during ad hoc chat, diagnosis, and design discussion in this repository.
@@ -65,3 +72,5 @@ Before editing AI-toolkit files for a surfaced issue, identify all of the follow
 - which other files should only consume that behavior rather than redefine it
 
 If those answers are not clear yet, continue diagnosis and do not patch.
+
+<!-- AGENTS-EOF -->

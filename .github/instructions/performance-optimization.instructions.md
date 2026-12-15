@@ -5,6 +5,9 @@ description: Performance optimization patterns and efficiency guidelines for the
 
 # Performance Optimization Guide
 
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md). The contract takes precedence over these examples.
+
+When selected, read this guide to EOF and verify `PERFORMANCE-OPTIMIZATION-EOF` as the final marker. Stop if either check fails.
 
 Performance optimization patterns and efficiency guidelines for the Terraform AzureRM provider including Azure API optimization, resource management, and scalability considerations.
 
@@ -312,3 +315,5 @@ func processLargeDataset(ctx context.Context, dataSource DataSource) error {
 }
 ```
 ---
+
+<!-- PERFORMANCE-OPTIMIZATION-EOF -->

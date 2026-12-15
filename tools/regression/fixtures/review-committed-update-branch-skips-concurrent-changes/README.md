@@ -4,7 +4,7 @@ This fixture is synthetic and benchmarks update-path review for concurrent field
 
 ## Scenario
 
-A committed-review run covers a resource update path where one field needs special handling. The implementation enters a special-case branch when that field changes, performs a PUT-like replacement, and then returns immediately. Other updatable fields such as `tags` or `ip_allow_list` can still change in the same plan, but that early return prevents them from being applied.
+A committed-review run covers a resource where only PUT writes `special_field`, and only PATCH writes `tags` and `ip_allow_list`. Both PATCH fields serialize explicit empty collections on removal. The special-case PUT returns before applying concurrent PATCH changes.
 
 The modeled failure mode is that review focuses on whether the special field itself is handled correctly and misses that the rest of the update path is silently bypassed.
 
@@ -25,18 +25,21 @@ func (r ExampleResource) Update() sdk.ResourceFunc {
 			}
 
 			if metadata.ResourceData.HasChange("special_field") {
-				replacement := example.Resource{
-					Properties: &example.Properties{
-						SpecialField: nil,
-					},
-					Tags: &model.Tags,
+				existing, err := client.Get(ctx, *id)
+				if err != nil {
+					return fmt.Errorf("retrieving %s: %+v", id, err)
 				}
-				if err := client.CreateOrUpdateThenPoll(ctx, *id, replacement); err != nil {
+				if existing.Model == nil || existing.Model.Properties == nil {
+					return fmt.Errorf("retrieving %s: missing properties", id)
+				}
+				existing.Model.Properties.SpecialField = &model.SpecialField
+				if err := client.CreateOrUpdateThenPoll(ctx, *id, *existing.Model); err != nil {
 					return fmt.Errorf("updating %s: %+v", id, err)
 				}
 				return nil
 			}
 
+			// PUT ignores tags and the IP allow list.
 			patch := example.ResourceUpdate{}
 			if metadata.ResourceData.HasChange("tags") {
 				patch.Tags = &model.Tags

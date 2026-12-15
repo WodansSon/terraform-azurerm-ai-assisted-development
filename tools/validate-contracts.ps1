@@ -22,6 +22,22 @@ $requiredContractHeadings = @(
     '## Evidence hierarchy'
 )
 
+# Preserve published marker abbreviations for both contracts and their skills.
+$markerPrefixes = @{
+    'code-review' = 'REVIEW'
+    'documentation' = 'DOCS'
+    'pr-description' = 'PRDESC'
+    'provider-changelog' = 'CHANGELOG'
+    'review-advocate' = 'REVIEW-ADV'
+    'review-architect' = 'REVIEW-ARCH'
+    'review-coordinator' = 'REVIEW-COORD'
+    'review-linter' = 'REVIEW-LINT'
+    'review-moderator' = 'REVIEW-MOD'
+    'review-presentation' = 'REVIEW-PRESENT'
+    'review-skeptic' = 'REVIEW-SKEP'
+}
+$companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
+
 $consumerRuleReferenceRequirements = @{
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
@@ -30,11 +46,11 @@ $consumerRuleReferenceRequirements = @{
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011')
         }
     )
 }
@@ -197,41 +213,63 @@ function Get-SuffixedSiblingRuleOrderingErrors {
     return $errors
 }
 
+function Test-ContractReference {
+    param(
+        [System.IO.FileInfo]$File,
+        [string]$RelativeContractPath,
+        [string]$ContractFullPath,
+        [string]$Content = (Get-Content -LiteralPath $File.FullName -Raw)
+    )
+
+    if (-not $content -or -not $content.Contains([IO.Path]::GetFileName($RelativeContractPath))) {
+        return $false
+    }
+
+    if ($File.Extension -ne '.md') {
+        return $content.Contains($RelativeContractPath)
+    }
+
+    $literalPath = '(?<![\w./\\-])' + [regex]::Escape($RelativeContractPath) + '(?![\w/\\-]|\.\w)'
+    $document = (ConvertFrom-Markdown -InputObject $content).Tokens
+    foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        if ($node -is [Markdig.Syntax.Inlines.LinkInline] -and -not $node.IsImage) {
+            $target = ($node.Url -split '[#?]', 2)[0]
+            if ($target -and $target -notmatch '^(?:[a-z][a-z0-9+.-]*:|[/\\])' -and
+                [IO.Path]::GetFullPath($target, $File.DirectoryName) -ceq $ContractFullPath) {
+                return $true
+            }
+        }
+        elseif (($node -is [Markdig.Syntax.Inlines.LiteralInline] -or $node -is [Markdig.Syntax.Inlines.CodeInline]) -and
+            $node.Parent -isnot [Markdig.Syntax.Inlines.LinkInline] -and $node.Content.ToString() -cmatch $literalPath) {
+            return $true
+        }
+    }
+
+    return $false
+}
+
 function Get-ContractConsumers {
     param(
         [Parameter(Mandatory = $true)]
         [string]$RepoRoot,
 
         [Parameter(Mandatory = $true)]
-        [string]$RelativeContractPath
-    )
+        [string]$RelativeContractPath,
 
-    $searchRoots = @(
-        (Join-Path $RepoRoot '.github/prompts'),
-        (Join-Path $RepoRoot '.github/skills'),
-        (Join-Path $RepoRoot '.github/instructions')
+        [System.IO.FileInfo[]]$Files
     )
 
     $consumers = New-Object 'System.Collections.Generic.HashSet[string]'
+    $contractFullPath = [IO.Path]::GetFullPath($RelativeContractPath, $RepoRoot)
 
-    foreach ($searchRoot in $searchRoots) {
-        if (-not (Test-Path -LiteralPath $searchRoot)) {
+    foreach ($file in $Files) {
+        $fileRelativePath = Get-NormalizedRelativePath -BasePath $RepoRoot -TargetPath $file.FullName
+        if ($fileRelativePath -eq $RelativeContractPath) {
             continue
         }
 
-        $files = Get-ChildItem -LiteralPath $searchRoot -Recurse -File
-
-        foreach ($file in $files) {
-            $fileRelativePath = Get-NormalizedRelativePath -BasePath $RepoRoot -TargetPath $file.FullName
-            if ($fileRelativePath -eq $RelativeContractPath) {
-                continue
-            }
-
-            $rawContent = Get-Content -LiteralPath $file.FullName -Raw
-
-            if ($rawContent.Contains($RelativeContractPath)) {
-                [void]$consumers.Add($fileRelativePath)
-            }
+        if (Test-ContractReference -File $file -RelativeContractPath $RelativeContractPath -ContractFullPath $contractFullPath) {
+            [void]$consumers.Add($fileRelativePath)
         }
     }
 
@@ -262,7 +300,7 @@ function Get-DeclaredConsumers {
                 path = $Matches[1]
                 role = $null
                 command = $null
-                requiresEofLoad = $false
+                requiresEofLoad = $null
             }
         }
         elseif ($null -ne $currentConsumer -and $line -match '^\s+-\s+Role:\s+(.+)$') {
@@ -272,6 +310,9 @@ function Get-DeclaredConsumers {
             $currentConsumer.command = $Matches[1].Trim()
         }
         elseif ($null -ne $currentConsumer -and $line -match '^\s+-\s+Requires EOF Load:\s+(yes|no)$') {
+            if ($null -ne $currentConsumer.requiresEofLoad) {
+                $invalidConsumerLines.Add($trimmedLine)
+            }
             $currentConsumer.requiresEofLoad = ($Matches[1] -eq 'yes')
         }
         elseif ($line -match '^- ' -and $trimmedLine -notmatch '^- Role:' -and $trimmedLine -notmatch '^- Goal:' -and $trimmedLine -notmatch '^- Command:' -and $trimmedLine -ne '') {
@@ -323,6 +364,7 @@ function Get-CompanionInstructionPaths {
 function Get-LastNonEmptyLine {
     param(
         [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
         [AllowEmptyString()]
         [string[]]$Lines
     )
@@ -336,21 +378,80 @@ function Get-LastNonEmptyLine {
     return $null
 }
 
+function Get-EofMarkerId {
+    param([System.IO.FileInfo]$File)
+
+    if ($File.Name -eq 'SKILL.md') {
+        $name = $File.Directory.Name
+        $suffix = 'SKILL-EOF'
+    }
+    elseif ($File.Name -match '^(.+?)(?:-compliance)?-contract\.instructions\.md$') {
+        $name = $Matches[1]
+        $suffix = 'CONTRACT-EOF'
+    }
+    else {
+        return ($File.Name -replace '(?:\.instructions)?\.md$', '').ToUpperInvariant() + '-EOF'
+    }
+
+    $prefix = if ($markerPrefixes.ContainsKey($name)) { $markerPrefixes[$name] } else { $name.ToUpperInvariant() }
+    return "$prefix-$suffix"
+}
+
+function Get-EofErrors {
+    param([System.IO.FileInfo]$File, [string[]]$Lines)
+
+    $id = Get-EofMarkerId $File
+    $markers = @($Lines -match '^\s*<!--\s*[\w-]+-EOF\s*-->\s*$')
+    if ($markers.Count -ne 1 -or (Get-LastNonEmptyLine -Lines $Lines) -cne "<!-- $id -->") {
+        "Expected exactly one EOF marker, with <!-- $id --> as the last non-empty line"
+    }
+
+    if ($File.Name -like '*-contract.instructions.md') { return }
+    $subject = switch ($File.Name) {
+        'AGENTS.md' { 'file' }
+        'SKILL.md' { 'skill' }
+        default { 'guide' }
+    }
+    $requirement = 'this {0} to EOF and verify `{1}` as the final marker' -f $subject, $id
+    if (-not ($Lines -cmatch ('[Rr]ead ' + [regex]::Escape($requirement)))) {
+        "Missing self-load requirement: Read $requirement"
+    }
+}
+
+function Test-ContractEofLoad {
+    param([System.IO.FileInfo]$Consumer, [string[]]$Lines, [string]$RelativePath, [System.IO.FileInfo]$Contract)
+
+    $id = Get-EofMarkerId $Contract
+    $pattern = '[Rr]ead (?<reference>`[^`]+`|\[[^]]+\]\([^)]+\)|\S+) to EOF and verif(?:y|ied) `{0}`' -f $id
+    foreach ($line in $Lines) {
+        if ($line -cmatch $pattern -and
+            (Test-ContractReference -File $Consumer -RelativeContractPath $RelativePath -ContractFullPath $Contract.FullName -Content $Matches.reference)) {
+            return $true
+        }
+    }
+    return $false
+}
+
 function Get-ContractReport {
     param(
         [Parameter(Mandatory = $true)]
         [string]$RepoRoot,
 
         [Parameter(Mandatory = $true)]
-        [System.IO.FileInfo]$ContractFile
+        [System.IO.FileInfo]$ContractFile,
+
+        [System.IO.FileInfo[]]$GuidanceFiles
     )
 
-    $lines = Get-Content -LiteralPath $ContractFile.FullName
+    $lines = @(Get-Content -LiteralPath $ContractFile.FullName)
+    if ($lines.Count -eq 0) {
+        throw "Empty contract: $($ContractFile.Name)"
+    }
     $relativePath = Get-NormalizedRelativePath -BasePath $RepoRoot -TargetPath $ContractFile.FullName
     $titleLine = ($lines | Where-Object { $_ -match '^#\s+' } | Select-Object -First 1)
     $canonicalSourceSection = Get-SectionLines -Lines $lines -HeadingText '## Canonical sources of truth (precedence)'
     $detailedCompanionSection = Get-SectionLines -Lines $lines -HeadingText '## Detailed companion guidance'
-    $ruleHeadingIndexes = Get-HeadingLineIndexes -Lines $lines -Pattern '^###\s+'
+    $ruleHeadingIndexes = @(Get-HeadingLineIndexes -Lines $lines -Pattern '^###\s+')
     $declaredConsumerInfo = Get-DeclaredConsumers -Lines $lines
     $declaredConsumers = @($declaredConsumerInfo.consumers)
     $lastNonEmptyLine = Get-LastNonEmptyLine -Lines $lines
@@ -384,11 +485,8 @@ function Get-ContractReport {
         $errors.Add("Consumers section contains a non-standard bullet. Use '- Consumer: <path>' entries: $invalidConsumerLine")
     }
 
-    if (-not $lastNonEmptyLine) {
-        $errors.Add('Contract file is empty')
-    }
-    elseif ($lastNonEmptyLine -notmatch '^<!-- [A-Z0-9-]+-CONTRACT-EOF -->$') {
-        $errors.Add('Last non-empty line must be a contract EOF marker comment such as <!-- DOCS-CONTRACT-EOF -->')
+    foreach ($message in (Get-EofErrors -File $ContractFile -Lines $lines)) {
+        $errors.Add($message)
     }
 
     $canonicalSources = @()
@@ -403,6 +501,9 @@ function Get-ContractReport {
     }
 
     $companionInstructionPaths = @(Get-CompanionInstructionPaths -RelativeContractPath $relativePath -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
+    if ($companionInstructionPaths.Count -gt 0 -and -not ($lines -match $companionLoadPattern)) {
+        $errors.Add('Missing requirement to read each selected companion to EOF and verify its final marker')
+    }
 
     $provenanceRuleCount = 0
     $rulesWithEvidenceCount = 0
@@ -484,7 +585,7 @@ function Get-ContractReport {
         }
     }
 
-    $consumers = Get-ContractConsumers -RepoRoot $RepoRoot -RelativeContractPath $relativePath
+    $consumers = @(Get-ContractConsumers -RepoRoot $RepoRoot -RelativeContractPath $relativePath -Files $GuidanceFiles)
 
     $declaredConsumerPaths = @($declaredConsumers | ForEach-Object { $_.path })
     $eofLoadConsumerCount = @($declaredConsumers | Where-Object { $_.requiresEofLoad }).Count
@@ -499,15 +600,21 @@ function Get-ContractReport {
         elseif ($consumers -notcontains $declaredConsumerPath) {
             $errors.Add("Declared consumer is not discoverable by repository reference scan: $declaredConsumerPath")
         }
-        else {
-            $consumerRawContent = Get-Content -LiteralPath $declaredConsumerFullPath -Raw
-
-            if (-not $consumerRawContent.Contains($relativePath)) {
-                $errors.Add("Declared consumer does not reference its contract path: $declaredConsumerPath")
+        elseif ($null -eq $declaredConsumer.requiresEofLoad) {
+            $errors.Add("Consumer must declare 'Requires EOF Load: yes' or 'no': $declaredConsumerPath")
+        }
+        elseif (-not $declaredConsumer.requiresEofLoad) {
+            if ($declaredConsumerPath -notlike '.github/instructions/ai-skill-routing-*.instructions.md') {
+                $errors.Add("Only routing instructions may omit a full contract read: $declaredConsumerPath")
             }
-
-            if ($declaredConsumer.requiresEofLoad -and $consumerRawContent -notmatch 'to EOF') {
-                $errors.Add("Declared consumer is marked 'Requires EOF Load: yes' but does not mention loading the contract to EOF: $declaredConsumerPath")
+        }
+        else {
+            $consumerLines = @(Get-Content -LiteralPath $declaredConsumerFullPath)
+            if (-not (Test-ContractEofLoad -Consumer $declaredConsumerFullPath -Lines $consumerLines -RelativePath $relativePath -Contract $ContractFile)) {
+                $errors.Add("Consumer must read this contract to EOF and verify $(Get-EofMarkerId $ContractFile): $declaredConsumerPath")
+            }
+            if ($companionInstructionPaths.Count -gt 0 -and -not ($consumerLines -match $companionLoadPattern)) {
+                $errors.Add("Consumer must read each selected companion to EOF and verify its final marker: $declaredConsumerPath")
             }
         }
     }
@@ -540,10 +647,11 @@ function Get-ContractReport {
             continue
         }
 
-        $companionRawContent = Get-Content -LiteralPath $companionInstructionFullPath -Raw
-
-        if (-not $companionRawContent.Contains($relativePath)) {
+        if ($consumers -notcontains $companionInstructionPath) {
             $errors.Add("Companion instruction does not point back to its contract: $companionInstructionPath")
+        }
+        foreach ($message in (Get-EofErrors -File $companionInstructionFullPath -Lines @(Get-Content -LiteralPath $companionInstructionFullPath))) {
+            $errors.Add("${companionInstructionPath}: $message")
         }
     }
 
@@ -635,15 +743,90 @@ function Write-TextReport {
 }
 
 $resolvedRootPath = [System.IO.Path]::GetFullPath($RootPath)
-$contractFiles = Get-ChildItem -LiteralPath (Join-Path $resolvedRootPath '.github/instructions') -Filter '*-contract.instructions.md' -File | Sort-Object FullName
+$manifestPath = Join-Path $resolvedRootPath 'installer/file-manifest.config'
+$isToolkitSource = (Test-Path -LiteralPath $manifestPath -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $resolvedRootPath 'tools/validate-contracts.ps1') -PathType Leaf)
+if (-not $isToolkitSource) {
+    $manifestPath = Join-Path $PSScriptRoot '../installer/file-manifest.config'
+}
+$payload = & (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPath $manifestPath
+
+# An installed workspace owns its other instructions and skills, including its own AGENTS.md.
+if ($isToolkitSource) {
+    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions') {
+        $folder = Join-Path $resolvedRootPath $directory
+        if (Test-Path -LiteralPath $folder) {
+            Get-ChildItem -LiteralPath $folder -Recurse -File
+        }
+    }
+}
+else {
+    $guidanceFiles = foreach ($path in $payload) {
+        if ($path -match '^\.github/(instructions|skills|prompts)/') {
+            Get-Item -LiteralPath (Join-Path $resolvedRootPath $path)
+        }
+    }
+}
+$instructionFiles = $guidanceFiles | Where-Object Name -Like '*.instructions.md' | Sort-Object FullName
+$contractFiles = @($instructionFiles | Where-Object Name -Like '*-contract.instructions.md')
 
 if ($contractFiles.Count -eq 0) {
     throw 'No contract instruction files were found under .github/instructions'
 }
 
 $reports = @(foreach ($contractFile in $contractFiles) {
-    Get-ContractReport -RepoRoot $resolvedRootPath -ContractFile $contractFile
+    Get-ContractReport -RepoRoot $resolvedRootPath -ContractFile $contractFile -GuidanceFiles $guidanceFiles
 })
+
+$guidanceErrors = @(
+    $companions = @($reports | ForEach-Object { $_.companionInstructions })
+    foreach ($file in $instructionFiles) {
+        if ($file.Name -like '*-contract.instructions.md' -or $file.Name -like 'ai-skill-routing-*') { continue }
+        $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
+        if ($companions -cnotcontains $path) {
+            "No contract declares companion: $path"
+        }
+    }
+
+    $skills = @($guidanceFiles | Where-Object Name -EQ 'SKILL.md')
+    $files = $skills
+    $agents = $null
+    if ($isToolkitSource) {
+        $agents = Get-Item -LiteralPath (Join-Path $resolvedRootPath 'AGENTS.md')
+        $files += $agents
+        foreach ($line in (Get-Content -LiteralPath $manifestPath)) {
+            if ($line.Trim().Replace('\', '/') -match '^(?:\./)?(AGENTS\.md|\.github/skills/(ai-toolkit-maintenance|changelog-maintenance)/SKILL\.md|tools/((Test-)?LoggyPad\.ps1|config/loggypad\.json)|\.changelog/.*|CHANGELOG(-v\d+)?\.md)$') {
+                "Maintainer-only guidance must not be installed or retired: $line"
+            }
+        }
+    }
+    foreach ($path in $payload) {
+        if ($path -like '*.md' -and (Select-String -LiteralPath (Join-Path $resolvedRootPath $path) -SimpleMatch 'AGENTS-EOF' -Quiet)) {
+            "Runtime guidance must not depend on the toolkit maintainer marker: $path"
+        }
+    }
+    foreach ($file in $files) {
+        $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
+        $lines = @(Get-Content -LiteralPath $file.FullName)
+        foreach ($message in (Get-EofErrors -File $file -Lines $lines)) {
+            "${path}: $message"
+        }
+
+        $prerequisites = switch -Wildcard ($file.Directory.Name) {
+            'code-review-*-changes' { $skills | Where-Object { $_.Directory.Name -like 'review-*' } }
+            'draft-pr-description' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/pr-description/SKILL.md') }
+            '*-maintenance' { $agents }
+        }
+        foreach ($required in $prerequisites) {
+            $target = Get-NormalizedRelativePath $resolvedRootPath $required.FullName
+            $id = Get-EofMarkerId $required
+            $pattern = '[Rr]ead `{0}` to EOF and verif(?:y|ied) `{1}`' -f [regex]::Escape($target), $id
+            if (-not ($lines -cmatch $pattern)) {
+                "${path}: Must read $target to EOF and verify $id"
+            }
+        }
+    }
+)
 
 if ($OutputFormat -eq 'Json') {
     $reports | ConvertTo-Json -Depth 8
@@ -654,6 +837,9 @@ else {
 
 $failureCount = @($reports | Where-Object { $_.errors.Count -gt 0 }).Count
 
-if ($failureCount -gt 0) {
+foreach ($message in $guidanceErrors) {
+    Write-Error $message -ErrorAction Continue
+}
+if ($failureCount -gt 0 -or $guidanceErrors.Count -gt 0) {
     exit 1
 }

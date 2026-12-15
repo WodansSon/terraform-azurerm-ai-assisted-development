@@ -6,9 +6,9 @@ description: Azure-specific guidelines for Go files in the Terraform Azure Provi
 # 🏢 Provider Guidelines
 
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `PROVIDER-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for provider-wide AzureRM implementation heuristics and ARM integration patterns.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
@@ -88,126 +88,7 @@ For comprehensive `CustomizeDiff` testing examples, see [`testing-guidelines.ins
 
 ### Schema Flattening for Improved User Experience
 
-**When to Apply Schema Flattening:**
-Schema flattening should be considered when Azure APIs contain unnecessary wrapper structures that don't provide value to Terraform users. The goal is to create intuitive, user-friendly schemas that reflect the logical structure of the Azure resource configuration.
-
-**Flattening Decision Criteria:**
-- **Single-purpose wrappers**: Remove intermediate blocks that only contain a single array or enable flag
-- **Azure API convenience structures**: Eliminate wrapper objects that exist purely for API organization
-- **User experience improvement**: Flatten when it simplifies configuration without losing functionality
-- **Logical grouping preservation**: Maintain nested structures when they provide logical organization
-
-**Example: Wrapper Flattening For A Resource-Specific Nested Block**
-
-**Before Flattening (Complex Structure):**
-```go
-# Complex nested structure with unnecessary wrapper
-resource "azurerm_{{RESOURCE_SLUG}}" "example" {
-  name = "example"
-
-    {{WRAPPER_BLOCK_NAME}} {
-    enabled = true
-
-        {{NESTED_BLOCK_NAME}} {
-            {{FIELD_NAME}} = "{{ENUM_VALUE}}"
-    }
-
-        {{NESTED_BLOCK_NAME}} {
-            {{FIELD_NAME}} = "{{SECOND_ENUM_VALUE}}"
-    }
-  }
-}
-```
-
-**After Flattening (Simplified Structure):**
-```go
-# Flattened structure - direct access to scrubbing rules
-resource "azurerm_{{RESOURCE_SLUG}}" "example" {
-  name = "example"
-
-    {{FLATTENED_BLOCK_NAME}} {
-        {{FIELD_NAME}} = "{{ENUM_VALUE}}"
-  }
-
-    {{FLATTENED_BLOCK_NAME}} {
-        {{FIELD_NAME}} = "{{SECOND_ENUM_VALUE}}"
-  }
-}
-```
-
-**Implementation Pattern for Schema Flattening:**
-
-```go
-// Schema definition - direct access to the meaningful configuration
-"{{FLATTENED_BLOCK_NAME}}": {
-    Type:     pluginsdk.TypeSet,
-    MaxItems: 3,
-    Optional: true,
-    Elem: &pluginsdk.Resource{
-        Schema: map[string]*pluginsdk.Schema{
-            "{{FIELD_NAME}}": {
-                Type:     pluginsdk.TypeString,
-                Required: true,
-                ValidateFunc: validation.StringInSlice(
-                    {{SDK_PACKAGE}}.PossibleValuesFor{{POSSIBLE_VALUES_FUNCTION}}(),
-                    false),
-            },
-        },
-    },
-},
-
-// Expand function - handle the wrapper structure internally
-func expand{{RESOURCE_NAME}}{{WRAPPER_TYPE}}(input []interface{}) *{{SDK_PACKAGE}}.{{WRAPPER_TYPE}} {
-    if len(input) == 0 {
-        // When no rules configured, set to disabled (following "None" pattern)
-        policyDisabled := {{SDK_PACKAGE}}.{{DISABLED_STATE}}
-        return &{{SDK_PACKAGE}}.{{WRAPPER_TYPE}}{
-            State:          &policyDisabled,
-            ScrubbingRules: nil,
-        }
-    }
-
-    // When rules are present, always enable the feature
-    policyEnabled := {{SDK_PACKAGE}}.{{ENABLED_STATE}}
-    scrubbingRules := expand{{NESTED_BLOCK_NAME}}(input)
-
-    return &{{SDK_PACKAGE}}.{{WRAPPER_TYPE}}{
-        State:          &policyEnabled,
-        ScrubbingRules: scrubbingRules,
-    }
-}
-
-// Flatten function - hide wrapper complexity from users
-func flatten{{RESOURCE_NAME}}{{WRAPPER_TYPE}}(input *{{SDK_PACKAGE}}.{{WRAPPER_TYPE}}) []interface{} {
-    if input == nil || pointer.From(input.State) == {{SDK_PACKAGE}}.{{DISABLED_STATE}} {
-        // When disabled, return empty list (following "None" pattern)
-        return make([]interface{}, 0)
-    }
-
-    // Return only the meaningful rules, hiding the wrapper
-    return flattenScrubbingRules(input.ScrubbingRules)
-}
-```
-
-**Schema Flattening Best Practices:**
-- **Preserve Azure API contract**: Handle wrapper structures in expand/flatten functions
-- **Follow "None" pattern**: Use empty arrays/blocks to represent disabled features
-- **Maintain backward compatibility**: Ensure flattening doesn't break existing configurations
-- **Document the simplification**: Clearly explain the flattened structure in documentation
-- **Test thoroughly**: Verify that all Azure API combinations work correctly
-- **Consider feature flags**: Use provider features for gradual rollout if needed
-
-**Anti-Patterns to Avoid:**
-- **Over-flattening**: Don't remove meaningful logical groupings
-- **Breaking changes**: Avoid flattening that would break existing user configurations
-- **Lost context**: Ensure flattening doesn't lose important Azure resource context
-- **Validation complexity**: Don't flatten if it makes validation significantly more complex
-
-**When NOT to Flatten:**
-- **Complex validation dependencies**: When nested structure enables clearer validation rules
-- **Multiple configuration modes**: When wrapper provides distinct configuration patterns
-- **Azure service evolution**: When Azure might add more properties to the wrapper
-- **Breaking change risk**: When existing users would be significantly impacted
+Apply [IMPL-SCHEMA-011](./implementation-compliance-contract.instructions.md#impl-schema-011-flatten-single-property-maxitems-1-blocks-unless-there-is-evidence-to-keep-the-wrapper) to the inputs users can control, not just the number of SDK fields. Compare the [two HCL shapes](./azure-patterns.instructions.md#schema-flattening-example), then trace [what happens when the last rule is removed](./azure-patterns.instructions.md#implementation-pattern-for-schema-flattening). A wrapper can disappear from Terraform configuration and still be needed in the Azure request.
 
 ---
 
@@ -279,3 +160,5 @@ Example of proper Azure value validation:
 - ⚡ **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - Azure provider optimization
 
 ---
+
+<!-- PROVIDER-GUIDELINES-EOF -->

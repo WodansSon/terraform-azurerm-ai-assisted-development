@@ -418,10 +418,11 @@ terraform-azurerm-ai-assisted-development/
 ├── tools/
 │   ├── check-upstream-contributor-drift.ps1
 │   ├── Get-PRReady.ps1
+│   ├── LoggyPad.ps1
+│   ├── Test-LoggyPad.ps1
 │   ├── Test-PRReady.ps1
 │   ├── validate-architecture-layout.ps1
 │   ├── validate-ai-toolkit.ps1
-│   ├── validate-changelog-taxonomy.ps1
 │   ├── validate-copied-markdown-links.ps1
 │   ├── validate-contracts.ps1
 │   ├── verify-bundle-checksum.ps1
@@ -447,7 +448,9 @@ terraform-azurerm-ai-assisted-development/
 │   └── settings.json
 │
 ├── README.md
+├── .changelog/
 ├── CHANGELOG.md
+├── CHANGELOG-vN.md (one archive per completed major)
 ├── CONTRIBUTING.md
 └── LICENSE
 ```
@@ -468,6 +471,7 @@ The current repository architecture includes deterministic validation and benchm
 
 - `tools/Get-PRReady.ps1`: repo-only reporting of the current HashiCorp AzureRM Project readiness value, contributor, and timestamps for a pull request.
 - `tools/Test-PRReady.ps1`: deterministic offline regression coverage for project-readiness argument handling, help, output, and errors.
+- [LoggyPad](../tools/LoggyPad.ps1) uses one renderer for previews and releases, following the [approved changelog layout](../CONTRIBUTING.md#approved-changelog-layout). The [catalog](../tools/config/loggypad.json) controls audience and category order. LoggyPad sorts capability labels alphabetically within each category. CI runs mechanical checks on [pending JSON notes](../CONTRIBUTING.md#toolkit-changelog). The maintainer skill can write notes or independently [check them against branch evidence](../.github/skills/changelog-maintenance/SKILL.md#validate-pending-notes-read-only) without editing them. Release preparation generates the current major's Markdown and archives earlier majors. Publication extracts approved notes from the tagged checkout.
 - `tools/validate-ai-toolkit.ps1`: one-shot maintainer validation for changelog, contracts, project-readiness behavior, markdown, architecture layout, copied-template links, regression harness, and upstream drift.
 - `tools/validate-architecture-layout.ps1`: fixed-width and border-padding validation for the System Architecture diagram.
 - `tools/validate-copied-markdown-links.ps1`: absolute HTTPS link validation for Markdown copied from the pull request template into pull request bodies.

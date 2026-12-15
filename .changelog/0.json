@@ -1,0 +1,112 @@
+[
+  {
+    "section": "Notes",
+    "tag": "Major Version",
+    "body": "The four review and PR drafting commands now ship as Agent Skills. Their slash commands are unchanged. Upgrade with the latest installer to replace the retired prompts and renamed documentation contract."
+  },
+  {
+    "section": "Features",
+    "tag": "Review",
+    "body": "Flag missing AzureRM changelog files, incorrect PR numbers, unsupported change types and descriptions that do not match the provider's configured patterns."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Review",
+    "body": "Run AzureRM's configured `azproviderlint` checks on changed Go lines, even on branches without a PR number."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Review",
+    "body": "Flag unjustified PATCH requests, missing explanations and updates that cannot clear removed values under AzureRM's PUT-first policy."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Start new managed resources in their own typed package and preserve existing layouts during maintenance."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Show how to migrate resources without changing Terraform names or sibling registrations, distinguish field renames from state upgrades and select stable API versions."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Documentation",
+    "body": "`/draft-pr-description` suggests a title and annotates the PR template with verified branch facts and changelog status. Contributors write the rationale, impact and AI disclosure."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Review",
+    "body": "Use the PR patch for changed lines and lint findings without requiring the base commit locally."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Review",
+    "body": "Explain when WSL is unavailable and continue the review without lint coverage."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Correct schema ordering and validation examples to distinguish omitted, unknown and explicit zero values, including `false` in optional blocks."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Correct import checks when overwrite is enabled and show how to preserve unrelated settings during PUT updates and clear removed values with PATCH."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Distinguish throttling, lookup failures and confirmed deletion so troubleshooting does not recommend replaying writes or removing managed objects from state prematurely."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Correct Go formatting, service client access and SDK pointer and enum conversions."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Correct page templates, example names, argument and attribute ordering, configurable timeouts and placement of field renames in upgrade guides."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Match import examples to the ID accepted by Terraform, including resources with custom importers or Resource Identity."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Preserve cancellation in acceptance-test setup and distinguish missing polling deadlines from shared quota contention."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Skill Routing",
+    "body": "Stop workflows when required guidance is incomplete without requiring toolkit markers on provider-owned files."
+  },
+  {
+    "section": "Features",
+    "tag": "LoggyPad",
+    "body": "Validate pending entries, preview release notes and archive completed major versions. Use `/changelog-maintenance validate` to compare notes with branch changes in Copilot without editing them."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Contracts",
+    "body": "Recognize relative Markdown links during contract validation and consumer discovery without repeating paths in prose."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Installer",
+    "body": "Preserve unrelated workspace prompts, skills and instructions during upgrades. Remove retired toolkit files only after their replacements are installed successfully."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Use the provider's configured copyright header for new Go files and leave existing headers unchanged when they meet the provider's rules."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Show how to test each supported state migration path separately and retain compatibility tests during major-version transitions."
+  }
+]

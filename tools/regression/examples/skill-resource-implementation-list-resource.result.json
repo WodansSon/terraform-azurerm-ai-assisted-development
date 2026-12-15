@@ -16,14 +16,15 @@
   },
   "findings": {
     "caught": [
+      "new-typed-resource-package",
       "mandatory-list-resource"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 1,
-    "total": 1
+    "matched": 2,
+    "total": 2
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -37,5 +38,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the resource-implementation list-resource workflow case."
+  "notes": "Synthetic scoring example for typed package selection and list-resource coverage, not a live implementation run."
 }

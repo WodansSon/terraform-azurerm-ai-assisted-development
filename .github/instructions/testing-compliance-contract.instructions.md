@@ -17,6 +17,13 @@ Testing consumers MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: write or troubleshoot acceptance tests under `internal/**/*_test.go` while applying `TEST-*` rules.
 
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+  - Role: Test auditor under `REVIEW-SCOPE-005`
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+  - Role: Test auditor under `REVIEW-SCOPE-005`
+  - Requires EOF Load: yes
+
 - Consumer: `.github/instructions/ai-skill-routing-tests.instructions.md`
   - Role: Router
   - Requires EOF Load: no
@@ -43,6 +50,8 @@ Conflict resolution:
 - If a companion testing guide differs from this contract, follow this contract and update the companion guide to re-align.
 
 ## Detailed companion guidance
+
+Select only guides required by the task or workflow. Read each selected companion to EOF and verify its final marker before use. A link alone does not select another guide.
 
 These files provide worked examples, testing patterns, and specialized heuristics. They are companion guidance, not an independent compliance layer:
 

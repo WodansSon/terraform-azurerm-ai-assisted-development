@@ -9,7 +9,7 @@ This file is the **single source of truth** for documentation compliance rules i
 
 ## Consumers
 
-Two independent workflows MUST follow this contract:
+Writing and review workflows MUST follow this contract for reference documentation:
 
 - Consumer: `.github/skills/docs-writer/SKILL.md`
   - Role: Writer
@@ -25,6 +25,13 @@ Two independent workflows MUST follow this contract:
   - Goal: detect and report violations of rules in this contract.
   - The `code-review-docs` entry-point skill defines the audit output structure, but the rules enforced MUST come from this contract.
 
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+  - Role: Auditor under `REVIEW-SCOPE-004A`
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+  - Role: Auditor under `REVIEW-SCOPE-004A`
+  - Requires EOF Load: yes
+
 ## Canonical sources of truth (precedence)
 
 Use these sources with the following roles:
@@ -36,6 +43,7 @@ Use these sources with the following roles:
   - Audits and edits MUST enforce this contract.
 - This repo’s docs instruction file: `.github/instructions/documentation-guidelines.instructions.md`
   - Companion guidance only.
+  - Read each selected companion to EOF and verify its final marker before use. A link alone does not select another guide.
   - May explain workflows, provide examples, and add heuristics, but MUST NOT weaken or contradict this contract.
 
 Conflict resolution:

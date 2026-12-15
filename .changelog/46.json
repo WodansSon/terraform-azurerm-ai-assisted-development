@@ -1,0 +1,7 @@
+[
+  {
+    "section": "Features",
+    "tag": "PR Readiness",
+    "body": "Report GitHub Project readiness, contributor and timestamps for multiple AzureRM pull requests, skipping duplicates."
+  }
+]

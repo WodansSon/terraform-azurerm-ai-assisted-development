@@ -8,13 +8,18 @@ This file is the single source of truth for the advocate second-pass review tech
 
 ## Consumers
 
-One workflow MUST follow this contract:
-
 - Consumer: `.github/skills/review-advocate/SKILL.md`
   - Role: Advocate
   - Command: `review-advocate` skill, invoked by `/code-review-local-changes` and `/code-review-committed-changes`
   - Requires EOF Load: yes
   - Goal: perform the workflow false-positive-defense step by challenging existing findings, defending intentional design where supported, and attaching evidence-backed advocate commentary before the review output is frozen.
+
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+  - Role: Orchestrator
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+  - Role: Orchestrator
+  - Requires EOF Load: yes
 
 The review entry-point skills orchestrate when the advocate pass runs.
 The advocate skill encapsulates the reusable advocate method.

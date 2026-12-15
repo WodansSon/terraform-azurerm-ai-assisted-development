@@ -5,9 +5,9 @@ description: Troubleshooting decision trees and diagnostic patterns for the Terr
 
 # 🔧 Troubleshooting Decision Trees
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `TROUBLESHOOTING-DECISION-TREES-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for troubleshooting workflows, diagnostic decision paths, and debugging heuristics.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
@@ -254,3 +254,5 @@ if err != nil {
 }
 log.Printf("[DEBUG] Parsed ID: %+v", id)
 ```
+
+<!-- TROUBLESHOOTING-DECISION-TREES-EOF -->

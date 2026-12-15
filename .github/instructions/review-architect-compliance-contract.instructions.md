@@ -8,13 +8,18 @@ This file is the single source of truth for the architect direction review techn
 
 ## Consumers
 
-One workflow MUST follow this contract:
-
 - Consumer: `.github/skills/review-architect/SKILL.md`
   - Role: Architect
   - Command: `review-architect` skill, invocable as a governed workflow pass during `/code-review-local-changes` and `/code-review-committed-changes`, not as an independent final-output review stage
   - Requires EOF Load: yes
   - Goal: evaluate the change-set for design fit, schema and naming direction, and long-term maintainability, raising mandatory-source-backed Issues and otherwise recording direction as Observations before output is frozen.
+
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+  - Role: Orchestrator
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+  - Role: Orchestrator
+  - Requires EOF Load: yes
 
 The review entry-point skills orchestrate when the architect pass runs.
 The architect skill encapsulates the reusable direction method.

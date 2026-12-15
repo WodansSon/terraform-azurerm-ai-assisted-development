@@ -5,9 +5,9 @@ description: Schema design patterns and validation standards for the Terraform A
 
 # Schema Design Patterns
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `SCHEMA-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for schema design patterns, validation heuristics, and Azure-specific schema considerations.
 Normative schema requirements live in the implementation contract under `IMPL-SCHEMA-*`.
@@ -1341,3 +1341,5 @@ resource "azurerm_resource" "test" {
 ### **Documentation & Standards**
 - 📝 **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
 - 🏢 **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
+
+<!-- SCHEMA-PATTERNS-EOF -->

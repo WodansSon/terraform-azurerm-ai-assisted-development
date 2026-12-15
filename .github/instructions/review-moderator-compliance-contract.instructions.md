@@ -8,13 +8,18 @@ This file is the single source of truth for the moderator synthesis review techn
 
 ## Consumers
 
-One workflow MUST follow this contract:
-
 - Consumer: `.github/skills/review-moderator/SKILL.md`
   - Role: Moderator
   - Command: `review-moderator` skill, invoked as the governed final moderation pass after reviewer, architect, skeptic, and advocate records exist
   - Requires EOF Load: yes
   - Goal: merge schema-conformant workflow findings, deduplicate overlaps, normalize severity and wording, and produce the final merged-and-normalized moderated finding set for downstream presentation, including an explicit deterministic empty-result freeze when no findings survive into moderation.
+
+- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+  - Role: Orchestrator
+  - Requires EOF Load: yes
+- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+  - Role: Orchestrator
+  - Requires EOF Load: yes
 
 The local and committed review entry-point skills orchestrate this contract.
 The moderator skill encapsulates the reusable moderation method.
@@ -152,7 +157,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: When current-run evidence proves a concrete foreign-variant admission path on a variant-constrained managed surface but does not separately prove destroy or mutate behavior, the moderator should normally keep that surviving `issue` at `high` severity.
 - Rule: When multiple visible `issue` records survive moderation, the moderator must order them for final presentation by descending severity: `critical`, then `high`, then `medium`, then `low`.
 - Rule: Within the same severity tier, the moderator should preserve the existing deterministic surviving-record order unless another explicit contract rule requires a different ordering.
-- Rule: The moderator must keep a surviving `patch-residual-state` record classified as an `observation` when current-run evidence proves only broader request-shape or residual-state risk, including `PUT` versus `PATCH` mismatches, and does not prove concrete destructive harm.
+- Rule: Apply `REVIEW-CLASS-002B` to surviving `patch-residual-state` records. Preserve a proven update defect or policy violation as an `issue` even without destructive harm; keep a supported risk alone as an `observation`.
 - Rule: The moderator must not set `visible=false` on a surviving non-duplicate record merely because another surviving record is stronger, richer, or already carries structured presentation hints.
 - Rule: A record may disappear from the final visible set only because it was merged as a genuine duplicate into a stronger surviving record, or because the moderator received an explicit empty record set.
 

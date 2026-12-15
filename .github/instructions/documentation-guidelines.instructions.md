@@ -17,8 +17,9 @@ This document outlines the standards and guidelines for writing documentation fo
 
 ## Canonical sources (must follow)
 
-This file is a companion guide. Documentation compliance rules are defined by the docs compliance contract:
-- `.github/instructions/documentation-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)").
+This guide is a companion to the [documentation contract](./documentation-compliance-contract.instructions.md).
+
+When selected, read this guide to EOF and verify `DOCUMENTATION-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
 Rules:
 - Treat `contributing/topics/reference-documentation-standards.md` (in the target `hashicorp/terraform-provider-azurerm` repo) as the baseline reference.
@@ -1043,3 +1044,5 @@ Use caution note blocks when providing critical information on potential irrever
 - 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Comment and code quality standards
 
 ---
+
+<!-- DOCUMENTATION-GUIDELINES-EOF -->

@@ -29,8 +29,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$changelogTaxonomyScriptPath = Join-Path $PSScriptRoot 'validate-changelog-taxonomy.ps1'
-$changelogConsistencyScriptPath = Join-Path $PSScriptRoot 'validate-changelog-consistency.ps1'
+$loggyPadPath = Join-Path $PSScriptRoot 'LoggyPad.ps1'
 $architectureLayoutScriptPath = Join-Path $PSScriptRoot 'validate-architecture-layout.ps1'
 $copiedMarkdownLinksScriptPath = Join-Path $PSScriptRoot 'validate-copied-markdown-links.ps1'
 $contractsScriptPath = Join-Path $PSScriptRoot 'validate-contracts.ps1'
@@ -200,61 +199,6 @@ function Invoke-GitCommand {
     }
 
     return $output
-}
-
-function Get-ChangedRepositoryPaths {
-    param([string]$RepoRoot)
-
-    if ($null -eq $gitCommand) {
-        return @()
-    }
-
-    $paths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-
-    $statusLines = @(Invoke-GitCommand -RepoRoot $RepoRoot -Arguments @('status', '--porcelain') -AllowFailure)
-    foreach ($statusLine in $statusLines) {
-        if ([string]::IsNullOrWhiteSpace($statusLine) -or $statusLine.Length -lt 4) {
-            continue
-        }
-
-        $pathValue = $statusLine.Substring(3).Trim()
-        if ($pathValue -match ' -> ') {
-            $pathValue = ($pathValue -split ' -> ')[-1]
-        }
-
-        if (-not [string]::IsNullOrWhiteSpace($pathValue)) {
-            [void]$paths.Add($pathValue.Replace('\', '/'))
-        }
-    }
-
-    $candidateRefs = @()
-    if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_BASE_REF)) {
-        $candidateRefs += @("origin/$($env:GITHUB_BASE_REF)", $env:GITHUB_BASE_REF)
-    }
-    $candidateRefs += @('origin/main', 'upstream/main', 'main')
-    $candidateRefs = @($candidateRefs | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
-
-    foreach ($candidateRef in $candidateRefs) {
-        $verifiedRef = Invoke-GitCommand -RepoRoot $RepoRoot -Arguments @('rev-parse', '--verify', $candidateRef) -AllowFailure
-        if ($null -eq $verifiedRef) {
-            continue
-        }
-
-        $diffPaths = @(Invoke-GitCommand -RepoRoot $RepoRoot -Arguments @('diff', '--name-only', "$candidateRef...HEAD") -AllowFailure)
-        if ($null -eq $diffPaths) {
-            continue
-        }
-
-        foreach ($diffPath in $diffPaths) {
-            if (-not [string]::IsNullOrWhiteSpace($diffPath)) {
-                [void]$paths.Add($diffPath.Replace('\', '/'))
-            }
-        }
-
-        break
-    }
-
-    return @($paths | Sort-Object)
 }
 
 function Get-WorktreeChangedPaths {
@@ -463,41 +407,17 @@ try {
     }
     $steps += $npmInstallStep
 
-    $steps += Invoke-ValidationStep -Name 'changelog' -Detail 'Confirm the current branch has an explicit changelog decision: either CHANGELOG.md is updated or a maintainer explicitly marks the branch as changelog-not-required.' -Skipped:$SkipChangelog -Command {
-        if ($null -eq $gitCommand) {
-            Write-Output 'git not found on PATH; changelog alignment could not be evaluated'
-            return
+    $steps += Invoke-ValidationStep -Name 'changelog' -Detail 'Validate LoggyPad entries, release history and the branch changelog decision.' -Skipped:$SkipChangelog -Command {
+        if ($ChangelogNotRequired -and [string]::IsNullOrWhiteSpace($ChangelogReason)) {
+            throw 'ChangelogNotRequired was specified without ChangelogReason'
         }
-
-        $changedPaths = @(Get-ChangedRepositoryPaths -RepoRoot $repoRoot)
-        if ($changedPaths.Count -eq 0) {
-            Write-Output 'No branch changes detected; changelog validation is not applicable.'
-            return
-        }
-
-        if ($changedPaths -contains 'CHANGELOG.md') {
-            Write-Output 'CHANGELOG.md is updated for the current branch.'
-            return
-        }
-
-        if ($ChangelogNotRequired) {
-            if ([string]::IsNullOrWhiteSpace($ChangelogReason)) {
-                throw 'ChangelogNotRequired was specified without ChangelogReason'
-            }
-
-            Write-Output ("Explicit changelog waiver recorded for current branch changes: {0}" -f $ChangelogReason.Trim())
-            return
-        }
-
-        throw 'CHANGELOG.md is not updated for the current branch. Update CHANGELOG.md or rerun with -ChangelogNotRequired -ChangelogReason "<reason>".'
+        $options = @{}
+        if ($ChangelogNotRequired) { $options.ChangelogReason = $ChangelogReason }
+        & $loggyPadPath -Validate -CheckBranch @options
     }
 
-    $steps += Invoke-ValidationStep -Name 'changelog-taxonomy' -Detail 'Validate approved taxonomy prefixes for bullets under the Unreleased changelog section.' -Skipped:$SkipChangelog -Command {
-        & pwsh -NoProfile -File $changelogTaxonomyScriptPath
-    }
-
-    $steps += Invoke-ValidationStep -Name 'changelog-consistency' -Detail 'Validate release footer links and the Unreleased compare link against the changelog release headings.' -Skipped:$SkipChangelog -Command {
-        & pwsh -NoProfile -File $changelogConsistencyScriptPath
+    $steps += Invoke-ValidationStep -Name 'changelog-consistency' -Detail 'Exercise LoggyPad preview, release preparation, archival and extraction in temporary fixtures.' -Skipped:$SkipChangelog -Command {
+        & (Join-Path $PSScriptRoot 'Test-LoggyPad.ps1')
     }
 
     $steps += Invoke-ValidationStep -Name 'runtime-line-endings' -Detail 'Require LF line endings in manifest-managed AI Markdown and JSON files.' -Command {
@@ -552,7 +472,7 @@ try {
             throw "markdownlint was not installed from the repository lockfile: $markdownlintCommandPath"
         }
 
-        & $markdownlintCommandPath '.github/**/*.md' 'docs/**/*.md' 'CHANGELOG.md' --config '.github/.markdownlint.json'
+        & $markdownlintCommandPath '.github/**/*.md' 'docs/**/*.md' 'CHANGELOG.md' 'CHANGELOG-v*.md' --config '.github/.markdownlint.json'
     }
 
     $steps += Invoke-ValidationStep -Name 'architecture-layout' -Detail 'Validate the System Architecture diagram row width, right edge, and border padding.' -Command {
@@ -671,10 +591,6 @@ try {
         Write-TextSectionHeader -Title 'Highlights'
         if ($null -ne $summary.highlights.changelogStatus) {
             Write-Output "  Changelog Status         : $($summary.highlights.changelogStatus.ToUpperInvariant())"
-        }
-        $changelogTaxonomyStep = @($steps | Where-Object { $_.name -eq 'changelog-taxonomy' })[0]
-        if ($null -ne $changelogTaxonomyStep) {
-            Write-Output "  Changelog Taxonomy       : $($changelogTaxonomyStep.status.ToUpperInvariant())"
         }
         if ($null -ne $summary.highlights.changelogConsistencyStatus) {
             Write-Output "  Changelog Consistency    : $($summary.highlights.changelogConsistencyStatus.ToUpperInvariant())"

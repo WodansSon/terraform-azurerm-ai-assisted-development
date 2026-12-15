@@ -1,0 +1,8 @@
+{
+  "notes": ["Major Version", "Upgrade"],
+  "sections": ["Features", "Enhancements", "Bug Fixes"],
+  "groups": [
+    { "name": "User-Facing Changes", "tags": ["Review", "Implementation", "Documentation", "Testing", "Installer", "Skill Routing"] },
+    { "name": "Internal Changes", "tags": ["LoggyPad", "PR Readiness", "CI/CD", "Contracts", "Dependencies", "Upstream Drift", "Tooling"] }
+  ]
+}

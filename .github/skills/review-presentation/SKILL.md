@@ -20,14 +20,13 @@ Do not treat this skill as a reviewer, moderator, or adjudicator. It is render-o
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-PRESENT-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running the presentation pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/review-presentation-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-PRESENT-*` rules.
+- [ ] I have read `.github/instructions/review-presentation-compliance-contract.instructions.md` to EOF and verified `REVIEW-PRESENT-CONTRACT-EOF` before applying the relevant `REVIEW-PRESENT-*` rules.
 - [ ] I have explicitly loaded `.github/instructions/review-presentation-input.schema.json` to EOF in the current run and am not inferring schema knowledge from the contract, entry-point instructions, or earlier summaries.
 - [ ] The findings set is already frozen and no more review reasoning remains to be done.
 

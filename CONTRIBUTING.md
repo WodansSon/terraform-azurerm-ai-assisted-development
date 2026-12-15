@@ -31,8 +31,71 @@ When in doubt, keep changes scoped and easy to review.
 - Use the PR template: [.github/pull_request_template.md](.github/pull_request_template.md)
 - Prefer clear PR titles; use the repo’s title prefix conventions when applicable.
 - Link related issues using closing keywords (for example `Fixes #1234`).
-- If your change is user-visible, update [CHANGELOG.md](CHANGELOG.md).
+- For user-visible changes, include a [toolkit changelog entry](#toolkit-changelog).
 - If AI/LLM assistance was used, disclose it in the PR.
+
+### Toolkit changelog
+
+Use [LoggyPad](tools/LoggyPad.ps1) with PowerShell 7.2 or newer in this repository only. It does not replace AzureRM's HCL changelog workflow. Leave [CHANGELOG.md](CHANGELOG.md) and its archives to [release preparation](.github/workflows/RELEASING.md).
+
+```powershell
+./tools/LoggyPad.ps1 -Types
+./tools/LoggyPad.ps1 -Add -Section 'Bug Fixes' -Tag Review -Body 'Reviews respect the selected branch scope.'
+./tools/LoggyPad.ps1 -Validate -CheckBranch
+./tools/LoggyPad.ps1 -Preview
+```
+
+- Before opening a PR, omit `-PR` to write `.changelog/0.json`. Rename it to `.changelog/<number>.json` when GitHub assigns the PR number, or pass `-PR <number>` to `-Add` when known. Commit the numbered file on the PR branch.
+- Each file is a nonempty JSON array. Each object has exactly three strings: `section`, `tag` and `body`. `-Add` appends a new outcome. To revise one, edit its object instead. Write one concise line per outcome without emojis, decorative symbols or manual PR links.
+- Choose a tag from `-Types` by who experiences the change. Improved generated code belongs under **User-Facing Changes**; improvements to the tools that validate our guidance belong under **Internal Changes**. Both audiences use `Features`, `Enhancements` and `Bug Fixes`. Use `-Section Notes -Tag 'Major Version'` or `-Section Notes -Tag Upgrade` for release-wide upgrade guidance.
+- `-Preview` renders pending notes without changing files. Supply `-Preview -Version X.Y.Z` to show the proposed version as unreleased. LoggyPad puts notes first, follows the [catalog](tools/config/loggypad.json) for audience and category order, and omits empty sections. Within each category, capability labels sort A–Z. Entries with the same label follow numeric PR order, then their order in the file. Numbered files supply the PR links automatically.
+- `-Validate` checks all pending files and release history. `-CheckBranch` also checks for a changed entry against local `origin/main`, `upstream/main` or `main`, including working-tree and untracked files. Add `-PR <number>` to check the exact PR as CI does.
+- LoggyPad reports invalid entries together by filename and entry number. For an unknown section or tag, use `-Types` to find a supported value or propose the new definition in the [catalog](tools/config/loggypad.json) in the same PR. Reviewers decide whether to accept the addition.
+- If no note is warranted, explain why in the PR and ask a maintainer for the `changelog-not-required` label. The [local waiver](docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#7-validation-passes) and CI label waive presence only, never malformed entries or history.
+
+For a read-only editorial check, run `/changelog-maintenance validate` in Copilot Chat. The [maintenance skill](.github/skills/changelog-maintenance/SKILL.md#validate-pending-notes-read-only) runs LoggyPad first, then compares the notes with the branch changes. It suggests corrections for inaccurate, missing, duplicated or misclassified outcomes, unclear wording and unexpected edits to other PRs' notes. It does not rewrite entries or add a CI requirement.
+
+#### Approved changelog layout
+
+LoggyPad uses the same layout for previews and releases. Each heading is followed by one blank line. Bold category headings are indented once, with entries indented twice and no blank lines between them.
+
+This shortened preview illustrates the layout. Run `-Preview` for the current notes.
+
+> ## 4.0.0 (Unreleased)
+>
+> **NOTES:**
+>
+> * **Major Version**: The four review and PR drafting commands now ship as Agent Skills. Their slash commands are unchanged. Upgrade with the latest installer to replace the retired prompts and renamed documentation contract.
+>
+> ### USER-FACING CHANGES:
+>
+>  **FEATURES:**
+>
+>   • **Review** - Flag missing AzureRM changelog files, incorrect PR numbers, unsupported change types and descriptions that do not match the provider's configured patterns.
+>
+>  **ENHANCEMENTS:**
+>
+>   • **Implementation** - Start new managed resources in their own typed package and preserve existing layouts during maintenance.\
+>   • **Review** - Run AzureRM's configured `azproviderlint` checks on changed Go lines, even on branches without a PR number.
+>
+>  **BUG FIXES:**
+>
+>   • **Documentation** - Use four-backtick outer fences to display nested code blocks correctly. ([#44](https://github.com/WodansSon/terraform-azurerm-ai-assisted-development/pull/44))
+>
+> ### INTERNAL CHANGES:
+>
+>  **FEATURES:**
+>
+>   • **LoggyPad** - Validate pending entries, preview release notes and archive completed major versions. Use `/changelog-maintenance validate` to compare notes with branch changes in Copilot without editing them.
+>
+>  **ENHANCEMENTS:**
+>
+>   • **CI/CD** - Pin GitHub Actions, restrict checkout credentials, audit locked npm dependencies before installation and check links across tracked Markdown. ([#48](https://github.com/WodansSon/terraform-azurerm-ai-assisted-development/pull/48))\
+>   • **Contracts** - Recognize relative Markdown links during contract validation and consumer discovery without repeating paths in prose.
+>
+>  **BUG FIXES:**
+>
+>   • **Dependencies** - Resolve npm audit findings without weakening validation thresholds or downgrading the link checker. ([#49](https://github.com/WodansSon/terraform-azurerm-ai-assisted-development/pull/49))
 
 ### Testing and validation
 

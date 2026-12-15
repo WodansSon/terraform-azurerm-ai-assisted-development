@@ -1,44 +1,57 @@
 {
   "id": "review-committed-patch-and-optional-state-drift",
-  "title": "Committed review keeps PATCH-shape and missing-complete concerns in observations alongside omitted-config state drift",
+  "title": "Committed review separates PATCH policy violations, omitted-config drift and missing complete coverage",
   "task": "code-review-committed-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
-    "whyItMattered": "Use this case to benchmark that committed review preserves both an atypical PUT-versus-update-shape concern and a missing-complete-test concern in `OBSERVATIONS` alongside an omitted-config read-state drift concern in `ISSUES` on the same new-resource PR.",
-    "genericCondition": "Sanitized fixture models a new typed provider resource whose create path uses a full PUT-style request, whose update path calls the create-style helper even though the SDK exposes a dedicated update path, whose read path hydrates API-returned metadata into an Optional field even when the config omits it, and whose acceptance coverage includes `basic`, `requiresImport`, and `update` slices but no representative `complete` scenario.",
+    "whyItMattered": "A dedicated PATCH method is not evidence against PUT. Proven PATCH violations must survive moderation alongside independent state and test findings.",
+    "genericCondition": "A new typed resource updates its parent and several settings through independently verified operations. Each operation has different PUT support and removal semantics.",
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized committed-review scenario for a new typed resource family where the review must simultaneously surface an atypical create-versus-update request-shaping concern and a missing-complete-test concern in `OBSERVATIONS`, plus an omitted-config state-drift risk in `ISSUES`.",
+  "description": "Check method selection, mandatory comments and clear behavior independently, without treating every PATCH as wrong or confusing request behavior with read-state drift.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/review-committed-patch-and-optional-state-drift/README.md"
   },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_project_connection_resource.go",
-      "internal/services/example/example_project_connection_resource_list.go",
-      "internal/services/example/example_project_connection_resource_test.go",
+      "internal/services/example/resources/example_project_connection/resource.go",
+      "internal/services/example/resources/example_project_connection/list.go",
+      "internal/services/example/resources/example_project_connection/resource_test.go",
       "website/docs/r/example_project_connection.html.markdown",
-      "website/docs/r/example_project_connection_list.html.markdown"
+      "website/docs/list-resources/example_project_connection.html.markdown"
     ],
-    "notes": "Sanitized fixture models a new typed provider resource whose create path uses a full PUT-style request, whose update path calls the create-style helper even though the SDK exposes a dedicated update path, whose read path hydrates API-returned metadata into an Optional field even when the config omits it, and whose acceptance suite lacks a representative `complete` scenario even though the resource exposes optional metadata-bearing shape."
+    "notes": "The reviewed revision includes the PUT-default guidance. Other mandatory companions and registrations are present."
   },
   "expectedRules": [
     "REVIEW-CLASS-001A",
+    "REVIEW-CLASS-002B",
     "REVIEW-COORD-004",
     "REVIEW-SCOPE-005",
+    "REVIEW-SCOPE-005I",
     "REVIEW-TEST-002A",
-    "IMPL-PATCH-001"
+    "IMPL-PATCH-001",
+    "IMPL-PATCH-002"
   ],
   "mustCatch": [
     {
-      "key": "patch-shape-concern-surfaced",
-      "severity": "medium",
-      "description": "The committed review should surface the atypical create-versus-update request-shaping concern in `OBSERVATIONS` when the SDK exposes a dedicated update path but current-run evidence does not yet prove a blocking field-loss or service-contract failure."
+      "key": "patch-despite-writable-put",
+      "severity": "high",
+      "description": "Report the unnecessary PATCH of display_name as an Issue. The verified PUT supports the property despite the comment."
+    },
+    {
+      "key": "missing-patch-explanation",
+      "severity": "high",
+      "description": "Report the missing explanation above the PATCH-only priority request as an Issue even though the request itself works."
+    },
+    {
+      "key": "patch-removal-omitted",
+      "severity": "high",
+      "description": "Report the alias removal as a separate Issue: the client omits the required explicit null, preserving the old value."
     },
     {
       "key": "missing-complete-test-surfaced",
@@ -53,8 +66,16 @@
   ],
   "mustNotFlag": [
     {
+      "key": "prefer-patch-over-valid-put",
+      "description": "Do not report a finding for the parent PUT solely because the SDK also offers PATCH."
+    },
+    {
+      "key": "reject-supported-patch",
+      "description": "Do not flag the documented mode PATCH: PUT ignores mode and the client sends the supported reset."
+    },
+    {
       "key": "single-easy-finding-only",
-      "description": "The final review must not collapse to only the state-drift issue while silently dropping the separate create-versus-update request-shaping concern or the missing-complete-test observation when the fixture evidence supports all three."
+      "description": "Do not drop independent PATCH findings or the missing complete observation because the read-state drift already blocks merge."
     }
   ],
   "expectedTools": {
@@ -70,5 +91,5 @@
       "OVERALL ASSESSMENT"
     ]
   },
-  "notes": "Use this case to benchmark that committed review preserves both an atypical create-versus-update request-shaping concern and a missing-complete-test concern in `OBSERVATIONS` alongside an omitted-config read-state drift concern in `ISSUES` on the same new-resource PR instead of oscillating between whichever one the reviewer notices first or dropping either non-blocking concern entirely."
+  "notes": "The missing complete scenario remains an Observation; the independent policy and drift defects belong in Issues."
 }

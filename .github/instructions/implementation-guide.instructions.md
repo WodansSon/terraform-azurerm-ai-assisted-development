@@ -6,9 +6,9 @@ description: Complete implementation guide for Go files in the Terraform AzureRM
 # Terraform AzureRM Provider Implementation Guide
 
 
-This file is a companion guide. Implementation compliance rules are defined by the implementation compliance contract:
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
-- `.github/instructions/implementation-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `IMPLEMENTATION-GUIDE-EOF` as the final marker. Stop if either check fails.
 
 Rules:
 - Treat the implementation contract as the authoritative compliance layer for `internal/**/*.go` work.
@@ -87,7 +87,7 @@ Identification rules:
 - Match the model of the file or workflow already in use unless the task is an explicit migration.
 - Do not suggest an ordinary typed CRUD template for list resources, ephemeral resources, or provider-defined functions.
 - Do not suggest a new untyped resource or data source just because sibling legacy files are untyped.
-- For brand-new ordinary resources and data sources, default to the typed `internal/sdk` model.
+- For a new ordinary managed resource on current AzureRM, start with the [typed resource package](#new-or-migrated-typed-resource-use-the-resource-package), even if nearby resources are flat. The typed SDK also applies to new ordinary data sources; their lifecycle is Read, not managed CRUD.
 - For maintenance of an existing untyped file, stay untyped unless the task explicitly asks for migration.
 - For legacy polling migrations, consult the custom poller migration guidance instead of inventing one-off retry loops.
 
@@ -336,7 +336,7 @@ func (r Resource) Read() sdk.ResourceFunc {
 }
 ```
 
-**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. This illustrative client supports a partial update of `enabled` and `tags` together. Select the payload and clear semantics from the service API, not the file layout.
+**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. The default under [IMPL-PATCH-002](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) is a read-modify-write PUT. In this example the API accepts the retrieved model except for the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags.
 
 ```go
 func (r Resource) Update() sdk.ResourceFunc {
@@ -352,14 +352,31 @@ func (r Resource) Update() sdk.ResourceFunc {
             if err := metadata.Decode(&model); err != nil {
                 return fmt.Errorf("decoding: %+v", err)
             }
-            patch := servicenametype.ResourcePatch{}
+            existing, err := client.Get(ctx, *id)
+            if err != nil {
+                return fmt.Errorf("retrieving %s: %+v", *id, err)
+            }
+            payload := existing.Model
+            if payload == nil {
+                return fmt.Errorf("retrieving %s: model was nil", *id)
+            }
+            if payload.Properties != nil {
+                payload.Properties.Endpoint = nil
+            }
             if metadata.ResourceData.HasChange("enabled") {
-                patch.Properties = &servicenametype.ResourceProperties{Enabled: pointer.To(model.Enabled)}
+                if payload.Properties == nil {
+                    payload.Properties = &servicenametype.ResourceProperties{}
+                }
+                payload.Properties.Enabled = pointer.To(model.Enabled)
             }
             if metadata.ResourceData.HasChange("tags") {
-                patch.Tags = &model.Tags
+                tags := model.Tags
+                if tags == nil {
+                    tags = map[string]string{}
+                }
+                payload.Tags = &tags
             }
-            if err := client.UpdateThenPoll(ctx, *id, patch); err != nil {
+            if err := client.CreateOrUpdateThenPoll(ctx, *id, *payload); err != nil {
                 return fmt.Errorf("updating %s: %+v", id, err)
             }
             return nil
@@ -437,7 +454,7 @@ func resourceServiceNameCreate(d *pluginsdk.ResourceData, meta any) error {
     resourceGroupName := d.Get("resource_group_name").(string)
     normalizedLocation := location.Normalize(d.Get("location").(string))
 
-    id := parse.NewServiceNameID(subscriptionId, resourceGroupName, name)
+    id := servicenametype.NewServiceNameID(subscriptionId, resourceGroupName, name)
 
     if !features.From(meta).SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
         existing, err := client.Get(ctx, id)
@@ -671,75 +688,30 @@ name := nameFromConfig
 
 ### Pointer Package Usage
 
-**Use the `pointer` package instead of the `utils` package for pointer operations where applicable:**
+Use the [provider's pointer helpers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/best-practices.md#pointer-helpers). `pointer.To` preserves an explicit zero or `false`. `pointer.From` returns the type's zero value for a nil pointer.
 
 ```go
-import (
-    "github.com/hashicorp/go-azure-helpers/lang/pointer"
-)
-
-// PREFERRED - Use pointer package for creating pointers
-stringPtr := pointer.To("example")
-intPtr := pointer.To(int64(42))
-boolPtr := pointer.To(true)
-slicePtr := pointer.To([]string{"item1", "item2"})
-
-// Convert pointers to values with defaults
-stringValue := pointer.From(stringPtr)
-stringValueWithDefault := pointer.FromString(stringPtr, "default")
-intValue := pointer.FromInt64(intPtr, 0)
-boolValue := pointer.FromBool(boolPtr, false)
-
-// Azure API Parameter Patterns
-parameters := azuretype.CreateParameters{
-    Name:     pointer.To("resource-name"),
-    Location: pointer.To("eastus"),
-    Enabled:  pointer.To(true),
-    Tags:     pointer.To(map[string]string{"env": "prod"}),
-}
-
-// Nested Structure Patterns
-properties := &azuretype.Properties{
-    Config: &azuretype.Config{
-        Timeout:  pointer.To(int64(300)),
-        Retries:  pointer.To(int32(3)),
-        Advanced: pointer.To(false),
-    },
-}
-
-// FORBIDDEN - Manual pointer creation (inconsistent pattern)
-name := "resource-name"
-namePtr := &name  // Use pointer.To() instead
-
-// FORBIDDEN - Manual nil checks with dereferencing
-if props.Name != nil {
-    state.Name = *props.Name  // Use pointer.From() instead
-}
+request.Enabled = pointer.To(false)
+request.TimeoutSeconds = pointer.To(int64(0))
+state.Enabled = pointer.From(response.Enabled)
+state.TimeoutSeconds = pointer.From(response.TimeoutSeconds)
 ```
+
+If nil means a nonzero fallback or should preserve a previous value, [check for nil before assigning](#quick-pattern-reference). An unconditional `pointer.From` would replace that value with the zero value.
 
 **Enum pointer boundary rules:**
 
 - Use `pointer.FromEnum(...)` only when dereferencing an SDK/API enum pointer such as `*EnumType` from an Azure model.
 - Use `pointer.ToEnum[...]` only when assigning a Terraform/config string into an SDK/API field that expects `*EnumType`.
-- Do not use `pointer.FromEnum(...)` or `pointer.ToEnum[...]` with `diff.Get(...)`, `GetRawConfig()`, decoded schema maps, or other Terraform values because those values are not enum pointers.
+- Inspect Terraform values directly during `CustomizeDiff` (`IMPL-SCHEMA-013`). A decoded string is valid input to `ToEnum` when building an SDK request, not a pointer to pass to `FromEnum`.
 - For plan-time presence and knownness, see [CustomizeDiff Validation Patterns](#customizediff-validation-patterns).
 
 ```go
-// GOOD - Flatten an SDK enum pointer into Terraform state
-state.CertificateType = pointer.FromEnum(props.TlsSettings.CertificateType)
-
-// GOOD - Convert a Terraform/config string into an SDK enum pointer
-properties.CertificateType = pointer.ToEnum[cdn.CertificateType](model.CertificateType)
-
-// FORBIDDEN - Terraform diff/schema values are not enum pointers
-certificateType := diff.Get("certificate_type").(string)
-_ = pointer.FromEnum(certificateType)
-
-// FORBIDDEN - Decoded schema maps are Terraform values, not SDK enum pointers
-tls := raw["tls"].(map[string]interface{})
-certificateTypeFromSchema := tls["certificate_type"].(string)
-_ = pointer.ToEnum[cdn.CertificateType](certificateTypeFromSchema)
+properties.Mode = pointer.ToEnum[serviceapi.Mode](block["mode"].(string))
+state.Mode = pointer.FromEnum(properties.Mode)
 ```
+
+This assumes `mode` is a validated string in the decoded block and `properties.Mode` is a `*serviceapi.Mode`. See the [provider's encryption expander](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/r_expand.go) for a concrete assignment. By contrast, `pointer.FromEnum(diff.Get("mode").(string))` does not compile: its argument is a string, not an enum pointer.
 
 ### Pointer Dereferencing Best Practices
 
@@ -754,9 +726,8 @@ if props.Api != nil {
 }
 ```
 
-**FORBIDDEN - Manual nil checks with dereferencing:**
+**Avoid a manual check when nil should produce the zero value:**
 ```go
-// FORBIDDEN - Manual nil checks and dereferencing (inconsistent pattern)
 if props.DisplayName != nil {
     state.DisplayName = *props.DisplayName
 }
@@ -769,22 +740,8 @@ if props.DisplayName != nil {
 Use the service's `From(metadata.Client)` accessor for its client and `account.From(metadata.Client)` for account details, as shown in the [typed Create and Read examples](#typed-crud-operations-pattern).
 
 #### Untyped Client Usage
-```go
-// Standard client initialization
-client := meta.(*clients.Client).ServiceName.ResourceClient
 
-// Use pointer package for pointer operations
-enabled := pointer.To(d.Get("enabled").(bool))
-timeout := pointer.To(int64(d.Get("timeout_seconds").(int)))
-
-// Use resource ID parsing for type safety
-id := parse.NewResourceID(subscriptionId, resourceGroupName, resourceName)
-
-// Long-running operations
-if err := client.CreateOrUpdateThenPoll(ctx, id, parameters); err != nil {
-    return fmt.Errorf("creating Resource `%s`: %+v", id.ResourceName, err)
-}
-```
+Pass `meta` directly to `serviceclient.From(meta)`, `account.From(meta)` and the operation's timeout helper, as in the [untyped Create](#untyped-resource-structure-pattern). Select the ID constructor and operation from the target client. For example, this [provider Create](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go) uses a shared ID and `CreateOrUpdate` followed by a separate replication check.
 
 ### Schema Design Patterns
 
@@ -1052,15 +1009,17 @@ Rule: evaluate in order and stop at the first matching condition.
 - If the target is under `internal/provider/function/` -> Use the provider-defined function model
 - Else if the target is an ephemeral resource (`*_ephemeral.go` or `EphemeralResources()`) -> Use the ephemeral resource model
 - Else if the target is a list resource (ListResources registration or sdk.FrameworkListWrappedResource) -> Use the framework list-resource model
+- Else if an SDK or package migration is requested -> Change only the requested dimension
+- Else if this is a new ordinary managed resource -> Use the typed resource package on current AzureRM (IMPL-WF-001B)
+- Else if this is a new ordinary data source -> Use the typed data source model
 - Else if this is maintenance of an existing `*pluginsdk.Resource` implementation -> Continue the untyped maintenance model
-- Else if this is a new ordinary resource or data source -> Use the typed resource implementation model
-- Else if this is an explicit major refactor of an existing untyped implementation -> Consider migration to the typed resource implementation model
 - Else -> Match the model already used by the target file or workflow
 
 After choosing the model:
 
 - For a typed managed resource -> Resolve its package layout under IMPL-WF-001B before choosing files
-- For ordinary managed resources and data sources -> Define model structs (typed) or schema (untyped), implement identity, CRUD, validation, tests, and docs
+- For ordinary managed resources -> Implement Create, Read, Delete and supported updates; check validation, identity, list, test and documentation obligations
+- For ordinary data sources -> Implement the lookup arguments, Read, computed attributes, tests and docs
 - For list resources -> Implement resource identity first, then the list wrapper, list tests, and list-resource docs
 - For ephemeral resources -> Implement `Metadata`, `Configure`, `Schema`, and `Open`, then add docs and Terraform 1.10-gated tests
 - For provider-defined functions -> Implement `Metadata`, `Definition`, and `Run`, then add docs and Terraform 1.8-gated tests
@@ -1090,32 +1049,10 @@ Consistency Checklist
 ```
 
 #### Template Selection Guide
-```go
-// TYPED RESOURCE TEMPLATE - Use for NEW resources
-type ServiceNameResource struct{}
-var _ sdk.Resource = ServiceNameResource{}
 
-func (r ServiceNameResource) ResourceType() string {
-    return "azurerm_service_name"
-}
-
-func (r ServiceNameResource) ModelObject() interface{} {
-    return &ServiceNameResourceModel{}
-}
-
-// UNTYPED RESOURCE TEMPLATE - Use for EXISTING resource maintenance
-func resourceServiceName() *pluginsdk.Resource {
-    return &pluginsdk.Resource{
-        Create: resourceServiceNameCreate,
-        Read:   resourceServiceNameRead,
-        Update: resourceServiceNameUpdate,
-        Delete: resourceServiceNameDelete,
-        Schema: map[string]*pluginsdk.Schema{
-            // Schema definitions
-        },
-    }
-}
-```
+- **New managed resource:** On current AzureRM, use the [typed resource package](#new-or-migrated-typed-resource-use-the-resource-package) and [typed operations](#typed-crud-operations-pattern). For example, start `Resource` in `resources/service_name/resource.go` and register `service_name.Resource{}` in the service's `Resources()`. Split methods into files as the resource grows.
+- **Maintenance:** Follow the registered receiver in its [existing typed layout](#typed-resource-structure-pattern) or use the [untyped maintenance example](#untyped-resource-structure-pattern). A new argument or operation does not make the resource new.
+- **Migration or older checkout:** Use the [migration decision matrix](./migration-guide.instructions.md#migration-decision-matrix) and the checkout's layout evidence under `IMPL-WF-001B`.
 
 ### Efficient Development Workflow
 
@@ -1148,33 +1085,8 @@ if response.Name != nil {
 ### Azure-Specific Coding Patterns
 
 #### PATCH Operations Handling
-```go
-// Azure PATCH operations preserve existing values when fields are omitted
-// Always return complete structure with explicit enabled=false for disabled features
-func expandPolicy(input []interface{}) *azuretype.Policy {
-    result := &azuretype.Policy{
-        Feature1: &azuretype.Feature1{
-            Enabled: pointer.To(false), // Explicit disable for PATCH
-        },
-        Feature2: &azuretype.Feature2{
-            Enabled: pointer.To(false), // Explicit disable for PATCH
-        },
-    }
 
-    if len(input) == 0 || input[0] == nil {
-        return result // Returns everything disabled
-    }
-
-    // Enable only configured features
-    raw := input[0].(map[string]interface{})
-    if feature1Raw, exists := raw["feature1"]; exists {
-        result.Feature1.Enabled = pointer.To(true)
-        // Apply configuration...
-    }
-
-    return result
-}
-```
+The [typed Update](#typed-crud-operations-pattern) changes `enabled` and `tags` independently in one PUT. For a property that PUT ignores, see [choosing the update method](./azure-patterns.instructions.md#choosing-the-update-method). The [PATCH example](./azure-patterns.instructions.md#patch-operation-pattern) distinguishes an unchanged block from an empty list after removal.
 
 #### CustomizeDiff Validation Patterns
 
@@ -1249,3 +1161,5 @@ Use `diff.ForceNew()` within CustomizeDiffShim when:
 - 🔐 **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Input validation, compliance
 
 ---
+
+<!-- IMPLEMENTATION-GUIDE-EOF -->

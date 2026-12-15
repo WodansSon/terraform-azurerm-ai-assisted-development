@@ -1,0 +1,38 @@
+name: Validate LoggyPad
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate pending entries and published history
+        shell: pwsh
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WAIVED: ${{ contains(github.event.pull_request.labels.*.name, 'changelog-not-required') }}
+        run: |
+          $options = @{}
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            $options.CheckBranch = $true
+            $options.PR = $env:PR_NUMBER
+            if ($env:WAIVED -eq 'true') { $options.ChangelogReason = 'changelog-not-required label' }
+          }
+          ./tools/LoggyPad.ps1 -Validate @options
+      - name: Test release preparation in disposable fixtures
+        shell: pwsh
+        run: ./tools/Test-LoggyPad.ps1

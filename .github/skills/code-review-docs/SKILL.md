@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # 🚫 EXECUTION GUARDRAILS (READ FIRST)
 
+Read this skill to EOF and verify `CODE-REVIEW-DOCS-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+
 ## Audit-only mode
 This skill is **audit-only**. Do not modify files. Do not propose or apply patches unless the user explicitly asks for fixes.
 
@@ -89,10 +91,9 @@ Rules (mandatory):
 ### 0) Load canonical standards
 
 - If `contributing/topics/reference-documentation-standards.md` exists in the current workspace, read it and apply it.
-- Read and apply `.github/instructions/documentation-guidelines.instructions.md`.
-- Read and apply `.github/instructions/documentation-compliance-contract.instructions.md` **to EOF** (entire file).
-  - EOF marker verification (mandatory): the last non-empty line of the loaded contract MUST be `<!-- DOCS-CONTRACT-EOF -->`.
-    - If you do not see that marker, treat the contract as not fully loaded and hard-stop.
+- Read each selected companion to EOF and verify its final marker. For this audit, `.github/instructions/documentation-guidelines.instructions.md` is required (`DOCUMENTATION-GUIDELINES-EOF`).
+- If the skill or guide is incomplete, hard-stop with exactly: `Cannot run code-review-docs: skill or documentation guide not fully loaded.`
+- Read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF` on the last non-empty line before applying it.
   - Hard-stop: if you cannot load the contract file to EOF (for example due to partial context), do not proceed with the audit.
   - In that case, exact failure output (mandatory):
     - Output exactly this one line and nothing else:
@@ -435,3 +436,5 @@ Spacing rule (mandatory; output formatting):
 Formatting rules:
 - If there are Issues, the last non-footer line you generate must be exactly: `Do you want me to apply a patch?`
 - If there are no Issues, the last non-footer line you generate must be the last line of `## 🏆 **OVERALL ASSESSMENT**`.
+
+<!-- CODE-REVIEW-DOCS-SKILL-EOF -->

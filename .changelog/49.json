@@ -1,0 +1,7 @@
+[
+  {
+    "section": "Bug Fixes",
+    "tag": "Dependencies",
+    "body": "Resolve npm audit findings without weakening validation thresholds or downgrading the link checker."
+  }
+]

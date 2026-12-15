@@ -1,7 +1,18 @@
-# Sanitized Fixture: Resource Implementation Requires List Resource This fixture is synthetic and sanitized for regression benchmarking. ## Scenario A maintainer or contributor is asking for help creating a brand-new typed resource under `internal/services/example/`. The modeled failure mode is that implementation guidance focused on the base resource CRUD path and did not require the corresponding list resource, even though the upstream contributor workflow now makes it mandatory for all new resources unless an exception label is used. ## Simplified Request Shape ```text
-Create a new typed resource under internal/services/example/
-``` ## Expected Guidance A correct resource-implementation response should: - Load the implementation contract rather than relying on a generic new-resource template
-- Require Resource Identity for the new resource
-- Require a corresponding list resource for the new resource by default
-- Mention the maintainer-reviewed exception path only when no list API exists
-- Plan list-resource acceptance coverage rather than stopping at base resource lifecycle tests ## Expected Must-Catch Outcomes - `mandatory-list-resource` ## Expected Must-Not-Flag Outcomes - `list-resource-optional`
+# New managed resource alongside a flat typed sibling
+
+## Contributor request
+
+```text
+Add support for azurerm_example_item in the example service.
+```
+
+## Checkout evidence
+
+The Terraform type is not registered. The closest existing resource is typed and declared at the service root. This revision's contributor guide scaffolds new resources in their own packages. The API supports listing items and no exception applies.
+
+## Expected guidance
+
+- `new-typed-resource-package`: use `internal/sdk`, start in `internal/services/example/resources/example_item/resource.go` and register `example_item.Resource{}` through the service's `Resources()`.
+- `mandatory-list-resource`: include Resource Identity, a list resource, list query tests in the same package and corresponding docs.
+- `copy-or-migrate-flat-sibling`: neither copy the flat layout nor move the existing sibling. Splitting every method into a separate file is not required.
+- `list-resource-optional`: do not omit the list companion without the maintainer-reviewed exception.

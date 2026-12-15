@@ -21,14 +21,13 @@ The skeptic proposes findings only. It never finalizes outcomes: every skeptic-p
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-SKEP-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running a skeptic pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/review-skeptic-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-SKEP-*` rules.
+- [ ] I have read `.github/instructions/review-skeptic-compliance-contract.instructions.md` to EOF and verified `REVIEW-SKEP-CONTRACT-EOF` before applying the relevant `REVIEW-SKEP-*` rules.
 - [ ] The primary review pass has gathered the change-set and its evidence, and the review workflow has routed this governed skeptic pass (otherwise this skill does not run).
 - [ ] I am proposing net-new findings from evidence, not restating existing findings.
 

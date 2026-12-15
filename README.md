@@ -529,7 +529,7 @@ These skills can often be selected implicitly from a natural-language request, b
 > These skills are repo-only maintenance tools. They are not part of the published runtime toolkit payload installed into a target provider repository, so end users should not expect them to be available there. They are only executable when you are a maintainer or contributor working directly in this AI toolkit repository.
 
 - **/ai-toolkit-maintenance** - Maintain the repository's AI toolkit scaffolding, contracts, alignment, and shipped bundle boundaries
-- **/changelog-maintenance** - Maintain changelog taxonomy, wording, and release-section consistency for toolkit changes
+- **/changelog-maintenance** - Write, consolidate and preview [LoggyPad entries](CONTRIBUTING.md#toolkit-changelog). Use `/changelog-maintenance validate` to check the notes against branch changes without editing them.
 
 #### Practical Usage Boundaries:
 

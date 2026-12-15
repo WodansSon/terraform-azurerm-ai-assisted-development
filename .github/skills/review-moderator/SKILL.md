@@ -19,14 +19,13 @@ Do not treat this skill as a second independent workflow authority. The entry-po
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `REVIEW-MOD-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before running a moderator pass, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/review-moderator-compliance-contract.instructions.md` to EOF and applied the relevant `REVIEW-MOD-*` rules.
+- [ ] I have read `.github/instructions/review-moderator-compliance-contract.instructions.md` to EOF and verified `REVIEW-MOD-CONTRACT-EOF` before applying the relevant `REVIEW-MOD-*` rules.
 - [ ] The workflow already has schema-conformant intermediate findings that satisfy `.github/instructions/review-workflow-handoff.schema.json`.
 - [ ] I am synthesizing existing workflow findings, not generating a fresh independent review.
 

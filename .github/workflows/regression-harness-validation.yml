@@ -31,7 +31,7 @@ jobs:
       - name: Run AI toolkit validator for regression scope
         shell: pwsh
         run: |
-          ./tools/validate-ai-toolkit.ps1 -SkipUpstreamDrift
+          ./tools/validate-ai-toolkit.ps1 -SkipChangelog -SkipUpstreamDrift
 
       - name: Publish workflow summary
         shell: pwsh

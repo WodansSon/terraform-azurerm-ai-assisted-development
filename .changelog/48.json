@@ -1,0 +1,7 @@
+[
+  {
+    "section": "Enhancements",
+    "tag": "CI/CD",
+    "body": "Pin GitHub Actions, restrict checkout credentials, audit locked npm dependencies before installation and check links across tracked Markdown."
+  }
+]

@@ -30,9 +30,10 @@ Example invocations:
 - `/ai-toolkit-maintenance run the alignment checklist for the current branch`
 - `/ai-toolkit-maintenance validate that the changed files complete the alignment checklist`
 - `/ai-toolkit-maintenance check whether this file should be runtime payload or repo-only`
+- `/changelog-maintenance validate`
 - `/changelog-maintenance update the changelog for the current branch`
-- `/changelog-maintenance prepare the next release section from Unreleased`
-- `/changelog-maintenance normalize the Unreleased entries to the approved taxonomy`
+- `/changelog-maintenance preview the pending release notes`
+- `/changelog-maintenance consolidate the pending notes for this branch`
 
 Notes:
 
@@ -91,7 +92,15 @@ For each changed or new `*-contract.instructions.md` file, confirm it still has:
 - `Conflict resolution:`
 - `## Rule IDs`
 - `## Evidence hierarchy`
-- A contract EOF marker comment as the last non-empty line
+- Exactly one file-specific EOF marker comment on the last non-empty line, preserving existing marker IDs
+
+### 1A. Guidance loading is complete and scoped
+
+- Apply the [complete-read standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#complete-reads-of-selected-guidance). A marker confirms the expected ending, not that every intervening line was read.
+- In the toolkit source root only, require [AGENTS.md](../AGENTS.md) and its `AGENTS-EOF` marker. Keep it and both maintainer skills out of all installer sections, including retired files. Never impose this check on a provider's own `AGENTS.md`.
+- Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
+- For new files uppercase the guide filename without `.instructions.md`, the skill directory, or the contract family without `-compliance-contract.instructions.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the published abbreviations in [the validator](../tools/validate-contracts.ps1).
+- Keep JSON schemas valid JSON. Read required schemas end-to-end without inserting Markdown markers.
 
 If the contract uses provenance, only use supported labels:
 
@@ -110,8 +119,10 @@ Within a letter-suffixed sibling rule family such as `REVIEW-SCOPE-005A` and `RE
 For every declared consumer in a contract:
 
 - The file exists
-- The file references the contract path
-- Any consumer marked `Requires EOF Load: yes` explicitly mentions loading the contract to EOF
+- The file references the contract using its repository-relative path or a Markdown link resolved from the referencing file. A section fragment does not change which contract is referenced.
+- Declare `Requires EOF Load: yes` for each consuming skill, including scoped review consumers. Only lightweight routing instructions may declare `no`.
+- Bind each required read to its own marker on the same line, for example ``Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
+- Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
 
 Typical consumers include:
 
@@ -120,10 +131,10 @@ Typical consumers include:
 
 ### 3. Companion guidance points back to the contract
 
-If a contract declares companion guidance, each companion file should:
+Declare every non-routing, non-contract instruction guide in its owning contract. Both the contract and its full-load consumers must say `Read each selected companion to EOF and verify its final marker` (or `verified` in a checklist). Only select guides required for the task, including any workflow minimum. Each companion file should:
 
 - Explicitly state that it is companion guidance
-- Point back to the contract path
+- Link to the owning contract in the introduction without repeating the path after the link. The validator uses the same reference check as consumer discovery and also accepts existing repository-relative paths.
 - Defer compliance authority to the contract instead of acting as a second authority source
 
 ### 3A. Runtime guidance examples stay generic
@@ -169,7 +180,7 @@ Typical maintenance-only files that should stay out of the installed payload:
 
 - `tools/config/upstream-contributor.json`
 - `tools/validate-ai-toolkit.ps1`
-- `tools/validate-changelog-taxonomy.ps1`
+- `tools/LoggyPad.ps1`, `tools/Test-LoggyPad.ps1`, `tools/config/loggypad.json` and `.changelog/*.json`
 - `tools/validate-contracts.ps1`
 - `tools/check-upstream-contributor-drift.ps1`
 - `.github/workflows/contracts-validation.yml`
@@ -179,29 +190,9 @@ Typical maintenance-only files that should stay out of the installed payload:
 
 ### 6. Changelog and release docs are aligned
 
-When the runtime toolkit changes in a user-visible way:
-
-- Update `CHANGELOG.md`
-- If the change affects release or maintenance expectations, update `.github/workflows/RELEASING.md` when needed
-
-For new `CHANGELOG.md` entries under `## [Unreleased]`:
-
-- Use grouped top-level bullets when a subsection has entries:
-	- `- **User-Priority:**`
-	- `- **Maintainer/Workflow:**`
-- Put actual changelog entries under those groups as nested bullets in the form `  - **[Taxonomy]** - entry`
-- Approved taxonomy tags are `[Review]`, `[Docs]`, `[Implementation]`, `[Testing]`, `[Installer]`, `[Skill Routing]`, and `[Internal]`
-- Use the fixed display order inside each subsection: `[Review]`, `[Docs]`, `[Installer]`, then `[Implementation]`, `[Testing]`, `[Skill Routing]`, `[Internal]`
-- Treat `[Review]`, `[Docs]`, and `[Installer]` as the user-priority group
-- Treat `[Implementation]`, `[Testing]`, `[Skill Routing]`, and `[Internal]` as the maintainer/workflow group
-- If both groups appear in the same `Added`, `Changed`, or `Fixed` subsection, insert exactly one blank line between the two top-level group bullets
-- If only one group appears in a subsection, do not emit the empty group and do not add a separator blank line just for formatting
-- Prefer the user-facing capability tag over `[Internal]` when the change materially affects end-user behavior
-- Use `[Internal]` for repo-only harness, validation, scaffolding, or maintainer workflow changes
-- Treat `User-Priority` bullets as end-user release notes: they should describe what users can expect to notice or rely on, not the internal sequence of prompt, contract, skill, schema, or regression changes that produced that outcome
-- If a `User-Priority` bullet requires repo-internal workflow knowledge to make sense, collapse and rewrite it at a higher level or move it into `Maintainer/Workflow`
-- Do not churn older release sections just to retrofit taxonomy unless that is the explicit task
-- Preserve the repo's current changelog shape: `Unreleased` plus empty `Added`, `Changed`, and `Fixed` headings when those sections have no entries
+- Follow the [toolkit changelog workflow](../CONTRIBUTING.md#toolkit-changelog) for pending changes. The [maintenance skill](../.github/skills/changelog-maintenance/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
+- Use [LoggyPad](../tools/LoggyPad.ps1) and its [catalog](../tools/config/loggypad.json) for validation, preview and generation. Keep the [CI check](../.github/workflows/loggypad.yml) read-only and independent of provider HCL guidance.
+- Keep dated release sections and archive contents intact. Update the [release procedure](../.github/workflows/RELEASING.md) when release or maintenance expectations change.
 
 ### 7. Validation passes
 
@@ -214,12 +205,12 @@ pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1
 That command runs the current repo-level maintainer validation flow in one pass:
 
 - Explicit changelog-decision validation for current branch changes
-- Changelog taxonomy validation for `Unreleased` entries
+- LoggyPad catalog, entry and release history validation plus isolated release preparation tests
 - Contract validation
 - Deterministic argument, help, output, and error regression tests for `Get-PRReady.ps1`
 - Branch-local regression case runnability validation for changed cases and fixtures
 - Integrity-lock validation and npm vulnerability auditing at every severity
-- Markdown lint for `.github/`, `docs/`, and `CHANGELOG.md`
+- Markdown lint for `.github/`, `docs/`, `CHANGELOG.md` and major archives
 - System Architecture diagram width, right-edge, and border-padding validation
 - Release dry-run output boundary validation for the source repository and persistent user-profile installer
 - Absolute HTTPS link validation for Markdown copied from the pull request template
@@ -293,7 +284,8 @@ The shared graph still emits the `whatwg-encoding@3.1.1` deprecation warning thr
 Run:
 
 ```powershell
-pwsh -NoProfile -File ./tools/validate-changelog-taxonomy.ps1
+pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Validate -CheckBranch
+pwsh -NoProfile -File ./tools/Test-LoggyPad.ps1
 ```
 
 ```powershell
@@ -397,7 +389,7 @@ When asked whether the AI toolkit is up to date, check these in order:
 - `installer/file-manifest.config` includes all required runtime payload files.
 - `docs/CODE_REVIEW_RULES.md` still matches the current contract families and rule areas.
 - Repo-only architecture and benchmark docs still describe the current layout and maintainer workflow shape.
-- `CHANGELOG.md` reflects the current release state.
+- LoggyPad reflects the pending changes and `CHANGELOG.md` reflects the current published major.
 - No new contract, skill, prompt, or companion file was added without corresponding alignment updates.
 
 If all six are true, the toolkit is usually aligned enough to answer “yes” with confidence.

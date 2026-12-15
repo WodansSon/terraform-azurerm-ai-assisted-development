@@ -5,7 +5,9 @@ description: Migration patterns and upgrade procedures for the Terraform AzureRM
 
 # Migration Guide
 
-This is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md) (`.github/instructions/implementation-compliance-contract.instructions.md`). That contract owns the Go implementation rules and takes precedence over these examples. The [testing contract](./testing-compliance-contract.instructions.md) owns test requirements; the [docs contract](./documentation-compliance-contract.instructions.md) owns reference documentation requirements.
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md). That contract owns the Go implementation rules and takes precedence over these examples. The [testing contract](./testing-compliance-contract.instructions.md) owns test requirements; the [docs contract](./documentation-compliance-contract.instructions.md) owns reference documentation requirements.
+
+When selected, read this guide to EOF and verify `MIGRATION-GUIDE-EOF` as the final marker. Stop if either check fails.
 
 <a id="🔄-implementation-approach-migration"></a>
 
@@ -287,3 +289,5 @@ return metadata.Encode(&state) // Correct pattern
 Reverting Go code does not reverse a state upgrade. For manual verification, use a disposable state produced by the previous provider version; do not test downgrades against already-upgraded production state.
 
 ---
+
+<!-- MIGRATION-GUIDE-EOF -->

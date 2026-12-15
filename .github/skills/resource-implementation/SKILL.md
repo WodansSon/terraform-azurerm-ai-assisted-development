@@ -17,25 +17,25 @@ Do not treat this skill as a second independent compliance source.
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `RESOURCE-IMPLEMENTATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before editing code with this skill, complete this checklist:
 
-- [ ] I have read this skill to EOF.
-- [ ] I have loaded `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and applied the relevant `IMPL-*` rules.
-- [ ] I have identified the closest same-service implementation pattern under `internal/**`.
-- [ ] I have identified which companion guidance files I need for this task (schema, PATCH behavior, error handling, testing, or provider guidance).
+- [ ] I have read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
+- [ ] I have checked registration to distinguish a new Terraform type from maintenance or migration, selected the SDK and managed-resource layout under `IMPL-WF-001` through `IMPL-WF-001B`, then identified a compatible same-service pattern.
+- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`).
 
 If preflight is incomplete, do not proceed with implementation work.
 
 ## Companion guidance
 
-Use these files for worked examples and specialized implementation guidance after loading the contract:
+Select only the guides needed for the task from the contract's companion list, including:
 
 - `.github/instructions/implementation-guide.instructions.md`
 - [Migration guide](../../instructions/migration-guide.instructions.md#migration-decision-matrix) for layout-only moves, explicit SDK conversions, state upgrades, and breaking changes
+- [API evolution guide](../../instructions/api-evolution-patterns.instructions.md#azure-api-version-management) for service API upgrades and preview exceptions (`IMPL-WF-006`)
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
 - `.github/instructions/error-patterns.instructions.md`
@@ -82,28 +82,17 @@ Rules:
 
 ## Default approach
 
-- Prefer the **typed resource** implementation style (internal SDK framework) for new resources.
+- For a new managed resource on current AzureRM, start with the [typed resource package](../../instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) and register it from the service. A flat typed sibling is not the new-resource template. Follow `IMPL-WF-001B` for older revisions and preserve the existing layout and SDK during maintenance unless migration is requested.
 - For new resources, treat Resource Identity as mandatory and treat the corresponding list resource as mandatory unless the documented maintainer exception path is explicitly used.
 - For ephemeral resources, use the service-local `*_ephemeral.go` pattern with `sdk.EphemeralResource`, `Open(...)`, and registration through `EphemeralResources()`.
 - For provider-defined functions, use the `internal/provider/function/` pattern with `Metadata`, `Definition`, and `Run`.
-- Make changes consistent with existing resources in the same service.
+- Use same-service examples for API mappings and conventions within the selected layout.
 
 ## Quick implementation anchors
 
 Keep these compact patterns in working memory during implementation sessions:
 
 ```go
-// PATCH operation quick pattern
-func ExpandFeature(input []interface{}) *azuretype.Feature {
-   result := &azuretype.Feature{
-      Enabled: pointer.To(false),
-   }
-   if len(input) > 0 && input[0] != nil {
-      result.Enabled = pointer.To(true)
-   }
-   return result
-}
-
 // Static error pattern
 return errors.New("unexpected empty response")
 
@@ -158,9 +147,9 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - Parse resource IDs through their typed parser before writing them into Terraform state when the value came from Azure API output, a scoped ID, or an API response property, so casing is normalized and phantom diffs are avoided.
    - When the provider emits or rewrites a resource ID for state or other provider-managed outbound usage, use the canonical parser or provider `.ID()` form rather than preserving arbitrary external casing.
 
-- PATCH/residual state rules:
-   - Omitted fields in PATCH often preserve prior values.
-   - If disabling a feature, set explicit `enabled=false` (do not rely on omission).
+- Update requests:
+   - Start with the [typed PUT example](../../instructions/implementation-guide.instructions.md#typed-crud-operations-pattern). Apply `IMPL-PATCH-002` before choosing an update method, including any follow-up update after Create.
+   - For a [PATCH exception](../../instructions/azure-patterns.instructions.md#patch-operation-pattern), document why PUT cannot work above the request. Check the serialized removal and unchanged cases under `IMPL-PATCH-001` and `IMPL-PATCH-002`.
 
 - Error handling:
    - Use lowercase, descriptive error messages.
@@ -196,7 +185,7 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
 
 - Ordinary resource or data source:
    - implementation target: the resource or data source in its owning package
-   - registration target: service `registration.go` through the ordinary `DataSources()`, `Resources()`, `SupportedDataSources()`, or `SupportedResources()` methods already used by that service
+   - registration target: service `registration.go` through `Resources()` or `DataSources()` for new typed surfaces; preserve an existing untyped `SupportedResources()` or `SupportedDataSources()` registration during maintenance
    - client target: usually the service-local `client/client.go` plus `internal/clients/client.go` only when the Azure API dependency requires new client wiring
    - docs target: `website/docs/r/` or `website/docs/d/`
    - test target: the resource or data source acceptance tests in that package's directory
@@ -235,7 +224,7 @@ Use this as the procedural implementation workflow:
 - Analyze request:
    - identify the Azure service and resource type
    - check whether the resource or data source already exists
-   - determine the implementation model before suggesting code
+   - select the implementation model and, for managed resources, the package layout before choosing a template
 
 - Set up structure:
    - locate the service directory and nearby implementation pattern
@@ -250,8 +239,9 @@ Use this as the procedural implementation workflow:
 
 - Implement core logic:
    - define model or schema with the required Azure properties
-   - implement create, read, update, and delete or the framework-specific equivalent for the chosen model
-   - keep nil handling, residual-state behavior, and ID handling aligned to nearby patterns
+   - implement the operations supported by the selected surface; do not add Update to an immutable resource
+   - for updates, verify the method, concurrent changes and removal behavior under `IMPL-PATCH-002` and `IMPL-PATCH-001`
+   - check nil handling and ID handling against the target model and nearby patterns
 
 - Add validation and error handling:
    - implement ID validation or parser usage
@@ -278,3 +268,5 @@ When asked to implement something, provide:
 - The schema + CRUD mapping decisions
 - The minimal set of code changes needed
 - How you validated (build/tests)
+
+<!-- RESOURCE-IMPLEMENTATION-SKILL-EOF -->

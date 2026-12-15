@@ -56,48 +56,32 @@ Before editing the changelog:
 - confirm the worktree is clean and local `main` matches `origin/main`
 - confirm the intended version does not already have a local tag, remote tag, or GitHub release
 - confirm the version increment matches the repository's versioning strategy
-- validate the current changelog taxonomy and footer structure
+- validate the pending LoggyPad entries and history; resolve any `0.json` placeholder and review the preview for duplicate outcomes, wording and upgrade instructions
 
-Use:
+Use these read-only commands, replacing `X.Y.Z` with the proposed version:
 
 ```powershell
-pwsh -NoProfile -File ./tools/validate-changelog-taxonomy.ps1
-pwsh -NoProfile -File ./tools/validate-changelog-consistency.ps1
+pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Validate
+pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Preview -Version X.Y.Z
 ```
 
-The dry-run checks in the previous phase validate the release candidate without changing `CHANGELOG.md`, creating a release commit, or publishing anything. After those checks pass, begin the actual release preparation by moving the current `Unreleased` notes into a new section with the header pattern `## [X.Y.Z] - YYYY-MM-DD`, using the same grouped taxonomy shape; make this versioned changelog cut before asking for release approval.
+Render the preview as Markdown and compare it with the [approved changelog layout](../../CONTRIBUTING.md#approved-changelog-layout). Check heading spacing, indentation and PR links. Empty sections are omitted.
 
-```markdown
-## [1.0.0] - 2025-10-21
+Only after the checks above and explicit authorization to prepare the cut, replace `X.Y.Z` with the intended version (without `v`). This is **not** part of a dry run:
 
-### Added
-
-- **User-Priority:**
-  - **[Docs]** - Initial release of AI-assisted development tools and maintainer documentation.
-  - **[Installer]** - Installation scripts and installer bundles for Windows and Linux/macOS.
-
-- **Maintainer/Workflow:**
-  - **[Implementation]** - Initial instruction, prompt, and skill surfaces for provider development.
-
-### Changed
-
-- **User-Priority:**
-  - **[Installer]** - Updated the installer to bundle all required modules.
-
-### Fixed
-
-- **User-Priority:**
-  - **[Installer]** - Fixed line endings in bash scripts.
+```powershell
+pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Release X.Y.Z
+pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Validate
+pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Extract X.Y.Z -ForPublication
+git status --short --untracked-files=all
+git diff -- CHANGELOG.md .changelog
 ```
 
-Maintainer conventions for the changelog cut:
+LoggyPad replaces the preview heading with a linked version and UTC date, for example `## [X.Y.Z] (December 3, 2026)`, updates version and comparison links, and removes the consumed JSON files. The first `X.0.0` of the next major moves the previous major's sections and links to a new `CHANGELOG-vN.md`. Earlier date formats are preserved. Project history stays in the root file. No Git state is changed by LoggyPad.
 
-- after moving the release notes into the new versioned section, restore an empty `## [Unreleased]` section at the top with empty `### Added`, `### Changed`, and `### Fixed` headings
-- update the footer reference block so the new release section has a `[X.Y.Z]` link entry and `[Unreleased]` compares from the newly latest released version
-- preserve the approved release-note wording unless the maintainer explicitly asks for release-note edits
-- validate the resulting taxonomy, release heading, footer links, and Markdown structure
-- show the maintainer the actual changelog diff and ask for explicit approval
-- do not commit, push, or tag until the maintainer approves the edited changelog
+- Confirm the extracted Markdown matches the preview body below its version heading and lint the changed Markdown. Inspect any new archive directly; untracked files do not appear in `git diff`.
+- Show the maintainer the actual cut, including all entry deletions and any new archive. Obtain explicit approval before committing, pushing or tagging.
+- If interrupted, stop and reconcile only these paths with the clean pre-cut commit. Do not rerun on a partial cut or discard unrelated work.
 
 ### 3. Commit the approved changelog cut directly to `main`
 
@@ -105,7 +89,7 @@ The established release procedure commits the changelog-only release cut directl
 
 After the maintainer approves the changelog diff:
 
-- confirm that `CHANGELOG.md` is the only changed file
+- allow only the modified `CHANGELOG.md`, deletions of the exact consumed `.changelog/<number>.json` files and, on a major rollover only, the new previous-major archive
 - commit the approved cut on `main`
 - use the exact established commit-subject pattern `Prepare X.Y.Z changelog`
 - push `main`
@@ -114,7 +98,9 @@ After the maintainer approves the changelog diff:
 Example:
 
 ```powershell
-git add -- CHANGELOG.md
+git add -- CHANGELOG.md .changelog
+# On a major rollover only, also stage the reviewed CHANGELOG-vN.md by its exact name.
+git diff --cached --name-status
 git commit -m "Prepare X.Y.Z changelog"
 git push origin main
 ```
@@ -142,7 +128,7 @@ Do not move or recreate a published version tag. If the publication workflow fai
 
 The GitHub Actions workflow (`.github/workflows/release.yml`) will automatically:
 
-1. ✅ Extract changelog for this version
+1. ✅ Use LoggyPad to extract the approved latest section matching the tag, rejecting pending entries or invalid history without regenerating notes
 2. ✅ Create installer bundle directory structure
 3. ✅ Stamp the bundled installer `VERSION` file from the release tag
 4. ✅ Copy all installer files and modules

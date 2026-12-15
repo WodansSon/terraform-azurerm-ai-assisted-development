@@ -30,6 +30,8 @@ Conflict resolution:
 
 ## Detailed companion guidance
 
+Read each selected companion to EOF and verify its final marker before use. A file-status check alone does not require the worked examples.
+
 - `.github/instructions/provider-changelog.instructions.md` provides worked HCL examples and contributor commands, not additional requirements.
 
 ## Rule IDs

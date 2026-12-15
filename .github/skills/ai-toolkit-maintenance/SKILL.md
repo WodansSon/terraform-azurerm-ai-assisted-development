@@ -17,7 +17,7 @@ Use it when working on the AI toolkit infrastructure in this repo, especially wh
 - deciding whether a file is runtime payload or repo-maintenance-only
 - updating `installer/file-manifest.config`
 - updating `docs/CODE_REVIEW_RULES.md`
-- updating `CHANGELOG.md` for toolkit changes
+- maintaining pending LoggyPad entries for toolkit changes
 - validating contract-model and markdown alignment after AI-toolkit edits
 
 This skill is intentionally repo-only. It is not part of the shipped runtime toolkit and should not be added to `installer/file-manifest.config`.
@@ -31,7 +31,7 @@ When doing AI-toolkit maintenance in this repository, use these sources in this 
 - `CONTRIBUTING.md`
 - `.github/pull_request_template.md`
 - `installer/file-manifest.config`
-- `CHANGELOG.md`
+- `.changelog/*.json`, `tools/config/loggypad.json` and the published `CHANGELOG.md`
 - `tools/check-upstream-contributor-drift.ps1`
 - `tools/validate-contracts.ps1`
 - `.github/.markdownlint.json`
@@ -39,18 +39,18 @@ When doing AI-toolkit maintenance in this repository, use these sources in this 
 
 ## Mandatory: read the entire skill
 
-Before applying this skill, read this file to EOF.
+Read this skill to EOF and verify `AI-TOOLKIT-MAINTENANCE-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
 Before making AI-toolkit maintenance changes with this skill, complete this checklist:
 
-- [ ] I have read this skill to EOF.
+- [ ] In the toolkit source root (alongside `installer/file-manifest.config`), I have read `AGENTS.md` to EOF and verified `AGENTS-EOF`. Never substitute a target repository's instructions.
 - [ ] I have read `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md` to EOF.
 - [ ] I have identified whether upstream HashiCorp contributor docs under `contributing/topics/` are part of the change I am making.
 - [ ] If upstream contributor alignment is in scope, I will run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` before concluding the toolkit is current.
 - [ ] I have identified whether the target change is runtime payload or repo-maintenance-only.
-- [ ] I have identified whether the change also requires updates to `installer/file-manifest.config`, `docs/CODE_REVIEW_RULES.md`, or `CHANGELOG.md`.
+- [ ] I have identified whether the change also requires updates to `installer/file-manifest.config`, `docs/CODE_REVIEW_RULES.md`, or a pending LoggyPad entry.
 
 If preflight is incomplete, do not proceed with toolkit-maintenance work.
 
@@ -125,7 +125,7 @@ If preflight is incomplete, do not proceed with toolkit-maintenance work.
 - Update adjacent surfaces together when needed:
   - Runtime payload changes may require manifest updates.
   - New contract families or rule areas may require `docs/CODE_REVIEW_RULES.md` updates.
-  - User-visible toolkit changes should be reflected in `CHANGELOG.md`.
+  - Record user-visible toolkit changes using the [LoggyPad workflow](../../../CONTRIBUTING.md#toolkit-changelog), not the provider changelog guidance.
 
 - Keep upstream contributor guidance aligned without hardcoding it blindly:
   - Use `tools/config/upstream-contributor.json` for tracked-source baselines only.
@@ -141,7 +141,7 @@ If preflight is incomplete, do not proceed with toolkit-maintenance work.
 - Run the repo maintenance checks:
   - Prefer `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` for the one-shot maintainer validation flow.
   - Use `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1 -AllowCatalogIssues` when CI should still fail on changed tracked sources or rule issues but the remaining uncovered upstream topic catalog gaps are being reviewed separately.
-  - Treat the one-shot validator as including an explicit branch-local changelog decision: update `CHANGELOG.md`, or rerun with `-ChangelogNotRequired -ChangelogReason "..."` when no release-note entry is warranted.
+  - Treat the one-shot validator as including an explicit branch-local changelog decision: add or update the branch's pending entry, or rerun with `-ChangelogNotRequired -ChangelogReason "..."` when no release-note entry is warranted.
   - Run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` when local AI guidance is meant to stay aligned with upstream HashiCorp contributor docs.
   - Run `pwsh -NoProfile -File ./tools/validate-contracts.ps1` after contract or consumer changes.
   - Run `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` after Markdown-based AI-toolkit changes so npm dependencies are audited and installed from the repository lockfile before Markdown validation.
@@ -169,3 +169,5 @@ Skill used: ai-toolkit-maintenance
 Rules:
 - Do NOT write this marker into any repository file.
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
+
+<!-- AI-TOOLKIT-MAINTENANCE-SKILL-EOF -->

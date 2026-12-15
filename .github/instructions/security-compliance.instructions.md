@@ -5,6 +5,9 @@ description: Security and compliance patterns for the Terraform AzureRM provider
 
 # Security & Compliance Patterns
 
+This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md). The contract takes precedence over these examples.
+
+When selected, read this guide to EOF and verify `SECURITY-COMPLIANCE-EOF` as the final marker. Stop if either check fails.
 
 Security and compliance patterns for the Terraform AzureRM provider including input validation, credential management, and security best practices.
 
@@ -409,3 +412,5 @@ func validateGDPRCompliance(resource interface{}) error {
 }
 ```
 ---
+
+<!-- SECURITY-COMPLIANCE-EOF -->

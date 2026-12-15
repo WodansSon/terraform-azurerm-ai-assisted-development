@@ -113,6 +113,14 @@ Contract files must contain:
 
 Contracts are the highest-authority repository layer for their domain.
 
+#### Complete reads of selected guidance
+
+The workflow selects the toolkit guidance it needs. Read every required contract, skill, and selected companion in full and verify its file-specific EOF comment before use. Do not expand a guide's links into a mandatory reading list. Reuse verified reads within the same run, never a search hit, an isolated final line, or an earlier run's summary. Stop if a required file cannot be read or verified.
+
+The [maintainer guardrails](../AGENTS.md) apply only in the toolkit source checkout. The installer neither owns nor replaces a provider checkout's `AGENTS.md`. Follow that checkout's instructions on their own terms; never require toolkit markers on provider-owned files. Routing pointers do not need to load contracts on behalf of the skills they invoke.
+
+See the [alignment checklist](AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#1-contract-structure-is-valid) for the validated marker and consumer formats.
+
 #### Routing files
 
 Use routing files to tell the AI which skills and contracts must be consulted for matching work.
@@ -320,7 +328,7 @@ Current direction for runtime skills:
 - `tools/check-upstream-contributor-drift.ps1`
 - `tools/validate-ai-toolkit.ps1`
 - `tools/validate-contracts.ps1`
-- `tools/validate-changelog-taxonomy.ps1`
+- `tools/LoggyPad.ps1`, `tools/Test-LoggyPad.ps1`, `tools/config/loggypad.json` and `.changelog/*.json`
 - `tools/regression/**`
 - `tools/config/upstream-contributor.json`
 - repo-only maintainer skills and supporting docs

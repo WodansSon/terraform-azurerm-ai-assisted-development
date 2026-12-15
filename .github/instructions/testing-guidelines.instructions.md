@@ -6,9 +6,9 @@ description: Testing guidelines for Terraform AzureRM provider Go files - test e
 # 🧪 Testing Guidelines
 
 
-This file is a companion guide. Testing compliance rules are defined by the testing compliance contract:
+This guide is a companion to the [testing contract](./testing-compliance-contract.instructions.md).
 
-- `.github/instructions/testing-compliance-contract.instructions.md` (see `Canonical sources of truth (precedence)`).
+When selected, read this guide to EOF and verify `TESTING-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for testing patterns and Azure-specific testing heuristics.
 Use the `acceptance-testing` skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
@@ -697,3 +697,5 @@ Other specialized references:
 - 🔄 **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Test migration patterns, breaking change testing
 - 🔄 **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Testing API changes, version compatibility
 ---
+
+<!-- TESTING-GUIDELINES-EOF -->
