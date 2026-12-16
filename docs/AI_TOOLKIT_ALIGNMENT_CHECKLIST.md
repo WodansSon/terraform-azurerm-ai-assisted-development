@@ -62,6 +62,7 @@ The current contract-driven domains are:
 - `.github/instructions/provider-changelog-compliance-contract.instructions.md`
 - `.github/instructions/code-review-compliance-contract.instructions.md`
 - `.github/instructions/documentation-compliance-contract.instructions.md`
+- `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
 - `.github/instructions/review-architect-compliance-contract.instructions.md`
@@ -344,6 +345,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 
 Standard authoring pattern for AI-toolkit files:
 
+- Follow the [plain-text guidance standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#current-architectural-direction). Check links to renamed headings and preserve exact review output and pirate messages.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering

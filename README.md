@@ -522,7 +522,8 @@ These skills can often be selected implicitly from a natural-language request, b
 - **/review-architect** - Design-direction review pass for structural fit, schema direction, and long-term maintainability
 - **/review-coordinator** - Deterministic coverage-routing layer that builds review scope from authoritative changed-file context before routed analysis begins
 - **/review-moderator** - Final moderation pass that merges duplicates and freezes the normalized finding set
-- **/review-presentation** - Render-only final presentation pass for frozen review data
+- **/review-presentation** - Render frozen local and committed reviews
+- **docs-review-presentation** - Render the standalone documentation audit automatically when you run `/code-review-docs`
 - **/review-skeptic** - Adversarial review pass that stress-tests a change for missed defects
 
 #### Repository-Maintenance-Only Skills:

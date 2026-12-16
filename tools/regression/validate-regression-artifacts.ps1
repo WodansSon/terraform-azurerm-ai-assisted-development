@@ -151,6 +151,66 @@ function Assert-NoForbiddenSyntheticAnchors {
     }
 }
 
+function Assert-DocsReviewPresentation {
+    param($Case, [string]$Content)
+
+    $lines = $Content.TrimEnd() -split '\r?\n'
+    $headings = @($lines -cmatch '^#{1,2} ')
+    $sections = @($headings -replace '^#{1,2} [^ ]+ \*\*(.+?)\*\*.*$', '$1')
+    if ($headings.Count -ne 9 -or ($sections -join '|') -cne ($Case.outputChecks.mustHaveSections -join '|') -or
+        $headings[5] -cne '## 🔵 **OBSERVATIONS**') {
+        throw "Unexpected standalone documentation review headings for '$($Case.id)'"
+    }
+
+    $issueStart = $lines.IndexOf($headings[6])
+    $fixStart = $lines.IndexOf($headings[7])
+    $assessmentStart = $lines.IndexOf($headings[8])
+    $cards = @($lines[($issueStart + 1)..($fixStart - 1)] -cmatch '\S')
+    $fixes = @($lines[$fixStart..($assessmentStart - 1)] -cmatch '^### ')
+    if (@($lines -cmatch '^### ').Count -ne 2 * $fixes.Count -or
+        @($lines -cmatch '^- 🔧 \*\*Suggested Change\*\*:').Count -ne $fixes.Count) {
+        throw "Unpaired documentation Issues and fixes for '$($Case.id)'"
+    }
+    $question = 'Do you want me to apply a patch?'
+    $questionCount = @($lines -ceq $question).Count
+    if ($fixes.Count -eq 0) {
+        if ($cards.Count -ne 1 -or $cards[0] -cne '- None' -or $questionCount -or
+            $lines -cnotcontains '**Result:** Pass' -or $lines -cnotcontains '- **Status**: Valid' -or
+            $lines -cnotcontains '- No changes required.') {
+            throw "Unexpected issue-free documentation review ending for '$($Case.id)'"
+        }
+        return
+    }
+
+    if ($lines -cnotcontains '- **Status**: Invalid' -or $lines -cnotcontains '**Result:** Needs Changes' -or
+        $questionCount -ne 1 -or $lines[-1] -cne $question -or $lines[-2] -ne '') {
+        throw "Missing fix or invalid documentation patch handoff for '$($Case.id)'"
+    }
+    if ($cards.Count -ne 4 * $fixes.Count) {
+        throw "Expected one heading and three bullets per documentation Issue for '$($Case.id)'"
+    }
+    $ruleId = '`DOCS-(?!PRESENT-)[A-Z]+-[0-9]{3}[A-Z]?`'
+    for ($n = 1; $n -le $fixes.Count; $n++) {
+        $i = 4 * ($n - 1)
+        if ($cards[$i] -cnotmatch '^### (?:🔥|🔴|🟡|🔵) (\S.*)$') {
+            throw "Invalid documentation Issue heading $n for '$($Case.id)'"
+        }
+        $summary = $Matches[1]
+        if ($cards[$i+1] -cnotmatch '^- ⚠️ \*\*Impact\*\*: \S' -or
+            $cards[$i+2] -cnotmatch "^- 🔍 \*\*Evidence\*\*: \S.* — \S.* \($ruleId(?:, $ruleId)*\)$" -or
+            $cards[$i+3] -cnotmatch "^- 🔧 \*\*Suggested Change\*\*: \S.* \(Fix $n\)$" -or
+            $fixes[$n-1] -cnotmatch "^### 🔧 Fix ${n}: (\S.*)$") {
+            throw "Unpaired documentation fix $n for '$($Case.id)'"
+        }
+        foreach ($heading in @($summary, $Matches[1])) {
+            $title = $heading -creplace '`[^`]+`|"[^"]+"|''[^'']+''', '_'
+            if ($title -cmatch '^[a-z]| [a-z]+$| (?!(?:a|an|the|and|but|or|nor|as|at|by|for|in|of|on|to|with) )[a-z]+ ') {
+                throw "Expected Title Case for '$heading' in '$($Case.id)'"
+            }
+        }
+    }
+}
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $CasePath = Expand-ListParameter -Value $CasePath
 $ResultPath = Expand-ListParameter -Value $ResultPath
@@ -199,6 +259,9 @@ foreach ($casePathItem in $resolvedCasePaths) {
         if (Test-Path -LiteralPath $reviewExamplePath) {
             $reviewContent = Get-Content -LiteralPath $reviewExamplePath -Raw
             Assert-NoForbiddenSyntheticAnchors -Content $reviewContent -ArtifactPath $reviewExamplePath -ArtifactKind 'review example'
+            if ($case.task -eq 'code-review-docs' -and $case.caseStatus -eq 'adjudicated') {
+                Assert-DocsReviewPresentation -Case $case -Content $reviewContent
+            }
         }
     }
 

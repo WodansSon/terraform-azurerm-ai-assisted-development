@@ -24,6 +24,7 @@
     "notes": "Sanitized fixture models a resource docs review without retaining live incident identity."
   },
   "expectedRules": [
+    "DOCS-PRESENT-*",
     "DOCS-ARG-003",
     "DOCS-ARG-004",
     "DOCS-ARG-005",
@@ -53,9 +54,15 @@
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": [
-      "CHANGE SUMMARY",
-      "DETAILED TECHNICAL REVIEW",
-      "ISSUES"
+      "Code Review - Docs",
+      "COMPLIANCE RESULT",
+      "SCHEMA SNAPSHOT",
+      "DOC STANDARDS CHECK",
+      "STRENGTHS",
+      "OBSERVATIONS",
+      "ISSUES",
+      "MINIMAL FIXES (PATCH-READY)",
+      "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [
       "DOCS-ARG-011",

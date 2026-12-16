@@ -3,7 +3,7 @@ applyTo: "internal/**/*_test.go"
 description: Testing guidelines for Terraform AzureRM provider Go files - test execution protocols, patterns, and Azure-specific considerations.
 ---
 
-# 🧪 Testing Guidelines
+# Testing Guidelines
 
 
 This guide is a companion to the [testing contract](./testing-compliance-contract.instructions.md).
@@ -15,9 +15,7 @@ Use the `acceptance-testing` skill for acceptance-test execution workflow, envir
 If this guide conflicts with the testing contract, follow the testing contract and update this guide to re-align.
 
 
-<a id="🧪-efficient-testing-with-importstep"></a>
-
-## 🧪 Efficient Testing with ImportStep
+## Efficient Testing with ImportStep
 
 ### Import round trips and expected values
 
@@ -46,15 +44,13 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 }
 ```
 
-**When the value matters:** Suppose `mode = "Premium"` should produce a computed `effective_mode` of `Premium`. If Read returns `Standard` both after apply and during import, the states agree. The [focused assertion below](#-essential-test-patterns) catches the wrong result.
+**When the value matters:** Suppose `mode = "Premium"` should produce a computed `effective_mode` of `Premium`. If Read returns `Standard` both after apply and during import, the states agree. The [focused assertion below](#essential-test-patterns) catches the wrong result.
 
 **When an attribute cannot be imported:** Suppose Azure never returns `token`. In a checkout that matches ignore prefixes, `data.ImportStep("token")` also skips `token_enabled`. Check the affected keys before using that exclusion. A check on the apply step can verify the saved value of `token_enabled`, but cannot restore import coverage for it.
 
 ---
 
-<a id="🧪-test-types"></a>
-
-## 🧪 Test Types
+## Test Types
 
 **Unit Tests:**
 - Place in same package with `_test.go` suffix
@@ -184,9 +180,7 @@ The example uses the package's ordinary Go test style. For a provider-defined fu
 
 ---
 
-<a id="⚡-essential-test-patterns"></a>
-
-## ⚡ Essential Test Patterns
+## Essential Test Patterns
 
 **Expected value after apply:** In the [mode example](#import-round-trips-and-expected-values), `r.premium(data)` configures `mode = "Premium"`. Check the computed result on the apply step and keep the separate import comparison.
 ```go
@@ -234,9 +228,7 @@ func TestAccResourceName_requiresImport(t *testing.T) {
 
 ---
 
-<a id="✅-customizediff-testing"></a>
-
-## ✅ CustomizeDiff Testing
+## CustomizeDiff Testing
 
 **Why Important:**
 - CustomizeDiff prevents invalid Azure API calls
@@ -476,9 +468,7 @@ func TestAcc{{RESOURCE_NAME}}_requiresImport(t *testing.T) {
 ```
 ---
 
-<a id="📊-data-source-testing-patterns"></a>
-
-## 📊 Data Source Testing Patterns
+## Data Source Testing Patterns
 
 ### Data source lookup and state
 
@@ -527,9 +517,7 @@ data "azurerm_{{DATA_SOURCE_SLUG}}" "test" {
 
 ---
 
-<a id="🏗️-test-organization-and-structure"></a>
-
-## 🏗️ Test Organization and Structure
+## Test Organization and Structure
 
 ### Acceptance Test File Structure
 - **Test function placement**: Test functions should be placed before the `Exists` function in the test file
@@ -560,9 +548,7 @@ For example, if only one variant supports `Premium`, test its conditional requir
 
 ---
 
-<a id="☁️-azure-specific-testing-guidelines"></a>
-
-## ☁️ Azure-Specific Testing Guidelines
+## Azure-Specific Testing Guidelines
 
 ### Resource Existence Checks
 
@@ -623,7 +609,7 @@ Here the original object alone stores `data.RandomString` as a recovery marker. 
 
 ---
 
-## 📚 Related Specialized Guidance
+## Related Specialized Guidance
 
 Use the `acceptance-testing` skill for:
 
@@ -634,16 +620,16 @@ Use the `acceptance-testing` skill for:
 Other specialized references:
 
 ### **Advanced Testing Patterns**
-- 🔧 **Troubleshooting**: [troubleshooting-decision-trees.instructions.md](./troubleshooting-decision-trees.instructions.md) - Debugging test failures, common issues
-- ❌ **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Error handling in tests, debugging patterns
+- **Troubleshooting**: [troubleshooting-decision-trees.instructions.md](./troubleshooting-decision-trees.instructions.md) - Debugging test failures, common issues
+- **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Error handling in tests, debugging patterns
 
 ### **Test Infrastructure**
-- ⚡ **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - Test performance, scalability testing
-- 🔐 **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Security testing patterns, compliance validation
+- **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - Test performance, scalability testing
+- **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Security testing patterns, compliance validation
 
 ### **Test Evolution**
-- 🔄 **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Test migration patterns, breaking change testing
-- 🔄 **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Testing API changes, version compatibility
+- **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Test migration patterns, breaking change testing
+- **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Testing API changes, version compatibility
 ---
 
 <!-- TESTING-GUIDELINES-EOF -->

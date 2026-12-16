@@ -3,9 +3,9 @@ name: code-review-docs
 description: "Audit the active AzureRM documentation page for documentation standards and consistency with the Terraform schema."
 disable-model-invocation: true
 ---
-# 📋 Code Review - Docs (AzureRM)
+# Code Review - Docs (AzureRM)
 
-# 🚫 EXECUTION GUARDRAILS (READ FIRST)
+# EXECUTION GUARDRAILS (READ FIRST)
 
 Read this skill to EOF and verify `CODE-REVIEW-DOCS-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
@@ -73,11 +73,11 @@ No TODO lists / plans (mandatory; output determinism):
 - Do not output TODO lists, task lists, plans, or checklists.
 - Do not use checkbox syntax (e.g. `- [ ]` / `- [x]`).
 - Do not add extra sections like "Plan", "Todo", "Steps", or "Checklist".
-- The only allowed output is the 9-heading review template defined in this skill.
+- Route successful output only through `docs-review-presentation`. Do not emit a preliminary review.
 
 If you cannot complete the audit (for example contract not loaded to EOF), follow the exact hard-stop output rules below.
 
-## ⚡ Mandatory procedure
+## Mandatory procedure
 
 ### Optional: VS Code Todos progress (must not regress)
 This skill may use the VS Code Todos UI (via the `manage_todo_list` tool) to show progress.
@@ -102,6 +102,11 @@ Rules (mandatory):
     - Do not say the contract is long.
     - Do not say you are continuing to read it.
     - Either complete the audit normally, or hard-stop with the exact failure text above.
+
+- Read `.github/instructions/docs-review-presentation-compliance-contract.instructions.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
+- Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF.
+- Read `.github/skills/docs-review-presentation/SKILL.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-SKILL-EOF`.
+- If any presentation prerequisite, payload check or rendering step fails, stop with exactly: `Cannot run code-review-docs: documentation review presentation is incomplete.` Do not substitute a generic review.
 
 ### 1) Identify the Terraform object from the doc path
 - Resource docs: `website/docs/r/<name>.html.markdown` → `azurerm_<name>`
@@ -177,7 +182,7 @@ Vendored constants allowance (mandatory):
 Generalized deterministic-name preference (nit-level; evidence-gated):
 - For any Terraform `resource`/`data` block in `Example*` sections, when a `name = "..."` **string literal** is present:
   - For a prefix mismatch, apply `DOCS-EX-007` and its evidence gate before proposing a nit-level rename under `DOCS-EX-015`.
-  - If the value follows the prefix convention but does not match the `DOCS-EX-015` type-derived value, you MUST record a 🔵 Low nit Issue recommending renaming to the type-derived value **only when** schema/implementation evidence proves that the derived value is valid for that specific field (`DOCS-EX-016`).
+  - If the value follows the prefix convention but does not match the `DOCS-EX-015` type-derived value, you MUST record a Low nit Issue recommending renaming to the type-derived value **only when** schema/implementation evidence proves that the derived value is valid for that specific field (`DOCS-EX-016`).
     - If the field has domain/label-style constraints (for example DNS zone names, hostnames) and the type-derived value cannot be proven valid, do not suggest an exact-match rename; keep it as-is and, if needed, record an Observation per `DOCS-EVID-001`.
 
 **Mandatory: evidence-gated renames (prevents invalid “fixes”):**
@@ -189,7 +194,7 @@ Generalized deterministic-name preference (nit-level; evidence-gated):
 - Perform the full validation described above, but do not print a full per-field matrix.
 - Output rule (default/compact):
   - Only surface validation failures as **Issues** (with schema/implementation evidence + a concrete fix step).
-  - In `## 🟡 **OBSERVATIONS**`, include at most one short line summarizing example validation status, for example: `Example validation: 0 failures` or `Example validation: 3 failures (see Issues)`.
+  - In Observations, include at most one short line summarizing example validation status, for example: `Example validation: 0 failures` or `Example validation: 3 failures (see Issues)`.
 
 ### 3.5) Extract additional evidence (compact; contract-driven)
 In addition to the schema snapshot above, extract and report (or state `none` for each):
@@ -248,193 +253,12 @@ Output rules (keep compact; no snippets):
 - **Minimal fixes**: `Fix N` steps only (no fenced/indented blocks); include exact ordering lists and exact constrained literal values when needed.
 - **Notes coverage**: in Observations, include a compact "required notes coverage" summary (constraints extracted vs documented notes).
 
-No TODO/tasklist rule (mandatory; avoids confusing stale checklists):
-- Do NOT output Markdown task lists anywhere (no `- [ ]` / `- [x]`).
-- Do NOT output a separate "TODO" section or checklist.
-- The actionable task list for end users is `## 🛠️ **MINIMAL FIXES (PATCH-READY)**`.
-- The status checklist is `## 📊 **DOC STANDARDS CHECK**` (Pass/Fail rows).
+### 5) Validate and freeze the audit
 
-## ✅ Review output format (use this exact structure)
-
-Output must be **rendered Markdown**.
-
-- Do **not** wrap the review output in triple-backtick code fences.
-- Use real headings, bullets, and bold text so it renders in chat.
-- Use the section headings **exactly as written below** (including the emoji). Do not rename headings or remove emoji.
-
-Hard determinism rules (mandatory):
-- Output must contain exactly one instance of each heading listed below, in this exact order:
-  1) `# 📋 **Code Review - Docs**: ${terraform_name}`
-  2) `## 📌 **COMPLIANCE RESULT**`
-  3) `## 🧾 **SCHEMA SNAPSHOT**`
-  4) `## 📊 **DOC STANDARDS CHECK**`
-  5) `## 🟢 **STRENGTHS**`
-  6) `## 🟡 **OBSERVATIONS**`
-  7) `## 🔴 **ISSUES** (only actual problems)`
-  8) `## 🛠️ **MINIMAL FIXES (PATCH-READY)**`
-  9) `## 🏆 **OVERALL ASSESSMENT**`
-- Do not output `## 🏆 **OVERALL ASSESSMENT**` until after you have completed `## 🛠️ **MINIMAL FIXES (PATCH-READY)**` (all fix steps included).
-
-Heading emission guardrail (mandatory; prevents accidental duplicate headings):
-- You MUST NOT output any of the 9 required heading lines anywhere except as the actual section headings.
-- Do NOT start any non-heading line with `#` or `##`.
-- If you need to refer to a required section in prose (for example in an Issue `Location`), write it as plain text like `OVERALL ASSESSMENT section` (no leading `#`).
-
-Two-phase generation rule (mandatory; enables validation without duplication):
-- You MUST perform two internal passes:
-  1) Draft pass (internal only): gather evidence and draft the review structure.
-  2) Validation pass (internal only): re-check the draft for correctness, missing evidence, and contract mapping; then trim any duplicate text.
-- Output rule: emit the structured review **exactly once** (a single 9-heading review) after the validation pass.
-- Do not restart the template, do not repeat any headings, and do not re-emit `## 🏆 **OVERALL ASSESSMENT**`.
-- If you realize you forgot content during drafting, fix it internally before you emit output (do not append a second mini-review).
-
-Atomic output buffering rule (mandatory; prevents multi-pass leakage):
-- Treat both passes as strictly internal. Do NOT emit any portion of the 9-heading review during Draft pass or mid-Validation pass.
-- Before emitting any user-visible text, assemble the entire 9-heading review in an internal buffer (all sections, including `## 🏆 **OVERALL ASSESSMENT**` and, when applicable, the final `Do you want me to apply a patch?` line).
-- Emit the buffer exactly once as the final output. Do not "stream" partial sections, then revise by reprinting headings.
-- If you detect any duplicate headings while assembling the buffer, delete the duplicates before emitting (keep only the first complete 9-heading review).
-
-Post-review patch question rule (mandatory; prevents restarts but keeps the handoff):
-- You MUST include exactly one patch handoff question when there is at least one Issue:
-  - `Do you want me to apply a patch?`
-- Place it immediately after the OVERALL ASSESSMENT section.
-- It must appear at most once, must not be a heading, and must be the last non-footer line you generate.
-  - Absolute terminator: after outputting `Do you want me to apply a patch?`, stop generating audit output immediately (the docs-writer skill may append its verification footer externally).
-  - Formatting guardrail: the patch question MUST be on its own line and MUST end with a newline so it cannot concatenate with any following content.
-
-Docs-writer footer interaction rule (mandatory; prevents duplicated assessments):
-- The docs-writer skill may append a verification footer after your output:
-  - `Preflight complete: ...`
-  - `Skill used: docs-writer`
-- You MUST NOT output these lines yourself.
-- Treat those lines as an external trailer. Your job is to end cleanly before them.
-- If you ever see a line starting with `Preflight complete:` or `Skill used:` in the output (even if appended externally), stop generating immediately and do not emit any further headings or content.
-
-Skill footer rule (mandatory; prevents duplicate sections):
-- Do not output `Preflight complete:` or `Skill used:` lines anywhere in the structured review.
-- The docs-writer skill appends its verification footer after the review output; emitting these lines inside the review causes template restarts and duplicated sections.
-
-
-# 📋 **Code Review - Docs**: ${terraform_name}
-
-## 📌 **COMPLIANCE RESULT**
-- **Status**: Valid / Invalid
-- **Doc File**: ${docs_file_path}
-- **Doc Type**: Resource / Data Source / List Resource / Ephemeral Resource / Function
-
-## 🧾 **SCHEMA SNAPSHOT**
-- **Schema File(s)**: ${schema_file_paths}
-- **Required Args**: ${required_args}
-- **Optional Args**: ${optional_args}
-- **Next-major Deprecated Fields**: ${next_major_deprecated_fields}
-- **Computed Attributes**: ${computed_attrs}
-- **ForceNew Fields**: ${force_new_fields}
-- **Cross-field Constraints**: ${cross_field_constraints}
-- **Diff-time Constraints**: ${diff_time_constraints}
-- **Implicit Behavior Constraints**: ${implicit_behavior_constraints}
-
-## 📊 **DOC STANDARDS CHECK**
-- **Frontmatter**: Pass/Fail + missing keys (if any)
-- **Section Order**: Pass/Fail + missing sections (if any)
-- **Argument Ordering**: Pass/Fail (resource/data source/ephemeral docs: ID segments first per contract ordering, `location` next when present, remaining required alphabetical, then optional alphabetical, `tags` last; list-resource docs: query arguments alphabetical; function docs: arguments follow signature order)
-- **Argument Bullet Conciseness**: Pass/Fail (resource docs: identified supplemental content split into inline notes per `DOCS-ARG-011`; data source, list-resource, ephemeral-resource, and function docs: entries stay concise and field-definitional)
-- **Nested Block Field Ordering**: Pass/Fail (nested args: required alpha then optional alpha, `tags` last via `DOCS-SHAPE-006`; nested attrs: `id` first then alpha via `DOCS-ATTR-005`)
-- **Schema Shape**: Pass/Fail (docs describe blocks vs inline fields consistently with schema)
-- **Attributes Coverage**: Pass/Fail (`id` first, computed attrs present, remaining alphabetical; no other exceptions)
-- **ForceNew Wording**: Pass/Fail (resources only, missing “Changing this forces…” sentence)
-- **Conditional Notes**: Pass/Fail (resource docs: cross-field/conditional requirements from schema constraints and `CustomizeDiff` are documented using `~> **Note:**`; data source, list-resource, ephemeral-resource, and function docs: field-level note blocks are absent and field text stays concise)
-- **Note Notation**: Pass/Fail (->/~>/!> exact format + marker meaning matches note content)
-- **Note Accuracy**: Pass/Fail (note content matches schema/diff-time/implicit behavior; no contradictory or incomplete constraints)
-- **Timeouts Readability**: Pass/Fail (convert defaults >60 minutes to hours)
-- **Import Text**: Pass/Fail (resources only, resource-specific sentence per `DOCS-IMP-002`; list-resource, ephemeral-resource, and function docs should omit a top-level Import section)
-- **Import Example**: Pass/Fail (managed resources only; verify the CLI input under `DOCS-IMP-001` using the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory))
-- **Link Locales**: Pass/Fail (no locale segments like `/en-us/` in URLs)
-- **Examples**: Pass/Fail (resource docs: examples are functional and self-contained; data source docs: examples demonstrate existing-object lookup behavior without unnecessary backing-resource scaffolding; list-resource docs: examples demonstrate Terraform `list` query usage; ephemeral-resource docs: examples demonstrate Terraform `ephemeral` usage; function docs: examples demonstrate `provider::azurerm::<name>(...)` usage; no hard-coded secrets)
-- **Example Invariants**: Pass/Fail (resource docs: preserve example-adjacent notes per `DOCS-EX-018`, preserve existing `depends_on` per `DOCS-EX-004`, do not replace references with invented literals per `DOCS-EX-019`, ensure transitive self-containedness per `DOCS-EX-020`, preserve reference semantics per `DOCS-EX-021`; data source docs: follow `DOCS-EX-022` lookup-example rules; list-resource docs: follow `DOCS-EX-023` list-query rules; ephemeral-resource docs: follow `DOCS-EX-024`; function docs: follow `DOCS-EX-025`)
-- **Example `name` Values**: Pass/Fail (nit-level; Example `name` values follow `DOCS-EX-007` where feasible and satisfy `DOCS-EX-016` constraints; when a rename is required, the replacement value is derived deterministically per `DOCS-EX-015`)
-
-## 🟢 **STRENGTHS**
-- ...
-
-## 🟡 **OBSERVATIONS**
-- ...
-- Notes: ...
-- Required notes coverage: ...
-
-## 🔴 **ISSUES** (only actual problems)
-
-Rule tagging (mandatory; prevents drift):
-- Every Issue MUST include one or more `DOCS-...` rule IDs from `.github/instructions/documentation-compliance-contract.instructions.md`.
-- If you cannot map a finding to a contract rule, do not report it as an Issue. Instead, treat it as a suggested improvement or update the contract (out of band).
-
-### ${🔧/⛏️/❓} ${summary}
-* **Priority**: 🔥 Critical / 🔴 High / 🟡 Medium / 🔵 Low / ✅ Good
-* **Location**: ${doc_section_or_argument_name}
-* **Rule ID(s)**: ${DOCS-...}
-* **Schema Evidence**: ${what_in_schema_proves_this}
-* **Problem**: clear description
-* **Suggested Fix**: one sentence only (single line), referencing the relevant `Fix N` in `## 🛠️ **MINIMAL FIXES (PATCH-READY)**`.
-  - Do not include any replacement text, any bullet lists, or any multi-step "from/to" descriptions here.
-
-Hard guardrail (mandatory):
-- Do not include any multi-line snippets anywhere in `## 🔴 **ISSUES**` (no fenced code blocks, no indented code blocks, no "from/to" blocks, no embedded replacement paragraphs).
-- If you accidentally drafted multi-line snippet content inside Issues, delete it and move the detailed fix steps into `## 🛠️ **MINIMAL FIXES (PATCH-READY)**` before emitting output.
-
-## 🛠️ **MINIMAL FIXES (PATCH-READY)**
-This section is **mandatory** and must contain concise, deterministic fix steps for every Issue.
-
-Determinism rules (mandatory):
-- Do not include code blocks or patch snippets.
-- Provide exactly one fix path per Issue (no A/B options).
-- Use `### Fix N: <short summary>` headings.
-- Each fix must be implementable without guessing (name exact section/argument/block and what to add/change/remove).
-
-If there are **no Issues**, write exactly one bullet:
-- `No changes required.`
-
-## 🏆 **OVERALL ASSESSMENT**
-
-Content rules (user-facing only; do not include internal process notes here):
-- Start with a single-line verdict: `**Result:** Pass` or `**Result:** Needs Changes`
-- Insert exactly one blank line after the verdict line.
-- Then output a patch plan summary that describes what the proposed patch would change (future/conditional tense).
-  - Do NOT write this in a way that implies the doc is already fixed.
-  - This summary must align with the Issues and `Fix N` steps (no new work items).
-- Then add one short paragraph summarizing what must change to become compliant.
-
-Hard stop rule (mandatory; prevents duplicate sections):
-- After the final sentence of this section:
-  - If there are Issues: output exactly one final line `Do you want me to apply a patch?` and then stop.
-  - If there are no Issues: stop generating immediately.
-  - Do not emit anything after that (no footers, no extra headings, no second assessment).
-
-Post-pass trimming rule (mandatory):
-- Before finalizing the response, scan your draft output and ensure:
-  - `## 🏆 **OVERALL ASSESSMENT**` appears exactly once
-  - nothing appears after the end of `## 🏆 **OVERALL ASSESSMENT**` except (when Issues exist) a single final line: `Do you want me to apply a patch?`
-  - when Issues exist: `Do you want me to apply a patch?` appears exactly once
-  - when Issues exist: no headings (`#` or `##`) appear after the patch question line
-  - if any duplicate content exists (fix steps, headings, repeated assessment), delete the duplicates and keep only the first complete 9-heading review.
-
-Patch plan summary (mandatory when Issues exist; output after the verdict):
-- Output this exact line:
-  - `**Fix coverage:** All reported 🔴 Issues have concrete fix steps in MINIMAL FIXES.`
-- Then output 3–6 bullets describing what the patch would change, using future/conditional tense (e.g. "will", "would").
-  - These bullets must be specific (name the section/argument/block) and must not include code.
-  - The bullets must not claim execution (avoid "fixed", "updated", "corrected" without qualifiers).
-  - Allowed phrasing examples: "Will update …", "Would make …", "Will document …", "Would normalize …".
-  - If there are more than 6 Issues/Fix steps:
-    - Group related fixes into themes so you can stay within 3–6 bullets.
-    - Include one final catch-all bullet that references the remaining items, for example:
-      - ``And would apply the remaining fixes listed in `MINIMAL FIXES` above.``
-      - (Optional when helpful) You may include a Fix range, but prefer plain language.
-    - Do not omit major themes (schema parity, examples, ordering/notes/import/timeouts).
-
-Spacing rule (mandatory; output formatting):
-- When Issues exist and you output `Do you want me to apply a patch?`, insert exactly one blank line immediately before that question.
-
-Formatting rules:
-- If there are Issues, the last non-footer line you generate must be exactly: `Do you want me to apply a patch?`
-- If there are no Issues, the last non-footer line you generate must be the last line of `## 🏆 **OVERALL ASSESSMENT**`.
+- Draft the structured payload internally under `DOCS-PRESENT-001`. Supply the schema snapshot and each standards check with Pass/Fail and specific details where applicable. Distinguish inapplicable checks and unavailable evidence from passes.
+- Apply the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory) to managed resources. Check timeout readability under `DOCS-TIMEOUT-001`, link locales under `DOCS-LINK-001`, and example invariants including `DOCS-EX-004` and `DOCS-EX-018` through `DOCS-EX-025` where applicable.
+- Prepare each Issue and its numbered fix under `DOCS-PRESENT-003`, including the priority, location, exact supporting compliance rule IDs, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
+- In a separate internal validation pass, verify the schema, evidence, rule mappings, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
+- Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return only its rendered review. A patch handoff does not authorize edits.
 
 <!-- CODE-REVIEW-DOCS-SKILL-EOF -->

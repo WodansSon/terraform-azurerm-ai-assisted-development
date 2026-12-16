@@ -122,7 +122,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Preserve platform-specific validation and defaults in related resources, their tests and their documentation."
+    "body": "Use each field's actual naming rules instead of blanket keyword filters. Preserve platform-specific validation and defaults in related resources, their tests and their documentation."
   },
   {
     "section": "Bug Fixes",
@@ -193,5 +193,10 @@
     "section": "Enhancements",
     "tag": "Implementation",
     "body": "Code generation and review check that nearby examples fit the target operation rather than treating a sibling implementation as a requirement."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Review",
+    "body": "Standalone documentation reviews show severity, impact, evidence and suggested changes in the same format as code reviews. Each issue points to a numbered fix, and only reviews that need changes offer a patch."
   }
 ]

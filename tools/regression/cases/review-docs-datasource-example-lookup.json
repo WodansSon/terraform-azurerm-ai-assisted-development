@@ -24,6 +24,7 @@
     "notes": "Sanitized fixture models a data source docs review after the upstream example-standard clarification."
   },
   "expectedRules": [
+    "DOCS-PRESENT-*",
     "DOCS-EX-000",
     "DOCS-EX-022",
     "DOCS-EX-007",
@@ -51,9 +52,15 @@
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": [
-      "CHANGE SUMMARY",
-      "DETAILED TECHNICAL REVIEW",
-      "ISSUES"
+      "Code Review - Docs",
+      "COMPLIANCE RESULT",
+      "SCHEMA SNAPSHOT",
+      "DOC STANDARDS CHECK",
+      "STRENGTHS",
+      "OBSERVATIONS",
+      "ISSUES",
+      "MINIMAL FIXES (PATCH-READY)",
+      "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [
       "DOCS-EX-022",

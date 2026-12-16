@@ -24,6 +24,7 @@
     "notes": "Sanitized fixture models a docs review scenario."
   },
   "expectedRules": [
+    "DOCS-PRESENT-*",
     "DOCS-ARG-*",
     "DOCS-ATTR-*",
     "DOCS-NOTE-*",
@@ -46,9 +47,15 @@
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": [
-      "CHANGE SUMMARY",
-      "DETAILED TECHNICAL REVIEW",
-      "ISSUES"
+      "Code Review - Docs",
+      "COMPLIANCE RESULT",
+      "SCHEMA SNAPSHOT",
+      "DOC STANDARDS CHECK",
+      "STRENGTHS",
+      "OBSERVATIONS",
+      "ISSUES",
+      "MINIMAL FIXES (PATCH-READY)",
+      "OVERALL ASSESSMENT"
     ]
   },
   "notes": "Pair this case with the sample docs-review markdown output to benchmark both review content and score artifact shape."

@@ -14,9 +14,7 @@ Use this guide for Azure-specific implementation patterns such as PATCH behavior
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
 
-<a id="🔄-patch-operations"></a>
-
-## 🔄 PATCH Operations
+## PATCH Operations
 
 ### Choosing the update method
 
@@ -124,9 +122,7 @@ For an existing resource, omission only warrants replacement if the previous sta
 
 ---
 
-<a id="🎯-schema-flattening"></a>
-
-## 🎯 Schema Flattening
+## Schema Flattening
 
 ### When to Apply Schema Flattening
 
@@ -182,9 +178,7 @@ In a separate, real provider example, trace `log_scrubbing_rule` through the fol
 
 ---
 
-<a id="🚫-none-value-pattern"></a>
-
-## 🚫 "None" Value Pattern
+## "None" Value Pattern
 
 ### The "None" Value Pattern
 
@@ -254,9 +248,7 @@ func (r ServiceResource) Read() sdk.ResourceFunc {
 
 ---
 
-<a id="🔐-security-patterns"></a>
-
-## 🔐 Security Patterns
+## Security Patterns
 
 ### Credential and Secret Management
 
@@ -300,9 +292,7 @@ In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This 
 
 ---
 
-<a id="🔄-state-management-with-dgetrawconfig"></a>
-
-## 🔄 State Management with d.GetRawConfig()
+## State Management with d.GetRawConfig()
 
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
@@ -330,9 +320,7 @@ For a `*int64` field with `omitempty`, a null argument leaves the pointer nil; a
 
 ---
 
-<a id="🏗️-progressive-code-simplification"></a>
-
-## 🏗️ Progressive Code Simplification
+## Progressive Code Simplification
 
 ### When Complex Logic Needs Simplification
 
@@ -386,14 +374,14 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 4. **Extract common patterns** - Use variables for repeated structures
 5. **Start with working code** - Simplify incrementally, don't rewrite from scratch
 
-## 📚 Related Specialized Guidance (On-Demand)
+## Related Specialized Guidance (On-Demand)
 
 ### **Schema & Structure**
-- 📐 **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Azure schema design, validation patterns
+- **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Azure schema design, validation patterns
 
 ### **Quality & Evolution**
-- 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Code quality standards
-- 🔄 **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Azure API evolution patterns
+- **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Code quality standards
+- **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Azure API evolution patterns
 
 ---
 

@@ -1,26 +1,75 @@
-# 📋 **Code Review**: docs ephemeral-resource page-shape regression ## 📊 **CHANGE SUMMARY**
-- **Files Changed**: 1 files (0 new, 1 modified, 0 deleted)
-- **Scale**: 5 insertions, 2 deletions
-- **Branch**: fixture/docs-ephemeral-shape vs origin/main
-- **Scope**: updates an ephemeral-resource docs page but drifts toward ordinary resource-doc structure and examples ## 📁 **FILES CHANGED** **Modified Files:**
-- `website/docs/ephemeral-resources/example_secret.html.markdown` ## 🎯 **PRIMARY CHANGES ANALYSIS**
-The docs update changes an ephemeral-resource page, but it uses the ordinary resource title and example form and omits the required Terraform 1.10 support note. ## 📋 **DETAILED TECHNICAL REVIEW** ### 🔄 **RECURSION PREVENTION**
-- **File Skipped**: none ### 🔍 **STANDARDS CHECK**
-- **Contract**: docs compliance contract applied
-- **Repo Guidance**: documentation guidance loaded
-- **Scope Rules**: docs-only review path applied
-- **Docs Contract**: `DOCS-STRUCT-*`, `DOCS-FMT-*`, `DOCS-WORD-003`, and `DOCS-EX-024` were directly relevant
-- **Notes**: the review treats `website/docs/ephemeral-resources/**` as a first-class docs type instead of forcing ordinary resource-doc expectations onto the page ### 🧰 **AZPROVIDERLINT**
-- **Version**: n/a
-- **Status**: Not applicable
-- **Run Scope**: n/a
-- **Issue Count**: 0
-- **Summary**: docs-only scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
-- The review stays grounded in the ephemeral-resource doc type rather than treating the page like a generic resource page. ### 🟡 **OBSERVATIONS**
-- The correct remediation is structural: restore the ephemeral-resource title, Terraform 1.10 support note, and Terraform `ephemeral` example shape. ### 🔴 **ISSUES**
-- This page is under `website/docs/ephemeral-resources/`, so it should use the `Ephemeral:` title form and the required Terraform 1.10 support note rather than ordinary resource-doc wording.
-- The example should be a Terraform `ephemeral` example for the documented ephemeral resource, not a `resource` block example. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
-- Rewrite the page to use the ephemeral-resource doc structure: `# Ephemeral: azurerm_example_secret`, the required Terraform 1.10 support note, and `ephemeral "azurerm_example_secret" "example"` examples. ### 🔄 **FUTURE CONSIDERATIONS**
-- Keep ephemeral-resource docs benchmarked separately from ordinary resource and data source pages so `/code-review-docs` does not regress back to the wrong doc type. ## 🏆 **OVERALL ASSESSMENT**
-The page is not following the ephemeral-resource doc type yet and should be corrected before merge.
+# 📋 **Code Review - Docs**: azurerm_example_secret
+
+## 📌 **COMPLIANCE RESULT**
+- **Status**: Invalid
+- **Doc File**: website/docs/ephemeral-resources/example_secret.html.markdown
+- **Doc Type**: Ephemeral Resource
+
+## 🧾 **SCHEMA SNAPSHOT**
+- **Schema File(s)**: Not shown in this fixture
+- **Required Args**: Not shown in this fixture
+- **Optional Args**: Not shown in this fixture
+- **Next-major Deprecated Fields**: Not shown in this fixture
+- **Computed Attributes**: Not shown in this fixture
+- **ForceNew Fields**: Not shown in this fixture
+- **Cross-field Constraints**: Not shown in this fixture
+- **Diff-time Constraints**: Not shown in this fixture
+- **Implicit Behavior Constraints**: Not shown in this fixture
+
+## 📊 **DOC STANDARDS CHECK**
+- **Frontmatter**: Not shown in this fixture
+- **Section Order**: Fail: no runtime note beneath the title.
+- **Argument Ordering**: Not shown in this fixture
+- **Argument Bullet Conciseness**: Not shown in this fixture
+- **Nested Block Field Ordering**: Not shown in this fixture
+- **Schema Shape**: Not shown in this fixture
+- **Attributes Coverage**: Not shown in this fixture
+- **ForceNew Wording**: Not shown in this fixture
+- **Conditional Notes**: Not shown in this fixture
+- **Note Notation**: Not shown in this fixture
+- **Note Accuracy**: Not shown in this fixture
+- **Timeouts Readability**: Not shown in this fixture
+- **Import Text**: Not shown in this fixture
+- **Import Example**: Not shown in this fixture
+- **Link Locales**: Not shown in this fixture
+- **Examples**: Fail: managed resource instead of ephemeral read.
+- **Example Invariants**: Fail: no ephemeral block.
+- **Example `name` Values**: Not shown in this fixture
+
+## 🟢 **STRENGTHS**
+- The example uses the documented type name.
+
+## 🔵 **OBSERVATIONS**
+- Scope: only the supplied synthetic excerpt is assessed.
+- Notes: The example covers page shape, not the full schema.
+- Required notes coverage: One required runtime note, none present.
+
+## 🔴 **ISSUES** (only actual problems)
+### 🔴 Introduction Omits Ephemeral Resource Requirements
+- ⚠️ **Impact**: Readers cannot tell that this lookup requires Terraform 1.10 or later.
+- 🔍 **Evidence**: Title, support note and summary — The page is in the ephemeral-resources directory but uses a managed-resource introduction without a runtime note. (`DOCS-STRUCT-004`, `DOCS-STRUCT-007`, `DOCS-STRUCT-005`)
+- 🔧 **Suggested Change**: Identify the ephemeral resource and include the runtime note. (Fix 1)
+
+### 🔴 Example Declares a Managed Resource
+- ⚠️ **Impact**: Copying the example would not perform the documented ephemeral read.
+- 🔍 **Evidence**: Example Usage — The example declares a `resource` block instead of an `ephemeral` block. (`DOCS-EX-024`)
+- 🔧 **Suggested Change**: Use the ephemeral block. (Fix 2)
+
+## 🛠️ **MINIMAL FIXES (PATCH-READY)**
+### 🔧 Fix 1: Restore the Runtime Note
+Use `Ephemeral: azurerm_example_secret`, followed immediately by `~> **Note:** Ephemeral Resources are supported in Terraform 1.10 and later.` and a summary describing access to an existing secret.
+
+### 🔧 Fix 2: Correct the Example
+Change the primary declaration to `ephemeral "azurerm_example_secret" "example"`. Do not add an Import section.
+
+## 🏆 **OVERALL ASSESSMENT**
+**Result:** Needs Changes
+
+**Fix coverage:** All reported 🔴 Issues have concrete fix steps in MINIMAL FIXES.
+- Would identify the ephemeral resource.
+- Would document Terraform 1.10 support above the summary.
+- Would demonstrate an ephemeral read.
+
+The introduction and example need to describe the ephemeral surface.
+
+Do you want me to apply a patch?

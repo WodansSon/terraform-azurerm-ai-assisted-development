@@ -23,7 +23,7 @@ Writing and review workflows MUST follow this contract for reference documentati
   - Command: `/code-review-docs`
   - Requires EOF Load: yes
   - Goal: detect and report violations of rules in this contract.
-  - The `code-review-docs` entry-point skill defines the audit output structure, but the rules enforced MUST come from this contract.
+  - The auditor freezes the findings for `docs-review-presentation`. Its presentation contract defines the layout, not the documentation rules enforced here.
 
 - Consumer: `.github/skills/code-review-local-changes/SKILL.md`
   - Role: Auditor under `REVIEW-SCOPE-004A`
@@ -406,7 +406,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - Examples of Terraform references: `azurerm_*.example.*`, `data.*.*`, `module.*`.
   - Examples of problematic "convenience" rewrites: replacing a reference with a plausible-looking hostname/domain string, or removing a reference entirely.
 - **Default behavior**: preserve the original reference intent and make the Example self-contained by declaring the referenced object(s) per `DOCS-EX-003`/`DOCS-EX-020`.
-- **Guardrail**: if evidence is insufficient to justify a reference↔literal change, do not guess; record an Observation per `DOCS-EVID-001`.
+- **Guardrail**: if evidence is insufficient to justify switching between a reference and a literal, do not guess; record an Observation per `DOCS-EVID-001`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added to stop Example repairs from inventing plausible-looking literal values that drift from real provider behavior

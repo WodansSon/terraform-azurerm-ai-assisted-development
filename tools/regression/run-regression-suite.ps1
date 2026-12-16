@@ -35,7 +35,8 @@ $skillCoverageTargets = @(
     [pscustomobject]@{ name = 'review-skeptic'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-skeptic'; section = 'routed' },
     [pscustomobject]@{ name = 'review-advocate'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-advocate'; section = 'routed' },
     [pscustomobject]@{ name = 'review-moderator'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-moderator'; section = 'routed' },
-    [pscustomobject]@{ name = 'review-presentation'; matchMode = 'regex'; matchValue = 'review-presentation-compliance-contract\.instructions\.md'; section = 'routed' },
+    [pscustomobject]@{ name = 'review-presentation'; matchMode = 'regex'; matchValue = '/review-presentation-compliance-contract\.instructions\.md'; section = 'routed' },
+    [pscustomobject]@{ name = 'docs-review-presentation'; matchMode = 'regex'; matchValue = 'DOCS-PRESENT-'; section = 'routed' },
     [pscustomobject]@{ name = 'custom-poller-migration'; matchMode = 'regex'; matchValue = 'Skill used:\s*custom-poller-migration'; section = 'routed' }
 )
 

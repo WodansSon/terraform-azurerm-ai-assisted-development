@@ -56,6 +56,7 @@ The current direction is:
 - treat `installer/file-manifest.config` as the source of truth for shipped runtime payload
 - treat validators, drift checks, and the regression harness as first-class parts of the architecture rather than optional maintenance extras
 - keep repo-only maintainer docs aligned with the shipped contracts and skills
+- use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review output in presentation contracts and the existing pirate-themed hard stops in review entry points.
 
 For routed code-review workflows, keep the ownership split explicit:
 
@@ -63,6 +64,8 @@ For routed code-review workflows, keep the ownership split explicit:
 - entry-point skills own orchestration and payload transport only
 - presentation contract plus skill own final markdown rendering only
 - neither the entry-point skills nor the renderer may change finding selection, placement, or presentation details frozen by the moderator
+
+Standalone documentation review has a different handoff. `code-review-docs` audits the active page, validates and freezes its own findings and invokes `docs-review-presentation` once. The presenter formats the nine-section report, including the conditional patch question, without running a second audit or adding a footer. Local and committed reviews of documentation keep their generic review presenter.
 
 ### Upstream requirements and toolkit examples
 
@@ -217,6 +220,7 @@ In this repository, those validator and benchmark surfaces are part of the inten
 
 - `.github/instructions/code-review-compliance-contract.instructions.md`
 - `.github/instructions/documentation-compliance-contract.instructions.md`
+- `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/pr-description-compliance-contract.instructions.md`
 - `.github/instructions/provider-changelog-compliance-contract.instructions.md`
@@ -232,6 +236,7 @@ These remain the authoritative rule layers for their domains.
 
 ### Structured runtime schemas
 
+- `.github/instructions/docs-review-presentation-input.schema.json`
 - `.github/instructions/pr-description-draft.schema.json`
 - `.github/instructions/review-coverage-matrix.schema.json`
 - `.github/instructions/review-presentation-input.schema.json`
@@ -298,6 +303,7 @@ Near-term target state:
 - `.github/skills/custom-poller-migration/SKILL.md`
 - `.github/skills/acceptance-testing/SKILL.md`
 - `.github/skills/docs-writer/SKILL.md`
+- `.github/skills/docs-review-presentation/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
 - `.github/skills/review-reviewer/SKILL.md`
 - `.github/skills/review-architect/SKILL.md`

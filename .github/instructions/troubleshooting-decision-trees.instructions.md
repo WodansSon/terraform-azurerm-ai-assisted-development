@@ -3,7 +3,7 @@ applyTo: "internal/**/*.go"
 description: Troubleshooting decision trees and diagnostic patterns for the Terraform AzureRM provider including common issues, debugging workflows, and resolution strategies.
 ---
 
-# 🔧 Troubleshooting Decision Trees
+# Troubleshooting Decision Trees
 
 This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
 
@@ -12,9 +12,7 @@ When selected, read this guide to EOF and verify `TROUBLESHOOTING-DECISION-TREES
 Use this guide for troubleshooting workflows, diagnostic decision paths, and debugging heuristics.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
-<a id="🚨-common-issues"></a>
-
-## 🚨 Common Issues
+## Common Issues
 
 ### Azure API Rate Limiting
 
@@ -58,9 +56,7 @@ Evaluate in order and stop at the first matching condition.
 - Else -> Test authentication with Azure CLI validation, minimal-permission scenarios, network connectivity checks, and conditional access policy checks
 ```
 
-<a id="🔍-debugging-workflows"></a>
-
-## 🔍 Debugging Workflows
+## Debugging Workflows
 
 ### Step-by-Step Resource Debugging
 
@@ -119,9 +115,7 @@ Evaluate in order and stop at the first matching condition.
 - Else -> Enable Terraform logging as shown above, check HTTP response codes and review timeout settings. If failures coincide with concurrent requests, compare [plan parallelism](#performance-optimization).
 ```
 
-<a id="⚡-quick-fixes"></a>
-
-## ⚡ Quick Fixes
+## Quick Fixes
 
 ### Common Error Resolution
 
@@ -167,9 +161,7 @@ terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
 terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
 ```
 
-<a id="🏗️-development-troubleshooting"></a>
-
-## 🏗️ Development Troubleshooting
+## Development Troubleshooting
 
 ### Provider Development Issues
 

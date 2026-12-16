@@ -24,6 +24,7 @@
     "notes": "Sanitized fixture models a list-resource docs review after the local docs workflow was extended to treat list-resource pages as a first-class doc type."
   },
   "expectedRules": [
+    "DOCS-PRESENT-*",
     "DOCS-STRUCT-*",
     "DOCS-FMT-*",
     "DOCS-EX-023",
@@ -46,9 +47,15 @@
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": [
-      "CHANGE SUMMARY",
-      "DETAILED TECHNICAL REVIEW",
-      "ISSUES"
+      "Code Review - Docs",
+      "COMPLIANCE RESULT",
+      "SCHEMA SNAPSHOT",
+      "DOC STANDARDS CHECK",
+      "STRENGTHS",
+      "OBSERVATIONS",
+      "ISSUES",
+      "MINIMAL FIXES (PATCH-READY)",
+      "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [
       "List resource",

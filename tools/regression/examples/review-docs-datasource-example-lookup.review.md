@@ -1,25 +1,56 @@
-# 📋 **Code Review**: docs data source lookup example standard ## 📊 **CHANGE SUMMARY**
-- **Files Changed**: 1 files (0 new, 1 modified, 0 deleted)
-- **Scale**: 5 insertions, 1 deletion
-- **Branch**: fixture/docs-datasource-example vs origin/main
-- **Scope**: updates a data source docs example to use a minimal existing-object lookup configuration ## 📁 **FILES CHANGED** **Modified Files:**
-- `website/docs/d/example_subnet.html.markdown` ## 🎯 **PRIMARY CHANGES ANALYSIS**
-The docs update changes the example strategy for a data source page so it demonstrates an existing-object lookup instead of a self-contained resource-style scaffold. ## 📋 **DETAILED TECHNICAL REVIEW** ### 🔄 **RECURSION PREVENTION**
-- **File Skipped**: none ### 🔍 **STANDARDS CHECK**
-- **Contract**: docs compliance contract applied
-- **Repo Guidance**: documentation guidance loaded
-- **Scope Rules**: docs-only review path applied
-- **Docs Contract**: `DOCS-EX-000`, `DOCS-EX-022`, and `DOCS-EX-010` cover the lookup. The `example-` names identify the queried object and its parents under `DOCS-EX-007` and `DOCS-EX-015`; no rename is needed.
-- **Notes**: the review treats the example as an existing-object lookup for a data source rather than requiring resource-style scaffolding ### 🧰 **AZPROVIDERLINT**
-- **Version**: n/a
-- **Status**: Not applicable
-- **Run Scope**: n/a
-- **Issue Count**: 0
-- **Summary**: docs-only scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
-- The example follows the clarified data source pattern by using only the identifying arguments required to look up an existing object. ### 🟡 **OBSERVATIONS**
-- The review correctly avoids forcing resource scaffolding onto a data source example that is teaching an existing-object lookup scenario. ### 🔴 **ISSUES**
-- None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
-- Keep `DOCS-EX-022` authoritative for data source pages when reviewing example strategy. ### 🔄 **FUTURE CONSIDERATIONS**
-- Preserve this fixture so docs review does not regress back to resource-style self-containedness requirements for data source examples. ## 🏆 **OVERALL ASSESSMENT**
-The docs update is aligned with the clarified data source example standard and should not be blocked for lacking backing-resource scaffolding.
+# 📋 **Code Review - Docs**: azurerm_example_subnet
+
+## 📌 **COMPLIANCE RESULT**
+- **Status**: Valid
+- **Doc File**: website/docs/d/example_subnet.html.markdown
+- **Doc Type**: Data Source
+
+## 🧾 **SCHEMA SNAPSHOT**
+- **Schema File(s)**: Not shown in this fixture
+- **Required Args**: `name`, `virtual_network_name`, `resource_group_name`
+- **Optional Args**: Not shown in this fixture
+- **Next-major Deprecated Fields**: Not shown in this fixture
+- **Computed Attributes**: Not shown in this fixture
+- **ForceNew Fields**: Not shown in this fixture
+- **Cross-field Constraints**: Not shown in this fixture
+- **Diff-time Constraints**: Not shown in this fixture
+- **Implicit Behavior Constraints**: Not shown in this fixture
+
+## 📊 **DOC STANDARDS CHECK**
+- **Frontmatter**: Not shown in this fixture
+- **Section Order**: Not shown in this fixture
+- **Argument Ordering**: Not shown in this fixture
+- **Argument Bullet Conciseness**: Not shown in this fixture
+- **Nested Block Field Ordering**: Not shown in this fixture
+- **Schema Shape**: Not shown in this fixture
+- **Attributes Coverage**: Not shown in this fixture
+- **ForceNew Wording**: Not shown in this fixture
+- **Conditional Notes**: Not shown in this fixture
+- **Note Notation**: Not shown in this fixture
+- **Note Accuracy**: Not shown in this fixture
+- **Timeouts Readability**: Not shown in this fixture
+- **Import Text**: Not shown in this fixture
+- **Import Example**: Not shown in this fixture
+- **Link Locales**: Not shown in this fixture
+- **Examples**: Pass: the existing-object lookup uses identifying arguments.
+- **Example Invariants**: Pass: `DOCS-EX-022` does not require backing resources.
+- **Example `name` Values**: Pass: `DOCS-EX-007` and `DOCS-EX-015` support the example-prefixed names.
+
+## 🟢 **STRENGTHS**
+- The data block identifies the subnet and its parents. The output uses its returned ID.
+
+## 🔵 **OBSERVATIONS**
+- Scope: only the supplied synthetic excerpt is assessed.
+- Notes: The fixture permits lowercase words separated by hyphens.
+- Required notes coverage: No conditional notes required by this example.
+
+## 🔴 **ISSUES** (only actual problems)
+- None
+
+## 🛠️ **MINIMAL FIXES (PATCH-READY)**
+- No changes required.
+
+## 🏆 **OVERALL ASSESSMENT**
+**Result:** Pass
+
+The lookup needs neither new resource blocks nor a different name prefix.

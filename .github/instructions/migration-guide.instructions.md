@@ -9,9 +9,7 @@ This guide is a companion to the [implementation contract](./implementation-comp
 
 When selected, read this guide to EOF and verify `MIGRATION-GUIDE-EOF` as the final marker. Stop if either check fails.
 
-<a id="🔄-implementation-approach-migration"></a>
-
-## 🔄 Implementation Approach Migration
+## Implementation Approach Migration
 
 ### Migration Decision Matrix
 
@@ -130,9 +128,7 @@ These prompts are for a behavior-preserving conversion, not a release checklist 
 
 ---
 
-<a id="💔-breaking-change-patterns"></a>
-
-## 💔 Breaking Change Patterns
+## Breaking Change Patterns
 
 ### Field Rename Migration
 
@@ -199,17 +195,13 @@ resource "azurerm_{{RESOURCE_SLUG}}" "example" {
 
 ---
 
-<a id="📦-version-compatibility"></a>
-
-## 📦 Version Compatibility
+## Version Compatibility
 
 Check the target provider checkout, not a version-number table. For example, `sdk.ResourceWithStateMigration` belongs to AzureRM's `internal/sdk`, not to a particular Terraform Plugin SDK minor version. The service registration shows which models coexist; the checked-in dependencies show which Azure client and helper APIs are available.
 
 ---
 
-<a id="🚧-upgrade-procedures"></a>
-
-## 🚧 Upgrade Procedures
+## Upgrade Procedures
 
 ### State Migration Patterns
 

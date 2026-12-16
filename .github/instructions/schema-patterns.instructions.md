@@ -14,9 +14,7 @@ Normative schema requirements live in the implementation contract under `IMPL-SC
 For the file and receiver that own `Arguments()`, `Attributes()` and the state model, use the [paired typed resource layouts](./implementation-guide.instructions.md#typed-resource-structure-pattern). The schema rules below apply in both layouts.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
-<a id="📋-schema-type-patterns"></a>
-
-## 📋 Schema Type Patterns
+## Schema Type Patterns
 
 ### Basic Field Types
 
@@ -131,15 +129,15 @@ If this guide conflicts with the implementation contract, follow the contract an
 },
 ```
 
-<a id="✅-validation-patterns"></a>
-
-## ✅ Validation Patterns
+## Validation Patterns
 
 ### Schema Definition Verification Before Field Validation
 
 `Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See `IMPL-SCHEMA-013` in the [implementation contract](./implementation-compliance-contract.instructions.md) and the [worked cross-field example](./implementation-guide.instructions.md#customizediff-validation-patterns).
 
 ### String Validation
+
+The patterns, lengths and enum values below illustrate individual fields, not Azure-wide limits. Under `IMPL-SCHEMA-001` through `IMPL-SCHEMA-005`, verify what the target accepts before choosing a validator. For example, a name pattern for one resource does not establish the alphabet, length or reserved names for another.
 
 ```go
 // Basic string validation
@@ -163,7 +161,7 @@ If this guide conflicts with the implementation contract, follow the contract an
     ),
 },
 
-// Manual enum validation (when SDK doesn't provide function)
+// Manual enum validation when the SDK has no matching helper
 "sku_name": {
     Type:     pluginsdk.TypeString,
     Required: true,
@@ -210,16 +208,13 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Validation Placement
 
-- Reuse and compose established validators inline when they express the constraint, for example `commonids.Validate...`, `validation.StringInSlice(...)`, or nested `validation.All(...)` and `validation.Any(...)` composition.
-- Do not create a custom wrapper function, `validate/` file, or wrapper-only unit test merely because understandable helper composition spans several lines or uses nested combinators.
-- Move validation into the same service's `validate/` folder only when it requires genuinely complex bespoke logic, such as substantial custom control flow, loops, custom parsing, or multi-stage checks that cannot remain clear through established helper composition.
-- Add a matching unit test file under that same `validate/` folder for genuinely complex bespoke validation.
-- Do not leave genuinely complex custom validation in a long anonymous inline `ValidateFunc` closure.
-- Do not treat untouched legacy validator placement as a standalone cleanup requirement.
+Apply `IMPL-EVID-002` and `IMPL-SCHEMA-005` in the [implementation contract](./implementation-compliance-contract.instructions.md). Check the generated SDK, `commonids`, `internal/tf/validation` and the service's `validate` package. Compare accepted and rejected inputs, not just function names. If the target's requirements are unclear, identify the missing evidence rather than tightening validation.
+
+Use a matching helper directly. If none fits, a readable combination of helpers or a short local check such as parsing one date can stay inline. The reason to extract a validator is the custom logic it owns, not the number of lines or the placement of unrelated legacy code.
 
 ### Custom Validation Functions
 
-Prefer inline composition when established helpers express the complete constraint:
+**Inline composition.** Suppose a path must be nonempty and only the root path may start with `/`. The following accepts `/` and `reports`, but not `/reports` or `""`. A named wrapper would add no behavior.
 
 ```go
 "{{FIELD_NAME}}": {
@@ -232,93 +227,56 @@ Prefer inline composition when established helpers express the complete constrai
             validation.StringInSlice([]string{"/"}, false),
         ),
     ),
+},
+```
+
+**Service-local validation.** Suppose a string must contain two unsigned 64-bit decimal integers separated by `-`, with the first strictly smaller than the second. This is an illustrative input format, not a general rule for ranges. If the target allows equal endpoints or a single value, this validator does not fit.
+
+When no existing validator covers that format and ordering, put the parsing and comparison in `validate/ordered_range.go` rather than a long anonymous `ValidateFunc` in the schema:
+
+```go
+func OrderedRange(v any, k string) ([]string, []error) {
+    value, ok := v.(string)
+    if !ok {
+        return nil, []error{fmt.Errorf("expected `%s` to be a string", k)}
+    }
+
+    left, right, found := strings.Cut(value, "-")
+    if !found {
+        return nil, []error{fmt.Errorf("expected `%s` in the form `start-end`", k)}
+    }
+
+    start, err := strconv.ParseUint(left, 10, 64)
+    if err != nil {
+        return nil, []error{fmt.Errorf("invalid start of `%s`: %+v", k, err)}
+    }
+
+    end, err := strconv.ParseUint(right, 10, 64)
+    if err != nil {
+        return nil, []error{fmt.Errorf("invalid end of `%s`: %+v", k, err)}
+    }
+
+    if start >= end {
+        return nil, []error{fmt.Errorf("the start of `%s` must be less than the end", k)}
+    }
+
+    return nil, nil
 }
 ```
 
-Use service-local named helpers under `validate/` for genuinely complex bespoke validation:
+The schema references the validator directly:
 
 ```go
-// Azure resource name validation
-func ValidateAzureResourceName(v interface{}, k string) (warnings []string, errors []error) {
-    value := v.(string)
-
-    // Validate length
-    if len(value) < 1 || len(value) > 64 {
-        errors = append(errors, fmt.Errorf("property `%s` must be between 1 and 64 characters, got %d", k, len(value)))
-        return warnings, errors
-    }
-
-    // Validate allowed characters only (prevent injection)
-    allowedPattern := regexp.MustCompile(`^[a-zA-Z0-9-_]+$`)
-    if !allowedPattern.MatchString(value) {
-        errors = append(errors, fmt.Errorf("property `%s` can only contain alphanumeric characters, hyphens, and underscores", k))
-        return warnings, errors
-    }
-
-    // Azure Storage Account specific reserved names
-    reservedNames := []string{"admin", "root", "system", "default"}
-    for _, reserved := range reservedNames {
-        if strings.EqualFold(value, reserved) {
-            errors = append(errors, fmt.Errorf("property `%s` cannot use reserved name `%s`", k, reserved))
-            return warnings, errors
-        }
-    }
-
-    return warnings, errors
-}
-
-// SQL injection prevention
-func ValidateSQLResourceName(v interface{}, k string) (warnings []string, errors []error) {
-    value := v.(string)
-
-    // Check for SQL injection patterns
-    sqlInjectionPatterns := []string{
-        "'", "\"", ";", "--", "/*", "*/", "xp_", "sp_", "exec", "execute",
-        "select", "insert", "update", "delete", "drop", "create", "alter",
-    }
-
-    lowerValue := strings.ToLower(value)
-    for _, pattern := range sqlInjectionPatterns {
-        if strings.Contains(lowerValue, pattern) {
-            errors = append(errors, fmt.Errorf("property `%s` cannot contain potentially unsafe characters or SQL keywords", k))
-            return warnings, errors
-        }
-    }
-
-    return warnings, errors
-}
-```
-
-Avoid embedding genuinely complex custom logic inline when it would hide the schema shape:
-
-```go
-// AVOID - bespoke validation hidden inside the schema
-"{{FIELD_NAME}}": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: func(v interface{}, k string) (warnings []string, errors []error) {
-        value := v.(string)
-        if len(value) < 1 || len(value) > 64 {
-            errors = append(errors, fmt.Errorf("property `%s` must be between 1 and 64 characters", k))
-        }
-        if strings.Contains(value, " ") {
-            errors = append(errors, fmt.Errorf("property `%s` cannot contain spaces", k))
-        }
-        return warnings, errors
-    },
-}
-
-// PREFERRED - named helper keeps the schema readable and reusable
 "{{FIELD_NAME}}": {
     Type:         pluginsdk.TypeString,
     Required:     true,
-    ValidateFunc: validate.{{VALIDATOR_NAME}},
-}
+    ValidateFunc: validate.OrderedRange,
+},
 ```
 
-<a id="⚙️-azure-specific-schema-patterns"></a>
+Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./testing-compliance-contract.instructions.md), explain in `validate/ordered_range_test.go` why checking the format alone misses invalid ordering. Accept `9-10` and reject `10-9`, `9-9` and malformed input. These cases exercise the provider's decision, not SDK error text.
 
-## ⚙️ Azure-Specific Schema Patterns
+## Azure-Specific Schema Patterns
 
 ### Common Azure Schema Helpers
 
@@ -869,9 +827,7 @@ For the authoritative requirements on list cardinality, non-empty optional `Type
 
 For a verified cross-field constraint inside a block, see the [nested raw-value example](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern). The schema gives the block its type, but cannot tell you that its elements or their values are known during planning.
 
-<a id="🏗️-complex-schema-patterns"></a>
-
-## 🏗️ Complex Schema Patterns
+## Complex Schema Patterns
 
 ### Advanced Schema Patterns
 
@@ -1009,9 +965,7 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
     ValidateFunc: validation.IntAtLeast(1),
 },
 ```
-<a id="🔍-field-naming-standards"></a>
-
-## 🔍 Field Naming Standards
+## Field Naming Standards
 
 ### Descriptive Field Names
 
@@ -1122,9 +1076,7 @@ Official upstream references:
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md`
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-naming.md`
 
-<a id="🧪-testing-schema-patterns"></a>
-
-## 🧪 Testing Schema Patterns
+## Testing Schema Patterns
 
 ### Advanced Configuration Testing
 
@@ -1224,9 +1176,7 @@ func TestAccResource_optionalComputedDefaultRestoration(t *testing.T) {
 }
 ```
 
-<a id="🔧-test-configuration-helpers"></a>
-
-## 🔧 Test Configuration Helpers
+## Test Configuration Helpers
 
 ### Advanced Pattern Helpers
 
@@ -1328,18 +1278,18 @@ resource "azurerm_resource" "test" {
 }
 ```
 
-## 📚 Related Implementation Guidance (On-Demand)
+## Related Implementation Guidance (On-Demand)
 
 ### **Core Implementation**
-- 🏗️ **Implementation Guide**: [implementation-guide.instructions.md](./implementation-guide.instructions.md) - Complete implementation patterns with schema integration
-- ☁️ **Azure Patterns**: [azure-patterns.instructions.md](./azure-patterns.instructions.md) - Azure-specific schema behaviors and the "None" pattern
+- **Implementation Guide**: [implementation-guide.instructions.md](./implementation-guide.instructions.md) - Complete implementation patterns with schema integration
+- **Azure Patterns**: [azure-patterns.instructions.md](./azure-patterns.instructions.md) - Azure-specific schema behaviors and the "None" pattern
 
 ### **Testing & Validation**
-- 🧪 **Testing Guidelines**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Schema validation testing patterns
-- ❌ **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Schema validation error handling
+- **Testing Guidelines**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Schema validation testing patterns
+- **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Schema validation error handling
 
 ### **Documentation & Standards**
-- 📝 **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
-- 🏢 **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
+- **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
+- **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
 
 <!-- SCHEMA-PATTERNS-EOF -->

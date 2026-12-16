@@ -12,9 +12,7 @@ When selected, read this guide to EOF and verify `PERFORMANCE-OPTIMIZATION-EOF` 
 Performance optimization patterns and efficiency guidelines for the Terraform AzureRM provider including Azure API optimization, resource management, and scalability considerations.
 
 
-<a id="⚡-azure-api-efficiency-patterns"></a>
-
-## ⚡ Azure API Efficiency Patterns
+## Azure API Efficiency Patterns
 
 ### Avoid Redundant Create Lookups
 
@@ -66,9 +64,7 @@ func processResourcesInParallel(ctx context.Context, resources []Resource) error
 }
 ```
 
-<a id="🔄-resource-management-optimization"></a>
-
-## 🔄 Resource Management Optimization
+## Resource Management Optimization
 
 ### Efficient State Management
 
@@ -160,9 +156,7 @@ func (c *CachedClient) GetWithCache(ctx context.Context, id string) (interface{}
 }
 ```
 
-<a id="📊-monitoring--observability-patterns"></a>
-
-## 📊 Monitoring & Observability Patterns
+## Monitoring & Observability Patterns
 
 ### Timing a Slow Lookup
 
@@ -202,9 +196,7 @@ func collectMetrics(operation string, duration time.Duration, success bool) {
 }
 ```
 
-<a id="🚀-scalability-patterns"></a>
-
-## 🚀 Scalability Patterns
+## Scalability Patterns
 
 ### Resource Dependency Optimization
 

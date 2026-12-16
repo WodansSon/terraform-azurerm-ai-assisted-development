@@ -18,9 +18,9 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 
 **Related Guidelines:**
-- 🏗️ **Core Implementation**: [implementation-guide.instructions.md](./implementation-guide.instructions.md) - Main coding standards and patterns
-- ☁️ **Azure Patterns**: [azure-patterns.instructions.md](./azure-patterns.instructions.md) - PATCH operations, CustomizeDiff validation, Azure-specific behaviors
-- 🧪 **Testing Standards**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Comprehensive test requirements and patterns
+- **Core Implementation**: [implementation-guide.instructions.md](./implementation-guide.instructions.md) - Main coding standards and patterns
+- **Azure Patterns**: [azure-patterns.instructions.md](./azure-patterns.instructions.md) - PATCH operations, CustomizeDiff validation, Azure-specific behaviors
+- **Testing Standards**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Comprehensive test requirements and patterns
 
 
 ## Comment Discipline Heuristics
@@ -51,7 +51,7 @@ The following heuristics apply to discretionary comments only.
 2. Is this an Azure API quirk? -> **MAYBE: Comment acceptable**
 3. Is this self-explanatory? -> **YES: NO COMMENT**
 
-**🔍 Useful review prompts:**
+**Useful review prompts:**
 When a comment seems necessary, the reviewer should still be able to explain:
 - Which of the 4 exception cases applies?
 - Why code cannot be self-explanatory?
@@ -59,7 +59,7 @@ When a comment seems necessary, the reviewer should still be able to explain:
 
 **FINAL CHECK:** "Can I eliminate this comment through better code?"
 
-### 🚫 Common Comment Red Flags
+### Common Comment Red Flags
 
 These are the first comment categories to challenge during review:
 - Variable assignments, struct initialization, basic operations
@@ -91,9 +91,7 @@ Before adding a discretionary comment, ask:
 
 ---
 
-<a id="🎯-strategic-decision-making-guidance"></a>
-
-## 🎯 Strategic Decision-Making Guidance
+## Strategic Decision-Making Guidance
 
 **Implementation Context Awareness**: When making coding decisions during pair programming, always consider:
 
@@ -210,9 +208,7 @@ Before adding a discretionary comment, ask:
 
 ---
 
-<a id="⚡-quick-decision-trees"></a>
-
-## ⚡ Quick Decision Trees
+## Quick Decision Trees
 
 ### Comment examples
 
@@ -240,16 +236,14 @@ For a single argument, first check whether the schema can express the constraint
 
 ---
 
-<a id="📊-performance-metrics--success-indicators"></a>
-
-## 📊 Performance Metrics & Success Indicators
+## Performance Metrics & Success Indicators
 
 ### **Real-Time Decision Quality Checklist**
-- ✅ **Comment Decision**: Check the reason for the comment against the applicable contract
-- ✅ **Cross-Pattern Check**: Shared constraints verified against each affected variant
-- ✅ **Azure Integration**: Check all applicable request, polling and error paths
-- ✅ **Quality Gate**: Pre-submission validation criteria met
-- ✅ **Consistency**: Related implementations checked for alignment
+- **Comment Decision**: Check the reason for the comment against the applicable contract
+- **Cross-Pattern Check**: Shared constraints verified against each affected variant
+- **Azure Integration**: Check all applicable request, polling and error paths
+- **Quality Gate**: Pre-submission validation criteria met
+- **Consistency**: Related implementations checked for alignment
 
 ### **Session Performance Indicators**
 - **High Performance**: 90%+ decisions made using decision trees
@@ -264,9 +258,7 @@ For a single argument, first check whether the schema can express the constraint
 
 ---
 
-<a id="🎯-context-aware-ai-optimization"></a>
-
-## 🎯 Context-Aware AI Optimization
+## Context-Aware AI Optimization
 
 ### **Session Context Indicators**
 - **Active Development**: User actively coding -> Apply real-time decision trees

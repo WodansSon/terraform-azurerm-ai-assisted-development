@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standalone documentation review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "terraformName", "docFile", "docType", "status", "snapshot", "checks",
+    "strengths", "observations", "notes", "notesCoverage", "issues", "result", "assessment"
+  ],
+  "properties": {
+    "terraformName": { "$ref": "#/$defs/line" },
+    "docFile": { "$ref": "#/$defs/line" },
+    "docType": { "enum": ["Resource", "Data Source", "List Resource", "Ephemeral Resource", "Function"] },
+    "status": { "enum": ["Valid", "Invalid"] },
+    "snapshot": {
+      "type": "object",
+      "required": [
+        "Schema File(s)", "Required Args", "Optional Args", "Next-major Deprecated Fields",
+        "Computed Attributes", "ForceNew Fields", "Cross-field Constraints",
+        "Diff-time Constraints", "Implicit Behavior Constraints"
+      ],
+      "maxProperties": 9,
+      "additionalProperties": { "$ref": "#/$defs/line" }
+    },
+    "checks": {
+      "type": "object",
+      "required": [
+        "Frontmatter", "Section Order", "Argument Ordering", "Argument Bullet Conciseness",
+        "Nested Block Field Ordering", "Schema Shape", "Attributes Coverage", "ForceNew Wording",
+        "Conditional Notes", "Note Notation", "Note Accuracy", "Timeouts Readability", "Import Text",
+        "Import Example", "Link Locales", "Examples", "Example Invariants", "Example name Values"
+      ],
+      "maxProperties": 18,
+      "additionalProperties": { "$ref": "#/$defs/line" }
+    },
+    "strengths": { "$ref": "#/$defs/lines" },
+    "observations": { "$ref": "#/$defs/lines" },
+    "notes": { "$ref": "#/$defs/line" },
+    "notesCoverage": { "$ref": "#/$defs/line" },
+    "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } },
+    "result": { "enum": ["Pass", "Needs Changes"] },
+    "patchSummary": { "$ref": "#/$defs/lines", "minItems": 3, "maxItems": 6 },
+    "assessment": { "$ref": "#/$defs/line" }
+  },
+  "if": { "properties": { "issues": { "maxItems": 0 } } },
+  "then": {
+    "properties": { "status": { "const": "Valid" }, "result": { "const": "Pass" }, "patchSummary": false }
+  },
+  "else": {
+    "properties": { "status": { "const": "Invalid" }, "result": { "const": "Needs Changes" } },
+    "required": ["patchSummary"]
+  },
+  "$defs": {
+    "line": { "type": "string", "pattern": "^(?![\\s\\S]*[\\r\\n])(?=.*\\S).*" },
+    "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority", "summary", "location", "ruleIds", "evidence", "impact",
+        "suggestion", "fixTitle", "fix"
+      ],
+      "properties": {
+        "priority": { "enum": ["Critical", "High", "Medium", "Low"] },
+        "summary": { "$ref": "#/$defs/line" },
+        "location": { "$ref": "#/$defs/line" },
+        "ruleIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^DOCS-(?!PRESENT-)[A-Z]+-[0-9]{3}[A-Z]*$" }
+        },
+        "evidence": { "$ref": "#/$defs/line" },
+        "impact": { "$ref": "#/$defs/line" },
+        "suggestion": { "$ref": "#/$defs/line" },
+        "fixTitle": { "$ref": "#/$defs/line" },
+        "fix": { "$ref": "#/$defs/line" }
+      }
+    }
+  }
+}

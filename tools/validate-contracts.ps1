@@ -39,6 +39,14 @@ $markerPrefixes = @{
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 
 $consumerRuleReferenceRequirements = @{
+    '.github/instructions/docs-review-presentation-compliance-contract.instructions.md' = @(
+        foreach ($skill in 'code-review-docs', 'docs-review-presentation') {
+            [PSCustomObject]@{
+                path = ".github/skills/$skill/SKILL.md"
+                ruleIds = @('DOCS-PRESENT-001')
+            }
+        }
+    )
     '.github/instructions/implementation-compliance-contract.instructions.md' = @(
         foreach ($path in @(
             '.github/skills/review-reviewer/SKILL.md'
@@ -856,9 +864,31 @@ $guidanceErrors = @(
             }
         }
     }
+    $docsSchema = '.github/instructions/docs-review-presentation-input.schema.json'
+    foreach ($path in @(
+        '.github/instructions/docs-review-presentation-compliance-contract.instructions.md'
+        $docsSchema
+        '.github/skills/docs-review-presentation/SKILL.md'
+    )) {
+        if ($payload -cnotcontains $path) {
+            "Missing documentation presentation dependency in manifest: $path"
+        }
+    }
     foreach ($path in $payload) {
         if ($path -like '*.md' -and (Select-String -LiteralPath (Join-Path $resolvedRootPath $path) -SimpleMatch 'AGENTS-EOF' -Quiet)) {
             "Runtime guidance must not depend on the toolkit maintainer marker: $path"
+        }
+        $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
+        $main = Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/copilot-instructions.md')
+        foreach ($file in @($guidanceFiles) + $main) {
+            $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
+            if ($path -in @('.github/instructions/review-presentation-compliance-contract.instructions.md',
+                             '.github/instructions/docs-review-presentation-compliance-contract.instructions.md')) { continue }
+            foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji) {
+                if ($path -match '^\.github/skills/code-review-(local|committed)-changes/SKILL\.md$' -and
+                    $hit.Line -cmatch '^\s*- `\u2620\uFE0F Argh! .+ \u2620\uFE0F`$') { continue }
+                "${path}:$($hit.LineNumber): Use plain text outside review templates and pirate hard stops"
+            }
         }
     }
     foreach ($file in $files) {
@@ -867,9 +897,14 @@ $guidanceErrors = @(
         foreach ($message in (Get-EofErrors -File $file -Lines $lines)) {
             "${path}: $message"
         }
+        if ($file.Directory.Name -in 'code-review-docs', 'docs-review-presentation' -and
+            -not ($lines -cmatch ('Read `{0}` to EOF' -f [regex]::Escape($docsSchema)))) {
+            "${path}: Must read $docsSchema to EOF"
+        }
 
         $prerequisites = switch -Wildcard ($file.Directory.Name) {
             'code-review-*-changes' { $skills | Where-Object { $_.Directory.Name -like 'review-*' } }
+            'code-review-docs' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/docs-review-presentation/SKILL.md') }
             'draft-pr-description' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/pr-description/SKILL.md') }
             '*-maintenance' { $agents }
         }

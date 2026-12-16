@@ -689,9 +689,12 @@ function Get-TaskProfile {
             includeSampleOutput = $true
         }
         "code-review-docs" = [ordered]@{
-            expectedRules = @("DOCS-ARG-*", "DOCS-NOTE-*", "DOCS-WORD-*")
+            expectedRules = @("DOCS-ARG-*", "DOCS-NOTE-*", "DOCS-WORD-*", "DOCS-PRESENT-*")
             expectedTools = [ordered]@{}
-            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "DETAILED TECHNICAL REVIEW", "ISSUES") }
+            outputChecks = [ordered]@{ mustHaveSections = @(
+                "Code Review - Docs", "COMPLIANCE RESULT", "SCHEMA SNAPSHOT", "DOC STANDARDS CHECK",
+                "STRENGTHS", "OBSERVATIONS", "ISSUES", "MINIMAL FIXES (PATCH-READY)", "OVERALL ASSESSMENT"
+            ) }
             includeSampleOutput = $true
         }
         "docs-writer" = [ordered]@{

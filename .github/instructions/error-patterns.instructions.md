@@ -14,33 +14,29 @@ Use this guide for provider-standard error wording, error handling patterns, and
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
 
-<a id="🚨-critical-console-line-wrapping-detection-policy-🚨"></a>
-
-## 🚨 **CRITICAL: CONSOLE LINE WRAPPING DETECTION POLICY** 🚨**
+## **CRITICAL: CONSOLE LINE WRAPPING DETECTION POLICY**
 
 **CONSOLE LINE WRAPPING WARNING**: When reviewing `git` diff output in terminal/console, be aware that long lines may wrap and appear malformed. Always verify actual file content for syntax validation, especially for `JSON`, `YAML`, or structured data files. Console wrapping can make valid syntax appear broken.
 
 **VERIFICATION PROTOCOL FOR SUSPECTED ISSUES**:
 
-🔍 **MANDATORY VERIFICATION STEPS:**
+**MANDATORY VERIFICATION STEPS:**
 - **STOP**: If text appears broken/fragmented, this is likely console wrapping.
 - **VERIFY**: Use `Get-Content filename` (PowerShell) or `cat filename` (bash) to check actual file content.
 - **VALIDATE**: For JSON/structured files, use `Get-Content file.json | ConvertFrom-Json` (PowerShell) or `jq "." file.json` (bash).
 
-### 🚨 **Console Wrapping Red Flags:**
-- ❌ Text breaks mid-sentence or mid-word without logical reason
-- ❌ Missing closing quotes/brackets that don't make sense contextually
-- ❌ Fragmented lines that appear to continue elsewhere in the diff
-- ❌ Content looks syntactically invalid but conceptually correct
-- ❌ Long lines in git diff output that suddenly break
+### **Console Wrapping Red Flags:**
+- Text breaks mid-sentence or mid-word without logical reason
+- Missing closing quotes/brackets that don't make sense contextually
+- Fragmented lines that appear to continue elsewhere in the diff
+- Content looks syntactically invalid but conceptually correct
+- Long lines in git diff output that suddenly break
 
-### ✅ **GOLDEN RULE**: If actual file content is valid → acknowledge console wrapping → do NOT flag as corruption
+### **GOLDEN RULE**: If actual file content is valid → acknowledge console wrapping → do NOT flag as corruption
 
 ---
 
-<a id="💬-error-message-standards"></a>
-
-## 💬 Error Message Standards
+## Error Message Standards
 
 ### Field Names and Values with Backticks
 
@@ -139,9 +135,7 @@ return fmt.Errorf("`mode` doesn't support `%s`", mode)
 
 ---
 
-<a id="🔍-error-patterns-for-typed-resources"></a>
-
-## 🔍 Error Patterns for Typed Resources
+## Error Patterns for Typed Resources
 
 ### Typed Resource Error Patterns
 
@@ -161,9 +155,7 @@ if err != nil {
 
 ---
 
-<a id="🔍-error-patterns-for-untyped-resources"></a>
-
-## 🔍 Error Patterns for UnTyped Resources
+## Error Patterns for UnTyped Resources
 
 ### UnTyped Resource Error Patterns
 
@@ -230,9 +222,7 @@ if err != nil {
 
 ---
 
-<a id="🐛-debugging-patterns"></a>
-
-## 🐛 Debugging Patterns
+## Debugging Patterns
 
 ### Diagnosing a removed value that returns after an update
 
@@ -262,9 +252,7 @@ If the parent is omitted, no nested reset reaches the service. In the [policy ex
 
 ---
 
-<a id="🔄-state-management-errors"></a>
-
-## 🔄 State Management Errors
+## State Management Errors
 
 ### Import Conflict Detection
 
@@ -300,7 +288,7 @@ The [untyped Create handler](https://github.com/hashicorp/terraform-provider-azu
 
 ---
 
-## 🚨 Common Error Scenarios
+## Common Error Scenarios
 
 ### Azure API Rate Limiting
 
@@ -406,7 +394,7 @@ The `internal/tf/validation` helpers express the example's name and priority con
 
 ---
 
-## 🏗️ Error Recovery Patterns
+## Error Recovery Patterns
 
 ### Distinguish an omitted block from an expansion error
 
@@ -449,19 +437,19 @@ properties.FeatureEnabled = enabled
 - **Polling an accepted operation** checks its status or reads the object; it does not resubmit the write. Use the operation context and the service's completion criteria. For example, a not-found response during a documented post-create replication delay may mean “not visible yet”; the same response during a normal managed resource Read has a different meaning.
 - **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`custom-poller-migration`](../skills/custom-poller-migration/SKILL.md) under `IMPL-WF-001A`.
 
-## 📚 Related Implementation Guidance (On-Demand)
+## Related Implementation Guidance (On-Demand)
 
 ### **Core Implementation**
-- 🏗️ **Implementation Guide**: [implementation-guide.instructions.md](./implementation-guide.instructions.md) - Complete error handling patterns
-- ☁️ **Azure Patterns**: [azure-patterns.instructions.md](./azure-patterns.instructions.md) - Azure-specific error scenarios
+- **Implementation Guide**: [implementation-guide.instructions.md](./implementation-guide.instructions.md) - Complete error handling patterns
+- **Azure Patterns**: [azure-patterns.instructions.md](./azure-patterns.instructions.md) - Azure-specific error scenarios
 
 ### **Testing & Debugging**
-- 🧪 **Testing Guidelines**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Error testing patterns
-- 🔧 **Troubleshooting**: [troubleshooting-decision-trees.instructions.md](./troubleshooting-decision-trees.instructions.md) - Error diagnosis workflows
+- **Testing Guidelines**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Error testing patterns
+- **Troubleshooting**: [troubleshooting-decision-trees.instructions.md](./troubleshooting-decision-trees.instructions.md) - Error diagnosis workflows
 
 ### **Quality & Validation**
-- 📐 **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Validation error patterns
-- 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Error message standards
+- **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Validation error patterns
+- **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Error message standards
 
 ---
 

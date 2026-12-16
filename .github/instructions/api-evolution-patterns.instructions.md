@@ -9,9 +9,7 @@ This guide is a companion to the [implementation contract](./implementation-comp
 
 When selected, read this guide to EOF and verify `API-EVOLUTION-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
-<a id="azure-api-version-management"></a>
-
-## 🔄 Azure API Version Management
+## Azure API Version Management
 
 ### Worked example: a field needs a newer service API
 
@@ -30,9 +28,7 @@ For example, if the newer model renames a property, map the existing Terraform a
 - A GET for a placeholder object can fail because the object does not exist or the caller lacks access. Neither result shows that the service needs an older API. Handle the actual operation's error instead of probing a series of versions.
 - A provider setting can change how an operation uses the selected client. For example, the [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) reads the overwrite setting to decide whether to perform an import check. It does not choose an SDK version. Check the provider revision's feature definitions before referencing a flag.
 
-<a id="backward-compatibility-patterns"></a>
-
-## ⬆️ Backward Compatibility Patterns
+## Backward Compatibility Patterns
 
 ### Worked example: rename an optional boolean
 
@@ -88,9 +84,7 @@ The [configuration check](https://github.com/hashicorp/terraform-provider-azurer
 
 Trace the same setting through Update and Read. For example, after changing the old argument from `true` to `false`, refresh and plan again with that configuration. A stale `true` in the replacement field must not override the explicit change. Exercise the replacement name in next-major mode as well.
 
-<a id="migration-strategies"></a>
-
-## 🚀 Migration Strategies
+## Migration Strategies
 
 ### Separate configuration changes from stored state
 
@@ -105,9 +99,7 @@ Independently, inspect state written by the previous provider. Can the new schem
 
 If the stored representation needs transforming, follow the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns) under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command](https://developer.hashicorp.com/terraform/cli/commands/state/replace-provider) changes which provider manages resources in state; it does not rename arguments.
 
-<a id="deprecation-management"></a>
-
-## 📊 Deprecation Management
+## Deprecation Management
 
 ### Communicate the rename
 

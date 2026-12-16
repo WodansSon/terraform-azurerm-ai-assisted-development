@@ -1,26 +1,75 @@
-# 📋 **Code Review**: docs function page-shape regression ## 📊 **CHANGE SUMMARY**
-- **Files Changed**: 1 files (0 new, 1 modified, 0 deleted)
-- **Scale**: 5 insertions, 2 deletions
-- **Branch**: fixture/docs-function-shape vs origin/main
-- **Scope**: updates a function docs page but drifts toward ordinary resource-doc structure and examples ## 📁 **FILES CHANGED** **Modified Files:**
-- `website/docs/functions/example_parse_resource_id.html.markdown` ## 🎯 **PRIMARY CHANGES ANALYSIS**
-The docs update changes a function page, but it uses the ordinary resource title and section form, omits the required runtime-support note, and does not show the provider-defined function call pattern. ## 📋 **DETAILED TECHNICAL REVIEW** ### 🔄 **RECURSION PREVENTION**
-- **File Skipped**: none ### 🔍 **STANDARDS CHECK**
-- **Contract**: docs compliance contract applied
-- **Repo Guidance**: documentation guidance loaded
-- **Scope Rules**: docs-only review path applied
-- **Docs Contract**: `DOCS-STRUCT-*`, `DOCS-WORD-003`, and `DOCS-EX-025` were directly relevant
-- **Notes**: the review treats `website/docs/functions/**` as a first-class docs type instead of forcing ordinary resource-doc expectations onto the page ### 🧰 **AZPROVIDERLINT**
-- **Version**: n/a
-- **Status**: Not applicable
-- **Run Scope**: n/a
-- **Issue Count**: 0
-- **Summary**: docs-only scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
-- The review stays grounded in the function doc type rather than treating the page like a generic resource page. ### 🟡 **OBSERVATIONS**
-- The correct remediation is structural: restore the function title, runtime-support note, and provider-defined function example shape. ### 🔴 **ISSUES**
-- This page is under `website/docs/functions/`, so it should use the `Function:` title form, the required provider-defined function runtime-support note, and the function-specific `Signature` / `Arguments` structure.
-- The example should call the documented function through `provider::azurerm::<name>(...)` rather than behaving like an ordinary resource or data source example. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
-- Rewrite the page to use the function doc structure: `# Function: example_parse_resource_id`, the required runtime-support note, function-call examples using `provider::azurerm::example_parse_resource_id(...)`, `## Signature`, and `## Arguments`. ### 🔄 **FUTURE CONSIDERATIONS**
-- Keep function docs benchmarked separately from ordinary resource and data source pages so `/code-review-docs` does not regress back to the wrong doc type. ## 🏆 **OVERALL ASSESSMENT**
-The page is not following the function doc type yet and should be corrected before merge.
+# 📋 **Code Review - Docs**: example_parse_resource_id
+
+## 📌 **COMPLIANCE RESULT**
+- **Status**: Invalid
+- **Doc File**: website/docs/functions/example_parse_resource_id.html.markdown
+- **Doc Type**: Function
+
+## 🧾 **SCHEMA SNAPSHOT**
+- **Schema File(s)**: Not shown in this fixture
+- **Required Args**: Not shown in this fixture
+- **Optional Args**: Not shown in this fixture
+- **Next-major Deprecated Fields**: Not shown in this fixture
+- **Computed Attributes**: Not shown in this fixture
+- **ForceNew Fields**: Not shown in this fixture
+- **Cross-field Constraints**: Not shown in this fixture
+- **Diff-time Constraints**: Not shown in this fixture
+- **Implicit Behavior Constraints**: Not shown in this fixture
+
+## 📊 **DOC STANDARDS CHECK**
+- **Frontmatter**: Not shown in this fixture
+- **Section Order**: Fail: missing runtime note and function sections.
+- **Argument Ordering**: Not shown in this fixture
+- **Argument Bullet Conciseness**: Not shown in this fixture
+- **Nested Block Field Ordering**: Not shown in this fixture
+- **Schema Shape**: Not shown in this fixture
+- **Attributes Coverage**: Not shown in this fixture
+- **ForceNew Wording**: Not shown in this fixture
+- **Conditional Notes**: Not shown in this fixture
+- **Note Notation**: Not shown in this fixture
+- **Note Accuracy**: Not shown in this fixture
+- **Timeouts Readability**: Not shown in this fixture
+- **Import Text**: Not shown in this fixture
+- **Import Example**: Not shown in this fixture
+- **Link Locales**: Not shown in this fixture
+- **Examples**: Fail: the data block does not call the function.
+- **Example Invariants**: Fail: missing provider-qualified call.
+- **Example `name` Values**: Not shown in this fixture
+
+## 🟢 **STRENGTHS**
+- The filename identifies the target function.
+
+## 🔵 **OBSERVATIONS**
+- Scope: only the supplied synthetic excerpt is assessed.
+- Notes: The example covers page shape, not the full schema.
+- Required notes coverage: One required runtime note, none present.
+
+## 🔴 **ISSUES** (only actual problems)
+### 🔴 Function Signature and Runtime Requirements Are Missing
+- ⚠️ **Impact**: Readers cannot determine how to call the function or which versions support it.
+- 🔍 **Evidence**: Introduction and reference sections — The function page uses a resource introduction and argument reference without a signature or runtime note. (`DOCS-STRUCT-001`, `DOCS-STRUCT-004`, `DOCS-STRUCT-005`, `DOCS-STRUCT-008`)
+- 🔧 **Suggested Change**: Restore the function-specific sections. (Fix 1)
+
+### 🔴 Example Queries a Data Source Instead of Calling the Function
+- ⚠️ **Impact**: Readers cannot use the example to invoke the documented function.
+- 🔍 **Evidence**: Example Usage — The filename identifies `example_parse_resource_id`, but the example only queries a data source. The fixture supplies no parameter list. (`DOCS-EX-025`)
+- 🔧 **Suggested Change**: Demonstrate the provider-qualified call. (Fix 2)
+
+## 🛠️ **MINIMAL FIXES (PATCH-READY)**
+### 🔧 Fix 1: Correct the Function Page
+Use `Function: example_parse_resource_id`, then `~> **Note:** Provider-defined functions are supported in Terraform 1.8 and later, and are available from version 4.0 of the provider.` Describe parsing, then order the sections as `Example Usage`, `Signature`, `Arguments`.
+
+### 🔧 Fix 2: Correct the Function Example
+Show `provider::azurerm::example_parse_resource_id(...)` using the parameters from the function definition. Do not infer parameter values from the unrelated data source.
+
+## 🏆 **OVERALL ASSESSMENT**
+**Result:** Needs Changes
+
+**Fix coverage:** All reported 🔴 Issues have concrete fix steps in MINIMAL FIXES.
+- Would restore the title and runtime note.
+- Would use the function reference sections.
+- Would demonstrate the provider-qualified invocation.
+
+Restore the function page and verify the signature against its definition before filling in arguments.
+
+Do you want me to apply a patch?

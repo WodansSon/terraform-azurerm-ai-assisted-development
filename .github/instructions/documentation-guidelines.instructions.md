@@ -84,7 +84,7 @@ Practical authoring reminders:
 - For function pages, prefer examples that call `provider::azurerm::<name>(...)` directly and add provider/output/import scaffolding only when needed to make the example runnable.
 - When a rule needs exact wording or ordering, look up the contract instead of relying on memory.
 
-## 🧾 List Resource Documentation Guidance
+## List Resource Documentation Guidance
 
 List-resource documentation is written manually under `website/docs/list-resources/`.
 
@@ -98,7 +98,7 @@ Companion guidance:
 - Do not add an `Import` section for list-resource docs.
 - List-resource docs are manual and should not rely on the standard website scaffold flow.
 
-## ⚡ Ephemeral Resource Documentation Guidance
+## Ephemeral Resource Documentation Guidance
 
 Ephemeral-resource documentation is written manually under `website/docs/ephemeral-resources/`.
 
@@ -112,7 +112,7 @@ Companion guidance:
 - Do not add an `Import` section for ephemeral-resource docs.
 - Ephemeral-resource docs are manual and should not rely on the standard website scaffold flow.
 
-## 🔧 Function Documentation Guidance
+## Function Documentation Guidance
 
 Function documentation is written manually under `website/docs/functions/`.
 
@@ -367,15 +367,13 @@ When the wording is not already obvious from the page:
 - Do not invent fields that are not in the schema.
 - Keep examples realistic and minimal; include only required fields unless an optional field is required to demonstrate behavior.
 
-<a id="🚨-critical-pre-implementation-requirements-🚨"></a>
-
-## 🚨 **CRITICAL: PRE-IMPLEMENTATION REQUIREMENTS** 🚨
+## **CRITICAL: PRE-IMPLEMENTATION REQUIREMENTS**
 
 The `docs-writer` skill owns the pre-edit documentation workflow.
 
 Before documentation changes:
 
-- read the note-formatting guidance at <a href="#📋-provider-documentation-standards-note-formatting">Provider Documentation Standards (Note Formatting)</a>
+- read the note-formatting guidance at [Provider Documentation Standards (Note Formatting)](#provider-documentation-standards-note-formatting)
 - categorize note content as informational, warning, or caution before adding or changing note blocks
 - use the skill and the docs contract as the workflow authority; use this file as the note-formatting and heuristics reference
 
@@ -387,9 +385,7 @@ High-signal mistakes to avoid:
 
 ---
 
-<a id="📚-key-differences-resources-vs-data-sources"></a>
-
-## 📚 Key Differences: Resources vs Data Sources
+## Key Differences: Resources vs Data Sources
 
 **Language Patterns:**
 - **Resources**: Use action verbs - `Manages`, `Creates`, `Configures`
@@ -412,9 +408,7 @@ High-signal mistakes to avoid:
 
 ---
 
-<a id="🏗️-documentation-structure"></a>
-
-## 🏗️ Documentation Structure
+## Documentation Structure
 
 For the reference pages covered by this guide, choose the directory by page type, not by service. The paths below are relative to `website/docs/` (see `DOCS-STRUCT-006` in the [docs contract](./documentation-compliance-contract.instructions.md)).
 
@@ -430,9 +424,7 @@ For `azurerm_service_resource`, the type suffix is `service_resource`. For `prov
 
 ---
 
-<a id="📄-resource-documentation-template"></a>
-
-## 📄 Resource Documentation Template
+## Resource Documentation Template
 
 ### Standard Resource Documentation Structure
 
@@ -538,9 +530,7 @@ terraform import azurerm_service_resource.example /subscriptions/00000000-0000-0
 
 ---
 
-<a id="📊-data-source-documentation-template"></a>
-
-## 📊 Data Source Documentation Template
+## Data Source Documentation Template
 
 ### Standard Data Source Documentation Structure
 
@@ -601,9 +591,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ---
 
-<a id="✍️-writing-guidelines"></a>
-
-## ✍️ Writing Guidelines
+## Writing Guidelines
 
 ### Language and Tone
 - **Resources**: Use present tense action verbs ("manages", "creates", "configures")
@@ -636,9 +624,7 @@ A `configuration` block supports the following:
 
 ---
 
-<a id="💡-example-configuration-guidelines"></a>
-
-## 💡 Example Configuration Guidelines
+## Example Configuration Guidelines
 
 ### General shared rules
 
@@ -725,9 +711,7 @@ When adding new fields to existing resources, follow this guidance for documenta
 
 ---
 
-<a id="📁-import-documentation"></a>
-
-## 📁 Import Documentation
+## Import Documentation
 
 ### Resource Import Format
 
@@ -755,9 +739,7 @@ Data sources do not support import operations, so this section should be omitted
 
 ---
 
-<a id="⏱️-timeout-documentation"></a>
-
-## ⏱️ Timeout Documentation
+## Timeout Documentation
 
 ### Resource Timeout Block
 
@@ -792,9 +774,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ---
 
-<a id="☁️-azure-specific-documentation-patterns"></a>
-
-## ☁️ Azure-Specific Documentation Patterns
+## Azure-Specific Documentation Patterns
 
 ### Resource Location Documentation
 ```markdown
@@ -838,9 +818,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ---
 
-<a id="📋-attributes-reference-differences"></a>
-
-## 📋 Attributes Reference Differences
+## Attributes Reference Differences
 
 For both resources and data sources, list `id` first, then all other exported attributes alphabetically, including `location` and `tags` (`DOCS-ATTR-001` and `DOCS-ATTR-004`).
 
@@ -886,9 +864,7 @@ In addition to the Arguments listed above - the following Attributes are exporte
 
 ---
 
-<a id="📝-field-documentation-rules"></a>
-
-## 📝 Field Documentation Rules
+## Field Documentation Rules
 
 ### Field Ordering Standards
 
@@ -964,9 +940,7 @@ For example, if only one managed resource supports `Premium`, only its page shou
 
 ---
 
-<a id="📋-provider-documentation-standards-note-formatting"></a>
-
-## 📋 Provider Documentation Standards (Note Formatting)
+## Provider Documentation Standards (Note Formatting)
 
 ### Note Block Standards
 All notes should follow the exact same format (`(->|~>|!>) **Note:**`) where level of importance is indicated through the different types of notes as documented below.
@@ -1020,13 +994,13 @@ Use caution note blocks when providing critical information on potential irrever
 - **Reference linking**: Include links to external documentation when helpful
 - **Data source guardrail**: Do not add note blocks under data source arguments, attributes, or nested fields; keep the field text short and focused on what the field is
 
-## 📚 Related Implementation Guidance (On-Demand)
+## Related Implementation Guidance (On-Demand)
 
 ### **Advanced Patterns**
-- 📐 **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Schema design and validation (includes deprecation patterns with SixPointOh)
+- **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Schema design and validation (includes deprecation patterns with SixPointOh)
 
 ### **Quality & Compliance**
-- 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Comment and code quality standards
+- **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Comment and code quality standards
 
 ---
 

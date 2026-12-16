@@ -33,6 +33,7 @@
 │  │  │   │  │  │   ├── acceptance-testing/SKILL.md        │  │  │ │
 │  │  │   │  │  │   ├── custom-poller-migration/SKILL.md   │  │  │ │
 │  │  │   │  │  │   ├── docs-writer/SKILL.md               │  │  │ │
+│  │  │   │  │  │   ├── docs-review-presentation/SKILL.md  │  │  │ │
 │  │  │   │  │  │   ├── pr-description/SKILL.md            │  │  │ │
 │  │  │   │  │  │   ├── resource-implementation/SKILL.md   │  │  │ │
 │  │  │   │  │  │   ├── review-advocate/SKILL.md           │  │  │ │
@@ -44,6 +45,8 @@
 │  │  │   │  │      ├── code-review-compliance-contract... │  │  │ │
 │  │  │   │  │      ├── implementation-compliance-contr... │  │  │ │
 │  │  │   │  │      ├── documentation-compliance-contr...  │  │  │ │
+│  │  │   │  │      ├── docs-review-presentation-contr...  │  │  │ │
+│  │  │   │  │      ├── docs-review-presentation-input...  │  │  │ │
 │  │  │   │  │      ├── pr-description-compliance...       │  │  │ │
 │  │  │   │  │      ├── pr-description-draft.schema.json   │  │  │ │
 │  │  │   │  │      ├── review-advocate-compliance...      │  │  │ │
@@ -53,7 +56,7 @@
 │  │  │   │  │      ├── review-workflow-handoff.schema...  │  │  │ │
 │  │  │   │  │      ├── testing-compliance-contract...     │  │  │ │
 │  │  │   │  │      ├── ai-skill-routing-*.instructions... │  │  │ │
-│  │  │   │  │      └── [33 instruction/schema files]      │  │  │ │
+│  │  │   │  │      └── [35 instruction/schema files]      │  │  │ │
 │  │  │   │  └── .vscode/settings.json                     │  │  │ │
 │  │  │   └────────────────────────────────────────────────┘  │  │ │
 │  │  └───────────────────────────────────────────────────────┘  │ │
@@ -121,6 +124,8 @@
 │  │   ├── review-linter-compliance-contract.instructions.md       │
 │  │   ├── implementation-compliance-contract.instructions.md      │
 │  │   ├── documentation-compliance-contract.instructions.md       │
+│  │   ├── docs-review-presentation-compliance-contract.instr...   │
+│  │   ├── docs-review-presentation-input.schema.json              │
 │  │   ├── pr-description-compliance-contract.instructions.md      │
 │  │   ├── pr-description-draft.schema.json                        │
 │  │   ├── review-advocate-compliance-contract.instructions.md     │
@@ -130,7 +135,7 @@
 │  │   ├── review-workflow-handoff.schema.json                     │
 │  │   ├── testing-compliance-contract.instructions.md             │
 │  │   ├── ai-skill-routing-*.instructions.md                      │
-│  │   └── [33 instruction/schema files total]                     │
+│  │   └── [35 instruction/schema files total]                     │
 │  ├── .github/skills/                                             │
 │  │   ├── code-review-local-changes/SKILL.md                      │
 │  │   ├── code-review-committed-changes/SKILL.md                  │
@@ -139,6 +144,7 @@
 │  │   ├── acceptance-testing/SKILL.md                             │
 │  │   ├── custom-poller-migration/SKILL.md                        │
 │  │   ├── docs-writer/SKILL.md                                    │
+│  │   ├── docs-review-presentation/SKILL.md                       │
 │  │   ├── pr-description/SKILL.md                                 │
 │  │   ├── resource-implementation/SKILL.md                        │
 │  │   ├── review-advocate/SKILL.md                                │
@@ -331,6 +337,8 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── code-review-compliance-contract.instructions.md
 │   │   ├── review-linter-compliance-contract.instructions.md
 │   │   ├── documentation-compliance-contract.instructions.md
+│   │   ├── docs-review-presentation-compliance-contract.instructions.md
+│   │   ├── docs-review-presentation-input.schema.json
 │   │   ├── documentation-guidelines.instructions.md
 │   │   ├── error-patterns.instructions.md
 │   │   ├── implementation-compliance-contract.instructions.md
@@ -366,6 +374,7 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── changelog-maintenance/SKILL.md
 │   │   ├── custom-poller-migration/SKILL.md
 │   │   ├── docs-writer/SKILL.md
+│   │   ├── docs-review-presentation/SKILL.md
 │   │   ├── resource-implementation/SKILL.md
 │   │   ├── review-advocate/SKILL.md
 │   │   ├── review-architect/SKILL.md
@@ -509,6 +518,9 @@ This repository intentionally separates docs *rules* from docs *workflows*:
 - **Skill (auditor)**: `.github/skills/code-review-docs/SKILL.md`
   - Audit-only validation of the currently-open `website/docs/**` page.
   - Does not run repo tooling; derives findings from static workspace evidence.
+  - Freezes the verdict, evidence and fixes against `.github/instructions/docs-review-presentation-input.schema.json`.
+- **Skill (renderer)**: `.github/skills/docs-review-presentation/SKILL.md`
+  - Renders that frozen audit using `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`. No separate user command is needed.
 - **Skill (writer)**: `.github/skills/docs-writer/SKILL.md`
   - Applies the contract to write/update docs.
   - Uses docs scaffolding only for brand-new docs pages (or when explicitly requested as a scaffold/dry-run baseline).

@@ -12,65 +12,13 @@ When selected, read this guide to EOF and verify `SECURITY-COMPLIANCE-EOF` as th
 Security and compliance patterns for the Terraform AzureRM provider including input validation, credential management, and security best practices.
 
 
-<a id="🔐-input-validation-and-sanitization"></a>
+## Input Validation and Sanitization
 
-## 🔐 Input Validation and Sanitization
+### Resource names and query values
 
-### Preventing Injection Attacks
+Under `IMPL-SCHEMA-001` and `IMPL-SCHEMA-005`, [choose a validator](./schema-patterns.instructions.md#validation-placement) for the target field. A length limit, character set or reserved word applies only where the service or provider requires it. For example, rejecting every name containing `select` would also reject `selection` even if the field permits it.
 
-```go
-func ValidateSecureResourceName(v interface{}, k string) (warnings []string, errors []error) {
-    value := v.(string)
-
-    // Prevent injection attacks
-    dangerousPatterns := []string{"'", "\"", ";", "--", "/*", "*/", "<", ">"}
-    for _, pattern := range dangerousPatterns {
-        if strings.Contains(value, pattern) {
-            errors = append(errors, fmt.Errorf("property `%s` cannot contain potentially unsafe characters", k))
-            return warnings, errors
-        }
-    }
-
-    // Validate length constraints
-    if len(value) < 1 || len(value) > 64 {
-        errors = append(errors, fmt.Errorf("property `%s` must be between 1 and 64 characters", k))
-        return warnings, errors
-    }
-
-    // Azure-specific character validation
-    allowedPattern := regexp.MustCompile(`^[a-zA-Z0-9\-_]+$`)
-    if !allowedPattern.MatchString(value) {
-        errors = append(errors, fmt.Errorf("property `%s` can only contain alphanumeric characters, hyphens, and underscores", k))
-        return warnings, errors
-    }
-
-    return warnings, errors
-}
-```
-
-### SQL Injection Prevention
-
-```go
-func ValidateSQLResourceName(v interface{}, k string) (warnings []string, errors []error) {
-    value := v.(string)
-
-    // Check for SQL injection patterns
-    sqlInjectionPatterns := []string{
-        "'", "\"", ";", "--", "/*", "*/", "xp_", "sp_", "exec", "execute",
-        "select", "insert", "update", "delete", "drop", "create", "alter",
-    }
-
-    lowerValue := strings.ToLower(value)
-    for _, pattern := range sqlInjectionPatterns {
-        if strings.Contains(lowerValue, pattern) {
-            errors = append(errors, fmt.Errorf("property `%s` cannot contain potentially unsafe characters or SQL keywords", k))
-            return warnings, errors
-        }
-    }
-
-    return warnings, errors
-}
-```
+A resource name passed to an SDK is not a SQL statement. A schema validator cannot ensure safe query construction. When a query actually uses an input as a value, bind it through the database driver's parameter API rather than interpolating it into the query text.
 
 ### Path Traversal Prevention
 
@@ -94,9 +42,7 @@ func ValidateFilePath(v interface{}, k string) (warnings []string, errors []erro
 }
 ```
 
-<a id="🔑-credential-management"></a>
-
-## 🔑 Credential Management
+## Credential Management
 
 ### Secure Environment Variable Handling
 
@@ -170,9 +116,7 @@ func isSensitiveField(fieldName string) bool {
 }
 ```
 
-<a id="🛡️-security-patterns"></a>
-
-## 🛡️ Security Patterns
+## Security Patterns
 
 ### Secure Resource Creation
 
@@ -293,9 +237,7 @@ func validateFirewallRule(rule azureapi.FirewallRule) error {
 }
 ```
 
-<a id="📋-compliance-requirements"></a>
-
-## 📋 Compliance Requirements
+## Compliance Requirements
 
 ### Audit Logging
 

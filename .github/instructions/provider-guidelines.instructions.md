@@ -3,7 +3,7 @@ applyTo: "internal/**/*.go"
 description: Azure-specific guidelines for Go files in the Terraform Azure Provider repository. It includes best practices for Azure Resource Manager integration, Terraform provider patterns, and resource implementation.
 ---
 
-# 🏢 Provider Guidelines
+# Provider Guidelines
 
 
 This guide is a companion to the [implementation contract](./implementation-compliance-contract.instructions.md).
@@ -14,9 +14,7 @@ Use this guide for provider-wide AzureRM implementation heuristics and ARM integ
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
 
-<a id="☁️-azure-resource-manager-arm-integration"></a>
-
-## ☁️ Azure Resource Manager (ARM) Integration
+## Azure Resource Manager (ARM) Integration
 - Use the HashiCorp Go Azure SDK as the primary SDK for Azure integrations
 - Implement proper error handling for Azure API responses
 - Use appropriate polling for long-running operations (LROs)
@@ -51,9 +49,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ---
 
-<a id="⚙️-customizediff-implementation-for-azure-resources"></a>
-
-## ⚙️ CustomizeDiff Implementation for Azure Resources
+## CustomizeDiff Implementation for Azure Resources
 
 ### Standard CustomizeDiff Pattern
 
@@ -82,9 +78,7 @@ For comprehensive `CustomizeDiff` testing examples, see [`testing-guidelines.ins
 
 ---
 
-<a id="📐-azure-schema-design-and-flattening-guidelines"></a>
-
-## 📐 Azure Schema Design and Flattening Guidelines
+## Azure Schema Design and Flattening Guidelines
 
 ### Schema Flattening for Improved User Experience
 
@@ -92,9 +86,7 @@ Apply [IMPL-SCHEMA-011](./implementation-compliance-contract.instructions.md#imp
 
 ---
 
-<a id="✅-azure-api-value-validation"></a>
-
-## ✅ Azure API Value Validation
+## Azure API Value Validation
 
 ### Valid Value Documentation Standards
 - **Azure SDK Alignment**: Always verify valid values against Azure SDK enum constants before documenting
@@ -145,19 +137,19 @@ Example of proper Azure value validation:
 },
 ```
 
-## 📚 Related Implementation Guidance (On-Demand)
+## Related Implementation Guidance (On-Demand)
 
 ### **Schema & Testing**
-- 📐 **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Azure schema design, validation, and breaking change patterns (includes SixPointOh usage)
+- **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Azure schema design, validation, and breaking change patterns (includes SixPointOh usage)
 
 ### **Quality & Evolution**
-- 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Code quality standards
-- 🔄 **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Provider evolution patterns
-- 🔄 **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Azure API versioning
+- **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Code quality standards
+- **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Provider evolution patterns
+- **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Azure API versioning
 
 ### **Specialized Areas**
-- 🔐 **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Azure security patterns
-- ⚡ **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - Azure provider optimization
+- **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Azure security patterns
+- **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - Azure provider optimization
 
 ---
 

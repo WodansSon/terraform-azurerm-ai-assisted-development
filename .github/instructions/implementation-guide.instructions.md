@@ -36,9 +36,7 @@ Workflow note:
 - `resource-implementation` owns the implementation-session playbook and quick implementation anchors
 - this guide stays focused on companion patterns, worked examples, and implementation heuristics
 
-<a id="🏗️-implementation-patterns"></a>
-
-## 🏗️ Implementation Patterns
+## Implementation Patterns
 
 ### Implementation Approach Overview
 
@@ -391,7 +389,7 @@ func (r Resource) Delete() sdk.ResourceFunc {
 }
 ```
 
-**Acceptance coverage:** The [same basic and import test pattern](./testing-guidelines.instructions.md#-efficient-testing-with-importstep) belongs in `service_name_resource_test.go` (`package service_test`) for the flat resource, or `resources/service_name/resource_test.go` (`package service_name_test`) for the split resource. Both target `azurerm_service_name`. For the `enabled` change, extend coverage for the configuration transition in the existing resource suite, not in list query tests.
+**Acceptance coverage:** The [same basic and import test pattern](./testing-guidelines.instructions.md#efficient-testing-with-importstep) belongs in `service_name_resource_test.go` (`package service_test`) for the flat resource, or `resources/service_name/resource_test.go` (`package service_name_test`) for the split resource. Both target `azurerm_service_name`. For the `enabled` change, extend coverage for the configuration transition in the existing resource suite, not in list query tests.
 
 ### Untyped Resource Structure Pattern
 
@@ -515,9 +513,7 @@ A typed resource returns an `sdk.ResourceFunc` from its `CustomizeDiff()` method
 
 ---
 
-<a id="📏-coding-standards"></a>
-
-## 📏 Coding Standards
+## Coding Standards
 
 ### Naming Conventions
 
@@ -595,9 +591,7 @@ Validation placement note:
 
 ---
 
-<a id="🎨-coding-style"></a>
-
-## 🎨 Coding Style
+## Coding Style
 
 ### Copyright Header
 
@@ -647,9 +641,9 @@ name := nameFromConfig
 
 #### Minimal Comment Standards
 
-**⚠️ CRITICAL: Follow ZERO TOLERANCE FOR UNNECESSARY COMMENTS POLICY**
+**CRITICAL: Follow ZERO TOLERANCE FOR UNNECESSARY COMMENTS POLICY**
 
-📋 **For complete policy details, enforcement guidelines, decision trees, and comprehensive examples, see:** [Code Clarity Enforcement Guidelines](./code-clarity-enforcement.instructions.md#comment-discipline-heuristics)
+**For complete policy details, enforcement guidelines, decision trees, and comprehensive examples, see:** [Code Clarity Enforcement Guidelines](./code-clarity-enforcement.instructions.md#comment-discipline-heuristics)
 
 **Quick Reference - Comments ONLY for:**
 - Azure API-specific quirks not obvious from code
@@ -659,13 +653,11 @@ name := nameFromConfig
 
 **All other comment scenarios are FORBIDDEN - refactor code instead.**
 
-**🔍 MANDATORY JUSTIFICATION:** Every comment requires explicit justification documented in review response explaining which exception case applies and why code cannot be self-explanatory through refactoring.
+**MANDATORY JUSTIFICATION:** Every comment requires explicit justification documented in review response explaining which exception case applies and why code cannot be self-explanatory through refactoring.
 
 ---
 
-<a id="🔧-azure-sdk-integration"></a>
-
-## 🔧 Azure SDK Integration
+## Azure SDK Integration
 
 ### Pointer Package Usage
 
@@ -960,9 +952,7 @@ Official upstream references:
 
 ---
 
-<a id="💡-ai-coding-guidance"></a>
-
-## 💡 AI Coding Guidance
+## AI Coding Guidance
 
 ### Smart Code Generation Patterns
 
@@ -1075,23 +1065,21 @@ Use `diff.ForceNew()` within CustomizeDiffShim when:
 3. Azure API constraints require recreation for specific state transitions
 4. Static ForceNew: true or ForceNewIfChange cannot express the logic
 
-<a id="📚-specialized-guidance-on-demand"></a>
-
-## 📚 Specialized Guidance (On-Demand)
+## Specialized Guidance (On-Demand)
 
 ### **Schema & Validation**
-- 📐 **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Field types, validation patterns, complex schemas
-- 📋 **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Comment policies, quality standards
+- **Schema Patterns**: [schema-patterns.instructions.md](./schema-patterns.instructions.md) - Field types, validation patterns, complex schemas
+- **Code Clarity**: [code-clarity-enforcement.instructions.md](./code-clarity-enforcement.instructions.md) - Comment policies, quality standards
 
 ### **Migration & Evolution**
-- 🔄 **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Implementation transitions, breaking changes
-- 🔄 **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - API versioning, backward compatibility
+- **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Implementation transitions, breaking changes
+- **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - API versioning, backward compatibility
 
 ### **Specialized Development**
-- ❌ **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Error handling, debugging patterns
-- 🔧 **Troubleshooting**: [troubleshooting-decision-trees.instructions.md](./troubleshooting-decision-trees.instructions.md) - Common issues, workflows
-- ⚡ **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - API efficiency, scalability
-- 🔐 **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Input validation, compliance
+- **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Error handling, debugging patterns
+- **Troubleshooting**: [troubleshooting-decision-trees.instructions.md](./troubleshooting-decision-trees.instructions.md) - Common issues, workflows
+- **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - API efficiency, scalability
+- **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Input validation, compliance
 
 ---
 

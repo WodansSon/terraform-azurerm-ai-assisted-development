@@ -31,6 +31,7 @@ The main contract files are:
 - PR description drafting contract: `.github/instructions/pr-description-compliance-contract.instructions.md`
 - Provider changelog contract: `.github/instructions/provider-changelog-compliance-contract.instructions.md`
 - Docs review contract: `.github/instructions/documentation-compliance-contract.instructions.md`
+- Standalone docs presentation contract: `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - Implementation contract: `.github/instructions/implementation-compliance-contract.instructions.md`
 - Testing contract: `.github/instructions/testing-compliance-contract.instructions.md`
 
@@ -408,6 +409,10 @@ These IDs come from `.github/instructions/pr-description-compliance-contract.ins
 | `PRDESC-FAIL-*` | Hard stops | Which ineligible repository, missing local base, ambiguous scope, changed state, or invalid payload prevents rendering |
 
 The hidden `pr-description` skill produces the handoff defined by `.github/instructions/pr-description-draft.schema.json`; the entry-point skill owns fixed direct-Git evidence collection, exact hard stops, the final `HEAD` and status comparison, in-memory checks against the schema and original template, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
+
+## `DOCS-PRESENT-*` Standalone Review Output
+
+The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.md) renders the frozen `/code-review-docs` audit. Its [presentation contract](../.github/instructions/docs-review-presentation-compliance-contract.instructions.md) covers the handoff (`001`), nine sections (`002`), severity-led Issue cards with one numbered fix each (`003`) and assessment with a patch question only when Issues exist (`004`). Each card uses the code review labels Impact, Evidence and Suggested Change. Evidence includes the location and supporting documentation rule IDs. Presentation IDs cannot justify documentation findings. Local and committed reviews retain `REVIEW-PRESENT-*`, even for documentation-only changes.
 
 ## `DOCS-*` Rule Areas
 

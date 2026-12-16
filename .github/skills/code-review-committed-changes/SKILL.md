@@ -3,9 +3,9 @@ name: code-review-committed-changes
 description: "Code review for committed changes using the shared review contract and azproviderlint findings scoped to the reviewed diff."
 disable-model-invocation: true
 ---
-# 📋 Code Review - Committed Changes
+# Code Review - Committed Changes
 
-# 🚫 EXECUTION GUARDRAILS (READ FIRST)
+# EXECUTION GUARDRAILS (READ FIRST)
 
 Read this skill to EOF and verify `CODE-REVIEW-COMMITTED-CHANGES-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment counts as incomplete. If this skill is incomplete, stop with `Cannot run code-review-committed-changes: entry-point skill not fully loaded.`
 
@@ -194,7 +194,7 @@ Rules:
 - Observable proof requirement: when this step runs, `review-reviewer` is an actually-used skill, so the verification footer MUST include a `Skill used: review-reviewer` line before any later routed-skill entries.
 - If the `review-reviewer` skill cannot be loaded to EOF, hard-stop and output exactly this one line and nothing else:
   - `Cannot run code-review-committed-changes: review-reviewer skill not fully loaded. Load .github/skills/review-reviewer/SKILL.md to EOF and run /code-review-committed-changes again.`
-- On every normal successful routed review path, append a verification footer after `## 🏆 **OVERALL ASSESSMENT**` and after no other text.
+- On every normal successful routed review path, place the verification footer immediately after the overall assessment under `REVIEW-PRESENT-005`.
 - The verification footer must contain `Preflight complete: yes` followed by one `Skill used: <name>` line for each actually used routed review skill, in canonical routed stage order.
 - Do not infer a skill from file type alone or from loading contracts or instruction files; emit `Skill used:` lines only for skills that were actually loaded and used.
 - If `Repo Guidance` states that a skill was loaded or used, the verification footer must include the matching `Skill used:` line.
