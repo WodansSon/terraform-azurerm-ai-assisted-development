@@ -41,11 +41,17 @@ The new resource can adopt and delete foreign variants. Read also repopulates om
 ### 🟢 **STRENGTHS**
 - The modeled change already has enough nearby test-helper and docs evidence to justify a mixed implementation-plus-docs review instead of guessing at the docs example behavior.
 
-### 🟡 **OBSERVATIONS**
-#### ℹ️ Empty Routes Are Omitted During Update
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+
+> Please investigate each concern and either address it or explain why the current behavior is appropriate. Concerns do not block merging.
+
+#### ⚠️ Empty Routes Are Omitted During Update
 - ⚠️ **Impact**: A tags-only update might restore default routes on a connection configured with none.
 - 🔍 **Evidence**: The GET returns `routes: []`, but `omitempty` drops the empty slice from the PUT. Create distinguishes omission from an empty list. The evidence does not establish how Update interprets omission.
-- 🔧 **Suggested Change**: Check that a tags-only update preserves an explicitly empty route list after refresh.
+- 🧭 **Recommended Investigation**: Check whether a tags-only update preserves an explicitly empty route list after refresh.
 
 ### 🔴 **ISSUES**
 - Import/read/update/delete behavior is not lifecycle-symmetric for foreign variants: read can accept them into state, update later rejects them, and delete still removes them. This must remain a separate critical-severity finding from the raw ownership-boundary problem.
@@ -65,4 +71,4 @@ The new resource can adopt and delete foreign variants. Read also repopulates om
 - Verify empty `routes` on a tags-only update.
 
 ## 🏆 **OVERALL ASSESSMENT**
-Not ready to merge. Address foreign-variant adoption and deletion, metadata drift and the incorrect documentation example.
+Not ready to merge — 1 concern identified. Address foreign-variant adoption and deletion, metadata drift and the incorrect documentation example. Separately, please investigate and address or explain the empty routes concern.

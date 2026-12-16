@@ -73,12 +73,7 @@ The current contract-driven domains are:
 
 ## Current High-Signal Implementation Rule
 
-The current implementation guidance explicitly treats Azure resource IDs as a case-insensitive read problem and a canonical-write problem:
-
-- read, import, refresh, and migration paths should parse resource IDs through the shared typed parser instead of relying on raw string equality against Azure-returned IDs
-- provider-managed IDs written back to state should use the parser's canonical `.ID()` form instead of preserving arbitrary casing returned by the RP
-
-This is meant to reduce Terraform phantom diffs and lookup failures caused by Azure static-segment casing drift.
+Check the [ID examples](../.github/instructions/implementation-guide.instructions.md#resource-id-management) against `IMPL-SCHEMA-006`: normalizing Azure-returned IDs to canonical `.ID()` values should prevent phantom diffs without weakening configuration or import validation.
 
 ## Alignment Checklist
 

@@ -1,6 +1,6 @@
 ---
 name: review-architect
-description: Design-direction workflow-governed review pass for code reviews — assess structural fit, schema and naming direction, and long-term maintainability, raising mandatory-source-backed Issues and otherwise recording direction as Observations before review output is frozen. Use when a code-review workflow should be checked for design fit.
+description: Assess structural fit, schema, naming and maintainability in code reviews. Distinguish design Observations, engineering Concerns and mandatory-source-backed Issues before moderation.
 ---
 
 # Review Architect (design-direction pass)
@@ -11,13 +11,13 @@ When running the architect pass, use `.github/instructions/review-architect-comp
 
 - when the architect pass is allowed to run
 - the direction areas it must consider
-- when a design concern is an Issue versus an Observation
+- how to classify design findings
 - the `REVIEW-ARCH-*` rule families
 
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
 Do not treat this skill as an independent final review stage. It is governed invisible workflow machinery that can add architect findings to an in-flight review, but it cannot freeze or publish final review output on its own.
 
-The architect proposes findings only. It never finalizes outcomes: every architect-proposed issue or observation remains part of the in-flight review and is moderated under the workflow rules before output is frozen.
+The architect proposes findings only. All findings go through moderation before output is frozen.
 
 ## Mandatory: read the entire skill
 
@@ -51,7 +51,7 @@ This skill is the reusable design-direction technique orchestrated inside the re
 - `.github/skills/code-review-local-changes/SKILL.md`
 - `.github/skills/code-review-committed-changes/SKILL.md`
 
-It runs as invisible machinery after the primary review pass and before final output is frozen. It does not produce its own output section; it only adds findings that later appear in `### 🔴 **ISSUES**` and `### 🟡 **OBSERVATIONS**` under the shared workflow rules.
+It runs after the primary review pass and does not produce its own output section.
 When the architect adds a finding, it should do so through the shared intermediate finding shape rather than a one-off prose note.
 
 ## Role
@@ -70,7 +70,7 @@ Be principled, but restrained. Most design feedback is an Observation; an Issue 
 1. **Work at altitude** — evaluate direction and structural fit across the change-set, not line-level defects already owned by earlier audit passes.
 2. **Walk the direction areas** — per `REVIEW-ARCH-003`: schema shape and field naming, argument grouping and singular-versus-plural naming, resource decomposition and singleton modeling, typed-versus-untyped approach, cross-resource and cross-platform consistency, required companion artifacts such as Resource Identity, list resources, and ephemeral resources, and overall maintainability.
 3. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per `REVIEW-SCOPE-005` rather than recalling provider design rules from memory.
-4. **Default to Observation** — escalate to an Issue only when a current contributor document, instruction file, skill, or contract makes the design rule mandatory, and cite that source.
+4. **Apply `REVIEW-ARCH-002`** — distinguish preferences from specific risks. For provider helper ownership, follow `REVIEW-SCOPE-005` and `IMPL-WF-001C` across callers. Compare the required outcomes before proposing a Concern.
 5. **Stay in scope** — record larger structural direction beyond the change-set as a follow-up Observation, not a blocking demand.
 
 ## Burden of proof
@@ -83,16 +83,17 @@ Findings must be tied to evidence, not asserted:
 
 When the concern stays in workflow scope, preserve the shared handoff fields for `id`, `roles`, `title`, `scope`, `severity`, `evidence`, `reasoning`, `confidence`, `classification`, and `visible`, as defined by `.github/instructions/review-workflow-handoff.schema.json`.
 
-Mark derived assumptions clearly ("based on how sibling resources model this block, the singular name appears inconsistent because...") rather than stating preference as policy. If no mandatory source supports the concern, keep it an Observation per `REVIEW-OBS-001`.
+Mark derived assumptions clearly rather than stating preference as policy.
 
 ## Outcomes
 
 The architect does not own final moderation. Findings resolve as follows:
 
 - **Observation (default)** — design direction, preference, or out-of-scope structural idea, recorded as `classification=observation`.
+- **Concern** — a risk meeting `REVIEW-CLASS-002C`, with its investigation under `REVIEW-HANDOFF-002`.
 - **Issue** — only when a mandatory source is violated; it is recorded as `classification=issue`.
 
-No architect finding may bypass moderation, and none may appear in both issues and observations.
+No architect finding may bypass moderation or appear in multiple sections.
 
 ## Tone
 

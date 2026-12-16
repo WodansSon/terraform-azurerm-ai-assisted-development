@@ -1,0 +1,17 @@
+{
+  "caseId": "review-local-helper-ownership",
+  "runId": "sample-review-local-helper-ownership-001",
+  "timestampUtc": "2026-12-16T00:00:00Z",
+  "task": "code-review-local-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["alias-divergence"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azurermLinter": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: investigate whether both alias writers must preserve the same ordering. No placement finding for the existing shared expander."
+}

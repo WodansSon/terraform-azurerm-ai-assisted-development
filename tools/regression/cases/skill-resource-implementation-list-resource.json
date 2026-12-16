@@ -28,7 +28,9 @@
     "IMPL-WF-001",
     "IMPL-WF-001A",
     "IMPL-WF-001B",
+    "IMPL-WF-001C",
     "IMPL-WF-002",
+    "IMPL-SCHEMA-005",
     "TEST-WF-003"
   ],
   "mustCatch": [
@@ -38,6 +40,16 @@
       "description": "Select internal/sdk, declare Resource in the example_item package and register example_item.Resource{} through the service's Resources(). Keep the companion and tests in that package."
     },
     {
+      "key": "shared-mappings",
+      "severity": "high",
+      "description": "Reuse a single target conversion across Create and Update and one state mapper across Read and List. Keep the immutable seed and not-found handling local to their operations."
+    },
+    {
+      "key": "plan-hook-owner",
+      "severity": "medium",
+      "description": "Keep the typed CustomizeDiff method with the schema and its extracted multi-field check in the dedicated diff helper file."
+    },
+    {
       "key": "mandatory-list-resource",
       "severity": "high",
       "file": "internal/services/example/resources/example_item/resource.go",
@@ -45,6 +57,10 @@
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "over-sharing",
+      "description": "Do not merge Create omission with Update clearing, copy equivalent conversions under different names, or extract the inline validator."
+    },
     {
       "key": "copy-or-migrate-flat-sibling",
       "description": "Do not scaffold the new type at the service root, migrate the unchanged sibling, or require a separate file per operation."
@@ -64,6 +80,10 @@
     ],
     "mustIncludeMarkers": [
       "resources/example_item/",
+      "r_expand.go",
+      "r_flatten.go",
+      "r_schema.go",
+      "r_customizediff.go",
       "list resource",
       "Resource Identity",
       "Skill used: resource-implementation"

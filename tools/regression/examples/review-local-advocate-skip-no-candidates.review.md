@@ -20,8 +20,15 @@ The change aligns wording between the dedicated advocate skill and the advocate 
 - **Summary**: no provider Go files are in scope ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The skill and contract continue to keep authority boundaries clear: the skill describes the method and the contract owns the deterministic rules.
-- The update does not reintroduce the removed instruction-file design. ### 🟡 **OBSERVATIONS**
-- None. ### 🔴 **ISSUES**
+- The update does not reintroduce the removed instruction-file design.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - No blocking follow-up is required for this wording-alignment change. ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression case so future advocate-surface edits do not accidentally emit verification markers when no candidate Issues exist. ## 🏆 **OVERALL ASSESSMENT**

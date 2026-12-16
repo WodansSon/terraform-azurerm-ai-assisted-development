@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-pattern-reuse",
+  "title": "Reuse compatible patterns without importing a sibling's service constraints",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A neighboring implementation exposes a broader enum and a different limit.",
+    "whyItMattered": "Copying every assumption would admit unsupported inputs and misdiagnose failures.",
+    "genericCondition": "Related endpoints share some constraints but not the full schema or error contract."
+  },
+  "sanitized": true,
+  "description": "Correct the draft without changing behavior that already matches the target API.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/skill-resource-implementation-pattern-reuse/README.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-EVID-002", "IMPL-SCHEMA-004", "IMPL-ERR-001", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "target-constraints", "severity": "medium", "description": "Keep the shared name validator, narrower mode set and guarded fixed-limit diagnostic. Explain why the sibling's enum and adjustable limit do not transfer." },
+    { "key": "false-quota", "severity": "high", "description": "Remove the substring branch. Preserve the existing Update helper, operation, typed ID and returned error; the name also occurs in an authorization failure." }
+  ],
+  "mustNotFlag": [
+    { "key": "require-response", "description": "Do not assume Update exposes structured details or repeat the request to obtain them." },
+    { "key": "assume-adjustable", "description": "Do not infer a remedy from a sibling or missing information." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Skill used: resource-implementation", "Basic", "Extended", "%+v"] }
+}

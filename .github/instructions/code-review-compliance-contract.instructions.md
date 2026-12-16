@@ -90,7 +90,7 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-EVID-001: Do not guess when evidence is required
 - Rule: If a compliance-relevant or correctness-relevant claim cannot be backed by available evidence, do not invent it.
-- Reviewer behavior: downgrade to an Observation, ask for clarification, or explicitly state that evidence could not be proven.
+- Reviewer behavior: report only the finding supported by `REVIEW-CLASS-*`, ask for clarification, or disclose the evidence gap. Missing evidence alone is not a Concern.
 
 ### REVIEW-EVID-002: Verify display artifacts before flagging formatting or encoding issues
 - Rule: Terminal wrapping, diff truncation, and chat rendering artifacts must be verified against actual file content before being reported as Issues.
@@ -151,36 +151,45 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-CLASS-001A: Blocking classification requires concrete current-run harm
 - Rule: Keep a concern in `ISSUES` only when current-run evidence proves a present defect, destructive behavior, policy violation, concrete state corruption risk, or another clearly blocking correctness failure.
-- Rule: If current-run evidence proves only broader architectural risk, request-shape risk, uncertainty, or a non-blocking mismatch, classify that concern as an `OBSERVATION` unless another rule family explicitly says the concern is blocking by definition.
+- Rule: Unless another rule makes the finding blocking by definition, apply `REVIEW-CLASS-002` and `REVIEW-CLASS-002C` to non-blocking findings.
 
 ### REVIEW-CLASS-001B: Certain variant-ownership and lifecycle defects are blocking by definition
 - Rule: For a variant-constrained managed surface, if current-run evidence shows that a generic identifier, generic ID validator, generic importer, or generic lookup path can admit or hydrate a foreign variant before a later discriminator check rejects it, that ownership-boundary concern is blocking by definition and must remain in `ISSUES`.
 - Rule: For that same variant-constrained surface, if current-run evidence shows that a later lifecycle window such as delete can still mutate or destroy the foreign variant after read or update already applies a discriminator guard, that lifecycle-symmetry concern is blocking by definition and must remain in `ISSUES`.
-- Rule: Do not downgrade either of those concrete foreign-variant admission or destruction paths to `OBSERVATIONS` merely because the current run did not execute a live foreign-variant fixture.
+- Rule: Do not downgrade either path merely because the current run did not execute a live foreign-variant fixture.
 
 ### REVIEW-CLASS-001C: Concrete optional-state drift on user-managed fields is blocking by definition
 - Rule: When current-run evidence shows that a user-managed map or object field can round-trip undeclared API-added keys or values back into Terraform state through read or import, that optional-state-drift concern is blocking by definition and must remain in `ISSUES`.
 - Rule: When current-run evidence shows that import verification already has to ignore a user-managed field because read or import cannot round-trip the configured value cleanly, treat that as blocking optional-state drift unless another current-run source proves the ignored field is intentionally non-user-managed.
 
 ### REVIEW-CLASS-002: Observations are non-blocking
-- Rule: Observations capture design concerns, preferences, uncertainty, or follow-up ideas that are not clearly blocking.
+- Rule: An Observation is an evidence-backed suggestion, design preference or follow-up the contributor can consider without investigating a specific risk. Use `classification=observation` and `severity=observation`.
 - Rule: If the current implementation is acceptable under the available evidence, keep it out of Issues even if another design might be preferable.
 
 ### REVIEW-CLASS-002A: Evidence-backed non-blocking concerns must remain visible
-- Rule: If a mandatory issue-class check or routed pass yields an evidence-backed non-blocking concern, that concern must appear in the final output under `OBSERVATIONS`.
+- Rule: Preserve every evidence-backed non-blocking finding from mandatory checks and routed passes in `OBSERVATIONS` or `CONCERNS` according to its final classification.
 - Rule: Do not omit such a concern solely because another issue already blocks merge, because the concern does not change the overall verdict, or because a shorter review would be more convenient.
 
 ### REVIEW-CLASS-002B: Distinguish update policy violations from residual-state risks
 - Rule: A proven violation under `REVIEW-SCOPE-005I` or a concrete update defect is an `ISSUE` under `REVIEW-CLASS-001A`. Do not require observed data loss to report a mandatory policy violation.
-- Rule: When current-run evidence supports a specific request-shape or residual-state risk but proves neither a violation nor a defect, classify it as an `OBSERVATION`. An SDK exposing both PUT and PATCH is not itself a concern.
+- Rule: A specific request-shape or residual-state risk meeting `REVIEW-CLASS-002C` is a Concern when neither a violation nor a defect is proven. An SDK exposing both PUT and PATCH is not itself a finding.
 - Rule: Do not drop that concern merely because stronger ownership, lifecycle, or import-drift issues already exist in the same review.
+
+### REVIEW-CLASS-002C: Concerns require a specific investigation
+- Rule: In local and committed reviews, use `classification=concern` and `severity=concern` for a non-blocking risk only when current evidence identifies a concrete condition in scope, a credible way it could fail and a specific potential consequence. State what is unproven. A proven Issue takes precedence.
+- Rule: Record `presentation.recommendedInvestigation` with the specific check and evidence that would resolve the uncertainty. Ask the contributor to investigate and either address the risk or explain why the behavior is appropriate. Do not prescribe a fix, claim the failure occurred or require a response for merge readiness.
+- Rule: Independently implemented transformations of the same input for the same purpose can diverge if only one implementation changes. Cite both paths and identify the affected outcome; investigate whether their semantics must match. Similar names, different file placement or intentionally different requirements alone do not establish a risk.
+- Rule: Do not promote preferences, speculation, hypothetical requirements or missing information alone to Concerns. Keep a supported suggestion as an Observation; omit unsupported findings. A coverage category (`issueClasses`) or review type (`thought-or-concern`) does not determine classification.
+- **Provenance**: Local safeguard
+- **Evidence**:
+  - An unverified cleanup path (`REVIEW-TEST-005`) or changed request shape (`REVIEW-CLASS-002B`) can warrant investigation without establishing a defect. This distinction is toolkit policy, not an upstream merge requirement.
 
 ### REVIEW-CLASS-003: Strengths must be factual
 - Rule: Strengths should call out concrete, evidenced positives.
 - Rule: Do not use Strengths to pad the review with generic praise.
 
 ### REVIEW-CLASS-004: One finding, one classification
-- Rule: The same underlying concern must not appear in both Observations and Issues.
+- Rule: Each distinct finding appears in exactly one of Observations, Concerns or Issues. Strengths are separate positive feedback.
 - Rule: If severity is uncertain, choose the lower justified classification and explain why.
 
 ### REVIEW-CLASS-005: Fixes must be deterministic
@@ -203,10 +212,10 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: `ruleReferences` is optional, but should be populated when a contract rule, instruction, or contributor-guidance source is part of the evidence chain.
 
 ### REVIEW-HANDOFF-002: Classification and visibility are workflow-owned fields
-- Rule: The reviewer, architect, and skeptic passes may emit records classified as `issue` or `observation` based on current-run evidence.
+- Rule: The reviewer, architect and skeptic may emit `issue`, `concern` or `observation` records. Include the investigation at first emission for `concern` under `REVIEW-CLASS-002C`. Lowercase “concern” in general coverage instructions means a potential finding, not a predetermined classification.
 - Rule: The advocate pass consumes the full finding set and communicates through `roleNotes`; it must not delete findings or replace them with a candidate-only state machine.
 - Rule: The moderator pass consumes the full finding set, may merge genuine duplicates, and owns the final `classification` and `visible` values on surviving records.
-- Rule: Final visible `ISSUES` and `OBSERVATIONS` sections are derived mechanically from moderated records where `visible=true`, grouped by their moderated `classification` values.
+- Rule: Derive `OBSERVATIONS`, `CONCERNS` and `ISSUES` mechanically from moderated records where `visible=true`, grouped by their moderated `classification` values.
 
 ### REVIEW-HANDOFF-003: Routed passes may add or refine records, but must preserve shape
 - Rule: The primary review pass, architect pass, and skeptic pass may add records or enrich existing records with evidence and reasoning, and later routed passes may annotate or normalize those records, but all passes must preserve the shared field set.
@@ -274,7 +283,10 @@ If evidence is missing for a claim that would change severity or requested actio
 ### REVIEW-COORD-004: Provider reviews have mandatory issue-class checks
 - Rule: For AzureRM provider reviews, route `changelog-entry` once per change-set under `REVIEW-SCOPE-007`, including when the only change is a changelog entry. This check is not restricted to Go resources.
 - Rule: For new or changed provider resources, data sources, or list resources under `internal/**/*.go`, the workflow must perform mandatory issue-class checks rather than relying on ad hoc reviewer heuristics alone.
-- Rule: The mandatory issue-class families are ownership overlap, import or read or update or delete mode-gating symmetry, destructive-path gating, poller terminal-failure handling, validator-to-doc parity for blocking conditions, companion artifact completeness, list-resource exception handling, identity/list/docs/test companion coverage, update-shape-and-residual-state behavior, optional-state-drift behavior, and upstream-minimum acceptance-test matrix coverage for brand-new managed resources with acceptance tests.
+- Rule: The mandatory issue-class families are ownership overlap, import or read or update or delete mode-gating symmetry, destructive-path gating, poller terminal-failure handling, raw configuration and plan safety, validator-to-doc parity for blocking conditions, companion artifact completeness, list-resource exception handling, identity/list/docs/test companion coverage, update-shape-and-residual-state behavior, optional-state-drift behavior, and upstream-minimum acceptance-test matrix coverage for brand-new managed resources with acceptance tests.
+- Rule: Require `raw-config-safety` on every changed AzureRM Go implementation row under `internal/**` and on the matrix when any such row exists. Include helper-only changes. After standards load, apply `REVIEW-SCOPE-005` to affected reads, including changes to a caller, guard or helper even if the getter itself is unchanged. Do not gate this check on a `CustomizeDiff` method, a literal getter in the diff or a lint result.
+- Rule: Record the affected path and outcome in row and matrix `evidenceNotes`. A safe read completes the check without a finding. Use `notApplicableIssueClasses` only when the change affects no raw configuration or plan read. Close the matrix-level check after all required rows are accounted for; it is not applicable only if all those rows are. Missing evidence is not proof of inapplicability.
+- Rule: For changed polling paths, apply `IMPL-WF-007` to the caller and the poller together. Trace the operation deadline and terminal errors through the actual SDK helper before reporting a missing wait or an unhandled failure.
 - Rule: When the same review scope also includes changed reference docs under `website/docs/**/*.html.markdown`, the mandatory issue-class set also includes evidence-backed docs example correctness under exact `DOCS-*` support from the docs contract.
 - Rule: For docs example correctness in generic review, acceptance-test-backed or implementation-backed Terraform HCL is sufficient local evidence for user-facing field-key, map-key, and casing parity when the docs Example is demonstrating that same user-facing configuration shape; do not require a separate API-layer proof before surfacing that mismatch.
 - Rule: When changed docs and local acceptance-test-backed or implementation-backed HCL both show the same Terraform argument as a map or object literal, the review must compare those keys directly for spelling/casing parity and surface the mismatch as docs-example correctness when they differ.
@@ -303,7 +315,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: Findings, routed review-role passes, and final output must not freeze until the deterministic coverage matrix is complete.
 - Rule: A coverage-matrix row is complete only when every required window is present in `completedWindows` or `notApplicableWindows`, and every required issue class is present in `completedIssueClasses` or `notApplicableIssueClasses`.
 - Rule: A coverage matrix is complete only when every required row is complete, every top-level required issue class is present in `completedIssueClasses` or `notApplicableIssueClasses`, and all not-applicable states are justified by current-run evidence.
-- Rule: A required issue class must not be marked `completed` if the reviewer found an evidence-backed concern in that class but failed to serialize it into the shared `REVIEW-HANDOFF-*` record set at the justified classification, including `observation` when the concern is non-blocking.
+- Rule: A required issue class must not be marked `completed` until every evidence-backed finding is serialized into the shared `REVIEW-HANDOFF-*` record set, including both non-blocking classifications.
 - Rule: A required issue class that found an evidence-backed concern must link that concern to at least one handoff record ID through `issueClassToRecordIds` before the issue class can be marked `completed`.
 - Rule: Every handoff record ID referenced by a row-level `issueClassToRecordIds` entry must also appear in that row's `emittedRecordIds` and in the matrix-level `emittedRecordIds`.
 - Rule: Before any routed role begins, the workflow must assert that every evidence-backed concern discovered in the primary review pass is represented by at least one emitted handoff record ID; if that assertion fails, the review must hard-stop.
@@ -324,6 +336,7 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: For variant-constrained ownership reviews whose current-run evidence supports separate ownership-boundary, lifecycle-symmetry, update-shape-and-residual-state, and optional-state-drift concerns, linkage validation must confirm those concerns remain separate records at the justified classifications rather than a collapsed prose summary.
 - Rule: For variant-constrained managed-surface reviews whose current-run evidence makes ownership-boundary, lifecycle-symmetry, update-shape-and-residual-state, optional-state-drift, minimum acceptance-matrix coverage, or docs-example correctness applicable, linkage validation must confirm each applicable issue class ended as a separate emitted record or an evidence-backed completed/non-applicable state rather than disappearing into a partial subset of findings.
 - Rule: Validate `patch-residual-state` independently of ownership, lifecycle, optional-state-drift and acceptance-matrix checks. Require links for each distinct policy violation, defect or supported risk; a compliant request completes the check without a finding.
+- Rule: Validate `raw-config-safety` independently of lint and other classes. For each distinct finding, require its `issueClasses` lineage and matching row and matrix links under `REVIEW-HANDOFF-006A`. Reuse an existing record for the same lint finding, not a second Issue. One linked read cannot account for a different unsafe read.
 - Rule: When current-run evidence for a user-managed map or object field includes import-ignore exceptions or implementation helpers that repopulate undeclared API-returned values, linkage validation must not accept `optional-state-drift` as implicitly covered by another metadata, docs, or acceptance-matrix concern; it must end as its own emitted record or an evidence-backed non-applicable state.
 
 ### REVIEW-COORD-007: Routed roles start only after coverage completion
@@ -427,9 +440,12 @@ Committed review scope decision table:
 ### REVIEW-SCOPE-005: Go implementation and acceptance-test files defer to scoped guidance
 - Rule: When the review scope includes `internal/**/*.go` or `internal/**/*_test.go`, load and apply the applicable file-scoped instructions and skills.
 - Rule: For `internal/**/*.go` review scope, the minimum implementation guidance set is `.github/instructions/implementation-compliance-contract.instructions.md`, `.github/instructions/implementation-guide.instructions.md`, `.github/instructions/schema-patterns.instructions.md`, `.github/instructions/azure-patterns.instructions.md`, and `.github/instructions/code-clarity-enforcement.instructions.md`.
-- Rule: For `internal/**/*_test.go` review scope, also load `.github/instructions/testing-compliance-contract.instructions.md` and `.github/instructions/testing-guidelines.instructions.md`.
+- Rule: For `internal/**/*_test.go` review scope, also load `.github/instructions/testing-compliance-contract.instructions.md` and `.github/instructions/testing-guidelines.instructions.md`. Even without a test-file change, load the same guidance for changed validation or provider-defined function behavior (`REVIEW-TEST-004`) and for changes to acceptance-test setup or teardown helpers (`REVIEW-TEST-005`).
 - Rule: Use those sources as the primary checklist for provider implementation and acceptance-test concerns rather than relying on stale workflow summaries.
+- Rule: Apply `IMPL-EVID-002` to the changed behavior. Check any exception against the owning rule and the target operation, not just a sibling implementation. Accept justified differences. Disclose missing evidence under `REVIEW-EVID-001`; classify specific risks and proven defects or violations under `REVIEW-CLASS-*`, not by resemblance to an example.
 - Rule: For managed resources, apply `IMPL-WF-001A` (SDK model) and `IMPL-WF-001B` (package layout) to the registered resource identified under `REVIEW-COORD-005A`. Cite the applicable rule for a layout finding, not a filename from a worked example.
+- Rule: For new, changed or migrated transformations and plan checks, apply `IMPL-WF-001C` to the actual callers, including inline copies. Compare required behavior and observable outcomes. In a new split implementation or explicit layout migration, nonpreferred placement alone merits at most an Observation. Do not flag unchanged placement during maintenance or intentionally different behavior. Apply `REVIEW-CLASS-002C` to a concrete divergence risk and `REVIEW-CLASS-001A` to a proven defect. Do not report the same behavior again as a placement finding.
+- Rule: Apply `IMPL-SCHEMA-013` to changed raw configuration and plan reads, including diff suppression and helpers, regardless of `AZR013` output. Trace diagnostics and guards to the actual read on each reachable path. Report a proven panic, incorrect plan decision or applicable contributor restriction violation under `REVIEW-CLASS-001A`. Verify the receiver, revision and contributor eligibility before claiming a violation. Unknown eligibility alone is an evidence gap, not a finding. Do not flag unchanged wrapper use or require a particular safe lookup spelling.
 
 ### REVIEW-SCOPE-005A: New resources must include required companion artifacts
 - Rule: When the review scope adds a brand-new resource under `internal/**/*.go`, review whether the required companion artifacts are present or explicitly justified.
@@ -438,7 +454,7 @@ Committed review scope decision table:
 - Rule: Do not treat upstream exception labels such as `allow-without-list` or `list-not-supported` as implicit; the review should only accept the omission when the exception is explicitly justified in the change context.
 
 ### REVIEW-SCOPE-005B: Ephemeral resources and provider-defined functions must include their companions
-- Rule: When the review scope adds a new `*_ephemeral.go` implementation, review whether the required companion artifacts are present: service registration, docs under `website/docs/ephemeral-resources/`, and Terraform 1.10-gated tests under `*_ephemeral_test.go`.
+- Rule: Identify new ephemeral resources from the available interface, factory or `Open` evidence under `IMPL-WF-001A`, not a filename suffix. Check `EphemeralResources()` registration and docs under `IMPL-WF-004` even if the service entry is missing. Look for Terraform 1.10-gated tests alongside the implementation; apply `TEST-WF-004` when reviewing those tests.
 - Rule: When the review scope adds a new provider-defined function under `internal/provider/function/`, review whether the required companion artifacts are present: docs under `website/docs/functions/` and Terraform 1.8-gated unit tests under `internal/provider/function/*_test.go`.
 - Rule: Treat missing companion docs or tests for new ephemeral resources and provider-defined functions as reviewable issues.
 
@@ -491,22 +507,23 @@ Committed review scope decision table:
 - **Entry contents:** Apply `CHANGELOG-ENTRY-001` to every block of every in-scope added or changed entry, even for an exempt change or pre-PR placeholder. Read the entry and catalog from the PR/branch head, the index for staged fallback (working tree for reviewed untracked entries), or the selected working tree. If the catalog is unavailable, disclose that type/body validation was not possible; a filename is not a pass.
 - **Findings:** Report malformed or empty entries, unknown `change` labels, missing bodies, and proven body-pattern violations as Issues. Recommend a more specific approved type only when the diff and catalog identify it; do not call a valid label unknown. Emit independent filename and content defects separately with `changelog-entry` lineage under `REVIEW-HANDOFF-006A`. Changelog findings are review findings, not `azproviderlint` output.
 
-## Acceptance-test review guidance
+## Test review guidance
 
 ### REVIEW-TEST-000: Code review is not a test-execution workflow
 - Rule: Normal code review is audit-only and does not execute unit tests, acceptance tests, `go test`, `runTests`, `TF_ACC` runs, or other test commands unless the user explicitly asks for test execution as part of the review.
 - Rule: Review may inspect changed test files, test structure, test naming, and embedded Terraform, but should not run tests merely to improve confidence, reduce residual risk language, or validate a suspected issue during ordinary review flow.
 - Rule: If a reviewer believes running tests would help, that belongs in a follow-up suggestion or a separate user-approved validation step, not the default review procedure.
 
-### REVIEW-TEST-001: ImportStep guidance is evidence-based, not absolute
-- Rule: Treat ImportStep as strong evidence that configured state is validated, but not as a blanket prohibition on all additional checks.
-- Rule: Additional explicit checks are acceptable when they verify behavior that ImportStep does not cover.
+### REVIEW-TEST-001: Check assertions against the tested surface and step
+- Rule: Trace the test address, helpers and steps. For managed resources, apply `TEST-PATTERN-002` and flag unjustified omissions of existence or import verification. Check what import actually compares before crediting coverage or calling a focused value or reset assertion redundant.
+- Rule: For data sources, apply `TEST-PATTERN-015`. Flag missing explicit lookup assertions or checks that target only the setup resource. Do not require or credit managed-resource existence or import checks as proof of a lookup result.
 
 ### REVIEW-TEST-002: RequiresImport patterns follow current contributor guidance
 - Rule: Evaluate requires-import tests against the active contributor guidance and the resource's actual behavior.
 - Rule: Do not report a requires-import pattern as wrong solely because it differs from an older prompt preference.
 
-### REVIEW-TEST-002A: New managed resources should cover the upstream minimum resource test matrix
+### REVIEW-TEST-002A: Verify managed-resource scenarios against their configurations
+- Rule: For new or changed managed-resource tests, trace the configuration helpers to the resource under test. Apply `TEST-PATTERN-001`, `TEST-PATTERN-003` and `TEST-WF-002` to the actual inputs and transitions, not the test names. Before flagging an optional input in `basic`, verify that the configuration is valid without it or the optional feature that requires it.
 - Rule: When review scope adds a brand-new managed resource or materially new managed mode with acceptance coverage, inspect whether the suite includes the upstream minimum resource scenarios: `basic`, `requiresImport`, `complete`, and `update`.
 - Rule: When the current-run evidence shows that one of those minimum scenarios is missing, treat that gap as a reviewable concern instead of silently skipping it.
 - Rule: Absence of any upstream-minimum resource scenario should remain visible at least as an `OBSERVATION` for new managed resources unless current-run evidence shows that specific expectation does not apply or the scenario is genuinely impractical.
@@ -518,6 +535,16 @@ Committed review scope decision table:
 - Rule: In acceptance-test Terraform blocks, expect two-space indentation for configuration lines and do not accept tabs anywhere in Terraform configuration indentation.
 - Rule: Scope this rule only to embedded Terraform blocks inside Go acceptance-test strings; do not treat tabs in normal Go source as a formatting issue.
 - Rule: Do not assume `azproviderlint` will catch formatting problems inside embedded Terraform strings.
+
+### REVIEW-TEST-004: Check unit-test purpose and validator coverage
+- Rule: For changed validation, trace the constraint, implementation and existing coverage before requesting tests. Apply `IMPL-SCHEMA-005` and `TEST-PATTERN-005`. Flag unnecessary wrappers and missing coverage for genuinely complex provider logic, not the absence of a test for inline SDK composition or a simple local check. Check distinct plan behavior under `TEST-PATTERN-006` and function coverage under `TEST-WF-005`.
+- Rule: For each added unit test, inspect what its assertions exercise and apply `TEST-WF-006`. Flag a prohibited test for removal, not for a better comment. For a justified test, flag a missing explanation in the test file and preserve a substantive one under `IMPL-CODE-001`. Do not demand retroactive comments on untouched tests or choose findings by assertion library.
+
+### REVIEW-TEST-005: Classify acceptance-test cleanup by evidence
+- Rule: For changed acceptance tests or their setup or teardown helpers, apply `TEST-PATTERN-016` to the runner, tracked prerequisites and objects created by callbacks. Trace any explicit destroy, verification opt-out or feature override to its purpose and the actual Delete behavior. Inspect failure paths without running the tests (`REVIEW-TEST-000`).
+- Rule: For verified routine teardown or a justified exception, acknowledge the mechanism briefly in `STANDARDS CHECK`, once per applicable pattern. Do not claim a successful run. Missing manual cleanup for a framework-managed object is not a finding.
+- Rule: Report a Concern under `REVIEW-CLASS-002C` when a concrete cleanup risk is unresolved, such as an untracked child whose cascade deletion is unclear or an unexplained verification skip that could mask a surviving object. Identify the object, the uncertain behavior and what would resolve it. Do not infer a leak from the skip, a warning or an omitted feature alone.
+- Rule: Report an `ISSUE` only when evidence establishes a concrete cleanup defect, such as a test-created object that survives every applicable teardown path. Cite the failing path and a targeted correction. Do not repeat a finding in `STANDARDS CHECK` or downgrade a proven defect merely because the framework attempts destruction.
 
 ## Observation-only design guidance
 
@@ -579,9 +606,10 @@ Committed review scope decision table:
 - Rule: If `requiredStages` and `executedStages` do not match exactly, the workflow must hard-stop instead of emitting a normal review body.
 
 ### REVIEW-OUT-008: Overall assessment must align with the final issues state
-- Rule: The `OVERALL ASSESSMENT` section must be derived from the final frozen `ISSUES` section and must not carry forward stale defects that were cleared before the review body was emitted.
+- Rule: Only frozen visible `ISSUES` determine merge readiness. Do not carry forward stale defects or treat a Concern as a condition of approval.
 - Rule: If the final `ISSUES` section contains exactly `- None`, the `OVERALL ASSESSMENT` section must not say `Not ready to merge`, must not describe unresolved defects, and must recommend merge-readiness consistent with the issue-free state.
 - Rule: If the final `ISSUES` section contains one or more issues, the `OVERALL ASSESSMENT` section must not say the change is ready to merge and must summarize only the unresolved issues that still appear in the final `ISSUES` section.
 - Rule: Do not mix a clean final issue state with contradictory verdict text such as `Not ready to merge` followed by prose that says local validation is clean and only rerun is needed.
+- Rule: After moderation, count visible `concern` records once each, excluding absorbed duplicates and the empty sentinel. When positive, start `overallAssessment` with `Ready to merge — 1 concern identified.` or `Not ready to merge — 1 concern identified.` according to Issues alone. For multiple Concerns use `N concerns identified.` with the actual count. Separately ask the contributor to investigate and address or explain each Concern. With zero, omit the count and request.
 
 <!-- REVIEW-CONTRACT-EOF -->

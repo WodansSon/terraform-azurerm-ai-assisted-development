@@ -92,7 +92,7 @@ Areas:
 When an implementation claim affects API shape, schema mapping, validation, or severity, use this evidence order:
 
 1. Current workspace contributor guidance and this contract
-2. Existing implementation patterns under `internal/**`, especially sibling resources and data sources in the same service
+2. Existing implementation patterns under `internal/**` that apply to the target under `IMPL-EVID-002`
 3. Generated or vendored SDK/client models used by the provider
 4. Target-provider contributor guidance when present
 5. Azure service documentation for semantics only, not for inventing provider-only requirements
@@ -110,8 +110,13 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Verify those details from provider code, generated clients, SDK models, or other evidence in the hierarchy above before implementing them.
 
 ### IMPL-EVID-002: Use nearby implementations before inventing new patterns
-- Rule: When working in a service area, use the closest same-service resource or data source as the primary pattern source for schema shape, CRUD structure, flatten/expand patterns, and timeouts.
-- Rule: Do not introduce a new pattern when an existing service-local pattern already covers the problem acceptably.
+- Rule: For authoring and review, identify the applicable rule and required behavior first. Look for a compatible same-service implementation before inventing a pattern. Examples show how to meet a requirement; neither proximity nor frequency establishes a requirement or overrides one.
+- Rule: Verify the assumptions that matter to the target operation against its registration, callers, client and API version as applicable. Reuse the pattern where constraints match. A different name does not justify different behavior, and equivalent behavior need not use identical code.
+- Rule: Apply an exception only within the owning rule's scope. Identify the verified constraint, why the default cannot work and the alternative that satisfies the requirement. Change only the affected behavior. If the evidence is insufficient, state what is unknown rather than copying an assumption or inventing an exception. A difference from an example alone is not a review finding.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` recommends looking for validators on similar resources. The target's accepted inputs determine whether the validator fits (`IMPL-SCHEMA-004`).
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` bases a PATCH exception on what the API supports (`IMPL-PATCH-002`), not on a sibling's choice of method.
 
 ## Workflow
 
@@ -124,14 +129,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream contributor guidance there says new Data Sources and Resources should be added as typed implementations
 
 ### IMPL-WF-001A: Identify the implementation model before suggesting code
-- Rule: Before suggesting implementation code under `internal/**`, identify whether the target is an untyped Plugin SDK resource or data source, a typed `internal/sdk` resource or data source, or a framework-specialized surface.
-- Rule: Treat framework-specialized surfaces as a separate model from ordinary typed resources. In this repository, that includes list resources, ephemeral resources, and provider-defined functions.
-- Rule: Do not suggest ordinary typed CRUD/resource templates for framework-specialized surfaces.
-- Rule: Do not suggest new untyped resource or data source implementations merely because the service package also contains older untyped resources.
-- Rule: When the task is maintenance of an existing file, match the model already used by that file unless the task is an explicit migration.
+- Rule: Resolve each Terraform surface separately. Follow its actual service or provider registration through any factory to the declaring package, receiver and interface. A filename, shared Terraform name, empty registration hook or `sdk.ResourceFunc` alone does not identify a surface. For unregistered work, use the requested kind and implementation evidence and check registration separately.
+- Rule: For ordinary typed implementations, `sdk.DataSource` requires Read; `sdk.Resource` requires Create, Read and Delete, with Update supplied by `sdk.ResourceWithUpdate`. Apply managed-resource import, identity and list obligations only to managed resources.
+- Rule: Use the checkout's specialized interfaces for list resources (`List`), ephemeral resources (`Open`), Actions (`Actions()` factory and `Invoke`) and provider-defined functions (`Run`), not managed CRUD. A framework list wrapper does not establish the parent's SDK.
+- Rule: Handle explicit migrations before defaulting to maintenance. Change only the requested SDK or layout dimension(s); otherwise preserve the existing model and layout. For new ordinary surfaces apply `IMPL-WF-001`, not the SDK of a legacy sibling.
 - Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `custom-poller-migration` skill rather than inventing an ad hoc polling model.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
+  - The [typed interfaces](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/resource.go) and [framework registration hooks](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/framework_service_registration.go) distinguish surfaces. The [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/registration.go) returns a factory for an [Action implementing Invoke](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action.go).
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Typed vs. Untyped Resources`
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` says list resources use the framework list-resource pattern rather than the ordinary managed resource pattern
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` says `pluginsdk.StateChangeConf` has been deprecated in favor of custom pollers for the relevant LRO scenarios
@@ -147,16 +152,24 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/high-level-overview.md` distinguishes the service-root layout from per-resource packages and describes the responsibilities of the files in each resource package.
   - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` scaffolds a new resource in its own package, starts in `resource.go`, and splits files as it grows.
 
+### IMPL-WF-001C: Give shared behavior one implementation
+- Rule: Before adding, changing or moving a transformation, trace its callers and look for an existing implementation. Compare the inputs, defaults, handling of absent and empty values, errors and required request or state output. Reuse one implementation for equivalent behavior. Share only the common part when callers differ; keep lifecycle decisions such as whether to send a reset with the caller. Do not infer equivalence from names or similar code. If the required behavior is unclear, identify the missing evidence before consolidating.
+- Rule: Within a resource package, use the same expander for equivalent Create and Update mappings and the same flattener for resource Read and List state. Reuse compatible mappings for data sources without imposing managed-state semantics on lookups. For callers in different packages, check existing service helpers first. Use a common package both can import without a cycle, not a dependency from a resource on its registering service.
+- Rule: When authoring a new split resource or explicitly migrating to the split layout under `IMPL-WF-001B`, follow these [helper placement conventions](./implementation-guide.instructions.md#helper-ownership-in-a-split-package): keep single-operation helpers with that operation, use `r_expand.go` and `r_flatten.go` for shared resource-package mappings, keep the typed `CustomizeDiff()` method in `r_schema.go` and put extracted diff helpers in `r_customizediff.go`. Keep simple checks inline and apply `IMPL-SCHEMA-005` to field validators. Do not create empty files or forwarding wrappers.
+- Rule: A small scaffold may stay in `resource.go`. During maintenance, preserve established placement and reuse the existing owner rather than copying it or moving unrelated code. These are authoring defaults, not merge requirements. For review, assess the behavior and risk under `REVIEW-SCOPE-005`.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shares the resource Read flattener with List. The layout guides cited in `IMPL-WF-001B` do not prescribe all helper filenames.
+  - The provider uses both a [dedicated expander file](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management/r_expand.go#L169) and a [Create-local declaration](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_create.go#L75) [called by Update](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_update.go#L59). A [typed diff method](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management_workspace_api_version_set/r_schema.go#L78) lives with the schema. `r_customizediff.go` is a toolkit choice, not a published upstream requirement.
+
 ### IMPL-WF-002: New resources must include resource identity and list-resource planning
-- Rule: For new resources, plan and implement Resource Identity support as a prerequisite for the list resource.
-- Rule: For new resources, plan and implement a corresponding list resource by default.
+- Rule: For new managed resources, plan and implement Resource Identity and, by default, a corresponding list resource. Identity is a prerequisite for listing.
 - Rule: If a new resource genuinely cannot support listing because no list API exists or the upstream provider workflow allows an exception, do not silently omit the list resource; explain the reason and use the maintainer-reviewed exception path instead.
 - Rule: Treat the upstream `allow-without-list` and `list-not-supported` labels as exception handling, not as the default workflow.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` Step 5 and Step 6 says Resource Identity and List Resource implementations are mandatory for all new resources
-  - Upstream contributor guidance there says pull requests adding new resources without these will not pass CI checks unless a maintainer applies the `allow-without-list` or `list-not-supported` label
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` says list resource implementations are mandatory for all new resources and are verified by the `enforce-list-resources` CI check
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` describes the `list-not-supported` exception. The [filename check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/scripts/checks/enforce-list-for-new-resources.sh) targets `*_resource.go` and `*_resource_list.go`; it does not establish coverage of a [split list implementation](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/list.go).
 
 ### IMPL-WF-002A: Existing resources retrofitting list support should add the full companion set together
 - Rule: When adding list support to an existing resource, plan Resource Identity, the list implementation in the parent's layout (`IMPL-WF-001B`), service registration, list-query acceptance coverage, and list-resource docs as one workflow.
@@ -194,15 +207,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - The same upstream workflow now makes list resources mandatory for all new resources unless a maintainer applies the documented exception path
 
 ### IMPL-WF-004: Ephemeral resources must follow the framework ephemeral pattern
-- Rule: Implement provider ephemeral resources under the owning service package as `*_ephemeral.go` using the `sdk.EphemeralResource` pattern.
+- Rule: Use `sdk.EphemeralResource` in the owning service's established layout. Follow the ephemeral factory to its implementation, whether in the service package or a resource subpackage.
 - Rule: Ephemeral resources should use `Metadata`, `Configure`, `Schema`, and `Open` rather than CRUD lifecycle methods.
 - Rule: Register new ephemeral resources through the service `Registration.EphemeralResources()` hook.
-- Rule: Treat `website/docs/ephemeral-resources/` docs and `*_ephemeral_test.go` coverage as the required companions for a new ephemeral resource.
+- Rule: Include `website/docs/ephemeral-resources/` documentation and acceptance tests alongside the implementation under `TEST-WF-004`.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/sdk/ephemeral_resource.go`
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/services/keyvault/key_vault_secret_ephemeral.go`
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/services/keyvault/registration.go`
+  - The [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/registration.go) references the [factory in the resource package](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral.go).
   - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/key_vault_secret.html.markdown`
 
 ### IMPL-WF-005: Provider-defined functions must follow the internal provider-function pattern
@@ -224,11 +236,26 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - **Evidence**:
   - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-api-version.md` under `Avoid preview versions`, `Obtaining exception to use preview API`, and `Avoid mixing API versions within the same service`.
 
+### IMPL-WF-007: Preserve operation deadlines and polling behavior
+- Rule: Trace the request and its completion condition in the checkout's client. Distinguish a [request retry](./error-patterns.instructions.md#request-retries-and-polling) from waiting for an accepted operation. A 429 alone does not justify a custom poller. Do not resubmit an accepted write to check its status.
+- Rule: Check the request error first. If the helper already waits for completion, do not poll for that same condition again. Use an existing SDK poller directly. For a service `pollers.PollerType`, use `pollers.NewPoller` unless the operation requires a different error policy. Verify which errors are retryable before enabling or removing retries. Call the resulting poller's `PollUntilDone(ctx)` method and propagate its error.
+- Rule: Preserve the [operation context](./error-patterns.instructions.md#timeout-error-handling), including its deadline and cancellation, through the request and polling. If a separate check has a shorter budget, keep it within the operation deadline. Do not restart the operation timeout after the request.
+- Rule: Establish the service's pending, successful, failed and cancelled outcomes before mapping them. A terminal failure or cancellation must surface as an error, not as pending or success. For a migration, preserve the initial delay, subsequent intervals, timeout budget, completion criteria and error behavior. If parity is unclear or requires a behavior change, identify the gap and obtain approval before changing it.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` points to a [custom status check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/custompollers/maps_account_poller.go). Its [caller](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/resources/maps_account/r_create.go) sets the initial delay separately from the interval returned by `Poll`.
+  - The vendored [interface](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/interface.go) and [polling loop](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/poller.go) define the result, terminal errors and deadline check. A [generated client](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/network/2025-07-01/virtualnetworks/method_createorupdate.go) exposes both a response poller and helpers that wait internally.
+  - A [pre-delete check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/custompollers/resource_group_prevent_delete_poller.go) returns an in-progress result with an error while children are visible. Its [caller](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_delete.go) explicitly enables retries for that check, not for the subsequent delete. This illustrates the error policy, not a template for choosing the parent context.
+
 ## Schema and mapping
 
 ### IMPL-SCHEMA-001: Schema requirements must match real behavior
 - Rule: `Required`, `Optional`, `Computed`, and validation behavior must reflect real API requirements and established provider conventions.
 - Rule: Do not make a field required, optional, or validated more strictly without evidence.
+- Rule: Compare related variants by supported behavior. Align validation, conditional requirements and defaults where the constraints match. Preserve verified API, platform or mode differences. A shared field name does not establish parity, and different `CustomizeDiff` implementations alone do not establish a defect.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` ties validation to accepted API inputs. The [Linux](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/linux_virtual_machine/r_schema.go) and [Windows](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/windows_virtual_machine/r_schema.go) schemas use different `computer_name` validators and different `admin_password` constraints.
 
 ### IMPL-SCHEMA-002: Order schema declarations by ID, then by field role
 - Rule: In a resource or data source schema, declare the arguments that form its ID first, with the last user-specified segment first, followed by its parent arguments. Determine these from the object's ID construction or lookup; do not assume every object has `name` or `resource_group_name`.
@@ -261,29 +288,28 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-fields-to-resource.md` says appropriate validation should be added for new properties and stronger patterns should be used when they can be determined
 
 ### IMPL-SCHEMA-005: Prefer inline composition; extract only genuinely complex bespoke validation
-- Rule: Reuse and compose established validators such as `commonids.Validate...`, `validation.StringInSlice(...)`, `validation.All(...)`, `validation.Any(...)`, and other shared helpers directly in the schema when they collectively express the field constraint.
+- Rule: Check similar fields, the generated SDK, `commonids`, `internal/tf/validation` and the service's `validate` package for a matching validator first. Use it directly, or compose existing helpers in the schema when together they express the constraint.
 - Rule: Prefer inline helper composition even when it uses nested combinators. Do not create a custom wrapper function, a service-local `validate/` file, or a wrapper-only unit test merely to move an understandable composition away from the schema.
+- Rule: If no helper or clear composition fits, keep a short, self-contained single-field check inline. A single parse is not automatically complex. This does not authorize inline feature switches for next-major schema changes (`IMPL-SCHEMA-019`).
 - Rule: Move validation into the same service's `validate/` folder only when the constraint requires genuinely complex bespoke logic that cannot remain clear through composition of established helpers, for example substantial custom control flow, loops, or multi-stage checks.
 - Rule: Name genuinely complex validator files for the validated subject where practical, for example `validate/{{VALIDATOR_SUBJECT}}.go`, and add the matching unit test file such as `validate/{{VALIDATOR_SUBJECT}}_test.go`.
 - Rule: Do not leave genuinely complex bespoke validation in a long anonymous inline `ValidateFunc` closure. Conversely, do not treat nested helper composition as bespoke logic solely because it spans several lines.
 - Rule: Existing legacy validator placement or legacy inline validation outside the changed scope is not, by itself, a migration issue that requires churn-only refactoring.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` identifies existing validator sources. A [localized date check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/r_schema.go#L52) illustrates the inline form, not a reason to bypass a matching helper.
   - Accepted maintainer review precedent in `https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650` requested replacing a custom validator and its unit test with inline `validation.All(...)` and `validation.Any(...)` composition
   - Merged upstream implementation in `https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97` applies that inline composition after maintainer approval
   - Current workspace regression fixtures retain service-local validator files with matching unit tests for genuinely complex bespoke logic while protecting readable inline helper composition
 
 ### IMPL-SCHEMA-006: Normalize resource IDs before setting them into state
-- Rule: Always parse resource IDs through their typed parser before persisting them into Terraform state when the value came from API output or other external input that may vary in static-segment casing.
-- Rule: This applies to full resource IDs, scoped IDs where the scope must be parsed separately, and IDs returned as nested properties in API responses.
-- Rule: Read, import, refresh, and migration paths must treat resource IDs case-insensitively by parsing them through the corresponding typed parser instead of relying on raw string equality against Azure-returned IDs.
-- Rule: Use the corresponding typed parser from `hashicorp/go-azure-sdk` or `commonids`, then persist the normalized `.ID()` value rather than the raw string from the API response.
-- Rule: When the provider constructs or rewrites a resource ID for state or outbound provider-managed usage, emit the parser or provider canonical `.ID()` form instead of preserving arbitrary casing from external input.
-- Rule: Do not set raw API-returned resource ID strings into state when a typed parser exists for that ID shape.
+- Rule: Choose the parser by the ID's source, not the lifecycle operation. Use the normal typed validator and parser for configured IDs and preserve the registered importer's input checks. Do not relax user input validation to handle Azure response casing. Parse canonical state with the normal typed parser.
+- Rule: Always parse resource IDs returned by Azure case-insensitively, including during import and refresh. Verify that the matching SDK or `commonids` parser accepts case variations in static segments. Apply this to full IDs, nested ID properties and separately parsed scopes. A state migration correcting known legacy casing can use the same tolerant parsing on the affected stored value.
+- Rule: Propagate parse failures. Write the typed helper's canonical `.ID()` to state. For outbound requests, pass the constructed or parsed typed ID to the client, or its `.ID()` when a string is required. Do not compare, store or forward raw Azure ID strings in place of parsing, or lowercase user-supplied names to normalize static segments.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-ids.md` says Azure APIs can return resource IDs with inconsistent casing on static segments and that IDs should be parsed through their typed parser before setting into state to prevent phantom diffs
-  - The same upstream guidance explicitly calls out both scoped resource IDs and IDs returned as properties in API responses as in-scope for this normalization rule
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-ids.md` distinguishes argument and import validation from normalization of Azure properties and scopes before writing state.
+  - The [vendored ID helpers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go) use strict parsing for validation and expose a separate insensitive parser for API responses. The [identity importer](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/tf/pluginsdk/imports.go) parses a supplied ID with `false`; a [legacy state upgrade](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group_template_deployment/migration/resource_group_template_deployment_v0_to_v1.go) explicitly repairs historical casing.
 
 ### IMPL-SCHEMA-007: Preview fields should not be surfaced until they are GA
 - Rule: Do not expose preview-only Azure fields in provider schema until they reach General Availability unless there is explicit, evidence-backed approval to do otherwise.
@@ -333,16 +359,19 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - That guidance says fields marked as required in the Azure Portal should be `Required` in Terraform unless the API accepts omission and still functions
 
 ### IMPL-SCHEMA-013: Use `GetRawConfig()` in `CustomizeDiff` when validation must distinguish configured values from unknown or zero values
-- Rule: When validation depends on what the user configured, read `metadata.ResourceDiff.GetRawConfig()` in typed `CustomizeDiff`, or `diff.GetRawConfig()` on the untyped callback's `*pluginsdk.ResourceDiff`. Check the attribute, not just the root object. Do not substitute CRUD `ResourceData`/`Decode()` or the experimental `ResourceMetaData.GetRawConfig()` wrapper for the plan diff.
-- Rule: Distinguish null (no configured value), unknown (the expression has not resolved), and a known value such as `false`, `0`, or `""`. For value-dependent checks, defer the affected check when an operand is unknown. A required argument can be unknown; an optional argument does not automatically require a raw-config read.
-- Rule: Before inspecting a raw `cty.Value` object's attributes, a collection's length or elements, or a nested element's shape, check the value being traversed is known and non-null. A known collection can contain an unknown or null element. Do not infer removal or request replacement from an unknown value.
-- Rule: Direct `diff.Get(...)` or typed `metadata.DecodeDiff(...)` is appropriate when no configured-versus-planned or unknown-versus-zero distinction is needed.
+- Rule: When validation depends on what the user configured, use the Plugin SDK diff: `metadata.ResourceDiff.GetRawConfig()` in typed `CustomizeDiff` or `diff.GetRawConfig()` in the untyped callback. Do not substitute CRUD `ResourceData`/`Decode()` or the raw plan for configuration. Use `diff.Get(...)` or `metadata.DecodeDiff(...)` when the effective value suffices and unknowns cannot be confused with zero values. Keep write-only retrieval under `IMPL-SCHEMA-017`.
+- Rule: In plan-time code, including `DiffSuppressFunc` and called helpers, guard the actual raw `cty.Value` before traversal or conversion. Establish the expected type, knownness (`IsKnown()`) and non-nullness (`!IsNull()`) before reading lengths, iterating, converting collections or extracting scalars such as `True()` or `AsString()`. Check bounds or key existence before indexing. An existing guarantee on every path to the read suffices.
+- Rule: A known collection can contain unknown or null items. Check each [nested value](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern) the decision needs. Use `IsWhollyKnown()` when the whole subtree must be known, not for a [block count](./error-patterns.instructions.md#validation-error-examples). Neither knownness check excludes null. An unrelated guard protects nothing.
+- Rule: Distinguish null (no configured value), unknown (even for required inputs), empty collections and explicit `false`, `0` or `""`. Defer only decisions that need an unresolved value. Continue independent checks. Do not infer omission, removal or replacement from an unknown.
+- Rule: For new or changed plan checks, verify the outcome for each applicable input above. For SDK conversions, package moves and helper extractions, compare the original and destination paths from each caller to the read. Verify the destination receiver, diagnostics, guards and resulting decisions, not identical syntax. Identify any behavior change separately rather than claiming migration parity.
+- Rule: Direct Plugin SDK `GetRawConfigAt(cty.Path)` is also valid for an addressable path. Handle diagnostics before using the result, then guard the value as above. If an ancestor can be unknown, null or empty, inspect it first or use guarded traversal. An unreachable child and a bad path can produce the same diagnostic. Do not discard lookup errors or treat them as null or unknown inputs.
+- Rule: Check the target revision's restrictions on `sdk.ResourceMetaData` methods (`GetRawConfig`, `GetRawConfigAt`, `GetRawConfigAsValueMap`, `IsKnownAt`, `IsWhollyKnownAt`, `IsNullAt`). Where reserved for the AzureRM provider team, do not introduce them without confirmed eligibility. This restriction does not cover direct Plugin SDK calls. The boolean wrappers also return `false` on lookup failure.
 - Rule: Do not use `pointer.FromEnum(...)` or `pointer.ToEnum[...]` with `diff.Get(...)`, `GetRawConfig()`, decoded schema maps, or other Terraform values inside `CustomizeDiff`; reserve those helpers for the SDK or API enum-pointer boundary.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Consider the use of GetRawConfig() in CustomizeDiff to handle known-after-apply values` establishes `GetRawConfig()` as the baseline pattern when `d.Get()` or decoded values would make unknowns look unset
-  - `internal/sdk/resource_decode.go` separates `DecodeDiff()` from CRUD `Decode()`; the restriction in `internal/sdk/raw_config.go` is on the metadata convenience wrappers, not the documented `ResourceDiff.GetRawConfig()` path.
-  - Raw `cty.Value` traversal without `IsKnown()` can panic when `LengthInt()`, `AsValueSlice()`, or similar shape-inspection methods are called on unknown values
+  - The [metadata wrappers](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/sdk/raw_config.go) document contributor restrictions. The [Plugin SDK diff](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L491) uses [cty traversal](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/walk.go#L30), which stops at null or unknown parents.
+  - [AZR013](https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR013_raw_config_unknown_value/README.md) checks selected plan-time reads for `IsKnown()`. It does not establish [null safety](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/value.go#L83) or cover every helper. The wider checks are toolkit safeguards.
 
 ### IMPL-SCHEMA-014: Prefer marketed or portal terminology over raw API names when that improves the Terraform UX
 - Rule: When the Azure Portal or other primary user-facing Azure surface uses a materially clearer name than the REST API property, prefer that marketed or portal terminology in Terraform schema naming unless there is evidence that another surface is the better user anchor.
@@ -416,13 +445,13 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-ERR-001: Use provider-standard error wording
 - Rule: Error messages should be lowercase, descriptive, and free of contractions.
-- Rule: Wrap field names and important user-visible values in backticks.
+- Rule: Wrap field names (including `model` and `properties`) and important user-visible values in backticks. This includes a numeric value reported for an invalid argument.
 - Rule: Use `%+v` for underlying errors when wrapping provider or SDK failures.
 - Rule: Use `errors.New(...)` for static errors that do not wrap an underlying error and do not require formatting.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-errors.md` for lowercase wrapped errors, `%+v`, and `errors.New(...)`
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` requiring argument names in error messages to be wrapped in backticks
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` explicitly names arguments, `model` and `properties`. The [provider's numeric diagnostic](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/postgres/resources/postgresql_flexible_server/resource.go#L271) illustrates the value convention, not a general size limit.
 
 ### IMPL-ERR-002: Do not wrap comprehensive ID parser errors with redundant context
 - Rule: When a resource ID parser or validator already returns a comprehensive, user-facing error message, prefer returning that error directly instead of wrapping it with extra `parsing`, `flattening`, or field-name context.
@@ -435,12 +464,11 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ## Testing
 
 ### IMPL-TEST-001: Update tests when implementation behavior changes
-- Rule: Add or adjust tests when schema behavior, resource behavior, or API mapping changes materially.
-- Rule: Do not leave implementation changes untested when existing test patterns can cover them.
+- Rule: Check existing coverage before adding tests for material changes to schema behavior, resource behavior or API mapping. Apply `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./testing-compliance-contract.instructions.md) before selecting unit or acceptance coverage. Cover the changed provider behavior, not the SDK itself.
 - For state upgrades and next-major renames or removals, apply `TEST-PATTERN-013` and `TEST-PATTERN-014` from the [testing contract](./testing-compliance-contract.instructions.md) as applicable.
 
-### IMPL-TEST-002: Prefer ImportStep plus existence checks when appropriate
-- Rule: In acceptance tests, prefer `ImportStep()` for validation and `ExistsInAzure` for existence checks when that pattern fits the resource or data source.
+### IMPL-TEST-002: Select checks for the behavior being changed
+- Rule: Apply `TEST-PATTERN-001` and `TEST-PATTERN-002` in the [testing contract](./testing-compliance-contract.instructions.md) to distinguish Azure existence, managed-resource import verification and expected-value assertions.
 
 ### IMPL-TEST-003: Provider feature-flagged CRUD branch coverage
 - Rule: When implementation changes modify behavior behind a provider-level features block setting and that setting changes create, update, delete, import, overwrite, or destroy semantics, evaluate whether targeted coverage is needed for the changed non-default branch.
@@ -454,9 +482,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-CODE-001: Avoid unnecessary comments
 - Rule: Prefer self-documenting code.
-- Rule: Add comments only when documenting non-obvious Azure quirks, Azure SDK workarounds or limitations, complex business logic that still cannot be made self-explanatory after refactoring, or non-obvious state-management patterns.
+- Rule: Preserve required explanations, including the unit-test rationale under `TEST-WF-006` and the PATCH justification under `IMPL-PATCH-002`. For discretionary comments, limit them to non-obvious Azure quirks, SDK workarounds or limitations, irreducibly complex business logic or non-obvious state management.
 - Rule: Do not add comments for variable assignments, struct initialization, standard Terraform or Go patterns, self-explanatory function calls, obvious field mappings, or routine error-handling and nil-check flow.
-- Rule: When a comment is added, prefer improving naming, extraction, or structure first and use the comment only for the irreducible context that remains.
+- Rule: For discretionary comments, prefer improving naming, extraction or structure first and comment only on the context that remains unclear.
 
 ### IMPL-CODE-002: Avoid redundant lifecycle/provider logging by default
 - Rule: Do not add generic resource lifecycle logging such as `Import check for %s`, `Creating %s`, `Reading %s`, `Updating %s`, or `Deleting %s` when those messages only duplicate Terraform core or provider-native logging.

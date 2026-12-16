@@ -76,15 +76,14 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 ## Skeptic adversarial-pass evaluation
 
 ### REVIEW-SKEP-001: Skeptic pass augments, never replaces, the primary audit
-- Rule: The skeptic pass adds net-new issues or observations to the primary review pass; it does not restate, replace, or re-run the primary audit.
+- Rule: The skeptic pass adds new findings to the primary review pass; it does not restate, replace, or re-run the primary audit.
 - Rule: The skeptic pass is governed workflow machinery, not an independent review stage with its own frozen output behavior.
 - Rule: The skeptic pass runs before the review output is frozen, never after.
 - Rule: If the change-set is empty or out of scope under the shared contract, the skeptic pass does not run and changes nothing.
 
 ### REVIEW-SKEP-002: Skeptic proposes findings only from evidence
 - Rule: Every skeptic-proposed issue must cite concrete evidence such as a `file:line` reference, a quoted line of code, tool output, or a cross-referenced pattern elsewhere in the codebase.
-- Rule: Every skeptic finding that stays in workflow scope must use the shared `REVIEW-HANDOFF-*` field shape with `classification` set to `issue` or `observation` as appropriate and `visible=true` unless later merged as a duplicate.
-- Rule: A concern that cannot meet the evidence hierarchy is demoted to an observation or dropped per `REVIEW-EVID-001`; it must not be asserted as an issue.
+- Rule: Use `REVIEW-HANDOFF-002` with `visible=true` unless later merged as a duplicate. Omit speculation under `REVIEW-EVID-001`.
 - Rule: Mark derived assumptions explicitly rather than stating inference as fact.
 
 ### REVIEW-SKEP-003: Adversarial attack surface is explicit
@@ -95,10 +94,10 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 ### REVIEW-SKEP-004: Issues must name a concrete failure scenario
 - Rule: Each skeptic-proposed issue must describe the specific way the change breaks, not a vague worry.
 - Rule: A skeptic issue must connect its evidence to an observable failure, regression, policy violation, or missing requirement.
-- Rule: If the skeptic cannot articulate a concrete failure path from the evidence, the concern is an observation, not an issue.
+- Rule: Without a proven defect or violation, apply `REVIEW-CLASS-002C` to specific risks and `REVIEW-CLASS-002` to optional suggestions.
 
 ### REVIEW-SKEP-005: Skeptic does not finalize outcomes
-- Rule: The skeptic does not freeze final visibility or final moderated wording; every skeptic-proposed issue or observation is subject to workflow moderation before output is frozen.
+- Rule: The skeptic does not freeze visibility or wording. Every skeptic finding is subject to moderation.
 - Rule: The skeptic must not mark its own findings as immune from moderation.
 
 ### REVIEW-SKEP-006: No duplicate or redundant candidates
@@ -106,14 +105,14 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 - Rule: The skeptic adds only net-new findings or net-new evidence, never duplicates that inflate the finding count.
 
 ### REVIEW-SKEP-007: One concern, one classification
-- Rule: A skeptic-proposed concern must not appear in both Observations and Issues, per `REVIEW-CLASS-004`.
+- Rule: A skeptic finding must appear in only one classification under `REVIEW-CLASS-004`.
 - Rule: If severity is uncertain, the skeptic chooses the lower justified classification and lets workflow adjudication resolve it.
 
 ## Output integration
 
 ### REVIEW-SKEP-008: The skeptic pass produces no separate output section
 - Rule: The skeptic pass is invisible machinery; it must not emit its own heading or section in the review body.
-- Rule: Skeptic-proposed candidates that survive adjudication appear in `### 🔴 **ISSUES**` or `### 🟡 **OBSERVATIONS**` like any other finding, with no skeptic-specific labeling.
+- Rule: Surviving findings appear in their moderated sections without skeptic-specific labeling.
 - Rule: The skeptic pass must not narrate its attack process in the review output.
 
 <!-- REVIEW-SKEP-CONTRACT-EOF -->

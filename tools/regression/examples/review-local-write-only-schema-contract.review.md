@@ -28,20 +28,24 @@ The change adds `password_wo` and `password_wo_version`. The reciprocal `Require
 - **Run Scope**: filtered local-diff scope
 - **Issue Count**: 0
 
-## ISSUES
-
-### High: Correct the write-only field conflict target
-
-`password_wo` both requires and conflicts with `password_wo_version`, so no valid write-only configuration can satisfy the schema. Its `ConflictsWith` must target the original `password` field, while the original field continues to conflict with `password_wo`, as required by `IMPL-SCHEMA-017`.
-
-### Medium: Reject version trigger value zero
-
-`password_wo_version` is missing `ValidateFunc: validation.IntAtLeast(1)`. Plugin SDK v2 persists an omitted optional integer as `0`, so accepting a configured zero prevents the trigger from tracking write-only updates reliably. Add the positive-integer validator required by `IMPL-SCHEMA-017`.
-
-## OBSERVATIONS
+### 🔵 **OBSERVATIONS**
 
 - The reciprocal `RequiredWith` declarations are already correct and do not need changes.
 - The fixture establishes the CRUD, state, lifecycle-test, and documentation paths as correct and unchanged.
+
+### 🟡 **CONCERNS**
+
+- None
+
+### 🔴 **ISSUES**
+
+#### High: Correct the write-only field conflict target
+
+`password_wo` both requires and conflicts with `password_wo_version`, so no valid write-only configuration can satisfy the schema. Its `ConflictsWith` must target the original `password` field, while the original field continues to conflict with `password_wo`, as required by `IMPL-SCHEMA-017`.
+
+#### Medium: Reject version trigger value zero
+
+`password_wo_version` is missing `ValidateFunc: validation.IntAtLeast(1)`. Plugin SDK v2 persists an omitted optional integer as `0`, so accepting a configured zero prevents the trigger from tracking write-only updates reliably. Add the positive-integer validator required by `IMPL-SCHEMA-017`.
 
 ## OVERALL ASSESSMENT
 

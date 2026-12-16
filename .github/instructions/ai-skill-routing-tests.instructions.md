@@ -1,23 +1,19 @@
 ---
 applyTo: "internal/**/*_test.go"
-description: Route acceptance test work to the appropriate Agent Skill(s) and require a stable verification marker in assistant responses.
+description: Route unit and acceptance testing to the shared testing contract and acceptance work to its skill.
 ---
 
-# AI skill routing (acceptance tests)
+# AI skill routing (tests)
 
-When editing or generating acceptance tests under `internal/**/*_test.go`, you must consult and follow the skill definition in:
-
-- `.github/skills/acceptance-testing/SKILL.md`
-
-You must also consult and follow the shared testing contract:
+For unit and acceptance tests under `internal/**/*_test.go`, consult and follow the shared testing contract:
 
 - `.github/instructions/testing-compliance-contract.instructions.md`
 
-This is required even if the user does not explicitly ask to “use the skill”. Treat the testing contract as the authoritative compliance layer, and treat the skill as the workflow layer that applies that contract plus companion testing guidance.
+For unit-test decisions, use `TEST-WF-006` and `TEST-PATTERN-005`. For acceptance tests, also follow `.github/skills/acceptance-testing/SKILL.md` even if the user does not explicitly request it. The contract owns the rules; the skill applies them.
 
 ## Verification marker (assistant response only)
 
-Because use of this skill is mandatory for `internal/**/*_test.go`, the assistant's final response must include this line:
+Only when the acceptance-testing skill is used, the assistant's final response must include this line:
 
 Skill used: acceptance-testing
 

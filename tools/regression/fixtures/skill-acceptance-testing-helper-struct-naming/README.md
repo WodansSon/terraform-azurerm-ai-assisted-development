@@ -29,7 +29,7 @@ func TestAccExampleResource_listQuery(t *testing.T) {
 }
 
 func TestAccExampleDataSource_basic(t *testing.T) {
-	data := acceptance.BuildTestData(t, "azurerm_example_resource", "test")
+	data := acceptance.BuildTestData(t, "data.azurerm_example_resource", "test")
 	d := ExampleLookupDataSource{}
 	data.DataSourceTest(t, []acceptance.TestStep{{
 		Config: d.basic(data),

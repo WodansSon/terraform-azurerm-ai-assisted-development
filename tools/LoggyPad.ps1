@@ -3,6 +3,8 @@
 param(
     [Parameter(Mandatory, ParameterSetName = 'Types')]
     [switch]$Types,
+    [Parameter(Mandatory, ParameterSetName = 'Interactive')]
+    [switch]$Interactive,
     [Parameter(Mandatory, ParameterSetName = 'Add')]
     [switch]$Add,
     [Parameter(Mandatory, ParameterSetName = 'Add')]
@@ -12,6 +14,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Add')]
     [string]$Body,
     [Parameter(ParameterSetName = 'Add')]
+    [Parameter(ParameterSetName = 'Interactive')]
     [Parameter(ParameterSetName = 'Validate')]
     [ValidatePattern('\A(0|[1-9][0-9]*)\z')]
     [string]$PR = '0',
@@ -111,6 +114,25 @@ function Read-Catalog {
         [array]::Sort($groups[$name], [StringComparer]::OrdinalIgnoreCase)
     }
     [pscustomobject]@{ Notes = $notes; Sections = $sections; Groups = $groups; Tags = $tags }
+}
+
+function Read-Choice([string]$Label, [string[]]$Options) {
+    Write-Host "`n$Label"
+    for ($i = 0; $i -lt $Options.Count; $i++) {
+        Write-Host "  $($i + 1). $($Options[$i])"
+    }
+    while ($true) {
+        $answer = Read-Host 'Choose a number or press Enter to cancel'
+        if ([string]::IsNullOrWhiteSpace($answer)) {
+            Write-Host 'Cancelled. No entry was added.'
+            return
+        }
+        $index = 0
+        if ([int]::TryParse($answer, [ref]$index) -and $index -ge 1 -and $index -le $Options.Count) {
+            return $Options[$index - 1]
+        }
+        Write-Host "Enter a number from 1 to $($Options.Count)."
+    }
 }
 
 function Test-Entry($Entry, $Source) {
@@ -404,6 +426,42 @@ if ($Types) {
     return
 }
 
+if ($Interactive) {
+    Write-Host 'LoggyPad - Add a changelog entry'
+    if (!$PSBoundParameters.ContainsKey('PR')) {
+        while ($true) {
+            $number = ([string](Read-Host 'PR number (press Enter if the PR is not open yet)')).Trim()
+            if (!$number) { break }
+            if ($number -cmatch '\A[1-9][0-9]*\z') {
+                $PR = $number
+                break
+            }
+            Write-Host 'Enter a positive PR number without a # or leading zeros.'
+        }
+    }
+    $Section = Read-Choice 'Section' ($catalog.Sections + 'Notes')
+    if (!$Section) { return }
+    if ($Section -ceq 'Notes') {
+        $Tag = Read-Choice 'Release note type' $catalog.Notes
+    } else {
+        $group = Read-Choice 'Who is affected?' $catalog.Groups.Keys
+        if (!$group) { return }
+        $Tag = Read-Choice 'Capability' $catalog.Groups[$group]
+    }
+    if (!$Tag) { return }
+    $Body = ([string](Read-Host 'Describe the change in one line (no emoji or PR link)')).Trim()
+    if (!$Body) {
+        'Cancelled. No entry was added.'
+        return
+    }
+    Write-Host "`n$Section [$Tag] $Body"
+    if ((Read-Host "Add this entry to .changelog/$PR.json? [y/N]") -notin 'y', 'yes') {
+        'Cancelled. No entry was added.'
+        return
+    }
+    $Add = $true
+}
+
 $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $fragments = [ordered]@{}
 $problems = [Collections.Generic.List[string]]::new()
@@ -428,6 +486,9 @@ if ($Add) {
     $null = [IO.Directory]::CreateDirectory($pending)
     Write-Text (Join-Path $pending "$PR.json") ($json.Replace("`r`n", "`n") + "`n") $exists
     "Added $Section [$Tag] to .changelog/$PR.json"
+    if ($Interactive -and $PR -eq '0') {
+        'After opening the PR, rename .changelog/0.json to .changelog/<PR number>.json and commit it on this branch.'
+    }
     return
 }
 

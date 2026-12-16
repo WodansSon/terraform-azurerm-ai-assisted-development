@@ -19,7 +19,7 @@
       "durabletask-update-branch-skips-concurrent-changes",
       "durabletask-cross-resource-id-name-too-short",
       "durabletask-generic-lifecycle-logging",
-      "retention-policy-duplicate-state-risk-observation"
+      "retention-policy-duplicate-state-risk-concern"
     ],
     "missed": [],
     "falsePositives": []

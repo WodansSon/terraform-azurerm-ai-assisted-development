@@ -16,14 +16,15 @@
   },
   "findings": {
     "caught": [
-      "inline-anonymous-validator-overuse"
+      "inline-anonymous-validator-overuse",
+      "provider-boundary-rationale"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 1,
-    "total": 1
+    "matched": 2,
+    "total": 2
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -37,5 +38,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the ValidateFunc placement scenario."
+  "notes": "Synthetic target: keep the date parse inline and omit SDK and schema tests. In the test file explain why a:B: b must fail despite having three segments; contrast with a:b:c."
 }

@@ -18,34 +18,17 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Azure API Rate Limiting
 
-**Symptoms:**
-- HTTP 429 errors in logs
-- Intermittent failures during resource operations
-- Slow resource creation/update cycles
+Identify the method, endpoint and operation phase before changing timing. A slow Create alone does not establish throttling. A [429 response](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/request-limits-and-throttling#error-code) can also indicate a temporary conflict with another operation.
 
-**Decision Tree:**
-```text
-Evaluate in order and stop at the first matching condition.
+- **Repeated HTTP attempts:** Compare the service error code, `Retry-After` and remaining-request headers with the [client's retry behavior](./error-patterns.instructions.md#azure-api-rate-limiting). One provider call can make several attempts. Check whether the final attempt succeeded before adding any retry logic.
+- **Sustained request volume:** Identify the affected limit and scope. Reduce redundant calls if the trace shows them. Recommend a quota increase only for a confirmed, adjustable quota, not for an isolated 429 or a resource lock.
+- **Accepted operation:** A status request can itself be throttled. Separate its HTTP retries from the interval between status checks. Inspect the generated poller for `Retry-After` handling before changing the cadence. Do not repeat the write.
 
-- If subscription limits are the primary issue -> Review Azure portal quotas, verify service tier limits, and consider a subscription upgrade
-- Else if polling or backoff behavior is the primary issue -> Prefer a service-specific custom poller for long-running status checks, tune poll interval or backoff deliberately, and use explicit retry limits only where retry behavior is still required
-- Else -> Optimize API calls by batching operations where possible, caching frequently accessed data, and reducing unnecessary API calls
-```
+### Polling an Accepted Operation
 
-**Resolution Pattern:**
-```text
-- For provider implementation under `internal/**`, prefer not to introduce a new generic `retryWithBackoff` helper as the default fix for repeated Azure polling.
-- For long-running or repeated status-check behavior, prefer a service-specific custom poller instead of a manual retry loop or `StateChangeConf`-style polling helper.
-- For rate limiting caused by request volume, reduce or batch API calls first and tune the poll interval or existing retry behavior deliberately.
-```
+For a missing deadline, trace the [operation context](./error-patterns.instructions.md#timeout-error-handling) back to the caller. Increasing the polling interval cannot supply a deadline. For a timeout, inspect the last service response and check whether a terminal state was treated as pending.
 
-**Custom Poller Pattern:**
-```go
-poller := custompollers.NewExamplePoller(client, id)
-if err := pollers.PollUntilDone(ctx, poller); err != nil {
-    return fmt.Errorf("waiting for completion: %+v", err)
-}
-```
+Under `IMPL-WF-007`, check whether the client already waited, returned a ready-to-use poller or needs a distinct service check. See the [poller integration examples](../skills/custom-poller-migration/SKILL.md#integration) for the two explicit wait paths. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
 
 ### Resource State Drift
 
@@ -90,14 +73,26 @@ terraform workspace show
 terraform state show '{{RESOURCE_ADDRESS}}'
 ```
 
-**2. Azure SDK Debugging**
-```bash
-# Enable detailed logging
-$env:TF_LOG = "DEBUG"
-$env:ARM_LOG_LEVEL = "DEBUG"
+**2. Enable Terraform logging for one plan**
 
-# Run targeted operation
-terraform plan -target=azurerm_resource.example
+Use [Terraform debug logging](https://developer.hashicorp.com/terraform/internals/debugging) to inspect the plan and provider messages on standard error. Check whether `TF_LOG_PATH` is already set: Terraform can also append logs to that file. Treat logs as sensitive and redact them before sharing. Verify any additional SDK logging setting against the client in use.
+
+In Bash, scope the assignment to the command:
+
+```bash
+TF_LOG=DEBUG terraform plan
+```
+
+In PowerShell, restore the previous setting even if the plan fails:
+
+```powershell
+$previousLogLevel = $env:TF_LOG
+try {
+    $env:TF_LOG = 'DEBUG'
+    terraform plan
+} finally {
+    $env:TF_LOG = $previousLogLevel
+}
 ```
 
 **3. API Level Debugging**
@@ -121,7 +116,7 @@ Evaluate in order and stop at the first matching condition.
 
 - If basic connectivity is not yet confirmed -> Check the internet connection, verify DNS resolution, test Azure endpoints, and check proxy or firewall settings
 - Else if basic connectivity works but Azure-specific access still fails -> Test the authentication endpoint, verify Azure API endpoints, check service-specific endpoints, and test from different networks
-- Else -> Use provider-specific debugging by enabling TF_LOG=DEBUG, checking HTTP response codes, reviewing timeout settings, and testing with reduced concurrency
+- Else -> Enable Terraform logging as shown above, check HTTP response codes and review timeout settings. If failures coincide with concurrent requests, compare [plan parallelism](#performance-optimization).
 ```
 
 <a id="⚡-quick-fixes"></a>
@@ -154,16 +149,22 @@ Check the state ID, provider subscription, and read permissions before treating 
 
 ### Performance Optimization
 
-**Slow plan/apply operations:**
+**Slow plan.** Start with a normal plan in the intended workspace. Keep the configuration and inputs the same when comparing runs. If the scenario uses a [variable file](https://developer.hashicorp.com/terraform/cli/commands/plan#var-file-filename), `-var-file` supplies root module input values. It does not select part of the configuration.
+
 ```bash
-# Reduce parallelism
-terraform plan -parallelism=1
+terraform plan -var-file='{{VARIABLE_FILE}}'
+```
 
-# Target specific resources
-terraform plan -target=azurerm_resource.example
+**Concurrent requests.** If logs suggest [throttling](#azure-api-rate-limiting) or contention, compare the same plan with one [graph operation](https://developer.hashicorp.com/terraform/internals/graph#walking-the-graph) at a time. Compare retries and elapsed time. Lower parallelism can reduce contention but can also slow independent work. It does not set an Azure request rate or disable SDK retries.
 
-# Use partial configuration
-terraform plan -var-file=minimal.tfvars
+```bash
+terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
+```
+
+**Exceptional recovery.** Reserve [resource targeting](https://developer.hashicorp.com/terraform/cli/commands/plan#resource-targeting) for recovery or a specific Terraform limitation, not routine performance tuning. Terraform includes the selected instances and their direct and indirect dependencies. It can omit unrelated changes and drift. Review a full plan with the same inputs after recovery.
+
+```bash
+terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
 ```
 
 <a id="🏗️-development-troubleshooting"></a>
@@ -172,40 +173,17 @@ terraform plan -var-file=minimal.tfvars
 
 ### Provider Development Issues
 
-**Build Failures:**
-```bash
-# Check Go version compatibility
-go version
+**Build failure.** Compare `go version` with the checkout's `go.mod` and inspect the first failing command. For a provider build, follow the checkout's `make build` target from the repository root in Bash. It can run checks, regenerate files and install the binary. It does not run acceptance tests. `go mod tidy` can change module files; it is not a routine diagnostic.
 
-# Update dependencies
-go mod tidy
+**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the acceptance-testing skill's [execution workflow](../skills/acceptance-testing/SKILL.md#execution-workflow) for permission, prerequisites and package selection.
 
-# Run specific tests
-go test -v ./internal/services/servicename -run TestAccResourceName_basic
-```
+**Test failure.** Identify the failing step and inspect its configuration helper locally. Generated Terraform can include passwords. For example, a diagnostic for an update can identify the test and step without printing the configuration:
 
-**Test Failures:**
-```bash
-# Run with detailed output
-TF_ACC=1 go test -v ./internal/services/servicename -run TestAccResourceName_basic -timeout 60m
-
-# Check for resource cleanup issues
-# Review Azure credentials and permissions
-# Verify test resource naming patterns
-```
-
-**Debugging Test Issues:**
 ```go
-// Add debug logging to tests
-t.Logf("Testing configuration: %s", config)
-
-// Use acceptance.BuildTestData for consistent naming
-data := acceptance.BuildTestData(t, "azurerm_resource", "test")
-
-// Check for test isolation issues
-// Verify resource group cleanup
-// Review parallel test execution
+t.Logf("test %s: checking the update step", t.Name())
 ```
+
+For a post-test warning, distinguish state retrieval, destruction and absence verification using the [troubleshooting workflow](../skills/acceptance-testing/SKILL.md#troubleshooting-workflow).
 
 **Official upstream debugging references:**
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/building-the-provider.md`
@@ -216,43 +194,29 @@ data := acceptance.BuildTestData(t, "azurerm_resource", "test")
 
 **Unexpected validation errors:** Compare the same configuration with a literal value and with a reference that is not known until apply. If only the latter fails, check whether the validator treats a decoded zero or an empty list as proof of omission. See the [plan-time callback example](./implementation-guide.instructions.md#customizediff-validation-patterns).
 
-**ForceNew Logic Issues:**
+**Unexpected replacement.** Start with the field marked for replacement in the plan. Check its schema and any `CustomizeDiff` conditions. If existing logs do not explain a condition (`IMPL-CODE-002`), temporarily log only the field name and the predicate result. Never print the old or new values.
+
+For example, in a `pluginsdk.CustomDiffInSequence` argument list, `existingCondition` stands for the field's original four-argument predicate. Evaluate it once and return its result unchanged:
+
 ```go
-// Debug ForceNew conditions
-pluginsdk.ForceNewIfChange("field_name", func(ctx context.Context, old, new, meta interface{}) bool {
-    log.Printf("[DEBUG] ForceNew check: old=%v, new=%v", old, new)
-
-    shouldForceNew := old.(string) != new.(string)
-    log.Printf("[DEBUG] ForceNew result: %t", shouldForceNew)
-
-    return shouldForceNew
+pluginsdk.ForceNewIfChange("field_name", func(ctx context.Context, old, new, meta any) bool {
+	replace := existingCondition(ctx, old, new, meta)
+	log.Printf("[DEBUG] field_name: ForceNewIfChange predicate returned %t", replace)
+	return replace
 }),
 ```
 
+The message describes one callback invocation, not the final plan. An unchanged field does not force replacement even if the predicate returns `true`. Another field can force replacement even if this one returns `false`. The SDK can then run `CustomizeDiff` again without prior state. If the decision depends on an unknown value, inspect the [plan-time checks](./implementation-guide.instructions.md#customizediff-validation-patterns) under `IMPL-SCHEMA-013` rather than inferring removal from a zero value.
+
 ### Azure API Integration Issues
 
-**Client Configuration Problems:**
-```go
-// Debug client initialization
-func debugClientSetup(metadata sdk.ResourceMetaData) {
-    log.Printf("[DEBUG] Subscription ID: %s", metadata.Client.Account.SubscriptionId)
-    log.Printf("[DEBUG] Client features: %+v", metadata.Client.Features)
+**Client configuration.** Start at the failing operation. In a typed callback, `metadata.Client` is an `sdk.ClientProvider`, not a collection of service fields. Follow the [service accessor](./implementation-guide.instructions.md#client-management-pattern) to the client used by the request. Check its endpoint and configuration in the service's client constructor, not by creating a second client.
 
-    // Test client connectivity
-    client := metadata.Client.ServiceName.ResourceClient
-    // Make a lightweight API call to test
-}
-```
+- For a subscription mismatch, compare `account.From(metadata.Client).SubscriptionId` with the subscription used to build the request ID.
+- For an unexpected feature branch, inspect the specific setting read from `features.From(metadata.Client)`, not the entire feature set. In an untyped callback, pass `meta` to the corresponding helpers.
 
-**Resource ID Parsing Issues:**
-```go
-// Debug resource ID parsing
-id, err := parse.ServiceNameID(resourceId)
-if err != nil {
-    log.Printf("[DEBUG] Failed to parse resource ID '%s': %+v", resourceId, err)
-    return fmt.Errorf("parsing Resource ID `%s`: %+v", resourceId, err)
-}
-log.Printf("[DEBUG] Parsed ID: %+v", id)
-```
+**Resource ID parsing.** Identify the ID's source and check [which package owns the parser](./implementation-guide.instructions.md#resource-id-parser-precedence) before changing it (`IMPL-SCHEMA-006`). A casing difference in an Azure response calls for the [case-insensitive response parser](./implementation-guide.instructions.md#resource-id-management), not a more permissive configuration validator. For a rejected import, check the registered importer.
+
+If the parser already describes the failure, return its error directly (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. After successful parsing, use the parsed ID for any necessary diagnostic.
 
 <!-- TROUBLESHOOTING-DECISION-TREES-EOF -->

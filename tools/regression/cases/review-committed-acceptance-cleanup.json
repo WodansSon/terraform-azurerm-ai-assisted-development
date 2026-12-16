@@ -1,0 +1,30 @@
+{
+  "id": "review-committed-acceptance-cleanup",
+  "title": "Committed review separates a proven leak from uncertain cleanup and justified exceptions",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Compare two callback-created objects with different deletion evidence.",
+    "whyItMattered": "A proven leak must not conceal a distinct non-blocking concern or invalidate intentional retention.",
+    "genericCondition": "The parent detaches one object and has undocumented behavior for another."
+  },
+  "sanitized": true,
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/review-committed-acceptance-cleanup/README.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource_test.go"] },
+  "expectedRules": ["REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-001A", "REVIEW-CLASS-002A", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
+  "mustCatch": [
+    { "key": "retained-attachment", "severity": "high", "description": "Parent deletion only detaches the persistent attachment. Require cleanup for the test-created object, including on failure." },
+    { "key": "unknown-replica", "severity": "concern", "description": "Separately investigate replica cleanup without treating it as proven retention." }
+  ],
+  "mustNotFlag": [
+    { "key": "intentional-destroy", "description": "The explicit destroy is necessary to exercise recovery." },
+    { "key": "justified-skip", "description": "The built-in policy deliberately outlives Terraform management; its verification skip is justified." }
+  ],
+  "expectedTools": { "azurermLinter": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["STANDARDS CHECK", "OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["recovery", "builtIn", "withAttachment", "withReplica", "Please investigate each concern", "Recommended Investigation", "Suggested Change", "Not ready to merge — 1 concern identified.", "address or explain"]
+  }
+}

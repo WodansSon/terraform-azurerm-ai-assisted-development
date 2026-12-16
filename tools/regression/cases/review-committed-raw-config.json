@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-raw-config",
+  "title": "Committed review traces raw values into helpers independently of lint",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Shared authoring and review example with two reachable unsafe reads.",
+    "whyItMattered": "A known parent does not establish leaf safety. AZR013 need not inspect the downstream helper.",
+    "genericCondition": "An optional list and its optional string can resolve independently."
+  },
+  "sanitized": true,
+  "description": "Review the helper-only diff as a branch-wide committed change. Verify internal coverage separately from rendered findings.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/skill-resource-implementation-customizediff-isknown-guard/README.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-COORD-006B", "REVIEW-HANDOFF-006A", "REVIEW-SCOPE-005", "IMPL-SCHEMA-013", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "unknown-list", "severity": "high", "description": "An unknown list passes the null test and panics at LengthInt. Check IsKnown first." },
+    { "key": "unsafe-name", "severity": "high", "description": "Even with a known block, checkName can panic at AsString on an unknown or null name. Guard the leaf and preserve empty-string rejection." }
+  ],
+  "mustNotFlag": [
+    { "key": "presence", "description": "Accept the guarded top-level Plugin SDK path and block count without requiring a wholly known subtree." },
+    { "key": "sibling", "description": "Do not flag the unchanged metadata wrapper, unimplemented proposals or an invented lint result." }
+  ],
+  "expectedTools": { "azurermLinter": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["LengthInt", "AsString", "Not ready to merge"] }
+}

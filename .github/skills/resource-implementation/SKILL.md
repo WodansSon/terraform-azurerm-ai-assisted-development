@@ -1,6 +1,6 @@
 ---
 name: resource-implementation
-description: Implement or modify Terraform AzureRM provider resources/data sources following provider patterns (typed SDK, error formats, PATCH behavior). Use when adding support for a new Azure resource or changing schema/CRUD logic.
+description: Implement or modify AzureRM managed resources, data sources, list resources, ephemeral resources, Actions and provider-defined functions. Use for new provider surfaces and changes to schema or lifecycle logic.
 ---
 
 # AzureRM Resource Implementation (Provider Patterns)
@@ -24,7 +24,10 @@ Read this skill to EOF and verify `RESOURCE-IMPLEMENTATION-SKILL-EOF` as the fin
 Before editing code with this skill, complete this checklist:
 
 - [ ] I have read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
-- [ ] I have checked registration to distinguish a new Terraform type from maintenance or migration, selected the SDK and managed-resource layout under `IMPL-WF-001` through `IMPL-WF-001B`, then identified a compatible same-service pattern.
+- [ ] When selecting, adding or changing tests, I have read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verified `TESTING-CONTRACT-EOF`.
+- [ ] I have checked registration to distinguish a new Terraform type from maintenance or migration, selected the SDK and managed-resource layout under `IMPL-WF-001` through `IMPL-WF-001B`, then checked pattern applicability and any exception under `IMPL-EVID-002`.
+- [ ] For new, changed or migrated mappings and plan checks, I have traced the callers and selected the existing or intended helper owner under `IMPL-WF-001C`.
+- [ ] For affected plan checks, I have identified the inputs each decision needs and, for migrations, the original outcomes to preserve under `IMPL-SCHEMA-013`.
 - [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`).
 
 If preflight is incomplete, do not proceed with implementation work.
@@ -54,7 +57,7 @@ Intended for use with the HashiCorp `terraform-provider-azurerm` repository (Go 
 
 Use this skill when implementing or modifying AzureRM provider code under `internal/`, especially when:
 
-- adding a new resource/data source
+- adding or maintaining a resource, data source, list query, ephemeral resource, Action or provider-defined function
 - updating schema fields or validation
 - working with Azure PATCH behavior / residual state
 - wiring up CRUD operations and polling
@@ -83,10 +86,7 @@ Rules:
 ## Default approach
 
 - For a new managed resource on current AzureRM, start with the [typed resource package](../../instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) and register it from the service. A flat typed sibling is not the new-resource template. Follow `IMPL-WF-001B` for older revisions and preserve the existing layout and SDK during maintenance unless migration is requested.
-- For new resources, treat Resource Identity as mandatory and treat the corresponding list resource as mandatory unless the documented maintainer exception path is explicitly used.
-- For ephemeral resources, use the service-local `*_ephemeral.go` pattern with `sdk.EphemeralResource`, `Open(...)`, and registration through `EphemeralResources()`.
-- For provider-defined functions, use the `internal/provider/function/` pattern with `Metadata`, `Definition`, and `Run`.
-- Use same-service examples for API mappings and conventions within the selected layout.
+- For each [implementation model](../../instructions/implementation-guide.instructions.md#implementation-model-identification), follow the concrete registration or intended interface to the relevant operation. Check for missing registration separately.
 
 ## Quick implementation anchors
 
@@ -104,27 +104,21 @@ return fmt.Errorf("creating %s: %+v", id, err)
 
 - Find similar existing implementations:
    - Resolve the target's SDK model (`IMPL-WF-001A`) and package layout (`IMPL-WF-001B`) before selecting a sibling. Use the [paired typed resource examples](../../instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) for the model, schema, receiver, and file placement.
-   - Mirror patterns for schema layout, expand/flatten, timeouts, and tests.
+   - Apply `IMPL-EVID-002` to each behavior being reused. Trace the target operation before adopting a sibling's assumptions. Explain any necessary exception in the mapping decisions and identify unresolved constraints before changing behavior.
+   - Check [variant constraints](../../instructions/implementation-guide.instructions.md#cross-implementation-consistency-validation) under `IMPL-SCHEMA-001` before reusing a sibling's schema, validation or tests.
 
 - Confirm API model structure before mapping fields:
    - Do not guess types or required properties.
    - When needed, inspect the Azure SDK model structs or the provider’s generated clients.
 
-- New-resource workflow expectations:
-   - Treat Resource Identity as mandatory for new resources.
+- New managed-resource workflow expectations:
+   - Plan identity, listing and documentation under `IMPL-WF-002` and `IMPL-WF-003`.
    - If current resource-identity generator caveats or unsupported identity shapes mean Resource Identity genuinely cannot be implemented, explain that in the PR instead of silently omitting it.
-   - Treat the list resource as mandatory for new resources by default.
-   - Treat the primary resource docs and the list-resource docs as mandatory companions for new resources.
    - If no list API exists, do not silently omit the list resource; call out the exception path and the need for maintainer-reviewed `allow-without-list` or `list-not-supported` labeling.
 
 - Existing-resource list-retrofit expectations:
    - When the task is to add list support to an existing resource, plan Resource Identity, the parent's list implementation, service registration, list-query tests, and list-resource docs together.
    - Do not treat registration, tests, or list-resource docs as optional follow-up work once the list-support retrofit is in scope.
-
-- Ephemeral-resource workflow expectations:
-   - Implement the object as `*_ephemeral.go` under the owning service package.
-   - Register it through the service `EphemeralResources()` slice.
-   - Plan the companion docs under `website/docs/ephemeral-resources/` and acceptance coverage in `*_ephemeral_test.go`.
 
 - Provider-defined function workflow expectations:
    - Implement the function under `internal/provider/function/<name>.go`.
@@ -139,13 +133,9 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - Avoid ambiguous collection-shaped schemas where multiple entries can describe the same conceptual slot.
    - Use singular names for configured object blocks and plural names for primitive or computed multi-value collections.
    - Use consistent validation and error message formats.
-   - Reuse and compose established validators directly in the schema, including nested `validation.All(...)` and `validation.Any(...)`; do not create a wrapper function, `validate/` file, or wrapper-only unit test merely to relocate understandable helper composition.
-   - Move only genuinely complex bespoke `ValidateFunc` logic that requires substantial custom control flow, loops, parsing, or multi-stage checks into the same service's `validate/` folder with matching unit coverage, rather than leaving it in a long anonymous inline closure.
-   - Do not spend scope churning untouched legacy validator placement unless the task is already modifying that validator.
-   - When `CustomizeDiff` traverses nested `cty.Value` data from `GetRawConfig()`, guard `LengthInt()`, `AsValueSlice()`, and `AsValueMap()` with `IsKnown()` first and defer validation for unknown values, following `IMPL-SCHEMA-013`.
-   - Treat read-side ID handling as case-insensitive by parsing import input, stored IDs, and Azure-returned IDs through the shared typed parser instead of comparing raw strings.
-   - Parse resource IDs through their typed parser before writing them into Terraform state when the value came from Azure API output, a scoped ID, or an API response property, so casing is normalized and phantom diffs are avoided.
-   - When the provider emits or rewrites a resource ID for state or other provider-managed outbound usage, use the canonical parser or provider `.ID()` form rather than preserving arbitrary external casing.
+   - Apply `IMPL-SCHEMA-005` to the changed constraint. Look for matching validators and inline compositions before distinguishing a short local check from a complex service-local validator.
+   - For `CustomizeDiff`, diff suppression and their helpers, follow `IMPL-SCHEMA-013` from each caller to the [raw value](../../instructions/azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern) it reads. Verify the receiver, permitted access path, lookup diagnostics and guards, including after moving a check.
+   - Trace each ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers](../../instructions/implementation-guide.instructions.md#resource-id-management) separately, including scopes, before writing canonical state.
 
 - Update requests:
    - Start with the [typed PUT example](../../instructions/implementation-guide.instructions.md#typed-crud-operations-pattern). Apply `IMPL-PATCH-002` before choosing an update method, including any follow-up update after Create.
@@ -163,21 +153,16 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - If a broad lifecycle logging pattern is desired, assume it belongs in the shared SDK/framework layer rather than as ad hoc per-resource log lines.
    - The narrow exception is established not-found/removing-from-state diagnostics when they provide distinct debugging value.
 
-- Polling migrations:
-   - When the task involves replacing `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult `custom-poller-migration` instead of inventing a one-off migration structure.
-   - Preserve polling parity unless the user explicitly approves a behavior change.
+- Polling:
+   - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `custom-poller-migration` under `IMPL-WF-001A`.
 
 - Tests:
-   - Add or adjust tests when implementation behavior changes materially.
+   - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage](../../instructions/testing-guidelines.instructions.md#go-testing-patterns). Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
    - When changing create, update, delete, import, overwrite, or destroy logic behind a provider features block setting, do not stop at the code guard alone.
-   - Check whether the non-default branch should gain one focused unit or acceptance test.
+   - Apply `TEST-PATTERN-011` to the non-default branch.
    - For pre-existing remote object scenarios, prefer existing acceptance harness client callback patterns such as `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient`, as appropriate, instead of inventing alternate test shapes.
    - For acceptance-test-specific guidance, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
-
-- Documentation companions:
-   - For new resources, plan the primary resource docs plus the corresponding list-resource docs under `website/docs/list-resources/`.
-   - Do not treat list-resource docs as optional when the list resource itself is required.
 
 ## Surface-specific targets
 
@@ -198,11 +183,17 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
    - test target: the list query tests in that directory
 
 - Ephemeral resource:
-   - implementation target: `*_ephemeral.go`
+   - implementation target: the factory and `Open` receiver in the owning package under `IMPL-WF-004`
    - registration target: service `registration.go` through `EphemeralResources()`
    - client target: usually reuse the owning service's client wiring rather than inventing a separate client shape just because the surface is ephemeral
    - docs target: `website/docs/ephemeral-resources/`
-   - test target: `*_ephemeral_test.go`
+   - test target: the ephemeral tests alongside that implementation
+
+- Action:
+   - registration target: the service's `Actions()` entry and the factory it returns
+   - implementation target: the Action receiver's schema, configuration and `Invoke` method
+   - docs target: `website/docs/actions/`
+   - test target: invocation tests in the Action directory
 
 - Provider-defined function:
    - implementation target: `internal/provider/function/<name>.go`
@@ -223,14 +214,14 @@ Use this as the procedural implementation workflow:
 
 - Analyze request:
    - identify the Azure service and resource type
-   - check whether the resource or data source already exists
+   - check which surfaces already exist and whether the request explicitly calls for an SDK or layout migration
    - select the implementation model and, for managed resources, the package layout before choosing a template
 
 - Set up structure:
    - locate the service directory and nearby implementation pattern
    - identify required files such as resource, tests, utilities, docs, and registration changes
    - verify whether client or service registration changes are required
-   - if this work introduces a brand-new service package, update the service-local `registration.go` so the new service is wired into the correct methods for the chosen surfaces instead of treating registration as one generic block; that can include `DataSources()`, `Resources()`, `SupportedDataSources()`, `SupportedResources()`, `FrameworkResources()`, `FrameworkDataSources()`, `EphemeralResources()`, and `ListResources()` as applicable
+   - for a brand-new service, check the checkout's registration interfaces and wire the applicable entries in `registration.go`: `DataSources()`, `Resources()`, `SupportedDataSources()`, `SupportedResources()`, `FrameworkResources()`, `FrameworkDataSources()`, `Actions()`, `EphemeralResources()` and `ListResources()`
    - if this work introduces a brand-new service package, also register the service in the correct handwritten provider-level slice or slices inside `internal/provider/services.go`, in practice `SupportedTypedServices()` and/or `SupportedUntypedServices()` based on the service registration interfaces in use
    - if this work introduces a brand-new service package, define the service-local `client/client.go`, then update `internal/clients/client.go` in the correct places for that service: imports, the `Client` struct field, and the `Build(...)` registration path; do not treat `internal/clients/client.go` as a single insertion point
    - if this work changes the supported service definitions for a brand-new service package, make sure the handwritten source metadata that drives generated outputs is correct: `AssociatedGitHubLabel()`, `Name()`, `WebsiteCategories()`, the relevant supported-service slices in `internal/provider/services.go`, and the service client wiring in `internal/clients/client.go`
@@ -240,24 +231,24 @@ Use this as the procedural implementation workflow:
 - Implement core logic:
    - define model or schema with the required Azure properties
    - implement the operations supported by the selected surface; do not add Update to an immutable resource
+   - follow the [helper ownership examples](../../instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package) under `IMPL-WF-001C`; verify that each equivalent caller reaches the same implementation and that distinct omission, removal and state behavior survives
    - for updates, verify the method, concurrent changes and removal behavior under `IMPL-PATCH-002` and `IMPL-PATCH-001`
    - check nil handling and ID handling against the target model and nearby patterns
 
 - Add validation and error handling:
-   - implement ID validation or parser usage
+   - implement ID validation or parsing where applicable
    - add `CustomizeDiff` only when evidence-backed Azure constraints require it
+   - verify which checks run, defer or report errors for unknown, omitted, empty and explicit zero inputs under `IMPL-SCHEMA-013`. Include a known parent with an unresolved child. For migrations, [compare the outcomes before and after](../../instructions/migration-guide.instructions.md#plan-checks-across-a-migration), including independent checks
    - use provider-standard error formatting
    - add appropriate timeout behavior
 
 - Create tests:
    - add the core lifecycle or framework-specific coverage required by the chosen model
    - add `requiresImport` coverage when applicable
-   - add list-resource, ephemeral-resource, or provider-function companion tests when the workflow requires them
 
 - Write documentation:
-   - add or update the docs page that matches the implementation surface: `website/docs/r/`, `website/docs/d/`, `website/docs/list-resources/`, `website/docs/ephemeral-resources/`, or `website/docs/functions/`
+   - add or update the matching page under [surface-specific targets](#surface-specific-targets)
    - add the list-resource docs page when list support is required
-   - add the ephemeral-resource or provider-function docs page when that surface is in scope
    - keep import documentation aligned to implementation evidence when the doc type supports import instructions
 
 ## Output expectation
@@ -265,7 +256,7 @@ Use this as the procedural implementation workflow:
 When asked to implement something, provide:
 
 - A short plan (files to touch)
-- The schema + CRUD mapping decisions
+- The schema + CRUD mapping decisions for managed resources, or the corresponding inputs, operation and outputs for other surfaces
 - The minimal set of code changes needed
 - How you validated (build/tests)
 

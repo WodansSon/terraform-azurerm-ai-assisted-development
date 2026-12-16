@@ -53,8 +53,11 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "AZPROVIDERLINT",
-      "MUST FIX"
-    ]
+      "MUST FIX",
+      "CONCERNS"
+    ],
+    "mustIncludeMarkers": ["Not ready to merge"],
+    "mustNotIncludeMarkers": ["Please investigate each concern", "Recommended Investigation", "concerns identified", "concern identified"]
   },
   "notes": "Pair this case with the sample review Markdown output and scored result to benchmark committed-review linter-scope reporting."
 }

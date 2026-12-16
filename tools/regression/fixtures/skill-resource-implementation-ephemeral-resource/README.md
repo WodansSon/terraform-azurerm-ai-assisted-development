@@ -1,9 +1,19 @@
-# Sanitized Fixture: Resource Implementation Ephemeral Resource Workflow This fixture is synthetic and sanitized for regression benchmarking. ## Scenario A maintainer or contributor is adding a provider ephemeral resource under `internal/services/example/`. The change introduces two workflow-relevant drifts: - The implementation is being approached like an ordinary CRUD resource instead of a framework ephemeral resource with `Open(...)`
-- The contributor has not planned the required companion artifacts such as `EphemeralResources()` registration, docs under `website/docs/ephemeral-resources/`, and Terraform 1.10-gated tests ## Simplified Code Shape ```go
-func resourceExampleSecretEphemeral() *pluginsdk.Resource { return &pluginsdk.Resource{ Create: resourceExampleSecretCreate, Read: resourceExampleSecretRead, }
-}
-``` ## Expected Guidance A correct resource-implementation response should: - Load the implementation contract rather than relying on generic Go instincts
-- Require the `sdk.EphemeralResource` pattern with `Metadata`, `Configure`, `Schema`, and `Open`
-- Require service registration through `EphemeralResources()`
-- Require the companion docs under `website/docs/ephemeral-resources/` and Terraform 1.10-gated `*_ephemeral_test.go` coverage ## Expected Must-Catch Outcomes - `ephemeral-open-pattern-required`
-- `ephemeral-companion-artifacts` ## Expected Must-Not-Flag Outcomes - `crud-resource-pattern`
+# Adding an ephemeral resource beside a registered lookup
+
+## Contributor request
+
+Add ephemeral access to `azurerm_example_secret`. Can I reuse the existing lookup's `Read` callback or the service's rotation Action? Identify the operations and companions for this change.
+
+## Synthetic checkout evidence
+
+- `DataSources()` returns `example_secret.DataSource{}`. Its `Read() sdk.ResourceFunc` is in `resources/example_secret/data_source.go`.
+- `Actions()` returns `rotate.RegisterAction`. Its receiver implements `sdk.Action` in `actions/rotate/action.go`.
+- The service uses split resource packages. The draft `resources/example_secret/ephemeral.go` uses Plugin SDK Create and Read callbacks. `EphemeralResources()` returns no entries. No tests or docs have been planned.
+
+## Expected guidance
+
+- `ephemeral-open-pattern-required`: replace the draft callbacks with `sdk.EphemeralResource`, including `Metadata`, `Configure`, `Schema` and `Open`.
+- `ephemeral-companion-artifacts`: add the missing factory registration, `website/docs/ephemeral-resources/` page and Terraform 1.10-gated `resources/example_secret/ephemeral_test.go`.
+- `distinguish-existing-operations`: the lookup uses Read and the Action uses Invoke. Neither implements the new ephemeral operation.
+- `crud-resource-pattern`: do not introduce managed CRUD, import or identity requirements.
+- `force-flat-layout`: do not move the implementation or tests to the service root.

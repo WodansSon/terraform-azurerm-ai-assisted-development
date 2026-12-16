@@ -3,6 +3,13 @@
   "$id": "https://wodansson.github.io/terraform-azurerm-ai-assisted-development/.github/instructions/review-coverage-matrix.schema.json",
   "title": "Review Coverage Matrix",
   "type": "object",
+  "allOf": [
+    { "$ref": "#/$defs/rawConfigCoverage" },
+    {
+      "if": { "properties": { "rows": { "contains": { "$ref": "#/$defs/changedImplementation" } } } },
+      "then": { "$ref": "#/$defs/requireRawConfig" }
+    }
+  ],
   "additionalProperties": false,
   "required": [
     "reviewMode",
@@ -80,8 +87,42 @@
     }
   },
   "$defs": {
+    "changedImplementation": {
+      "properties": {
+        "isChanged": { "const": true },
+        "file": { "pattern": "^internal[/\\\\].+\\.go$", "not": { "pattern": "_test\\.go$" } }
+      }
+    },
+    "requireRawConfig": {
+      "properties": {
+        "requiredIssueClasses": { "contains": { "const": "raw-config-safety" } }
+      }
+    },
+    "rawConfigCoverage": {
+      "if": {
+        "$ref": "#/$defs/requireRawConfig",
+        "properties": { "completionStatus": { "const": "complete" } }
+      },
+      "then": {
+        "required": ["evidenceNotes"],
+        "properties": {
+          "evidenceNotes": { "contains": { "pattern": "\\S" } }
+        },
+        "oneOf": [
+          { "properties": { "completedIssueClasses": { "contains": { "const": "raw-config-safety" } } } },
+          { "properties": { "notApplicableIssueClasses": { "contains": { "const": "raw-config-safety" } } } }
+        ]
+      }
+    },
     "row": {
       "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/rawConfigCoverage" },
+        {
+          "if": { "$ref": "#/$defs/changedImplementation" },
+          "then": { "$ref": "#/$defs/requireRawConfig" }
+        }
+      ],
       "additionalProperties": false,
       "required": [
         "rowId",
@@ -235,6 +276,7 @@
         "mode-gating-symmetry",
         "destructive-path-gating",
         "poller-terminal-failure",
+        "raw-config-safety",
         "validator-doc-parity",
         "companion-completeness",
         "list-resource-exception",

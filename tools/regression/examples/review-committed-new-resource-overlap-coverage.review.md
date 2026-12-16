@@ -20,8 +20,15 @@ The modeled pull request adds a new group-managed example surface. The benchmark
 - **Issue Count**: 0
 - **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The deterministic coverage plan inspects the overlap surface instead of stopping at the new batch-resource files. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+- The deterministic coverage plan inspects the overlap surface instead of stopping at the new batch-resource files.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - `internal/services/example/example_item_resource.go` is still part of the overlap surface for the new group-managed resource. The deterministic coverage matrix reaches its import/read/delete windows and shows that the legacy single-item resource applies the non-group guard on update only, leaving import/read/delete available against a group-managed surface. That reintroduces overlapping ownership and a destructive path on the old surface because the lifecycle-mode-gating symmetry check for import/read/delete is incomplete. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Add the same non-group mode guard to the import/read/delete path on `internal/services/example/example_item_resource.go`, then cover the rejected path with a focused regression. ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression so future prompt or contract changes do not let active-file bias hide overlap-surface issues on unchanged sibling resources. ## 🏆 **OVERALL ASSESSMENT**

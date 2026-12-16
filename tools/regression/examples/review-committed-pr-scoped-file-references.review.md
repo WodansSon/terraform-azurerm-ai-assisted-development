@@ -20,8 +20,15 @@ The modeled pull request already has authoritative PR scope. The benchmarked req
 - **Issue Count**: 0
 - **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The rendered review keeps `internal/services/example/example_group_resource.go` and `website/docs/r/example_group_resource.html.markdown` as stable repo-scoped references rather than editor-local links. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+- The rendered review keeps `internal/services/example/example_group_resource.go` and `website/docs/r/example_group_resource.html.markdown` as stable repo-scoped references rather than editor-local links.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - None ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression so future presentation changes do not reintroduce `vscode-file://` or spill-path links into committed-review output. ## 🏆 **OVERALL ASSESSMENT**

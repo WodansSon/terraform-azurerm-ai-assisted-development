@@ -19,8 +19,15 @@ The modeled PR keeps the provider-compatible transitional path while moving lega
 - **Issue Count**: 0
 - **Summary**: linter completed successfully for the in-scope provider Go change with no findings ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The review applies `DOCS-DEPR-001` and `DOCS-DEPR-002` instead of treating the live reference doc as requiring legacy-field parity with the transitional implementation path. ### 🟡 **OBSERVATIONS**
-- The migration note belongs in `website/docs/guides/example-upgrade-guide.html.markdown`, not in the live resource reference doc. ### 🔴 **ISSUES**
+- The review applies `DOCS-DEPR-001` and `DOCS-DEPR-002` instead of treating the live reference doc as requiring legacy-field parity with the transitional implementation path.
+
+### 🔵 **OBSERVATIONS**
+- The migration note belongs in `website/docs/guides/example-upgrade-guide.html.markdown`, not in the live resource reference doc.
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Keep `DOCS-DEPR-001` and `DOCS-DEPR-002` authoritative in mixed committed reviews whenever `website/docs/**/*.html.markdown` files are part of the PR scope. ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression case so committed review does not regress back to generic docs-parity findings for legacy non-vNext fields. ## 🏆 **OVERALL ASSESSMENT**

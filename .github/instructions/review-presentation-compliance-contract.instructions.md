@@ -114,7 +114,7 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 - Rule: The sample is illustrative, not a second normative rule source.
 - Rule: The sample exists to show the default rendered hierarchy: section order, bullet-first section content, empty-state handling, and footer placement.
 - Rule: Placeholder tokens such as `${changeDescription}` are schematic placeholders only. The renderer must substitute payload values and must not emit those placeholder tokens literally.
-- Rule: The sample intentionally shows the normal plain-bullet issue shape. The optional richer finding-card shape with code snippets is specified by the explicit rules below.
+- Rule: The sample shows empty finding sections. Use the structured cards below for non-empty findings.
 - Rule: If the sample block and the explicit `REVIEW-PRESENT-*` rules would ever appear to disagree, the explicit rule text and the presentation input schema win.
 - Rule: For a concrete maintainer-only rendered example, use the adjudicated review outputs under `tools/regression/examples/`; those repo-only examples are not runtime contract authority.
 - Rule: Local review uses the same overall shape, but replaces `## 📊 **CHANGE SUMMARY**` with `## 🔄 **CHANGE SUMMARY**`.
@@ -164,11 +164,14 @@ ${primaryChangesAnalysis}
 ### 🟢 **STRENGTHS**
 - ${strengthBullet}
 
-### 🟡 **OBSERVATIONS**
-- ${observationBullet}
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
 
 ### 🔴 **ISSUES**
-- ${issueBulletOrNone}
+- None
 
 ## ✅ **RECOMMENDATIONS**
 
@@ -188,8 +191,8 @@ Skill used: ${skillName1}
 ### REVIEW-PRESENT-004: Section bodies render from payload data only
 - Rule: `CHANGE SUMMARY` renders the supplied `changeSummaryLines` in payload order.
 - Rule: `FILES CHANGED` renders only the file groups relevant to the review mode, using the payload arrays and `skippedVendoredFiles` count.
-- Rule: `DETAILED TECHNICAL REVIEW` renders the supplied recursion-prevention, standards-check, linter report, must-fix, strengths, observations, and issues data without reclassification.
-- Rule: `ISSUES`, `OBSERVATIONS`, `STRENGTHS`, `IMMEDIATE`, and `FUTURE CONSIDERATIONS` render in the supplied payload order; the renderer must not reorder findings by severity, review type, or any other presentation heuristic.
+- Rule: After recursion prevention, standards check, linter report and must fix, render `### 🟢 **STRENGTHS**`, `### 🔵 **OBSERVATIONS**`, `### 🟡 **CONCERNS**` and `### 🔴 **ISSUES**` exactly once in that order, including empty sections.
+- Rule: Preserve payload order within every section. Do not reorder findings by severity, review type or any other heuristic.
 - Rule: `RECOMMENDATIONS` renders the supplied immediate and future-consideration items without inventing new follow-up work.
 - Rule: When a list-backed section is empty, the renderer should emit exactly one bullet: `- None`.
 
@@ -228,10 +231,6 @@ Example:
 - Rule: If `correctedCode` is present without `currentCode`, render a fenced code block immediately after the `Suggested Change` line, using `codeLanguage` when supplied.
 - Rule: For non-empty `observations` and `issues`, structured finding objects are mandatory. Plain-string fallback is forbidden for those sections except the explicit empty-state payload `- None`.
 - Rule: If the payload for one of those non-empty sections is not presentation-complete under the schema and this contract, the normal successful review body is invalid and the entry-point skill must hard-stop instead of rendering a fallback shape.
-### REVIEW-PRESENT-004BB: Recommendations are plain follow-up bullets
-- Rule: `immediateRecommendations` and `futureConsiderations` render as plain bullet lines in payload order.
-- Rule: Recommendation sections must not be used as an alternate home for evidence-backed review concerns that belong in `ISSUES` or `OBSERVATIONS`.
-- Rule: Recommendations may summarize next steps implied by already-visible findings, but they must not be the only place where a present defect or evidence-backed non-blocking concern appears.
 
 ### REVIEW-PRESENT-004BA: Structured strengths preserve the expanded positive-feedback card format
 - Rule: When a finding item in `strengths` is a structured finding object from `.github/instructions/review-presentation-input.schema.json`, render it in this exact shape instead of the normal plain-bullet form:
@@ -272,16 +271,34 @@ ${correctedCode}
 Observation example:
 
 ```markdown
-### 🟡 **OBSERVATIONS**
+### 🔵 **OBSERVATIONS**
 #### ℹ️ ${summary}
 - ⚠️ **Impact**: ${impact}
 - 🔍 **Evidence**: ${evidence}
 ```
 
+### REVIEW-PRESENT-004BB: Recommendations are plain follow-up bullets
+- Rule: Render `immediateRecommendations` and `futureConsiderations` as plain bullets in payload order. They may summarize visible findings, not replace them or promote an investigation to a required fix.
+
+### REVIEW-PRESENT-004BC: Concerns explicitly request investigation
+- Rule: For `concerns: ["- None"]`, render only `- None` under the heading. Otherwise render the following blockquote once, then one card per supplied Concern in this exact format:
+
+```markdown
+> Please investigate each concern and either address it or explain why the current behavior is appropriate. Concerns do not block merging.
+
+#### ⚠️ ${summary}
+- ⚠️ **Impact**: ${impact}
+- 🔍 **Evidence**: ${evidence}
+- 🧭 **Recommended Investigation**: ${recommendedInvestigation}
+```
+
+- Rule: Do not substitute `Suggested Change`, add code or use a plain bullet fallback. Missing or blank investigation text invalidates the payload. Preserve the supplied assessment under `REVIEW-PRESENT-007`; do not generate counts or verdicts in the renderer.
+
 ### REVIEW-PRESENT-004C: Presentation priority and review-type mappings remain active
 - Rule: Structured finding `priority` is a presentation-layer display value. It should stay aligned with workflow severity language when the finding came from routed review roles.
 - Rule: For structured findings rendered in `ISSUES` and `IMMEDIATE`, `priority` should be one of `critical`, `high`, `medium`, or `low`.
 - Rule: For structured findings rendered in `OBSERVATIONS` or `FUTURE CONSIDERATIONS`, the aligned workflow-derived value is `observation`.
+- Rule: `CONCERNS` uses `priority=concern` and `reviewType=thought-or-concern`. The review type alone never selects a section.
 - Rule: `notable` is reserved for stronger positive-feedback rendering, for example when a developer made a non-obvious but correct design or implementation choice that aligns with contributor guidance, provider patterns, or service constraints.
 - Rule: `good` is reserved for ordinary positive-feedback rendering in `STRENGTHS`, for example when a developer followed contributor guidance or provider patterns correctly and delivered the expected baseline implementation without any unusual workaround or extra validation machinery.
 - Rule: `notable` and `good` must not be used for `ISSUES`.
@@ -290,6 +307,7 @@ Observation example:
   - `high` -> `🔴`
   - `medium` -> `🟡`
   - `low` -> `🔵`
+  - `concern` -> `⚠️`
   - `observation` -> `ℹ️ Observation`
   - `notable` -> `⭐ Notable`
   - `good` -> `✅ Good`
@@ -309,7 +327,7 @@ Observation example:
   - `future-consideration`: non-blocking follow-up work or a worthwhile future improvement that should not be treated as a present defect.
 
 ### REVIEW-PRESENT-004D: Shared output keeps the legacy explanatory sections
-- Rule: The final rendered review body continues to support both plain bullet findings and expanded finding cards in the same section when the payload supplies them.
+- Rule: Only `STRENGTHS` may mix plain bullets and expanded cards. Observations, Concerns and Issues require structured cards unless explicitly empty.
 - Rule: The renderer must not collapse an expanded finding card into a plain bullet merely because a section also contains plain bullet items.
 
 ### REVIEW-PRESENT-004E: File references must stay stable and non-local
@@ -322,7 +340,7 @@ Observation example:
 - Rule: This contract governs the assistant-emitted markdown body only. Client-side link rewriting performed later by the VS Code or Copilot chat runtime is outside renderer scope and must not be treated as renderer-authored output when validating this rule family.
 
 ### REVIEW-PRESENT-004F: Presentation is render-only and owns no review business logic
-- Rule: The renderer must not decide whether a concern belongs in `ISSUES` or `OBSERVATIONS`; classification comes from the frozen payload.
+- Rule: The renderer must not choose a finding's section; classification comes from the frozen payload.
 - Rule: The renderer must not invent, merge, suppress, downgrade, upgrade, or otherwise reinterpret findings, severity, recommendations, or verdicts.
 - Rule: If the supplied payload is not valid under the current presentation contract, the renderer must hard-stop instead of compensating with new review logic.
 

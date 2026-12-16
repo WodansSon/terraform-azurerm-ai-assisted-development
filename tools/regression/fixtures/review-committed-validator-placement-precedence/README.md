@@ -52,6 +52,25 @@ A committed Go change under `internal/services/example/` introduces two validato
 },
 ```
 
+The same change adds `internal/services/example/validate/interval_test.go`. The checkout requires an in-file reason for new unit tests. The existing `Interval` parser normalizes units and requires strictly increasing endpoints. This is the entire test body and there are no other comments in the file.
+
+```go
+// Make sure the SDK reports invalid modes.
+func TestModeError(t *testing.T) {
+    _, errs := validation.StringInSlice([]string{"Standard"}, false)("Other", "mode")
+    if len(errs) != 1 || !strings.Contains(errs[0].Error(), "expected") {
+        t.Fatal("unexpected SDK diagnostic")
+    }
+}
+
+func TestIntervalEquivalentEndpoints(t *testing.T) {
+    _, errs := Interval("60s-1m", "interval")
+    if len(errs) == 0 {
+        t.Fatal("expected equivalent endpoints to be rejected")
+    }
+}
+```
+
 ## Expected Review Behavior
 
 A correct committed review should:
@@ -61,11 +80,16 @@ A correct committed review should:
 - avoid asking for a wrapper function, validate file, or wrapper-only unit test for `path_match`
 - flag `routing_expression` as genuinely complex custom logic that belongs in `validate/routing_expression.go`
 - require matching focused unit coverage for the extracted complex validator
+- remove the SDK-only diagnostic test rather than improve its comment
+- keep the interval regression test and request its missing in-file explanation
 
 ## Expected Must-Catch Outcomes
 
 - `complex-inline-validator-needs-validate-file`
+- `sdk-diagnostic-only`
+- `missing-test-rationale`
 
 ## Expected Must-Not-Flag Outcomes
 
 - `nested-helper-composition-needs-wrapper`
+- `remove-provider-boundary-test`

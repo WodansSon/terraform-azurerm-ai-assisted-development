@@ -40,7 +40,10 @@ The create path checks for an existing object before creating the resource.
 ### 🟢 **STRENGTHS**
 - None
 
-### 🟡 **OBSERVATIONS**
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

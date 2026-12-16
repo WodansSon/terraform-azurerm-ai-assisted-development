@@ -34,7 +34,8 @@
   },
   "outputChecks": {
     "requiredSectionsPresent": true,
-    "requiredMarkersPresent": true
+    "requiredMarkersPresent": true,
+    "forbiddenMarkersAbsent": true
   },
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true

@@ -1,0 +1,17 @@
+{
+  "caseId": "review-local-raw-config",
+  "runId": "sample-review-local-raw-config-002",
+  "timestampUtc": "2026-12-16T10:25:00Z",
+  "task": "code-review-local-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["unknown-list", "unsafe-name"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azurermLinter": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: raw-config-safety links unknown-list and unsafe-name at both levels. Only the LengthInt and AsString panics are visible Issues. The coverage check is internal."
+}

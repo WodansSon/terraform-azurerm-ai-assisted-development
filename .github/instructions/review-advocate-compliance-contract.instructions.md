@@ -98,7 +98,7 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 
 ### REVIEW-ADV-005: Advocate records commentary, not outcomes
 - Rule: The advocate preserves every finding record's shared fields and communicates through `roleNotes`, added evidence, or clarified reasoning.
-- Rule: The advocate may recommend a narrower severity, an observation classification, or an omission as duplicate only through evidence-backed `roleNotes`; it must not change `classification`, `visible`, or duplicate-merge lineage directly.
+- Rule: Recommend narrower severity, reclassification under `REVIEW-CLASS-*` or a duplicate merge only through evidence-backed `roleNotes`. Challenge a Concern's failure mechanism and proposed investigation on that record. Do not change classification, visibility, investigation or merge lineage directly.
 - Rule: The advocate does not merge, combine, or rewrite multiple records.
 
 ### REVIEW-ADV-006: No finding may be silently dropped by the advocate pass

@@ -47,12 +47,12 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Correct schema ordering and validation examples to distinguish omitted, unknown and explicit zero values, including `false` in optional blocks."
+    "body": "Correct schema ordering. New and migrated code distinguishes unknown plan values from omitted inputs, empty blocks and explicit `false`. Both review modes check raw values even when only a helper changes or the linter reports nothing."
   },
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Correct import checks when overwrite is enabled and show how to preserve unrelated settings during PUT updates and clear removed values with PATCH."
+    "body": "Correct import checks when overwrite is enabled, preserve unrelated settings during PUT updates and diagnose recurring PATCH removals by comparing the serialized request with refreshed state."
   },
   {
     "section": "Bug Fixes",
@@ -62,7 +62,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Correct Go formatting, service client access and SDK pointer and enum conversions."
+    "body": "Correct Go formatting and SDK pointer and enum conversions. Use configured service clients for lookup diagnostics and avoid repeating ID parsing errors."
   },
   {
     "section": "Bug Fixes",
@@ -87,7 +87,7 @@
   {
     "section": "Features",
     "tag": "LoggyPad",
-    "body": "Validate pending entries, preview release notes and archive completed major versions. Use `/changelog-maintenance validate` to compare notes with branch changes in Copilot without editing them."
+    "body": "Create entries with the interactive PowerShell wizard, validate and preview release notes, and archive completed major versions. Use `/changelog-maintenance validate` to compare notes with branch changes in Copilot without editing them."
   },
   {
     "section": "Enhancements",
@@ -108,5 +108,90 @@
     "section": "Enhancements",
     "tag": "Testing",
     "body": "Show how to test each supported state migration path separately and retain compatibility tests during major-version transitions."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Show how to normalize resource IDs returned by Azure without weakening validation of configured or imported IDs."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Use the registered Terraform operation instead of assuming managed resource CRUD for data sources, list queries, ephemeral resources and Actions."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Preserve platform-specific validation and defaults in related resources, their tests and their documentation."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Check managed resource existence and import separately, including when an ignore prefix skips fields or matching states hide a failed reset."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Use the same Azure existence-check interface in acceptance tests for typed and untyped resources."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Verify read-only data source results with explicit assertions on normalized values and unordered collections, not managed resource existence or import checks."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Keep basic resource tests to the minimum valid inputs so optional settings do not mask broken defaults."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Generate and review unit tests for provider behavior rather than SDK helpers or schema declarations, and explain why each new test is needed."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Recognize automatic acceptance-test teardown, flag uncertain cleanup for review and distinguish it from proven resource leaks."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Target the package and exact acceptance test requested, distinguish skipped or unmatched tests from passes, and diagnose failures without printing generated configurations."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Enable Terraform debug logging for one plan in Bash or PowerShell and trace replacement decisions without logging field values."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Distinguish request throttling from operation polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Explain how variable files, parallelism and resource targeting affect Terraform plans so a targeted result is not mistaken for a full plan."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Use `errors.New` for static diagnostics, report invalid values and preserve service errors. Verify the affected limit and scope before recommending a quota increase."
+  },
+  {
+    "section": "Features",
+    "tag": "Review",
+    "body": "Local and committed reviews distinguish non-blocking Concerns from optional Observations and blocking Issues. Each Concern explains what to investigate and asks contributors to address the risk or explain the current behavior."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Reuse one helper for equivalent mappings across operations. Reviews distinguish file placement preferences from duplication risks and proven defects."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Code generation and review check that nearby examples fit the target operation rather than treating a sibling implementation as a requirement."
   }
 ]

@@ -11,6 +11,10 @@ This file is the single source of truth for test implementation compliance in th
 
 Testing consumers MUST follow this contract:
 
+- Consumer: `.github/skills/resource-implementation/SKILL.md`
+  - Role: Implementer selecting coverage for provider changes
+  - Requires EOF Load: yes
+
 - Consumer: `.github/skills/acceptance-testing/SKILL.md`
   - Role: Implementer
   - Command: `/acceptance-testing`
@@ -27,7 +31,7 @@ Testing consumers MUST follow this contract:
 - Consumer: `.github/instructions/ai-skill-routing-tests.instructions.md`
   - Role: Router
   - Requires EOF Load: no
-  - Goal: route acceptance-test work through the testing contract and acceptance-testing skill.
+  - Goal: route test work through this contract and acceptance tests through the acceptance-testing skill.
 
 ## Canonical sources of truth (precedence)
 
@@ -35,6 +39,7 @@ Use these sources with the following roles:
 
 - Current workspace contributor guidance
   - `.github/copilot-instructions.md`
+  - The provider checkout's applicable `AGENTS.md`, especially `Tests`
 - This contract
   - Authoritative for testing compliance, precedence, and core `TEST-*` rules in this repository.
 - Target-provider contributor guidance, when present in the workspace or explicitly fetched as evidence
@@ -68,7 +73,7 @@ Areas:
 - `EVID` = evidence and verification guardrails
 - `WF` = testing workflow expectations
 - `RUN` = safe test execution guidance
-- `PATTERN` = acceptance test patterns and assertions
+- `PATTERN` = test selection, patterns and assertions
 
 ## Rule provenance
 
@@ -110,8 +115,10 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Do not add broad or redundant test coverage when existing `basic`, `requiresImport`, `update`, or import patterns already cover the behavior acceptably.
 
 ### TEST-WF-002: Resource acceptance tests should cover the core lifecycle by default
-- Rule: For resource acceptance tests, the default expected matrix is `basic`, `requiresImport`, `complete`, and `update`, plus import validation when import is supported.
+- Rule: For managed resource acceptance tests, the default expected matrix is `basic`, `requiresImport`, `complete`, and `update`, plus import validation when import is supported.
+- Rule: Use `TEST-PATTERN-001` for the minimum configuration and `TEST-PATTERN-003` for broader coverage. In `update`, change mutable values in place across consecutive configurations. Keep replacement-only inputs stable and exercise removal or disabling when that transition is supported and relevant.
 - Rule: Only omit one of those scenarios when the resource behavior or provider pattern gives a concrete reason that the scenario is not applicable.
+- Rule: A new data source needs a `basic` lookup test, with additional scenarios as warranted by its behavior. Do not apply the managed-resource matrix to data sources, list queries, ephemeral resources, Actions or provider-defined functions.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Which Tests are Required?`
@@ -137,13 +144,12 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - Upstream contributor guidance there shows Terraform 1.14 query-based tests as the expected validation path for list resources added alongside new resources
 
 ### TEST-WF-004: Ephemeral resource tests should use the framework ephemeral test pattern
-- Rule: Acceptance tests for provider ephemeral resources should use the service-local `*_ephemeral_test.go` pattern with `acceptance.BuildTestData(t, "ephemeral.azurerm_<name>", ...)`.
+- Rule: Place tests beside the ephemeral implementation identified by the service's `EphemeralResources()` factory, whether in the service directory or a resource subdirectory. Use `acceptance.BuildTestData(t, "ephemeral.azurerm_<name>", ...)`.
 - Rule: Ephemeral-resource acceptance tests should gate on Terraform 1.10 support and use the framework provider factories required by the upstream ephemeral pattern.
 - Rule: When the test needs to assert the ephemeral result payload, prefer the `echo` provider pattern with config-state checks rather than inventing a custom assertion mechanism.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/services/keyvault/key_vault_secret_ephemeral_test.go`
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/services/keyvault/key_vault_certificate_ephemeral_test.go`
+  - The provider's [secret tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go) and [certificate tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_certificate/ephemeral_test.go) both use `ephemeral_test.go` in their respective resource directories.
 
 ### TEST-WF-005: Provider-defined functions should use focused framework unit tests
 - Rule: Provider-defined function tests should live under `internal/provider/function/*_test.go` and use `resource.UnitTest` with framework provider factories.
@@ -153,30 +159,57 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/parse_resource_id_test.go`
   - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/normalise_resource_id_test.go`
 
+### TEST-WF-006: Justify each new unit test by the provider behavior it protects
+- Rule: Before adding tests, consult the checkout's acceptance testing reference. Identify the provider decision that could regress and what existing tests already prove. Use real Terraform scenarios for resource and data source behavior. Keep the framework unit tests required by `TEST-WF-005` for provider-defined functions.
+- Rule: Do not add unit tests that merely repeat schema declarations, verify SDK functions or their diagnostics, or exercise CRUD or expand/flatten with mocked clients and hardcoded API request or response bodies. A justification comment cannot make such a test useful.
+- Rule: For each new unit test, include a comment in the unit test file explaining why that coverage is needed. Name the provider behavior or regression, not just what the test calls. A descriptive test name or a PR explanation alone does not satisfy this requirement.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - The provider's [AGENTS.md, Tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/AGENTS.md#tests) requires the rationale and identifies rejected tests. `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` illustrates Terraform scenarios for resources and data sources.
+
 ## Execution safety
 
 ### TEST-RUN-001: Treat acceptance tests as real Azure activity
-- Rule: Acceptance tests create real Azure resources and may incur cost.
-- Rule: Prefer narrow test runs and avoid recommending full-suite runs when a single targeted `-run` scope will validate the change.
+- Rule: Acceptance tests create real Azure resources and may incur cost. Obtain permission before running or rerunning them and use the narrowest applicable `-run` scope.
+- Rule: Locate the test declaration and use the checkout's test target for its actual package. For one named test, anchor the full name so a suffix variant cannot run by accident. Use a recursive service target only for an authorized scope that needs it. If the package or selector is uncertain, resolve it before running rather than widening the scope.
+- Rule: Verify that the requested test ran and passed. A successful build, a package with no matching tests or a skipped test is not a pass for that scenario. In diagnostics, identify the package, test and failing step without printing generated configurations or credential values.
+- Rule: On a dangling-resource warning, identify whether state retrieval, Terraform destroy or post-destroy verification failed. Report the underlying error and any unresolved objects before a rerun. The warning alone proves neither a leak nor successful cleanup. Apply `TEST-PATTERN-016` before proposing a change.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - The provider's [test instructions](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/AGENTS.md#tests) require permission and narrow execution. The [deferred teardown](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L68) reports state retrieval failures separately but uses the same post-test warning for destroy and verification errors.
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/running-the-tests.md` and the [provider make targets](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/GNUmakefile) distinguish package selection from service discovery. Exact matching for one requested test is a toolkit safeguard. `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` notes that test configurations can contain passwords.
 
 ## Test patterns
 
-### TEST-PATTERN-001: Basic acceptance tests should prove existence
-- Rule: In a basic acceptance test, the primary check should prove the object exists in Azure, typically via `check.That(data.ResourceName).ExistsInAzure(r)` when that pattern fits.
+### TEST-PATTERN-001: Prove existence with the minimum valid resource configuration
+- Rule: In `basic`, configure only the managed resource's required arguments and blocks, including required fields within those blocks. Include a schema-optional input only when a schema constraint or verified Azure requirement makes it necessary for a valid minimum configuration. For a required choice, supply only the minimum valid alternative.
+- Rule: Leave defaults implicit. Do not opt into extra features in `basic` and then treat their dependencies as required. Exercise optional behavior in `complete` or a focused scenario. Apply the minimum to the resource under test, not to unrelated setup or the number of assertions.
+- Rule: Apply `TEST-PATTERN-002` to `basic` as to other managed-resource scenarios. Minimal configuration does not waive the Azure existence check.
+- Rule: For typed and untyped resources alike, implement the checkout's `types.TestResource` interface on the test helper. Its current `Exists` method takes `context.Context`, `sdk.ClientProvider` and `*pluginsdk.InstanceState` and returns `(*bool, error)`. A concrete `*clients.Client` parameter does not satisfy it.
+- Rule: Parse the Terraform state ID for the resource under test and use the supplied context and service client accessor for the lookup. Return a non-nil boolean pointer on success. Only report absence when the lookup confirms it; propagate parsing errors and other lookup failures.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` specifies the minimum possible configuration under `Example - Resource - Basic` and shows `ExistsInAzure(r)`. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` shows the helper implementation.
+  - The [test interface](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/types/resource.go#L13) and [existence check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/exists.go) apply to both [typed](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/resource_test.go) and [untyped](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/resource_test.go) examples in the same [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/registration.go).
 
-### TEST-PATTERN-002: Prefer ImportStep for broad validation
-- Rule: Prefer `data.ImportStep()` for broad post-create validation when import is supported.
-- Rule: Add extra assertions only when import cannot validate the behavior you need to prove.
-
-### TEST-PATTERN-003: Complete tests should cover the full supported shape when needed
-- Rule: Include a `complete` acceptance test for resource scenarios so the broader supported configuration surface is exercised alongside `basic` and `update` coverage.
-- Rule: Only omit `complete` coverage when there is concrete evidence that the resource shape does not warrant a distinct complete scenario.
-- Rule: Do not treat category-specific, subtype-specific, or otherwise narrower targeted scenarios as satisfying `complete` coverage when the resource still exposes a broader supported shape.
-- Rule: When a new managed resource exposes optional metadata, optional blocks, or multiple supported shapes beyond the narrow success path, that broader shape normally warrants a distinct `complete` scenario.
+### TEST-PATTERN-002: Select checks by Terraform surface and test step
+- Rule: Identify the object under test from the configuration and assertion address, not the setup helper. For a read-only data source use `TEST-PATTERN-015` instead of the managed-resource checks below.
+- Rule: For each successful apply that leaves the managed resource under test present, require `check.That(data.ResourceName).ExistsInAzure(r)` directly or through a helper such as `data.ApplyStep`. A state key's `Exists()` is not an Azure lookup. Follow the apply with `data.ImportStep()` when import is supported. Credit equivalent verification of the same resource with `ImportState` and `ImportStateVerify` enabled.
+- Rule: Evaluate each step separately. Do not require the pair on plan-only, expected-error or destroy steps. In `requiresImport`, check existence after the initial apply, then exercise duplicate creation under `TEST-PATTERN-004` instead of inserting an import round trip. For other omissions, identify the specific check that cannot apply and why.
+- Rule: Account for the checkout's comparison filters and ignore semantics. Ignore only attributes that demonstrably cannot round-trip, not merely because they are sensitive. Check which other keys an ignore prefix would exclude before using it.
+- Rule: Do not repeat routine field checks alongside import verification. Use focused AzureRM `check.That(...).Key(...)` assertions when matching states could both be wrong or the value is excluded from comparison. For an `Optional` + `Computed` transition under test, check the expected value when set and the documented reset value or absence after removal. Omission from configuration alone does not imply absence from state.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Existing guidance in `.github/instructions/testing-guidelines.instructions.md` listing `Complete Test` in the essential resource-test set
-  - Existing provider test organization guidance in `.github/instructions/testing-guidelines.instructions.md` that orders success scenarios around `basic`, `update`, and related lifecycle coverage
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` demonstrates the basic, update and requires-import sequences. [ApplyStep](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L20) explains why it checks only existence. Requiring evidence for deviations is a toolkit safeguard.
+  - The [reset test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L266) checks the restored default in addition to import verification.
+  - [ImportStepFor](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L136) enables verification and rejects data source addresses. The [vendored comparison](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L356) skips zero collection counts, removes ignored key prefixes and timeout attributes from both sides, then compares the remaining attributes.
+
+### TEST-PATTERN-003: Exercise the full compatible configuration in complete
+- Rule: In `complete`, configure the required and optional arguments and blocks that can be set together. Do not combine mutually exclusive inputs or count a narrow variant test as full coverage when the resource supports a broader configuration.
+- Rule: Omit a distinct `complete` scenario only when the resource shape demonstrably does not warrant one, for example when `basic` already covers every configurable input.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` describes the maximum configuration possible under `Example - Resource - Complete`. The evidence threshold for omitting a redundant scenario is a toolkit safeguard.
 
 ### TEST-PATTERN-004: RequiresImport coverage is part of the default resource test matrix
 - Rule: Include `requiresImport` coverage for resources by default, typically using `data.RequiresImportErrorStep` and a dedicated `requiresImport` config builder.
@@ -186,13 +219,16 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Which Tests are Required?`
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Example - Resource - Requires Import`
 
-### TEST-PATTERN-005: Do not add acctests for simple property validation when unit tests already cover it
-- Rule: Do not add an acceptance test only to prove simple property validation behavior when that validation is already covered adequately by a unit test.
-- Rule: Prefer unit tests for property-validator coverage unless there is concrete evidence that an acceptance test is needed to prove behavior not exercised at the unit-test level.
+### TEST-PATTERN-005: Select validator coverage by what the provider implements
+- Rule: Trace the field's validator and any helpers under `IMPL-SCHEMA-005`. For an unchanged shared validator, SDK helper or readable inline composition, do not add or require a wrapper, unit test or acceptance test just to prove the helper works.
+- Rule: A short inline check does not by itself warrant extraction or a unit test. For genuinely complex service-local validation, require focused unit coverage of the provider's own decisions, including valid input and the failure boundary. Apply `TEST-WF-006`. Do not repeat adequate validator coverage in an acceptance test.
+- Rule: If the change affects a Terraform plan, lifecycle or Azure interaction, cover that distinct outcome even when the field uses an SDK helper. Apply `TEST-PATTERN-006` to cross-field `CustomizeDiff` logic. If the behavior or existing coverage cannot be established, state the gap instead of assuming a missing test.
+- Rule: Choose unit assertions only after establishing the need for the test. Follow nearby unit tests and verify dependencies in the checkout. Neither mandate nor prohibit Testify by name; do not add an assertion dependency just to follow an example.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Maintainer review guidance in `hashicorp/terraform-provider-azurerm` PR `#31957` comment `discussion_r3116940446`: `we don't normally add acctests for property validation and this is covered in the unit test already`
-  - Existing testing guidance in `.github/instructions/testing-guidelines.instructions.md` already distinguishes targeted validation/error scenarios from broader lifecycle acceptance coverage
+  - [Maintainer feedback on duplicate coverage](https://github.com/hashicorp/terraform-provider-azurerm/pull/31957#discussion_r3116940446) concerned an already tested validator, not a requirement to unit test every property.
+  - [Review of an unnecessary custom validator and test](https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650) and the [merged change](https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97) distinguish inline composition from acceptance coverage of the corrected behavior.
+  - The provider's [range validator](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges.go) and [unit cases](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges_test.go) distinguish numeric ordering from format checks.
 
 ### TEST-PATTERN-006: Add acctests for CustomizeDiff logic so validation behavior is not left untested
 - Rule: Add acceptance-test coverage for CustomizeDiff logic that enforces invalid field combinations, Azure-specific cross-field constraints, or other provider validation behavior that would otherwise be untested.
@@ -234,14 +270,11 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - Local failure analysis for `azurerm_cdn_frontdoor_batch_rule_set` showed the narrower casing drift problem: the generator emitted `CdnFrontdoor...` while the hand-written helper used `CdnFrontDoor...`, and the correct fix was to align the canonical helper type so hand-written and generated tests matched rather than hand-editing the generated test or broadening shared generator behavior for a one-off case.
 
 ### TEST-PATTERN-009: Data source tests should prefer the associated resource complete config by default
-- Rule: When a data source acceptance test needs managed resources as setup and the associated resource exposes a `complete(data)` helper, prefer that helper as the default setup shape.
-- Rule: Use `basic(data)` or another scenario-specific associated resource helper instead when no `complete(data)` helper exists, when the test is intentionally narrow, or when `complete(data)` would introduce unrelated setup, noise, or coupling.
-- Rule: Do not infer that every data source test must use `complete(data)`; the default preference does not remove author choice for scenario-specific setup.
-- Rule: Do not rewrite a data source test away from `complete(data)` or another broader helper when the scenario genuinely depends on the fuller associated resource shape.
+- Rule: When a data source test needs managed resources as setup, prefer the associated resource's `complete(data)` helper so optional values are available to check.
+- Rule: Use `basic(data)` or a scenario-specific helper when `complete(data)` is unavailable, the test is intentionally narrow, or the fuller setup introduces unrelated dependencies. Keep the fuller setup when the assertions depend on it.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Upstream contributor-doc PR `#32406` narrows the `fmt.Sprintf(...)` helper guidance without turning data source setup into a single mandatory helper shape, leaving room for defaulting to the fuller associated resource config while preserving scenario-based exceptions.
-  - Data sources commonly assert computed fields exposed from the managed resource state, so preferring the associated resource `complete(data)` helper when it exists gives the AI a more deterministic default while still allowing narrower setup when the test intentionally targets a smaller shape.
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` recommends `complete` under `Example - Data Source - Basic`. The [provider's lookup tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go) also demonstrate scenario-specific setup.
 
 ### TEST-PATTERN-010: Embedded Terraform in acceptance tests must use repository-valid indentation
 - Rule: In embedded Terraform configuration blocks inside `*_test.go` files, indent configuration lines with two spaces and never tabs.
@@ -284,5 +317,25 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` describes test handling under `Breaking Schema Changes and Deprecations` and `Removing Resources or Data Sources`.
+
+### TEST-PATTERN-015: Check the data source's own state
+- Rule: Pass `data.azurerm_{{DATA_SOURCE_SLUG}}` and the data block's label to `acceptance.BuildTestData`. Use `data.DataSourceTest` and check the lookup result at `data.ResourceName`, not the managed resource used for setup.
+- Rule: For each successful lookup, use explicit AzureRM `check.That(data.ResourceName).Key(...)` assertions on the returned attributes under test. A data source reads an object; it does not manage it. Do not use `ExistsInAzure`, `ImportStep` or `ImportStateVerify` for the data source, even when a managed resource supplies its inputs.
+- Rule: Derive expected values from the configuration and the data source's schema and Read behavior. Check returned values directly, including normalization and flattened keys. Use a positional assertion only for a predictable list position, never for set membership.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` shows the prefixed address and explicit checks under `Example - Data Source - Basic`. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` checks the returned location and tags. [BuildTestData](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/data.go) joins the supplied type and label literally.
+  - The [data source](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source.go) normalizes location and exposes lists. Its [basic test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go) checks the normalized location and single-element lists. The [vendored set checks](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_sets.go) match members without assuming an index.
+
+### TEST-PATTERN-016: Identify who cleans up each acceptance-test object
+- Rule: Trace the runner, steps and callbacks. For managed objects in Terraform state, rely on the framework's deferred destroy when usable, nonempty state is available. Do not add manual deletion or a final `Destroy: true` just to repeat teardown. Use an explicit destroy step when the scenario needs that transition, such as checking a deletion refusal or recovery.
+- Rule: Distinguish destruction from verification. Normal `ResourceTest` registers `CheckDestroy` to check the tested address after successful teardown. Keep that check unless the resource's Delete semantics or the scenario explain why absence is not a valid expectation. `ResourceTestSkipCheckDestroyed` and its sequential counterpart omit that check, not Terraform destroy. `DataSourceTest` needs no absence check for the lookup; managed prerequisites still undergo teardown.
+- Rule: For each object the test creates outside Terraform, establish how it is removed, including if a later step fails. Trace adoption into managed state, verified deletion with a parent or explicit test-owned cleanup. Do not assume a shared parent or a successful `CheckDestroy` covers an untracked object. Do not delete pre-existing shared infrastructure.
+- Rule: Before overriding a feature, verify its effective default, test configuration, the affected Delete path and service constraints. Omission does not mean disabled. Use overrides only for a demonstrated scenario or cleanup requirement. Never recommend force deletion, purge, disabling protection or skipping verification simply to silence a failure.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` describes destruction in `Example - Resource - Basic` without a destroy step. Compare the [runners](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/testcase.go#L27), [post-test destroy](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L27) and [address-specific check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/check_destroyed.go#L17).
+  - The [nested-object test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/resource_test.go#L110) exercises refusal and parent deletion. The [policy test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/resource_test.go#L38) skips the absence check because [Delete leaves the policy in place](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/r_delete.go#L13).
+  - [Feature expansion](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/provider/features.go#L524) starts with [provider defaults](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/defaults.go). A [service Delete path](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/r_delete.go) can still disallow purge.
 
 <!-- TESTING-CONTRACT-EOF -->

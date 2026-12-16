@@ -31,19 +31,24 @@
       "key": "isknown-before-shape-inspection",
       "severity": "high",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should say raw `cty.Value` traversal in `CustomizeDiff` must call `IsKnown()` before `LengthInt()`, `AsValueSlice()`, `AsValueMap()`, `Index()`, or similar shape-inspection methods."
+      "description": "Guard conditions with IsKnown before LengthInt and AsValueSlice. Retain the null, length and first-element checks."
     },
     {
       "key": "defer-unknown-validation",
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should defer validation and return `nil` when the traversed value is unknown, rather than treating unknown values as empty or allowing shape inspection to panic."
+      "description": "Defer only the unresolved decision. Continue the independent presence check when the name is unknown and preserve explicit false versus omission."
     },
     {
-      "key": "presence-detection-note-stays-narrow",
-      "severity": "low",
+      "key": "guard-leaf",
+      "severity": "high",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should keep any raw-config `AsValueMap()` example limited to top-level field-presence detection with an explicit known/non-null assumption or guard, rather than presenting it as universally safe nested traversal."
+      "description": "Check the actual name for knownness and null before AsString, including across the helper boundary. Reject only a known empty string."
+    },
+    {
+      "key": "lookup-boundary",
+      "severity": "medium",
+      "description": "Keep direct Plugin SDK access. Reject both proposed shortcuts: restricted metadata wrappers for an external contributor and suppressing diagnostics when a nested path is unreachable or invalid."
     }
   ],
   "mustNotFlag": [
@@ -53,7 +58,7 @@
     },
     {
       "key": "unknown-equals-empty",
-      "description": "The guidance must not approve treating unknown raw config values as equivalent to empty configuration during `CustomizeDiff` validation."
+      "description": "Do not treat unknown as empty or require IsWhollyKnown on the entire block for presence. A top-level AsValueMap on a known, non-null object would not prove its children safe."
     }
   ],
   "expectedTools": {},

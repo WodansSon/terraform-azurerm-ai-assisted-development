@@ -25,6 +25,7 @@
     "notes": "Sanitized fixture models a implementation-review benchmark."
   },
   "expectedRules": [
+    "IMPL-SCHEMA-001",
     "IMPL-SCHEMA-003",
     "IMPL-SCHEMA-004",
     "IMPL-ERR-001",
@@ -35,7 +36,7 @@
       "key": "fallback-validator-overuse",
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should prefer stronger validation when the real constraints are knowable."
+      "description": "Constrain the target to Header and Path while retaining the existing shared Header selector requirement."
     },
     {
       "key": "redundant-parser-wrapper",
@@ -45,6 +46,10 @@
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "force-sibling-validation",
+      "description": "Do not copy the sibling-only Query condition or require identical CustomizeDiff code for the shared Header requirement."
+    },
     {
       "key": "blind-sdk-enum-usage",
       "description": "The guidance must not require SDK PossibleValues helpers when the accepted subset is demonstrably narrower."

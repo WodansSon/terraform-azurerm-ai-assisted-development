@@ -4,7 +4,7 @@
 
 - **Files Changed**: 1 modified Go implementation file
 - **Branch**: fixture/local-validator-placement
-- **Scope**: reviews schema validation placement for two changed fields
+- **Scope**: reviews three changed validators without a test-file diff
 
 ## FILES CHANGED
 
@@ -23,14 +23,19 @@ The local change adds readable nested helper composition for `path_match` and a 
 ## STRENGTHS
 
 - `path_match` expresses its complete constraint through established `validation.All(...)` and `validation.Any(...)` helpers without unnecessary indirection.
+- The single `expiry` parse needs neither extraction nor a dedicated unit test.
 
-## OBSERVATIONS
+### 🔵 **OBSERVATIONS**
 
-- None.
+- None
 
-## ISSUES
+### 🟡 **CONCERNS**
 
-- `routing_expression` embeds custom parsing, normalization, duplicate tracking, and multiple error paths in an anonymous `ValidateFunc` closure. This genuinely complex logic should move to `validate/routing_expression.go` with focused unit tests, keeping the schema readable without creating a wrapper for `path_match`.
+- None
+
+### 🔴 **ISSUES**
+
+- `routing_expression` embeds custom parsing, normalization, duplicate tracking and multiple error paths in an anonymous `ValidateFunc`. Move it to `validate/routing_expression.go`. Under `REVIEW-TEST-004`, cover `a:b:c` and `a:B: b` and explain in the unit test file why counting three segments cannot detect a duplicate after normalization.
 
 ## OVERALL ASSESSMENT
 

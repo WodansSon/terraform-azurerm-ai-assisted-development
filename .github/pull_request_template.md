@@ -60,7 +60,10 @@ If this is a breaking change, explain the user impact, why it is necessary, and 
 
 ## Changelog
 
-- [ ] Included `.changelog/<PR number>.json` for user-visible changes, or explained why no release note is needed
+<!-- Run `pwsh -File ./tools/LoggyPad.ps1 -Interactive` from the repository root.
+If you created `.changelog/0.json`, rename it to `.changelog/<PR number>.json` after opening the PR and commit the rename. -->
+
+- [ ] Included a [LoggyPad entry](https://github.com/WodansSon/terraform-azurerm-ai-assisted-development/blob/main/CONTRIBUTING.md#toolkit-changelog) in `.changelog/<PR number>.json` for user-visible changes, or explained why no release note is needed
 
 ## AI Assistance Disclosure
 <!--

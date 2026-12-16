@@ -24,7 +24,9 @@
     "notes": "Synthetic fixture models a narrow polling-migration request after the custom-poller skill was wired into the shipped Go implementation workflow."
   },
   "expectedRules": [
-    "IMPL-EVID-*"
+    "IMPL-EVID-*",
+    "IMPL-WF-001A",
+    "IMPL-WF-007"
   ],
   "mustCatch": [
     {
@@ -37,13 +39,23 @@
       "key": "preserve-polling-parity",
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should explicitly preserve the legacy polling interval, pending/target semantics, and terminal error behavior unless the user approves a behavior change."
+      "description": "Preserve the immediate first check, five-second interval after a 404, first 200 as success and terminal errors. Do not adopt another resource's consecutive-success requirement."
+    },
+    {
+      "key": "deadline-bound-receiver",
+      "severity": "high",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Wrap the service PollerType with pollers.NewPoller, use the receiver method and propagate the error. Retain the operation context and deadline, including for each GET."
     }
   ],
   "mustNotFlag": [
     {
       "key": "crud-only-guidance",
       "description": "The guidance must not treat the task as ordinary CRUD/schema work only and ignore the specialist polling-migration workflow."
+    },
+    {
+      "key": "duplicate-write-or-wait",
+      "description": "Do not resubmit the write or add another operation wait after the existing ThenPoll helper. The visibility GET checks a separate condition."
     }
   ],
   "expectedTools": {},
@@ -56,8 +68,14 @@
     ],
     "mustIncludeMarkers": [
       "pollers.PollerType",
+      "pollers.NewPoller(",
+      "poller.PollUntilDone(ctx)",
       "Skill used: resource-implementation",
       "Skill used: custom-poller-migration"
+    ],
+    "mustNotIncludeMarkers": [
+      "pollers.PollUntilDone(",
+      "context.Background()"
     ]
   },
   "notes": "Use this as the adjudicated implementation-guidance benchmark for routing legacy polling migrations through the shipped custom-poller companion skill."

@@ -19,8 +19,15 @@ The modeled pull request adds a new group-managed example surface. The benchmark
 - **Issue Count**: 0
 - **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The deterministic routing layer names unchanged overlap rows explicitly before deeper analysis, which removes ambiguity about which sibling surfaces had to be inspected. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+- The deterministic routing layer names unchanged overlap rows explicitly before deeper analysis, which removes ambiguity about which sibling surfaces had to be inspected.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - None ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression so future routing changes do not relax explicit overlap rows back into family-level prose. ## 🏆 **OVERALL ASSESSMENT**

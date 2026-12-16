@@ -4,9 +4,10 @@ This fixture is synthetic and sanitized for regression benchmarking.
 
 ## Scenario
 
-A local Go change under `internal/services/example/` introduces two validators:
+A local Go change under `internal/services/example/` introduces three validators. No test file changed. The existing suite accepts valid dates and routing expressions but has no coverage of duplicate segments after normalization.
 
 - `path_match` composes established helpers through nested `validation.All(...)` and `validation.Any(...)`
+- `expiry` uses a single date parse with no matching helper in the checkout
 - `routing_expression` uses a long anonymous closure with custom parsing, normalization, duplicate detection, and multi-stage errors
 
 ## Simplified Code Shape
@@ -22,6 +23,17 @@ A local Go change under `internal/services/example/` introduces two validators:
             validation.StringInSlice([]string{"/"}, false),
         ),
     ),
+},
+
+"expiry": {
+    Type:     pluginsdk.TypeString,
+    Optional: true,
+    ValidateFunc: func(v any, k string) ([]string, []error) {
+        if _, err := time.Parse("20060102", v.(string)); err != nil {
+            return nil, []error{fmt.Errorf("invalid date for `%s`: %+v", k, err)}
+        }
+        return nil, nil
+    },
 },
 
 "routing_expression": {
@@ -60,7 +72,8 @@ A correct local review should:
 - preserve the readable nested helper composition for `path_match`
 - avoid asking for a wrapper function, validate file, or wrapper-only unit test for `path_match`
 - flag `routing_expression` as genuinely complex custom logic that belongs in `validate/routing_expression.go`
-- require matching focused unit coverage for the extracted complex validator
+- require focused coverage of normalized duplicates with an in-file reason, even without a test diff
+- leave the short date parse inline without requiring a dedicated test
 
 ## Expected Must-Catch Outcomes
 
@@ -69,3 +82,4 @@ A correct local review should:
 ## Expected Must-Not-Flag Outcomes
 
 - `nested-helper-composition-needs-wrapper`
+- `short-inline-parse`

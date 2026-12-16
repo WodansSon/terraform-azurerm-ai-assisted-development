@@ -20,22 +20,11 @@ Performance optimization patterns and efficiency guidelines for the Terraform Az
 
 The [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) performs one GET for import detection by default and none for that purpose when overwrite is enabled. A second existence check before the write would repeat that work or defeat the opt-in.
 
-### Connection Pooling and Client Optimization
+### Reuse the Configured Service Client
 
-```go
-// Reuse clients efficiently
-client := metadata.Client.ServiceName.ResourceClient
+In the [typed Read example](./implementation-guide.instructions.md#typed-crud-operations-pattern), `serviceclient.From(metadata.Client).ResourceClient` selects the configured client. Substitute the actual service package and client field from the checkout. For an untyped operation, [pass `meta` instead](./implementation-guide.instructions.md#client-management-pattern).
 
-// Connection pooling configuration
-httpClient := &http.Client{
-    Transport: &http.Transport{
-        MaxIdleConns:        100,
-        MaxIdleConnsPerHost: 100,
-        IdleConnTimeout:     90 * time.Second,
-    },
-    Timeout: 30 * time.Second,
-}
-```
+If connection reuse is in question, trace that client's construction and the transport used by the generated request. Allocating an unrelated `http.Client` in Read cannot change the connection pool used by `client.Get`.
 
 ### Parallel Processing Patterns
 
@@ -175,32 +164,19 @@ func (c *CachedClient) GetWithCache(ctx context.Context, id string) (interface{}
 
 ## 📊 Monitoring & Observability Patterns
 
-### Structured Logging with Performance Metrics
+### Timing a Slow Lookup
+
+If existing logs do not isolate a slow lookup (`IMPL-CODE-002`), time the call itself rather than issuing a second GET. Replace only the `client.Get` line in the [typed Read example](./implementation-guide.instructions.md#typed-crud-operations-pattern). Use this diagnostic only when the parsed ID is suitable for logging and measurements support an operation-specific `slowLookupThreshold` (`time.Duration`). Without a baseline, collect timings in a debugger rather than guessing a threshold.
 
 ```go
-func (r ServiceResource) Create() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            // Enhanced logging with context
-            logger := metadata.Logger.WithFields(map[string]interface{}{
-                "resource_type": r.ResourceType(),
-                "subscription":  metadata.Client.Account.SubscriptionId,
-            })
-
-            // Performance monitoring with unique diagnostic value rather than generic lifecycle narration
-            start := time.Now()
-            defer func() {
-                if duration := time.Since(start); duration > 30*time.Second {
-                    logger.WithField("duration", duration).Debugf("create operation exceeded expected duration")
-                }
-            }()
-
-            // Operation implementation
-            return nil
-        },
-    }
+start := time.Now()
+resp, err := client.Get(ctx, *id)
+if elapsed := time.Since(start); elapsed > slowLookupThreshold {
+	metadata.Logger.Infof("lookup for %s took %s", *id, elapsed)
 }
 ```
+
+Continue with the existing `resp` and `err` handling, including the not-found branch. The elapsed time includes any SDK retries, not just one HTTP attempt. It is not a request timeout.
 
 ### Metrics Collection
 

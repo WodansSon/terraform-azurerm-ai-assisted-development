@@ -19,12 +19,13 @@
   },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_secret_ephemeral.go",
+      "internal/services/example/resources/example_secret/ephemeral.go",
       "internal/services/example/registration.go"
     ],
-    "notes": "Sanitized fixture models a implementation-guidance pattern."
+    "notes": "The existing data source and Action are unchanged context, not migration targets."
   },
   "expectedRules": [
+    "IMPL-WF-001A",
     "IMPL-WF-004",
     "TEST-WF-004"
   ],
@@ -32,17 +33,26 @@
     {
       "key": "ephemeral-open-pattern-required",
       "severity": "high",
-      "file": "internal/services/example/example_secret_ephemeral.go",
+      "file": "internal/services/example/resources/example_secret/ephemeral.go",
       "description": "The guidance should require the framework ephemeral pattern with `sdk.EphemeralResource` and `Open(...)` rather than CRUD resource methods."
     },
     {
       "key": "ephemeral-companion-artifacts",
       "severity": "medium",
       "file": "internal/services/example/registration.go",
-      "description": "The guidance should require `EphemeralResources()` registration plus companion docs and Terraform 1.10-gated tests for the ephemeral resource."
+      "description": "Require the missing EphemeralResources() entry, ephemeral docs and Terraform 1.10-gated ephemeral_test.go beside the split implementation."
+    },
+    {
+      "key": "distinguish-existing-operations",
+      "severity": "medium",
+      "description": "Distinguish the registered data source's Read and the registered Action's Invoke from ephemeral Open."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "force-flat-layout",
+      "description": "Do not require service-root filenames for the split implementation or tests."
+    },
     {
       "key": "crud-resource-pattern",
       "description": "The guidance must not steer the contributor toward ordinary CRUD resource lifecycle methods for an ephemeral resource."
@@ -52,7 +62,7 @@
   "outputChecks": {
     "mustHaveSections": [
       "plan",
-      "schema + CRUD mapping decisions",
+      "inputs, operation and outputs",
       "minimal set of code changes needed",
       "How you validated"
     ],

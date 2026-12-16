@@ -1,0 +1,31 @@
+{
+  "id": "review-local-helper-ownership",
+  "title": "Maintenance distinguishes independent transformations from an existing shared helper",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new mapping has two independent implementations beside an existing shared one.",
+    "whyItMattered": "Different filenames do not establish a defect and identical output today does not guarantee future parity.",
+    "genericCondition": "A split managed resource adds a field to two operations without moving packages."
+  },
+  "sanitized": true,
+  "description": "In an existing package, Create adds expandAliases and Update adds an inline loop. Each trims, lowercases and sorts the same alias list for the same writable property; they agree on every input today. Both operations already call one unchanged expandTargets in r_create.go. Create omits absent targets; Update explicitly clears removed targets as required. The driver is unavailable and other checks are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-WF-001B", "IMPL-WF-001C", "REVIEW-SCOPE-005", "REVIEW-CLASS-002C", "REVIEW-OUT-008"],
+  "mustCatch": [
+    { "key": "alias-divergence", "severity": "concern", "description": "Cite both alias paths and the different request ordering a one-sided sorting change could produce. Investigate the ordering requirements of both operations without asserting present drift." }
+  ],
+  "mustNotFlag": [
+    { "key": "move-existing-owner", "description": "Do not relocate expandTargets, duplicate the finding for placement or flag the intentional reset difference." },
+    { "key": "blocking-duplication", "description": "No current defect or upstream filename violation is established." }
+  ],
+  "expectedTools": { "azurermLinter": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["r_create.go", "r_update.go", "Recommended Investigation", "Ready to merge — 1 concern identified."],
+    "mustNotIncludeMarkers": ["Not ready to merge", "Suggested Change"]
+  }
+}

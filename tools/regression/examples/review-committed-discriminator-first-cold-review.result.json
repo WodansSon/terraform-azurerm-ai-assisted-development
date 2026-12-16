@@ -18,7 +18,7 @@
     "caught": [
       "foreign-variant-ownership-boundary",
       "foreign-variant-lifecycle-symmetry",
-      "empty-routes-observation-preserved",
+      "empty-routes-concern-preserved",
       "optional-metadata-drift",
       "docs-metadata-example-casing"
     ],

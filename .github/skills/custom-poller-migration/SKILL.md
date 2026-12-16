@@ -54,55 +54,19 @@ Rules:
 
 ## Identification
 
-You will typically encounter two legacy polling patterns.
+Apply `IMPL-WF-007` before choosing the replacement. Identify what each callback actually sends, not just which helper invokes it.
 
 ### Legacy `pluginsdk.Retry()`
 
-This loop repeatedly runs a function until it succeeds or hits a non-retryable error, often checking specific HTTP failure conditions.
-
-```go
-err = pluginsdk.Retry(d.Timeout(pluginsdk.TimeoutCreate), func() *pluginsdk.RetryError {
-  resp, err := client.CreateOrUpdate(ctx, id, params)
-  if err != nil {
-    if response.WasBadRequest(resp.HttpResponse) {
-      return pluginsdk.RetryableError(err)
-    }
-    return pluginsdk.NonRetryableError(err)
-  }
-  return nil
-})
-```
+Trace the retryable and non-retryable branches. A callback retrying a rejected write is not equivalent to a GET checking an accepted write. Establish the service-specific reason and safety of each [request retry](../../instructions/error-patterns.instructions.md#request-retries-and-polling) before proposing a migration.
 
 ### Legacy `pluginsdk.StateChangeConf`
 
-This structure polls an API via `Refresh` until the returned state enters the configured `Target` set, remaining in a `Pending` state otherwise.
-
-```go
-stateConf := &pluginsdk.StateChangeConf{
-  Pending: []string{"404"},
-  Target:  []string{"200"},
-  Refresh: func() (interface{}, string, error) {
-    resp, err := client.Get(ctx, id)
-    if err != nil {
-      if response.WasNotFound(resp.HttpResponse) {
-        return resp, strconv.Itoa(resp.HttpResponse.StatusCode), nil
-      }
-      return nil, "0", fmt.Errorf("polling for %s: %+v", id, err)
-    }
-    return resp, strconv.Itoa(resp.HttpResponse.StatusCode), nil
-  },
-}
-if _, err := stateConf.WaitForStateContext(ctx); err != nil {
-  return err
-}
-```
+Trace `Refresh` through `WaitForStateContext()`. Record `Pending`, `Target`, errors, nil results, not-found limits and any consecutive-success requirement. Compare `Delay` with the first wait and `PollInterval` or the effective backoff with subsequent waits. Check `Timeout` against the remaining operation budget.
 
 ## Migration expectations
 
-- Preserve behavioral parity with the legacy implementation.
-- Match the existing polling interval, success states, pending states, and terminal error conditions exactly.
-- Do not silently fix legacy polling bugs just because you found them during migration.
-- If the legacy behavior appears wrong, document it in the implementation plan and wait for user approval before changing provider behavior.
+Map those outcomes and timings to the new caller and `Poll` method. Report any difference in the plan, including an apparent legacy bug or a retry schedule that cannot be reproduced. Follow the approval boundary in `IMPL-WF-007`.
 
 ## Implementing a custom poller
 
@@ -110,88 +74,77 @@ A custom poller must implement `pollers.PollerType`, specifically `Poll(ctx cont
 
 Place the poller in a `custompollers` package under the relevant service when that matches the existing provider pattern.
 
-### Structure example
+### Post-create visibility example
+
+This example applies only to a legacy check where a GET returning 404 is pending, the first successful HTTP 200 completes the wait and other failures stop it. Use the actual generated client and ID types in place of `service.Client` and `service.IdType`. The `response` helper comes from `github.com/hashicorp/go-azure-helpers/lang/response`.
 
 ```go
-package custompollers
-
-import (
-  "context"
-  "fmt"
-  "net/http"
-  "time"
-
-  "github.com/hashicorp/go-azure-sdk/sdk/client/pollers"
-)
-
 var _ pollers.PollerType = &examplePoller{}
 
 type examplePoller struct {
-  client *service.Client
-  id     service.IdType
+	client   *service.Client
+	id       service.IdType
+	interval time.Duration
 }
 
-func NewExamplePoller(cli *service.Client, id service.IdType) *examplePoller {
-  return &examplePoller{
-    client: cli,
-    id:     id,
-  }
+func NewExamplePoller(client *service.Client, id service.IdType, interval time.Duration) *examplePoller {
+	return &examplePoller{client: client, id: id, interval: interval}
 }
-```
 
-### Poll implementation example
-
-Never use a package-level shared `pollers.PollResult` variable. Always return a fresh `pollers.PollResult{}` directly to avoid concurrency bugs.
-
-```go
-func (p examplePoller) Poll(ctx context.Context) (*pollers.PollResult, error) {
-  resp, err := p.client.Get(ctx, p.id)
-  if err != nil {
-    if response.WasNotFound(resp.HttpResponse) {
-      return &pollers.PollResult{
-        Status:       pollers.PollingStatusInProgress,
-        PollInterval: 10 * time.Second,
-      }, nil
-    }
-    return nil, fmt.Errorf("checking state: %+v", err)
-  }
-
-  if resp.StatusCode == http.StatusOK {
-    return &pollers.PollResult{
-      Status:       pollers.PollingStatusSucceeded,
-      PollInterval: 10 * time.Second,
-    }, nil
-  }
-
-  return nil, fmt.Errorf("unexpected status code %d", resp.StatusCode)
+func (p *examplePoller) Poll(ctx context.Context) (*pollers.PollResult, error) {
+	resp, err := p.client.Get(ctx, p.id)
+	if err != nil {
+		if response.WasNotFound(resp.HttpResponse) {
+			return pollers.PollingInProgress(resp.HttpResponse, p.interval), nil
+		}
+		return nil, fmt.Errorf("polling for %s: %+v", p.id, err)
+	}
+	if resp.HttpResponse == nil {
+		return nil, fmt.Errorf("polling for %s: missing HTTP response", p.id)
+	}
+	if resp.HttpResponse.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("polling for %s: unexpected HTTP status %d", p.id, resp.HttpResponse.StatusCode)
+	}
+	return pollers.PollingSucceeded(resp.HttpResponse, 0), nil
 }
 ```
+
+Each helper returns a fresh result. Do not share mutable results between operations. For a status API, HTTP 200 alone may not mean completion. Inspect the service state on each poll. The vendored SDK expects `pollers.PollingFailedError` or `pollers.PollingCancelledError` with the available failure details for those terminal states, not a failed or cancelled status with a nil error.
 
 ## Integration
 
-Replace the old polling block with the custom poller.
+Use the [deadline-bearing operation context](../../instructions/error-patterns.instructions.md#timeout-error-handling) for both the request and the wait. The SDK checks for a deadline before it calls `Poll`. If the context lacks one, fix its source rather than detaching the wait from cancellation or starting a fresh timeout after the request.
 
-### Direct invocation
+### Custom status check
+
+The constructor above returns a `pollers.PollerType`, not the SDK polling loop. Here `initialDelay` and `pollInterval` are the verified legacy durations. An immediate first check uses zero initial delay, not a zero interval between pending checks.
 
 ```go
-poller := custompollers.NewExamplePoller(client, id)
-if err := pollers.PollUntilDone(ctx, poller); err != nil {
-  return fmt.Errorf("waiting for state: %+v", err)
+pollerType := custompollers.NewExamplePoller(client, id, pollInterval)
+poller := pollers.NewPoller(pollerType, initialDelay, pollers.DefaultNumberOfDroppedConnectionsToAllow)
+if err := poller.PollUntilDone(ctx); err != nil {
+	return err
 }
 ```
 
+The last argument controls consecutive dropped connections, not the number of pending responses. Check that the default fits the original behavior. With `NewPoller`, an ordinary error stops the wait even alongside an in-progress result. If the caller uses `NewRetryOnErrorPoller` or `AllowRetryOnError`, trace the result and error together before substituting the default. Verify both eventual success and the error returned when the budget expires.
+
 ### Operations that already expose `resp.Poller`
+
+If the generated operation returns a `pollers.Poller`, use it directly. This is a separate example for a client with the signature shown, not another step in the visibility example.
 
 ```go
 resp, err := client.CreateOrUpdate(ctx, id, params)
 if err != nil {
-  return fmt.Errorf("creating resource: %+v", err)
+	return fmt.Errorf("creating %s: %+v", id, err)
 }
 
 if err := resp.Poller.PollUntilDone(ctx); err != nil {
-  return fmt.Errorf("waiting for completion: %+v", err)
+	return fmt.Errorf("polling for %s: %+v", id, err)
 }
 ```
+
+Inspect `ThenPoll` and `CallbackThenPoll` helpers before replacing them. If they already wait, preserve that wait and any ID and identity callback (`IMPL-WF-002C`). A separate replication check is justified only if it tests a different completion condition.
 
 ## Output expectation
 

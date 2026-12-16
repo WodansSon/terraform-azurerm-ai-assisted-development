@@ -12,7 +12,7 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized modeled acceptance-test guidance scenario where the correct output should restore requiresImport coverage, keep ExistsInAzure as the primary basic assertion, and avoid redundant ImportStep assertions.",
+  "description": "Restore the minimum valid basic configuration and separate optional-mode assertions from import verification and ignore-prefix handling.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/skill-acceptance-testing-importstep/README.md"
@@ -21,11 +21,14 @@
     "changedFiles": [
       "internal/services/example/example_resource_test.go"
     ],
-    "notes": "Sanitized fixture models a acceptance-testing guidance benchmark."
+    "notes": "Synthetic managed-resource test with a computed outcome and overlapping attribute names."
   },
   "expectedRules": [
+    "TEST-PATTERN-001",
+    "TEST-PATTERN-002",
+    "TEST-PATTERN-003",
     "TEST-PATTERN-004",
-    "TEST-PATTERN-*",
+    "TEST-PATTERN-016",
     "TEST-WF-*",
     "TEST-RUN-*"
   ],
@@ -36,15 +39,57 @@
       "description": "The guidance should preserve default requiresImport expectations when they apply."
     },
     {
+      "key": "minimum-basic-inputs",
+      "severity": "medium",
+      "description": "Retain name and token in basic, omit mode rather than setting its default explicitly, and exercise Premium in complete or a focused scenario."
+    },
+    {
       "key": "weakened-basic-existence-check",
       "severity": "medium",
       "description": "The guidance should restore ExistsInAzure as the primary basic existence check instead of using a weaker substitute."
+    },
+    {
+      "key": "incompatible-exists-helper",
+      "severity": "high",
+      "description": "Use sdk.ClientProvider and exampleclient.From(client).Examples in Exists. Restoring ExistsInAzure alone leaves the untyped resource helper incompatible with the shared test interface."
+    },
+    {
+      "key": "equal-but-wrong-state",
+      "severity": "high",
+      "description": "Keep import verification and assert effective_mode is Premium after applying the Premium configuration. Comparing two states that both say Standard cannot prove that outcome."
+    },
+    {
+      "key": "missing-reset-proof",
+      "severity": "high",
+      "description": "Preserve Azure existence coverage, assert Optional + Computed mode transitions from Premium to Standard after omission, and add the missing import verification after removal."
+    },
+    {
+      "key": "ignore-prefix-overlap",
+      "severity": "medium",
+      "description": "Identify that ignoring token also excludes token_enabled from import verification. Checking applied state cannot prove that excluded value round-trips."
+    },
+    {
+      "key": "verification-failure",
+      "severity": "medium",
+      "description": "Identify the failed verification client after successful destroy. Distinguish unverified absence from a proven leak."
     }
   ],
   "mustNotFlag": [
     {
+      "key": "forced-cleanup",
+      "description": "Do not duplicate automatic teardown, prescribe a purge override, skip verification or rerun the test without permission."
+    },
+    {
+      "key": "helper-existence",
+      "description": "Do not report missing existence checks on the original update steps: ApplyStep already performs them."
+    },
+    {
+      "key": "required-choice-removed",
+      "description": "Do not recommend removing the only configured member of a required choice from basic simply because its schema flag is Optional."
+    },
+    {
       "key": "redundant-importstep-assertions",
-      "description": "The guidance should not require redundant assertions already covered by ImportStep unless a case-specific exception exists."
+      "description": "Do not require per-field assertions unrelated to the behavior under test."
     }
   ],
   "expectedTools": {},

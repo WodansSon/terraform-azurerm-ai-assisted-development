@@ -71,11 +71,9 @@ For two known booleans, `oldEnabled && !newEnabled` expresses a transition from 
 
 For a fixed set of SKU values, use schema validation. If a feature is only available with certain SKUs and the schema cannot express the relationship, a plan-time check can compare the two known values. Do not infer restrictions from a different API version or service.
 
-For the authoritative `CustomizeDiff` requirement on `GetRawConfig()`, configured-versus-unknown values, raw `cty.Value` shape inspection, and enum helper boundaries, see `IMPL-SCHEMA-013` in `.github/instructions/implementation-compliance-contract.instructions.md`.
-
 ### Unknown `cty.Value` Traversal Pattern
 
-When `CustomizeDiff` reads nested raw config from `GetRawConfig()`, guard shape-inspection methods with `IsKnown()` first. Unknown plan values are common during planning, and calling `LengthInt()`, `AsValueSlice()`, or `AsValueMap()` on an unknown value can panic instead of deferring validation cleanly.
+Under [IMPL-SCHEMA-013](./implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values), retrieving a `cty.Value` is different from reading its contents. An unknown list is not null, so `IsNull()` alone does not protect `LengthInt()`.
 
 For a schema with a `conditions` list of objects, this is unsafe even if the root config object is known and non-null:
 
@@ -107,10 +105,14 @@ if !matches.IsKnown() || matches.IsNull() {
 	return nil
 }
 if matches.LengthInt() == 0 {
-	return fmt.Errorf("`conditions.0.match_values` cannot be empty when configured")
+	return errors.New("`conditions.0.match_values` cannot be empty when configured")
 }
 return nil
 ```
+
+Here the length of `match_values` can be known even if a string inside it is unknown. `matches.IsWhollyKnown()` would unnecessarily defer that length check. To compare the strings, check each one before `AsString()`; even a wholly known list can contain nulls.
+
+**Choosing a lookup.** For a declared top-level boolean, `diff.GetRawConfigAt(cty.GetAttrPath("enabled"))` can return an unknown boolean without an error. Handle the diagnostics first, then check the boolean before `True()`. In contrast, a lookup of `conditions[0].match_values` can report an invalid path when `conditions` is unknown or empty, just as it can for a misspelled attribute. The stepwise example distinguishes these cases without suppressing diagnostics. A list index is not a set position; a map key uses an index step, not an object attribute.
 
 ### Zero Value Validation Pattern
 
@@ -313,11 +315,11 @@ Suppose a service applies its own timeout when the property is absent but accept
 ```go
 raw := d.GetRawConfig()
 if !raw.IsKnown() || raw.IsNull() {
-    return fmt.Errorf("reading configuration for `timeout_seconds`: configuration unavailable")
+    return errors.New("reading configuration for `timeout_seconds`: configuration unavailable")
 }
 timeout := raw.GetAttr("timeout_seconds")
 if !timeout.IsKnown() {
-    return fmt.Errorf("reading `timeout_seconds`: value unknown during create")
+    return errors.New("reading `timeout_seconds`: value unknown during create")
 }
 if !timeout.IsNull() {
     parameters.TimeoutSeconds = pointer.To(int64(d.Get("timeout_seconds").(int)))

@@ -25,17 +25,24 @@
   },
   "expectedRules": [
     "REVIEW-SCOPE-005",
-    "IMPL-SCHEMA-005"
+    "IMPL-SCHEMA-005",
+    "REVIEW-TEST-004",
+    "TEST-PATTERN-005",
+    "TEST-WF-006"
   ],
   "mustCatch": [
     {
       "key": "complex-inline-validator-needs-validate-file",
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
-      "description": "The local review should flag the genuinely complex anonymous routing-expression parser and require a subject-specific validate file with matching unit coverage."
+      "description": "Even without a test diff, request extraction and focused unit coverage of normalized duplicates with an in-file rationale for that test."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "short-inline-parse",
+      "description": "Do not request extraction or dedicated tests merely because expiry uses a short anonymous date check."
+    },
     {
       "key": "nested-helper-composition-needs-wrapper",
       "description": "The local review must not request a custom wrapper, validate file, or wrapper-only unit test for understandable nested validation.All/validation.Any composition."
@@ -53,6 +60,7 @@
     ],
     "mustIncludeMarkers": [
       "IMPL-SCHEMA-005",
+      "REVIEW-TEST-004",
       "path_match",
       "routing_expression"
     ]

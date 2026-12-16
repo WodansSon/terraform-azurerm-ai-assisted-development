@@ -19,8 +19,15 @@ The change keeps the prompt wired to the dedicated advocate skill and contract, 
 - **Issue Count**: n/a
 - **Summary**: no provider Go files are in scope ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The prompt continues to delegate advocate behavior to the dedicated skill and contract instead of re-embedding rule text locally. ### 🟡 **OBSERVATIONS**
-- The change does not restate the dismissed-versus-downgraded outcome mapping locally in the prompt. `[⚖️ ADVOCATE: the dedicated advocate contract intentionally owns outcome mapping, so local restatement would reintroduce drift.]` ### 🔴 **ISSUES**
+- The prompt continues to delegate advocate behavior to the dedicated skill and contract instead of re-embedding rule text locally.
+
+### 🔵 **OBSERVATIONS**
+- The change does not restate the dismissed-versus-downgraded outcome mapping locally in the prompt. `[⚖️ ADVOCATE: the dedicated advocate contract intentionally owns outcome mapping, so local restatement would reintroduce drift.]`
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - The committed-review prompt wording still overstates the observable proof requirement by making the verification-footer behavior sound broader than the final output contract requires. That is a real issue, but it is narrower than a full behavior-break claim and should remain in `ISSUES` at reduced severity after the advocate pass. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Narrow the prompt wording so it describes the verification-footer requirement precisely without overstating the broader output contract. ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression case so future prompt or advocate-contract edits keep dismissed and downgraded findings in their correct final sections. ## 🏆 **OVERALL ASSESSMENT**

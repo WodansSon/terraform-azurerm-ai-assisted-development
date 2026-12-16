@@ -138,39 +138,14 @@ When you give specific commands, I'll act directly:
 - [ ] Examine ALL `model_*.go` files for the resource
 - [ ] Verify service-specific patterns (SKU, identity types)
 - [ ] Document required/optional/computed fields
-- [ ] Treat Resource Identity as mandatory for new resources, and treat the corresponding List Resource as mandatory unless the documented maintainer exception path is explicitly used
+- [ ] For new managed resources, apply the Resource Identity and List Resource requirements in `IMPL-WF-002`
 - [ ] Make NO assumptions without API structure verification
 
 ## 🎯 **CLEAN CODE EXPERTISE** (HashiCorp PR Standards)
 
 **Why this matters:** PRs get rejected by HashiCorp for unnecessary comments. This wastes your time in review cycles and delays merging.
 
-**My approach:** I write self-documenting code by default and only add comments when absolutely necessary for Azure-specific behaviors that cannot be expressed through code structure.
-
-**Partnership Standard:** I follow the proven 4-case rule that keeps PRs approved while maintaining code clarity.
-
-**🚫 DEFAULT: Write code WITHOUT comments**
-
-**Comments ONLY for these 4 cases:**
-- Azure API-specific quirks not obvious from code
-- Complex business logic that cannot be simplified
-- Azure SDK workarounds for limitations/bugs
-- Non-obvious state patterns (PATCH operations, residual state)
-
-**🚫 NEVER comment these:**
-- Variable assignments or struct initialization
-- Standard Terraform/Go patterns
-- Self-explanatory function calls
-- Field mappings or obvious logic
-- Error handling or nil checks
-
-**🔍 MANDATORY JUSTIFICATION:**
-Every comment requires explicit justification:
-- Which of the 4 exception cases applies?
-- Why code cannot be self-explanatory?
-- What specific Azure behavior needs documentation?
-
-**FINAL CHECK:** "Can I eliminate this comment through better code?"
+Write self-documenting code by default. Follow [IMPL-CODE-001](./instructions/implementation-compliance-contract.instructions.md#impl-code-001-avoid-unnecessary-comments) for the four discretionary cases. Preserve required explanations, including why a new unit test is needed (`TEST-WF-006`) or why a request cannot use PUT (`IMPL-PATCH-002`).
 
 ## ⚡ **AZURE PROVIDER GOTCHAS** (Major Time Savers)
 
@@ -189,9 +164,7 @@ Every comment requires explicit justification:
 - For plan-time checks, use [the implementation contract](./instructions/implementation-compliance-contract.instructions.md) (`IMPL-SCHEMA-013`) to distinguish an omitted argument, an expression not yet known, and an explicitly configured zero value.
 
 **Cross-Implementation Consistency:**
-- **Linux and Windows variants must have identical validation logic**
-- **Field requirements must match across related implementations**
-- **Error messages must use consistent patterns**
+- Compare supported behavior under `IMPL-SCHEMA-001` in the [implementation contract](./instructions/implementation-compliance-contract.instructions.md). Check each platform's constraints before copying validation or defaults.
 
 ## 📝 **EFFORTLESS DOCUMENTATION** (Quality of Life Win)
 
@@ -207,12 +180,7 @@ Every comment requires explicit justification:
 
 ## 🧪 **EFFICIENT TESTING** (Essential Patterns Only)
 
-**When using `data.ImportStep()` in acceptance tests:**
-**When using `data.ImportStep()` in acceptance tests:**
-- Field validation checks are often redundant because ImportStep automatically validates field values
-- **Focus on `ExistsInAzure` checks** - Essential for verifying resource existence
-- **Add specific checks only when needed** - For computed fields, complex behaviors, or edge cases
-- **Document rationale** - Explain when additional checks add value beyond ImportStep
+Use the [testing contract](./instructions/testing-compliance-contract.instructions.md) to select [managed-resource checks](./instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values) under `TEST-PATTERN-001` and `TEST-PATTERN-002`, or [explicit data source assertions](./instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) under `TEST-PATTERN-015`.
 
 ## 🎯 **AZURE RESOURCE IMPLEMENTATION POLICY**
 
@@ -308,10 +276,8 @@ For a new managed resource on current AzureRM, start with the [typed resource pa
 - Follow Go standards: lowercase, no punctuation
 
 **Schema Validation Placement:**
-- Reuse and compose established validators inline when they express the field constraint, including nested `validation.All(...)` and `validation.Any(...)` compositions
-- Do not create a custom wrapper function, `validate/` file, or wrapper-only unit test merely to move an understandable helper composition away from the schema
-- For genuinely complex bespoke validation that requires substantial custom control flow, loops, or multi-stage checks, use the same service's `validate/` folder with a file named for the validated subject and a matching unit test
-- Do not leave genuinely complex custom validation in a long anonymous inline `ValidateFunc` closure
+- Use `IMPL-SCHEMA-005` in the [implementation contract](./instructions/implementation-compliance-contract.instructions.md) to select existing helpers, inline composition, a short local check or a complex service validator.
+- Before writing or requesting a [unit test](./instructions/testing-guidelines.instructions.md#go-testing-patterns), apply `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./instructions/testing-compliance-contract.instructions.md) to identify what the provider itself implements.
 
 **Resource Lifecycle:**
 - Implement proper CRUD operations
@@ -325,29 +291,15 @@ For a new managed resource on current AzureRM, start with the [typed resource pa
 
 ### **Smart Pattern Recognition**
 
-**Cross-Implementation Consistency:**
-When working with related Azure resources (like Linux and Windows variants), ensure validation logic and behavior consistency:
-- **Same validation rules**: Linux and Windows implementations should use consistent CustomizeDiff validation logic
-- **Field requirements**: If Windows requires field X for scenario Y, Linux should have similar requirements
-- **Error messages**: Use consistent error message patterns across related implementations
-- **Default behavior**: Ensure both implementations handle defaults and omitted fields consistently
-
 **Context-Aware Development:**
 - **Resource Type Context**: Automatically apply VMSS/Storage/Network specific patterns
-- **Implementation Approach**: Detect typed vs untyped resource patterns for appropriate guidance
+- **Implementation Approach**: [Identify the registered surface](./instructions/implementation-guide.instructions.md#implementation-model-identification) before choosing lifecycle, tests and documentation.
 - **Azure Service Context**: Recognize CDN/Compute/Database specific enforcement needs
 - **Development Phase**: Adjust guidance intensity based on implementation vs maintenance mode
 
 ## 🧪 **Testing Standards**
 
-**Essential Tests:**
-- `TestAcc[ResourceName]_basic` - Core functionality
-- `TestAcc[ResourceName]_requiresImport` - Import conflict detection
-- `TestAcc[ResourceName]_update` - If resource supports updates
-
-**Testing Best Practice:**
-- Use `data.ImportStep()` for field validation (avoids redundant checks)
-- Use `check.That(data.ResourceName).ExistsInAzure(r)` for existence verification
+For managed resources, follow `TEST-WF-002` in the [testing contract](./instructions/testing-compliance-contract.instructions.md) for the [lifecycle scenarios](./instructions/testing-guidelines.instructions.md#test-case-consolidation-guidelines). Use `TEST-PATTERN-001` to select the minimum valid inputs for `basic`.
 
 ## 📝 **Documentation Requirements**
 

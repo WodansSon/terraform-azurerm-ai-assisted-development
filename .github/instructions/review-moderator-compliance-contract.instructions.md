@@ -89,14 +89,13 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: An entry-point skill may invoke moderator with an explicit empty record set for the current run; that empty set is a valid schema-conformant moderation input and must be treated as a real finalization state, not as an implicit skip.
 
 ### REVIEW-MOD-002A: Moderator owns deterministic presentation hints for surviving findings
-- Rule: For surviving moderated findings, the moderator must populate the `presentation` object on the shared handoff record whenever that finding will remain in a non-empty final `ISSUES` or `OBSERVATIONS` section and the required metadata can be stated deterministically from the finding and its evidence.
-- Rule: If a surviving finding is intended to render as a structured finding card in the downstream presentation layer, the moderator owns the corresponding `presentation` hints for that card.
-- Rule: For every surviving finding that will appear in non-empty final `ISSUES` or `OBSERVATIONS` sections, the moderator must provide a presentation-ready structured finding shape instead of relying on downstream fallback behavior.
+- Rule: Complete `presentation` for every visible Observation, Concern and Issue. The moderator owns the structured card content; downstream stages cannot supply fallback wording.
 - Rule: That presentation-ready shape must include `presentation.summary`, `presentation.reviewType`, `presentation.impact`, and `presentation.evidence` for each such surviving finding.
+- Rule: For a Concern, preserve or refine `presentation.recommendedInvestigation` under `REVIEW-CLASS-002C`. Use `reviewType=thought-or-concern`. Identify the condition and failure mechanism in Evidence and the potential consequence in Impact. Supply no `suggestedChange` or code fields. For other classifications omit `recommendedInvestigation`.
 - Rule: `presentation.reviewType` should be set when the surviving finding clearly fits one of the supported renderer review types.
 - Rule: `presentation.summary` should be set to the concise user-visible finding title that downstream presentation will render.
 - Rule: When a surviving finding is intended to render in the compact titled-finding layout, the moderator must normalize `presentation.summary` to concise title case unless literal code identifiers, Terraform or Go identifiers, acronym casing, or quoted source wording must remain unchanged for correctness.
-- Rule: That title-case normalization requirement still applies when downstream presentation uses compact emoji-only issue or observation title prefixes such as `🔥`, `🔴`, `🟡`, `🔵`, or `ℹ️`; dropping the textual severity label does not permit sentence-case prose summaries to pass through unchanged.
+- Rule: Title-case normalization also applies to all emoji-only finding prefixes.
 - Rule: In that compact titled-finding layout, treat ordinary summary words such as `uses`, `does not include`, `lets`, `drifts`, or `uses unproven` as candidates for title-case normalization unless they are part of a literal quoted phrase or identifier that must remain source-accurate.
 - Rule: `presentation.impact` should be set when the surviving finding is intended to render in the compact titled-finding layout and the user-facing consequence can be stated deterministically from the finding and its evidence.
 - Rule: `presentation.evidence` should be set when the surviving finding needs a preserved user-facing evidence block, including direct file references or line references, in the compact titled-finding layout.
@@ -105,8 +104,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: `presentation.correctedCode` may be set only when the moderator can provide a concrete corrected snippet without guessing surrounding semantics.
 - Rule: `presentation.currentCode` may be set only when the moderator can identify the relevant current snippet deterministically from the finding evidence.
 - Rule: `presentation.codeLanguage` may be set only when `presentation.correctedCode` is present.
-- Rule: If a summary, impact summary, evidence block, suggested change, current code snippet, or corrected code snippet cannot be backed deterministically, leave the corresponding `presentation` field absent rather than inventing it, and do not keep that record in a non-empty final `ISSUES` or `OBSERVATIONS` section that requires structured presentation.
-- Rule: Downstream entry-point skills and the render-only presentation layer must not invent missing `presentation.summary`, `presentation.reviewType`, `presentation.impact`, `presentation.evidence`, `presentation.suggestedChange`, `presentation.currentCode`, `presentation.correctedCode`, or `presentation.codeLanguage` fields on behalf of the moderator.
+- Rule: Omit unsupported optional fields. If required content is missing, fail the entry point's presentation-completeness gate. Never hide, downgrade or invent a finding to pass that gate.
 
 ### REVIEW-MOD-002B: Moderator owns final visibility
 - Rule: The moderator owns whether a moderated record is visible in the final review by setting `visible=true` or `visible=false` on the shared handoff record.
@@ -114,8 +112,8 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: Records absorbed into a genuine duplicate merge must carry `visible=false` and `mergedInto=<surviving-record-id>`.
 - Rule: Downstream entry-point skills and the presentation layer must not override moderator-owned `visible` decisions.
 
-### REVIEW-MOD-002C: Moderator owns visible issue and observation semantics
-- Rule: For final `ISSUES` and `OBSERVATIONS`, the moderator is the sole owner of which concerns appear, whether they appear, and how surviving records are classified as `issue` or `observation`.
+### REVIEW-MOD-002C: Moderator owns visible finding semantics
+- Rule: Only the moderator decides final visibility and classification under `REVIEW-CLASS-*`.
 - Rule: Review entry-point skills may transport moderator-owned visibility, classification, and presentation data into the presentation payload, but they must not add a second policy layer for concern selection, placement, or rich finding semantics.
 - Rule: The render-only presentation layer may format the supplied payload, but it must not reinterpret moderator-owned visibility or classification decisions.
 
@@ -150,19 +148,19 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: The moderator may decide which records survive duplicate merge and how surviving records are normalized or classified for final presentation, but it must not erase advocate commentary from surviving records.
 
 ### REVIEW-MOD-004BA: Surviving findings map mechanically by classification and visibility
-- Rule: For surviving non-duplicate records, the moderator must set `classification=issue` or `classification=observation` explicitly.
+- Rule: Set exactly one classification per survivor: `issue`, `concern` or `observation`. On reclassification, synchronize severity and presentation fields with the new classification. Keep one investigation on a merged Concern and preserve the evidence and lineage from the duplicate records.
 - Rule: The moderator must keep a surviving record classified as an `issue` when current-run evidence proves a concrete foreign-variant admission path or a concrete foreign-variant destroy or mutate path on a variant-constrained managed surface.
 - Rule: When current-run evidence proves a concrete foreign-variant destroy or mutate path on a variant-constrained managed surface, the moderator must normalize that surviving `issue` to `critical` severity.
 - Rule: When current-run evidence proves late foreign-variant admission in one surviving finding and a later unconditional delete or mutate window in another surviving finding on the same generic identifier or lookup path, the moderator must treat that pair as sufficient proof for `critical` severity on the lifecycle-window finding.
 - Rule: When current-run evidence proves a concrete foreign-variant admission path on a variant-constrained managed surface but does not separately prove destroy or mutate behavior, the moderator should normally keep that surviving `issue` at `high` severity.
 - Rule: When multiple visible `issue` records survive moderation, the moderator must order them for final presentation by descending severity: `critical`, then `high`, then `medium`, then `low`.
 - Rule: Within the same severity tier, the moderator should preserve the existing deterministic surviving-record order unless another explicit contract rule requires a different ordering.
-- Rule: Apply `REVIEW-CLASS-002B` to surviving `patch-residual-state` records. Preserve a proven update defect or policy violation as an `issue` even without destructive harm; keep a supported risk alone as an `observation`.
+- Rule: Apply `REVIEW-CLASS-002B` to surviving `patch-residual-state` records. Preserve proven defects and violations as Issues even without destructive harm; retain qualifying risks as Concerns.
 - Rule: The moderator must not set `visible=false` on a surviving non-duplicate record merely because another surviving record is stronger, richer, or already carries structured presentation hints.
 - Rule: A record may disappear from the final visible set only because it was merged as a genuine duplicate into a stronger surviving record, or because the moderator received an explicit empty record set.
 
 ### REVIEW-MOD-004C: Presentation hints are evidence-bound
-- Rule: The moderator may normalize or add `presentation.summary`, `presentation.reviewType`, `presentation.impact`, `presentation.evidence`, `presentation.suggestedChange`, `presentation.currentCode`, or `presentation.correctedCode` only when the finding evidence supports the change.
+- Rule: Normalize or add presentation fields under `REVIEW-MOD-002A` only when the finding evidence supports the change.
 - Rule: The moderator must not attach optimistic remediation prose or corrected code that goes beyond the proven defect.
 - Rule: The moderator must preserve any `issueClasses` lineage on surviving records, and when genuine duplicates merge, the surviving record must preserve the union of the absorbed records' `issueClasses` values.
 

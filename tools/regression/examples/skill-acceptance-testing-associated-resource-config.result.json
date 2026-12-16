@@ -17,14 +17,18 @@
   "findings": {
     "caught": [
       "prefer-complete-helper-by-default",
-      "allow-narrower-helper-when-justified"
+      "allow-narrower-helper-when-justified",
+      "lookup-state-address",
+      "read-only-lookup",
+      "lookup-state-shape",
+      "data-block-indentation"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 6,
+    "total": 6
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -38,5 +42,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the acceptance-testing associated-resource-config regression case covering the default preference for complete(data) plus justified narrower exceptions in data source tests."
+  "notes": "Synthetic example covering setup selection, lookup address, state representation and embedded HCL indentation."
 }

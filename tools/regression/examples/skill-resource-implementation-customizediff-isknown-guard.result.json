@@ -1,7 +1,7 @@
 {
   "caseId": "skill-resource-implementation-customizediff-isknown-guard",
-  "runId": "sample-impl-customizediff-isknown-001",
-  "timestampUtc": "2026-06-10T00:00:00Z",
+  "runId": "sample-impl-customizediff-isknown-002",
+  "timestampUtc": "2026-12-16T10:20:00Z",
   "task": "resource-implementation",
   "model": "sample",
   "pass": true,
@@ -18,14 +18,15 @@
     "caught": [
       "isknown-before-shape-inspection",
       "defer-unknown-validation",
-      "presence-detection-note-stays-narrow"
+      "guard-leaf",
+      "lookup-boundary"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 3,
-    "total": 3
+    "matched": 4,
+    "total": 4
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -39,5 +40,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the raw cty CustomizeDiff IsKnown guard implementation-guidance case."
+  "notes": "Synthetic expectation: guard the list and name separately. Retain the independent presence check and its diagnostics. Do not copy the restricted sibling helper or equate a failed lookup with absence."
 }

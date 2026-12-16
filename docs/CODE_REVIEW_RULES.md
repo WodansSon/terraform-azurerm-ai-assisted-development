@@ -53,7 +53,7 @@ The entry-point skills, routed skills, and routing instructions consume those co
 
 The `review-skeptic` and `review-architect` skills are workflow-governed intermediate passes.
 The local and committed review entry-point skills invoke them after the primary review pass as governed intermediate passes.
-They may add evidence-backed issues or observations inside the generic code-review workflow, but they do not emit standalone final review sections and any findings they add still flow through the shared moderation path.
+They may add evidence-backed findings but do not emit standalone sections. All findings pass through moderation.
 
 The `review-advocate` skill is the workflow's false-positive-defense commentary pass.
 Both review entry-point skills invoke it after the architect and skeptic passes. It attaches evidence-backed defense notes to existing findings; an empty set is a no-op, not a skipped stage.
@@ -63,6 +63,21 @@ The local and committed review entry-point skills route the full findings set th
 
 The `review-presentation` skill is the workflow's render-only presentation layer.
 The local and committed review entry-point skills route the final frozen review data through `review-presentation` after moderation completes so both entry-point skills share one output template.
+
+## How to respond to a review
+
+| Section | What it means | Contributor action |
+| --- | --- | --- |
+| 🟢 Strengths | Evidence of a good implementation choice | No action needed. |
+| 🔵 Observations | Optional improvements or preferences | Consider the suggestion. |
+| 🟡 Concerns | A specific risk with a credible failure mechanism and potential consequence, not a proven defect | Follow **Recommended Investigation** and either address the risk or explain why the behavior is appropriate. |
+| 🔴 Issues | Proven defects, mandatory violations or other explicitly blocking findings | Correct before merging. |
+
+Only Issues block merge readiness. The overall assessment counts distinct visible Concerns after moderation, even alongside Issues. An empty Concerns section says `- None` without an investigation request.
+
+For example, keeping a shared helper in one operation's file in a new split package may merit an Observation. If Create and Update independently normalize the same field, a change to just one copy could produce different requests. A Concern should identify both paths and ask whether their normalization must match. If the difference is intentional and supported, do not request consolidation. If the difference demonstrably causes drift, report the defect once as an Issue. See [REVIEW-CLASS-002C](../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c-concerns-require-a-specific-investigation).
+
+## How review coverage works
 
 The `review-coordinator` skill is the workflow's deterministic coverage-routing layer.
 The local and committed review entry-point skills route authoritative changed-file scope through `review-coordinator` before standards loading and finding drafting so active-file bias cannot decide the first review anchor.
@@ -115,7 +130,7 @@ These IDs come from `.github/instructions/code-review-compliance-contract.instru
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
 | `REVIEW-EVID-*` | Evidence and verification | The review had to prove the claim from the diff, code, docs, or tool output instead of guessing |
-| `REVIEW-CLASS-*` | Finding classification | Why something was reported as an Issue, Observation, or Strength |
+| `REVIEW-CLASS-*` | Finding classification | How Issues, Concerns and Observations differ from one another and from positive feedback |
 | `REVIEW-COORD-*` | Deterministic coverage routing | Which files, lifecycle windows, overlap surfaces, and mandatory issue-class checks had to be inspected before findings could freeze |
 | `REVIEW-HANDOFF-*` | Intermediate finding handoff | How routed review roles exchange immutable findings before final output is frozen |
 | `REVIEW-FILE-*` | File handling and scope coverage | Which changed files had to be considered and how they were classified |
@@ -174,15 +189,23 @@ This means the review applied Go/provider-specific guidance because the change t
 
 It is the rule that tells the auditor to load the scoped Go instructions and skills instead of relying only on the generic review contract.
 
+Under [IMPL-EVID-002](../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002-use-nearby-implementations-before-inventing-new-patterns), authoring and both review modes check whether a nearby example fits the target operation. For example, a shared SDK enum can include values that only one endpoint accepts. Rejecting those values on another endpoint is correct when its API excludes them. A difference alone is not a finding.
+
 On current AzureRM, a new managed resource starts in its own typed package, even next to flat typed siblings. `IMPL-WF-001B` preserves the registered layout during maintenance. The [paired layouts](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show both. When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
+Authoring and both review modes use [IMPL-WF-001C](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation) to identify one owner for equivalent behavior. The [helper filenames](../.github/instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package) are toolkit conventions for new split packages and explicit layout migrations, not upstream merge requirements or a reason to rearrange existing files during maintenance.
+
 For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explicit conversion. `IMPL-SCHEMA-018` covers upgrading persisted state, and `IMPL-SCHEMA-019` covers preserving current behavior during a next-major transition. Their test requirements live in `TEST-PATTERN-013` and `TEST-PATTERN-014`; the [migration guide](../.github/instructions/migration-guide.instructions.md) provides examples rather than additional review rules.
+
+For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007-preserve-operation-deadlines-and-polling-behavior). Both review modes trace the deadline and failure handling through the caller and SDK. A helper that already waits for completion does not need a second wait for the same condition.
+
+Both review modes track [raw configuration and plan reads](../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values) as `raw-config-safety`, even when only a helper changed or `AZR013` reports nothing. A known list can establish that a block exists without making a nested string safe to extract. The provider team's restriction on experimental metadata helpers does not apply to direct Plugin SDK diff methods.
 
 ### `REVIEW-SCOPE-005I`
 
 Local and committed reviews check [update method selection](../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) and removal behavior under `patch-residual-state`. A suitable PUT is the default. A PATCH needs both a supported reason and an explanation above the request. Reviewers check what happens when a value is removed, not just when it is set.
 
-A proven policy violation is an Issue even without a live failure. A specific but unproven risk is an Observation. The availability of a second SDK method alone warrants neither. See the [worked examples](../.github/instructions/azure-patterns.instructions.md#choosing-the-update-method).
+A proven policy violation is an Issue even without a live failure. A specific risk with an unresolved consequence is a Concern. The availability of a second SDK method alone warrants neither. See the [worked examples](../.github/instructions/azure-patterns.instructions.md#choosing-the-update-method).
 
 ### `REVIEW-SCOPE-007`
 
@@ -205,19 +228,29 @@ In practice, they require the workflow to:
 - start new or materially changed variant-constrained ownership reviews with ownership-boundary and lifecycle-symmetry checks before secondary polish findings such as metadata filtering or test-shape completeness
 - build the matrix early but validate standards-dependent completion only after the relevant scoped guidance is loaded
 - model issue-class completion explicitly, including not-applicable issue classes, instead of inferring that state only from prose
+- account for `raw-config-safety` on each changed AzureRM Go implementation row and across the review. Record safe reads as checked, explain when no read is affected and link each distinct finding before routing onward
 - treat the router validation sub-phase as the canonical completion gate rather than relying on orchestration prose alone
 - block architect, skeptic, advocate, and moderator routing until the coverage matrix is complete
 - fail closed if an evidence-backed concern was discovered but no structured handoff record ID was emitted for it before routed roles begin
 - emit and link a structured handoff record immediately when a mandatory issue-class check yields an evidence-backed concern, instead of relying on later bulk serialization
 - keep the shared review contract as the full authority for that immediate-emission and linkage-validation behavior, with entry-point skills and the coordinator invoking the relevant rule IDs instead of restating the full rule text independently
 - keep ownership-boundary, lifecycle-symmetry, PATCH-or-residual-state, and optional-state-drift concerns as separate findings when current-run evidence supports each one on the same new-resource PR
-- classify mandatory issue-class concerns as `OBSERVATIONS` when the current run proves only broader risk or a non-blocking mismatch, and escalate them to `ISSUES` only when the evidence proves concrete blocking harm or another explicitly blocking rule applies
+- distinguish optional Observations from Concerns requiring investigation under `REVIEW-CLASS-002C`; retain blocking findings in Issues
 - complete mandatory issue-class checks, such as ownership overlap, destructive-path gating symmetry, PATCH or residual-state review, and omitted-config state-drift review, before final output is emitted
 - treat the upstream minimum new-resource acceptance-test matrix as part of the mandatory issue-class review surface for brand-new managed resources with acceptance coverage, so missing `basic`, `requiresImport`, `complete`, or `update` scenarios cannot be silently dropped behind larger findings
 - when changed reference docs are in scope, treat evidence-backed docs example correctness under exact `DOCS-*` rules as a mandatory issue class that must stay visible when current-run evidence proves a real docs problem
 - surface any evidence-backed concern found in those required checks at the justified classification instead of silently dropping it just because another blocking issue was found first
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
-- for brand-new managed resources with acceptance coverage, explicitly inspect the upstream minimum resource test matrix of `basic`, `requiresImport`, `complete`, and `update`, and keep any missing minimum scenario visible at least as an observation unless current-run evidence shows that specific expectation does not apply
+- under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks](../.github/instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values) from [explicit checks of read-only data source results](../.github/instructions/testing-guidelines.instructions.md#data-source-lookup-and-state). A successful import can reproduce the same incorrect value after an update
+- under `REVIEW-TEST-002A`, check what the helpers actually configure, not just the scenario names. A `basic` test should exercise the [minimum valid inputs](../.github/instructions/testing-guidelines.instructions.md#basic-resource-test). For new resources, keep missing minimum scenarios visible at least as observations unless the evidence shows they are inapplicable or impractical
+
+### `REVIEW-TEST-004`
+
+Local and committed reviews check [what a unit test proves](../.github/instructions/testing-guidelines.instructions.md#go-testing-patterns). They distinguish SDK helpers and short inline checks from complex provider logic that needs focused coverage, even when no test file changed. For a new unit test, reviewers check the reason given in the test file. A rationale does not justify retesting SDK diagnostics, restating the schema or replaying hardcoded API bodies through mocked CRUD clients.
+
+### `REVIEW-TEST-005`
+
+Local and committed reviews acknowledge [automatic teardown](../.github/instructions/testing-guidelines.instructions.md#azure-test-cleanup-issues) in **Standards Check**, not as a request for manual cleanup. A justified exception is not a finding. An unclear cleanup path for a callback-created object or an unexplained skip that could mask a surviving object is a **Concern**. Evidence that an object will be left behind is an **Issue**. Skipping verification does not skip Terraform destroy.
 
 ### `REVIEW-SCOPE-005D`
 
@@ -322,7 +355,7 @@ In practice, `REVIEW-ARCH-*` rules explain things such as:
 
 - when the architect pass is allowed to run
 - which design-direction areas it must examine
-- why most architect feedback is an Observation unless a mandatory source is violated
+- how the architect distinguishes preferences, specific risks and mandatory-source-backed violations
 - why architect output stays invisible until the normal review sections are finalized
 
 ## `REVIEW-MOD-*` Rule Area
@@ -340,20 +373,20 @@ In practice, `REVIEW-MOD-*` rules explain things such as:
 - how moderator routing consumes advocate commentary without reopening a second defense pass
 - why moderator output stays upstream of final rendering rather than adding a separate reader-visible section
 
-## `REVIEW-PRES-*` Rule Area
+## `REVIEW-PRESENT-*` Rule Area
 
 These IDs come from `.github/instructions/review-presentation-compliance-contract.instructions.md` and are consumed by `/review-presentation`, which the local and committed review entry-point skills invoke as the render-only final step after moderation freezes the review data.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
-| `REVIEW-PRES-*` | Review presentation rendering | How the final review body is rendered from frozen data without changing findings |
+| `REVIEW-PRESENT-*` | Review presentation rendering | How the final review body is rendered from frozen data without changing findings |
 
-In practice, `REVIEW-PRES-*` rules explain things such as:
+In practice, `REVIEW-PRESENT-*` rules explain things such as:
 
 - why local and committed review share one final output template
 - which section order and heading text are fixed by the presentation layer
 - why the renderer must not add, remove, or reinterpret findings
-- why structured issue and observation findings can render as titled list items with separate `Impact` and `Evidence` blocks once moderator-owned presentation hints exist
+- why structured findings have separate `Impact` and `Evidence` fields and each Concern requires a [Recommended Investigation](../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc-concerns-explicitly-request-investigation) rather than a suggested fix
 - how footer lines such as `Preflight complete: yes` and `Skill used: ...` are rendered deterministically
 
 ## `PRDESC-*` Rule Areas
@@ -406,7 +439,7 @@ These IDs come from `.github/instructions/implementation-compliance-contract.ins
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
 | `IMPL-EVID-*` | Evidence and verification | The implementation guidance had to be grounded in provider code, SDK/client models, or nearby implementations instead of guessing |
-| `IMPL-WF-*` | Workflow | Which high-level implementation approach should be preferred, such as typed resources for new work, framework ephemeral resources, and provider-defined functions |
+| `IMPL-WF-*` | Workflow | How registration and interfaces distinguish managed resources, data sources, list resources, ephemeral resources, Actions and provider-defined functions |
 | `IMPL-SCHEMA-*` | Schema and mapping | How schema shape, field ordering, and field requirements should align with real provider behavior |
 | `IMPL-PATCH-*` | PATCH and residual state | How Azure PATCH behavior should be handled so omitted fields do not leave stale state behind |
 | `IMPL-ERR-*` | Error handling | How provider-standard error wording and wrapping should be applied |

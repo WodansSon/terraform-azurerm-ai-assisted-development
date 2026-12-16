@@ -19,8 +19,15 @@ The modeled pull request needs the deterministic coverage matrix to be validated
 - **Issue Count**: 0
 - **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The workflow now makes the router validation sub-phase the canonical completion gate, which reduces the chance that future prompt edits weaken completion enforcement through prose-only interpretation. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+- The workflow now makes the router validation sub-phase the canonical completion gate, which reduces the chance that future prompt edits weaken completion enforcement through prose-only interpretation.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - None ### 🔄 **FUTURE CONSIDERATIONS**
 - Keep the validator inside the router skill until its logic becomes large enough to justify a separate skill or contract. ## 🏆 **OVERALL ASSESSMENT**

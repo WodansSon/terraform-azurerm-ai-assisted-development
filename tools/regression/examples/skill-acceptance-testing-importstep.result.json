@@ -17,14 +17,20 @@
   "findings": {
     "caught": [
       "requiresimport-regression",
-      "weakened-basic-existence-check"
+      "minimum-basic-inputs",
+      "weakened-basic-existence-check",
+      "incompatible-exists-helper",
+      "equal-but-wrong-state",
+      "missing-reset-proof",
+      "ignore-prefix-overlap",
+      "verification-failure"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 8,
+    "total": 8
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -38,5 +44,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the first direct acceptance-testing skill regression case."
+  "notes": "Synthetic target: retain lifecycle and import coverage. Diagnose the verification client error without claiming a leak, forcing purge or duplicating framework teardown."
 }

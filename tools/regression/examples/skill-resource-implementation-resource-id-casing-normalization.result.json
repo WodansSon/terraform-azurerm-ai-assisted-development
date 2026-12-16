@@ -17,14 +17,15 @@
   "findings": {
     "caught": [
       "case-insensitive-id-read-via-parser",
+      "preserve-strict-id-input",
       "canonical-id-write-to-state"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 3,
+    "total": 3
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,

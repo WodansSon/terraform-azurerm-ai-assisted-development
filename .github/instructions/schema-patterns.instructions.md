@@ -974,7 +974,7 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 
 ### Resource Identity and Write-Only Attribute Patterns
 
-- Resource Identity is mandatory for all new resources.
+- For new managed resources, see `IMPL-WF-002` in the [implementation contract](./implementation-compliance-contract.instructions.md).
 - If current resource-identity generator limitations or unsupported identity types mean Resource Identity genuinely cannot be implemented, explain that in the PR instead of silently omitting it.
 - Typed resources that support resource identity should implement `sdk.ResourceWithIdentity`, set identity data immediately after `metadata.SetID(id)` in create, and set it again during read before encoding state.
 - Untyped resources should pair `pluginsdk.GenerateIdentitySchema(...)` with `pluginsdk.ImporterValidatingIdentity(...)` and `pluginsdk.SetResourceIdentityData(...)` in create and read.

@@ -19,7 +19,14 @@ If this guide conflicts with the testing contract, follow the testing contract a
 
 ## 🧪 Efficient Testing with ImportStep
 
-When using `data.ImportStep()` in acceptance tests, field validation checks are often redundant because ImportStep automatically validates that the resource can be imported and that all field values match between the configuration and the imported state.
+### Import round trips and expected values
+
+Choose checks by the object under test, even when both blocks share a Terraform type and label. See `TEST-PATTERN-002` and `TEST-PATTERN-015` in the [testing contract](./testing-compliance-contract.instructions.md).
+
+| Successful step | What the test checks |
+| --- | --- |
+| Managed resource apply | `ExistsInAzure(r)` checks the remote object. `data.ImportStep()` then compares imported and prior state when import is supported. No routine per-field checklist. |
+| [Data source read](#data-source-lookup-and-state) | Explicit `check.That(data.ResourceName).Key(...)` assertions check the returned state at `data.azurerm_example.test`. No `ExistsInAzure` or import step for the lookup. |
 
 **Recommended Pattern - ExistsInAzure Check:**
 ```go
@@ -32,19 +39,16 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
             Config: r.basic(data),
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
-                // Additional checks only when ImportStep cannot verify specific behavior
             ),
         },
-        data.ImportStep(), // Validates all configured field values automatically
+        data.ImportStep(),
     })
 }
 ```
 
-**Best Practices:**
-- **ImportStep provides comprehensive validation**: Reduces need for explicit field checks
-- **Focus on ExistsInAzure**: Essential for verifying resource creation and existence
-- **Add specific checks when needed**: For computed fields, complex behaviors, or edge cases
-- **Document rationale**: Explain when additional checks add value beyond ImportStep
+**When the value matters:** Suppose `mode = "Premium"` should produce a computed `effective_mode` of `Premium`. If Read returns `Standard` both after apply and during import, the states agree. The [focused assertion below](#-essential-test-patterns) catches the wrong result.
+
+**When an attribute cannot be imported:** Suppose Azure never returns `token`. In a checkout that matches ignore prefixes, `data.ImportStep("token")` also skips `token_enabled`. Check the affected keys before using that exclusion. A check on the apply step can verify the saved value of `token_enabled`, but cannot restore import coverage for it.
 
 ---
 
@@ -54,8 +58,8 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 
 **Unit Tests:**
 - Place in same package with `_test.go` suffix
-- Test utility functions, parsers, validators
-- Use table-driven patterns
+- Identify the provider behavior that needs isolated coverage [before choosing assertions](#go-testing-patterns)
+- Use a table when several inputs exercise the same decision
 - No Azure credentials required
 
 **Acceptance Tests:**
@@ -66,8 +70,7 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 
 ### Naming Conventions
 
-**Unit Tests:** `TestFunctionName_Scenario_ExpectedOutcome`
-- Example: `TestParse{{RESOURCE_ID_TYPE}}_ValidID_ReturnsCorrectComponents`
+**Unit Tests:** Follow the package's naming pattern, for example `TestStatusCodeRange_Ordering`.
 
 **Acceptance Tests:** `TestAccResourceName_scenario`
 - Example: `TestAcc{{RESOURCE_NAME}}_basic`
@@ -84,6 +87,8 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 - **Test function names**: Use underscores for logical separation (`_featureGroup_scenario`)
 - **Helper function names**: Use camelCase following Go naming conventions for unexported functions
 
+For example, `TestAccExample_basic` uses `r.basic(data)` for the minimum configuration. A separate `TestAccExample_basic_withTags` can use `r.withTags(data)` to exercise optional tags. The helper returns Terraform configuration; the test runs it and checks the result.
+
 ### Config Helper Composition
 
 - In helper functions that return `fmt.Sprintf(...)` acceptance-test configuration, pass one-use nested helper calls directly into `fmt.Sprintf(...)` rather than assigning locals like `template := r.template(data)` or `config := r.basic(data)` only to forward them once.
@@ -97,7 +102,7 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 
 **Recommended Pattern:**
 ```go
-func (r ExampleResource) basic(data acceptance.TestData) string {
+func (r ExampleResource) withTags(data acceptance.TestData) string {
         return fmt.Sprintf(`
 resource "azurerm_example" "test" {
   name                = "acctest-example-%d"
@@ -114,7 +119,7 @@ resource "azurerm_example" "test" {
 
 **Invalid Pattern:**
 ```go
-func (r ExampleResource) basic(data acceptance.TestData) string {
+func (r ExampleResource) withTags(data acceptance.TestData) string {
     return fmt.Sprintf(`
 resource "azurerm_example" "test" {
 <TAB>name = "acctest-example-%d"
@@ -142,70 +147,40 @@ resource "azurerm_example" "test" {
 
 ### Go Testing Patterns
 
-**Table-Driven Tests:**
+Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./testing-compliance-contract.instructions.md), start with the behavior, not an assertion library.
+
+| Change | What would the test prove? |
+| --- | --- |
+| A field uses `validation.StringInSlice(...)` or nested `validation.All(...)` and `validation.Any(...)` | Checking the SDK error text or inspecting the schema would only repeat the implementation. Keep the helpers inline without a dedicated test. |
+| A short inline check parses one field | The closure alone is not a reason to extract a helper or demand a test. If a formerly valid configuration was rejected, exercise that configuration in the affected Terraform scenario. |
+| A service validator parses ranges and compares endpoints | A formatting check alone cannot detect reversed endpoints. Test the provider's ordering decision directly. |
+| A rule depends on another argument at plan time | Exercise the [invalid combination](#customizediff-testing-patterns) through Terraform, not a unit test of either field in isolation. |
+
+Suppose `StatusCodeRange` is the service's existing multi-stage validator. These inputs all match the range format. Only the first is strictly increasing. The comment explains why the test belongs in the unit test file; `// Test the validator` would not.
+
 ```go
-func TestParseResourceID(t *testing.T) {
-    testCases := []struct {
-        name        string
-        input       string
-        expected    ResourceID
-        shouldError bool
-    }{
-        {
-            name:     "valid resource ID",
-            input:    "/subscriptions/12345/resourceGroups/rg1/providers/Microsoft.Service/resources/resource1",
-            expected: ResourceID{SubscriptionID: "12345", ResourceGroup: "rg1", Name: "resource1"},
-            shouldError: false,
-        },
-        {
-            name:        "invalid resource ID",
-            input:       "invalid-id",
-            expected:    ResourceID{},
-            shouldError: true,
-        },
-    }
-
-    for _, tc := range testCases {
-        t.Run(tc.name, func(t *testing.T) {
-            result, err := ParseResourceID(tc.input)
-
-            if tc.shouldError {
-                if err == nil {
-                    t.Errorf("expected error but got none")
-                }
-                return
-            }
-
-            if err != nil {
-                t.Errorf("unexpected error: %v", err)
-                return
-            }
-
-            if !reflect.DeepEqual(result, tc.expected) {
-                t.Errorf("expected %+v, got %+v", tc.expected, result)
-            }
-        })
-    }
+// The format check accepts equal or reversed endpoints, so a regression in
+// the provider's ordering check would let invalid ranges through.
+func TestStatusCodeRange_Ordering(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		valid bool
+	}{
+		{"301-302", true},
+		{"301-301", false},
+		{"302-301", false},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			_, errs := StatusCodeRange(tc.value, "status_code_range")
+			if (len(errs) == 0) != tc.valid {
+				t.Errorf("expected valid=%t for %q, got errors: %+v", tc.valid, tc.value, errs)
+			}
+		})
+	}
 }
 ```
 
-**Assertion Patterns:**
-```go
-// Use testify assertions for cleaner test code
-func TestResourceValidation(t *testing.T) {
-    require := require.New(t)
-    assert := assert.New(t)
-
-    // Test setup
-    resource := createTestResource()
-
-    // Assertions
-    require.NotNil(resource)
-    assert.Equal("expected-value", resource.Name)
-    assert.True(resource.Enabled)
-    assert.Contains(resource.Tags, "environment")
-}
-```
+The example uses the package's ordinary Go test style. For a provider-defined function, `TEST-WF-005` instead exercises the function through `resource.UnitTest`. For Azure lifecycle behavior, use the [acceptance harness](#import-round-trips-and-expected-values), not a mocked client replaying fixed API bodies.
 
 ---
 
@@ -213,20 +188,21 @@ func TestResourceValidation(t *testing.T) {
 
 ## ⚡ Essential Test Patterns
 
-**Basic Resource Test:**
+**Expected value after apply:** In the [mode example](#import-round-trips-and-expected-values), `r.premium(data)` configures `mode = "Premium"`. Check the computed result on the apply step and keep the separate import comparison.
 ```go
-func TestAccResourceName_basic(t *testing.T) {
+func TestAccResourceName_effectiveMode(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_resource_name", "test")
     r := ResourceNameResource{}
 
     data.ResourceTest(t, r, []acceptance.TestStep{
         {
-            Config: r.basic(data),
+            Config: r.premium(data),
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
+                check.That(data.ResourceName).Key("effective_mode").HasValue("Premium"),
             ),
         },
-        data.ImportStep(), // Validates all field values automatically
+        data.ImportStep(),
     })
 }
 ```
@@ -307,9 +283,7 @@ CustomizeDiff validations are essential for enforcing Azure API constraints and 
 
 ### CustomizeDiff Testing Best Practices
 
-**Property Validation Boundary:**
-- Do not add acceptance tests purely to prove simple property validation when that validator is already covered by a unit test.
-- Reserve acceptance validation tests for cases where provider behavior needs to be proven beyond unit-test coverage, such as broader lifecycle behavior, Azure-specific cross-field constraints, or runtime interactions that unit tests do not exercise.
+**Property Validation Boundary:** The [range example](#go-testing-patterns) checks a single value. A unit test of that validator cannot establish whether a particular mode permits the range. Exercise that separate plan decision under `TEST-PATTERN-006`.
 
 ### Provider Feature-Flagged CRUD Branch Coverage
 
@@ -441,24 +415,15 @@ func TestAccServiceName_customizeDiffValidation(t *testing.T) {
 ## Acceptance Testing Patterns
 
 ### Basic Resource Test
-```go
-func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_{{RESOURCE_SLUG}}", "test")
-    r := {{RESOURCE_HELPER}}{}
 
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        {
-            Config: r.basic(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-            ),
-        },
-        data.ImportStep(), // Exclude sensitive fields only when the resource needs it
-    })
-}
-```
+In the [basic existence and import example](#import-round-trips-and-expected-values), `r.basic(data)` supplies only required arguments and blocks (`TEST-PATTERN-001`). For example, if only `name` and `location` are required, omit optional `tags` and leave `mode` unset even if its default is known. The test can still assert the default.
+
+If the schema requires exactly one of two otherwise optional inputs, include one. If an extra block is required only when opting into `Premium`, leave both the mode and block out of `basic` and test them together in `complete` or a focused test.
 
 ### Resource Update Test
+
+Suppose `mode` is mutable, `Optional` + `Computed`, and resets to `Standard` when omitted. `r.basic(data)` omits it and `r.updated(data)` sets `Premium`. If removal leaves `Premium` in both states, import verification alone passes. The final `HasValue` catches that failure. A resource whose Read removes the key would use `DoesNotExist()` instead.
+
 ```go
 func TestAcc{{RESOURCE_NAME}}_update(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_{{RESOURCE_SLUG}}", "test")
@@ -469,6 +434,7 @@ func TestAcc{{RESOURCE_NAME}}_update(t *testing.T) {
             Config: r.basic(data),
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
+                check.That(data.ResourceName).Key("mode").HasValue("Standard"),
             ),
         },
         data.ImportStep(),
@@ -476,6 +442,15 @@ func TestAcc{{RESOURCE_NAME}}_update(t *testing.T) {
             Config: r.updated(data),
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
+                check.That(data.ResourceName).Key("mode").HasValue("Premium"),
+            ),
+        },
+        data.ImportStep(),
+        {
+            Config: r.basic(data),
+            Check: acceptance.ComposeTestCheckFunc(
+                check.That(data.ResourceName).ExistsInAzure(r),
+                check.That(data.ResourceName).Key("mode").HasValue("Standard"),
             ),
         },
         data.ImportStep(),
@@ -505,69 +480,51 @@ func TestAcc{{RESOURCE_NAME}}_requiresImport(t *testing.T) {
 
 ## 📊 Data Source Testing Patterns
 
-Data sources have different testing requirements than resources since they retrieve existing information rather than manage resource lifecycle.
+### Data source lookup and state
 
-When a data source test needs managed resources as setup and the associated resource exposes a `complete(data)` helper, prefer that helper as the default setup shape.
-This gives the test a stable baseline for computed-field coverage, which data sources commonly assert.
-Use `basic(data)` or another scenario-specific helper instead when no `complete(data)` helper exists, when the test is intentionally narrow, or when `complete(data)` would add unrelated setup noise.
+The managed resource supplies the test data. The data source is the object being checked (`TEST-PATTERN-009` and `TEST-PATTERN-015`). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label.
+
+Suppose `complete(data)` configures the primary location and one endpoint named `primary`. This read-only lookup normalizes the location and returns `endpoints` as a list of objects. Checking that the backing resource exists would not detect a missing endpoint in the lookup result. The test uses only explicit state assertions.
 
 **Basic Data Source Test:**
 ```go
 func TestAcc{{DATA_SOURCE_NAME}}_basic(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_{{RESOURCE_SLUG}}", "test")
-    r := {{DATA_SOURCE_HELPER}}{}
+	data := acceptance.BuildTestData(t, "data.azurerm_{{DATA_SOURCE_SLUG}}", "test")
+	r := {{DATA_SOURCE_HELPER}}{}
 
-    data.DataSourceTest(t, []acceptance.TestStep{
-        {
-            Config: r.basic(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                // Data sources don't have ExistsInAzure checks - they retrieve existing resources
-                check.That(data.ResourceName).Key("name").HasValue(fmt.Sprintf("acctest-%d", data.RandomInteger)),
-                check.That(data.ResourceName).Key("resource_group_name").HasValue(fmt.Sprintf("acctestRG-%d", data.RandomInteger)),
-                check.That(data.ResourceName).Key("{{FIELD_NAME}}").HasValue("{{EXPECTED_VALUE}}"),
-                check.That(data.ResourceName).Key("id").Exists(),
-            ),
-        },
-    })
+	data.DataSourceTest(t, []acceptance.TestStep{
+		{
+			Config: r.basic(data),
+			Check: acceptance.ComposeTestCheckFunc(
+				check.That(data.ResourceName).Key("location").HasValue(location.Normalize(data.Locations.Primary)),
+				check.That(data.ResourceName).Key("endpoints.#").HasValue("1"),
+				check.That(data.ResourceName).Key("endpoints.0.name").HasValue("primary"),
+			),
+		},
+	})
 }
 ```
 
 **Data Source Test Configuration Pattern:**
 ```go
 func ({{DATA_SOURCE_HELPER}}) basic(data acceptance.TestData) string {
-    return fmt.Sprintf(`
+	return fmt.Sprintf(`
 %s
 
-data "azurerm_{{RESOURCE_SLUG}}" "test" {
-    name                = azurerm_{{RESOURCE_SLUG}}.test.name
-    resource_group_name = azurerm_{{RESOURCE_SLUG}}.test.resource_group_name
+data "azurerm_{{DATA_SOURCE_SLUG}}" "test" {
+  name                = azurerm_{{RESOURCE_SLUG}}.test.name
+  resource_group_name = azurerm_{{RESOURCE_SLUG}}.test.resource_group_name
 }
 `, {{RESOURCE_HELPER}}{}.complete(data))
 }
 ```
 
-If the associated resource does not expose `complete(data)`, or the data source test is intentionally narrow, reuse `{{RESOURCE_HELPER}}{}.basic(data)` or another scenario-specific helper instead.
+**Adapting the example:**
 
-**Data Source Key Validation Guidelines:**
-- **Field Verification**: Data sources should validate that expected fields are populated with correct values
-- **Computed Field Verification**: Test that computed fields (like IDs, endpoints) are populated
-- **Complex Structure Validation**: Use Key validation for nested data structures retrieved from Azure
-- **No ImportStep**: Data sources don't support import, so all validation should be explicit
+- Keep `complete(data)` inline when it supplies the endpoint. A lookup that only needs the name can use `basic(data)` if the fuller setup adds unrelated dependencies.
+- Here `location.Normalize` converts `West US` to `westus`. If Read preserves the input, expect that value instead. `Key("location").Exists()` checks for a nonempty value, not the correct location.
+- Index `0` is predictable because this list has one element. For an unordered collection, check membership rather than position. For a map, use the exact key and casing written to state.
 
-**Valid Data Source Key Validation Examples:**
-```go
-// VALID: Verifying data source retrieves correct values
-check.That(data.ResourceName).Key("location").HasValue(data.Locations.Primary),
-check.That(data.ResourceName).Key("tags.Environment").HasValue("Production"),
-
-// VALID: Validating computed fields are populated
-check.That(data.ResourceName).Key("id").Exists(),
-check.That(data.ResourceName).Key("endpoint").Exists(),
-
-// VALID: Complex structure validation for data sources
-check.That(data.ResourceName).Key("log_scrubbing_rule.#").HasValue("2"),
-check.That(data.ResourceName).Key("log_scrubbing_rule.0.match_variable").HasValue("QueryStringArgNames"),
-```
 ---
 
 <a id="🏗️-test-organization-and-structure"></a>
@@ -582,11 +539,11 @@ check.That(data.ResourceName).Key("log_scrubbing_rule.0.match_variable").HasValu
 
 ### Test Case Consolidation Guidelines
 
-**HashiCorp Standard - Essential Tests:**
-- **Basic Test**: Core functionality with minimal configuration
-- **Update Test**: Resource update scenarios
-- **Complete Test**: Full supported configuration coverage
-- **Import Validation**: Use `ImportStep()` to validate the configured state when import is supported
+**Managed resource scenarios (`TEST-WF-002`):**
+- **Basic Test**: Configure only required arguments and blocks, including any [conditional requirements needed for a valid minimum](#basic-resource-test).
+- **Complete Test**: Exercise required and optional arguments and blocks that can be configured together.
+- **Update Test**: Change mutable values in place and verify removal or disabling where applicable.
+- **Import Validation**: Check the [import round trip](#import-round-trips-and-expected-values) when import is supported.
 - **RequiresImport Test**: Import conflict detection for resources by default; only omit it when the resource pattern gives a concrete reason it is not applicable
 
 **Avoid Excessive Test Cases:**
@@ -597,13 +554,9 @@ check.That(data.ResourceName).Key("log_scrubbing_rule.0.match_variable").HasValu
 
 ### Cross-Implementation Consistency Requirements
 
-When working with related Azure resources that have both Linux and Windows variants (like VMSS), ensure validation logic and behavior consistency:
+Compare outcomes for [shared and variant-specific behavior](./implementation-guide.instructions.md#cross-implementation-consistency-validation). Under `TEST-WF-001` and `TEST-PATTERN-006`, target changed behavior not already covered.
 
-**Validation Logic Consistency:**
-- **Same validation rules**: Linux and Windows implementations should use consistent CustomizeDiff validation logic
-- **Field requirements**: If Windows requires field X for scenario Y, Linux should have similar requirements
-- **Error messages**: Use consistent error message patterns across related implementations
-- **Default behavior**: Ensure both implementations handle defaults and omitted fields consistently
+For example, if only one variant supports `Premium`, test its conditional requirement there. On a variant that rejects `Premium` outright, the same configuration would exercise the tier validator, not the conditional requirement.
 
 ---
 
@@ -613,65 +566,60 @@ When working with related Azure resources that have both Linux and Windows varia
 
 ### Resource Existence Checks
 
-The implementation of resource existence checks differs between typed and untyped approaches:
+The [basic test](#import-round-trips-and-expected-values) passes `r` to `ExistsInAzure`. Whether the managed resource is typed or untyped, the harness calls the same `Exists` method on that test helper (`TEST-PATTERN-001`). It supplies a deadline and the resource's primary Terraform state.
 
-**Typed Resource Existence Check:**
+Here `serviceclient` represents the service's `client` package and `examples` its generated SDK package. The ID comes from canonical Terraform state, not an Azure response. Use the resource's actual parser (which may be in `commonids`) and check whether its `Get` requires options.
+
 ```go
-func (r ServiceNameResource) Exists(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
-    id, err := parse.ServiceNameID(state.ID)
-    if err != nil {
-        return nil, err
-    }
+func ({{RESOURCE_HELPER}}) Exists(ctx context.Context, clients sdk.ClientProvider, state *pluginsdk.InstanceState) (*bool, error) {
+	id, err := examples.ParseExampleID(state.ID)
+	if err != nil {
+		return nil, err
+	}
 
-    resp, err := clients.ServiceName.ResourceClient.Get(ctx, *id)
-    if err != nil {
-        return nil, fmt.Errorf("reading %s: %+v", *id, err)
-    }
+	resp, err := serviceclient.From(clients).Examples.Get(ctx, *id, examples.DefaultGetOperationOptions())
+	if err != nil {
+		return nil, fmt.Errorf("retrieving %s: %+v", *id, err)
+	}
 
-    return utils.Bool(resp.Model != nil), nil
+	return pointer.To(resp.Model != nil), nil
 }
 ```
 
-**UnTyped Resource Existence Check:**
-```go
-func ({{RESOURCE_HELPER}}) Exists(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
-    id, err := parse.{{RESOURCE_ID_TYPE}}(state.ID)
-    if err != nil {
-        return nil, err
-    }
-
-    resp, err := clients.{{SERVICE_CLIENT_PATH}}.Get(ctx, *id)
-    if err != nil {
-        return nil, fmt.Errorf("reading {{RESOURCE_LABEL}} (%s): %+v", *id, err)
-    }
-
-    return utils.Bool(resp.Model != nil), nil
-}
-```
+This lookup uses a returned model as proof of existence. Where the service reports absence through a not-found error, a helper can return `pointer.To(false), nil` for that confirmed response. An authorization error or timeout does not establish absence.
 
 ### Azure Test Cleanup Issues
 
-**Problem:** Azure resources with protective features block test cleanup.
+Use `TEST-PATTERN-016` in the [testing contract](./testing-compliance-contract.instructions.md) to separate Terraform destroy from the check that follows it.
 
-**Solution:** Use provider feature flags to force deletion:
+**Ordinary teardown.** The [basic resource test](#import-round-trips-and-expected-values) ends after import. With nonempty state the framework attempts destroy, then `ResourceTest` checks the tested object using its pre-destroy state and `Exists`. No manual Delete call is missing. In the [lookup example](#data-source-lookup-and-state), Terraform destroys the managed setup, not the object merely read by the data source.
+
+**Destruction as a test step.** Suppose `r.original(data)` deliberately retains a recoverable object on deletion. `r.recovered(data)` requests recovery of the same object and restores the normal cleanup settings. The test needs destruction between the two applies, not after the last import:
+
 ```go
-provider "azurerm" {
-  features {
-    virtual_machine_scale_set {
-      force_delete = true
-    }
-    key_vault {
-      purge_soft_delete_on_destroy = true
-    }
-  }
-}
+data.ResourceTest(t, r, []acceptance.TestStep{
+	data.ApplyStep(r.original, r),
+	data.ImportStep(),
+	{
+		Config:  r.original(data),
+		Destroy: true,
+	},
+	{
+		Config: r.recovered(data),
+		Check: acceptance.ComposeTestCheckFunc(
+			check.That(data.ResourceName).ExistsInAzure(r),
+			check.That(data.ResourceName).Key("recovery_id").HasValue(data.RandomString),
+		),
+	},
+	data.ImportStep(),
+})
 ```
 
-**When to Use:**
-- VMSS with resiliency enabled
-- Key Vault with soft delete
-- SQL databases with backup protection
-- Any resource blocking normal cleanup
+Here the original object alone stores `data.RandomString` as a recovery marker. The recovery configuration does not supply it, and Read exposes it as `recovery_id`. Mere existence would also pass after a fresh creation. Check the service's actual recovery signal and what happens if the test stops before recovery. The [upstream recovery scenario](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L253) illustrates the destroy and reapply sequence.
+
+**Exceptional cleanup.** A callback creates a child outside state. If deleting the managed parent also removes that child, identify where that behavior is established. If the parent only detaches the child, the test needs another cleanup path. An existence check on the parent cannot distinguish those outcomes. Conversely, if Delete deliberately leaves a built-in policy in place, skipping the policy's absence check can be correct without skipping Terraform destroy.
+
+**Failure triage.** A post-test warning may mean destroy failed or the absence check failed after destroy. Inspect the underlying error before a rerun (`TEST-RUN-001`). For example, a service may already default to purge on deletion but prohibit purging protected objects. Setting the flag to `true` again cannot fix that failure.
 
 ---
 

@@ -29,8 +29,15 @@ The workflow now expects moderator to attach deterministic presentation hints fo
 * **Priority**: ✅ Good
 * **File**: `.github/prompts/code-review-local-changes.prompt.md`
 * **Evidence**: The prompt is framed as transport-only for moderated `presentation` metadata and avoids reopening review reasoning in the presentation pass.
-* **Impact**: The workflow follows the intended contract layering cleanly without introducing unnecessary orchestration complexity. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+* **Impact**: The workflow follows the intended contract layering cleanly without introducing unnecessary orchestration complexity.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 #### 🔧 Change request: Prompt still leaves rich-display semantics outside moderator ownership
 * **Priority**: 🔴 High
 * **File**: `.github/prompts/code-review-local-changes.prompt.md`
@@ -39,7 +46,7 @@ The workflow now expects moderator to attach deterministic presentation hints fo
 * **Suggested Change**: Tighten the prompt wording so it transports only frozen moderated `presentation` hints and never invents missing rich-display semantics. **Current Code:** ```markdown
 - For `mustFix`, `strengths`, `observations`, `issues`, `immediateRecommendations`, and `futureConsiderations`, use structured finding objects from the schema only when the final moderated finding already carries deterministic `presentation` hints or when the corresponding display fields are otherwise already frozen by the shared workflow record.
 ``` **Suggested Code:** ```markdown
-- For `observations`, `issues`, `immediateRecommendations`, and `futureConsiderations`, use structured finding objects only. The only allowed plain-string content in those sections is the explicit empty-state payload `- None`.
+- For `observations`, `concerns` and `issues`, transport only moderated structured cards, including `recommendedInvestigation` for each Concern. Use `["- None"]` for an empty group.
 ``` ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Keep moderator as the canonical owner of rich-display semantics and keep the prompt limited to transport. ### 🔄 **FUTURE CONSIDERATIONS**
 - Extend the adjudicated corpus if the renderer grows other richer code-review affordances beyond language-tagged suggested-code blocks, or if the positive-feedback taxonomy grows beyond `good` and `notable`. ## 🏆 **OVERALL ASSESSMENT**

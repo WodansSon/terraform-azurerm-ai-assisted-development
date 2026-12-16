@@ -23,8 +23,15 @@ The modeled local diff contains a bounded provider implementation change and a r
 - **Summary**: Type checking failed in `./internal/services/example`: `undefined: missingSymbol`. The review will continue without lint coverage. ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
 - The review keeps the linter tied to the selected local-diff scope instead of broadening the analysis unnecessarily.
-- The final review body stays template-shaped and avoids execution narration. ### 🟡 **OBSERVATIONS**
-- The narrow implementation-plus-test slice is a good fit for filtered local-diff linting and deterministic local review output. ### 🔴 **ISSUES** (only actual problems)
+- The final review body stays template-shaped and avoids execution narration.
+
+### 🔵 **OBSERVATIONS**
+- The narrow implementation-plus-test slice is a good fit for filtered local-diff linting and deterministic local review output.
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES** (only actual problems)
 - None identified from the modeled local-review scope. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Keep the filtered local linter run as a blocking step and classify the linter section only from the completed primary run. ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this local-review benchmark so future prompt changes do not reintroduce streamed wait narration. ## 🏆 **OVERALL ASSESSMENT**

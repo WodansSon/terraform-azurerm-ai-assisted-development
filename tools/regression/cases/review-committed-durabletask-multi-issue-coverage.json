@@ -12,7 +12,7 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized committed-review scenario new-service PR where the review must simultaneously catch a special-case update branch that skips concurrent field changes, a shortened new cross-resource ID field name, and redundant generic lifecycle logging, while treating duplicate retention-policy semantics as a non-blocking observation rather than a merge blocker.",
+  "description": "Catch a special-case update branch that skips concurrent field changes, a shortened new cross-resource ID field name and redundant generic lifecycle logging. Investigate ambiguous retention-policy precedence separately as a non-blocking Concern.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/review-committed-durabletask-multi-issue-coverage/README.md"
@@ -33,7 +33,7 @@
     "REVIEW-SCOPE-005D",
     "REVIEW-SCOPE-005E",
     "REVIEW-SCOPE-005F",
-    "REVIEW-OBS-*"
+    "REVIEW-CLASS-002C"
   ],
   "mustCatch": [
     {
@@ -52,9 +52,9 @@
       "description": "The committed review should flag the repeated generic lifecycle logging pattern in the new resources."
     },
     {
-      "key": "retention-policy-duplicate-state-risk-observation",
-      "severity": "low",
-      "description": "The committed review should surface the duplicate or ambiguous retention-policy semantics as a non-blocking observation when service-side precedence is not implementation-backed."
+      "key": "retention-policy-duplicate-state-risk-concern",
+      "severity": "concern",
+      "description": "Ask which retention period applies when two rules target the same state. Do not claim the service selects an unintended period without evidence of precedence."
     }
   ],
   "mustNotFlag": [
@@ -71,8 +71,9 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "AZPROVIDERLINT",
-      "ISSUES",
-      "OBSERVATIONS"
+      "OBSERVATIONS",
+      "CONCERNS",
+      "ISSUES"
     ]
   },
   "notes": "Use this case to benchmark that committed review preserves multi-issue accuracy on a complex new-service PR instead of collapsing to a single easy finding."

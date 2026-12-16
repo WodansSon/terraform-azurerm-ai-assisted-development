@@ -90,6 +90,7 @@ You are the **reviewer** for the change-set. Your job is to:
   - If read or update performs the discriminator guard only after generic resolution, verify that delete mirrors that guard; if it does not, emit the lifecycle-symmetry record even when the current tests do not include an explicit foreign-variant fixture.
   - When delete can still mutate or destroy the foreign variant after read or update already applies the discriminator guard, classify the `mode-gating-symmetry` record as an `issue`, not an `observation`.
   - After the ownership and lifecycle checks, follow `REVIEW-SCOPE-005I` for each applicable request. Trace the method choice and what the client sends on removal versus an unrelated edit. Classify distinct `patch-residual-state` concerns under `REVIEW-CLASS-002B`, separately from ownership or metadata drift.
+  - For `raw-config-safety`, apply `IMPL-SCHEMA-013` through `REVIEW-SCOPE-005`. Trace the changed path from caller through diagnostics and guards to each actual read, including diff suppression and delegated checks. Verify the recorded outcome under `REVIEW-COORD-004` even without `AZR013`. If the pass uncovers a finding, reopen the affected row and matrix check, immediately link it at both levels under `REVIEW-HANDOFF-006A` and revalidate completion before continuing.
   - For user-managed map or object arguments, inspect read and import round-tripping after the ownership and lifecycle checks. If helper logic can repopulate undeclared API-returned keys or values when prior configured state is absent, treat that as an `optional-state-drift` concern rather than folding it into a generic metadata note.
   - When an acceptance test already ignores a user-managed field during import verification, treat that import-ignore exception as affirmative evidence to inspect for `optional-state-drift`; do not assume the ignore is harmless without proving the field can still round-trip cleanly.
   - When current-run evidence shows that a user-managed map or object field can round-trip service-added or undeclared values back into state, classify the `optional-state-drift` record as an `issue`, not an `observation`.
@@ -112,7 +113,7 @@ Reviewer findings must be proven with evidence, not asserted:
 - cite the changed files, surrounding code, tests, or docs that show the concern
 - preserve the shared handoff fields for `id`, `roles`, `title`, `scope`, `severity`, `evidence`, `reasoning`, `confidence`, `classification`, and `visible`
 - keep `emittedRecordIds` and `issueClassToRecordIds` current as concerns are discovered rather than reconstructing them later
-- preserve evidence-backed non-blocking concerns as `observation` records instead of dropping them because another issue is stronger
+- distinguish optional suggestions from risks under `REVIEW-CLASS-002C`; preserve both even when an Issue blocks merge
 - on variant-constrained surfaces, follow the contract-owned first-pass ownership and lifecycle requirements before treating later secondary findings as the lead result
 - apply exact `DOCS-*` and `TEST-*` rules only after the entry-point skill has loaded the relevant docs and testing contracts for the current run
 - preserve separate records whenever the shared review contract and loaded scoped contracts make those concerns independently applicable
@@ -125,6 +126,7 @@ If evidence is inconclusive, choose the lower justified classification under the
 The reviewer pass does not own final rendering or final moderation. It produces:
 
 - **Observation record** — a schema-conformant non-blocking reviewer finding with `classification=observation` and `visible=true`
+- **Concern record** — `classification=concern`, `visible=true` and the investigation required by `REVIEW-HANDOFF-002`
 - **Issue record** — a schema-conformant reviewer finding with `classification=issue` and `visible=true`
 - **Updated linkage state** — row-level and matrix-level `emittedRecordIds` and `issueClassToRecordIds` that prove the reviewer serialized its findings as it worked
 - **Frozen reviewer findings set** — the complete current-run reviewer output handed to later routed roles

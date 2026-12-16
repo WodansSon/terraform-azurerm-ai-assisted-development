@@ -69,6 +69,7 @@
         "high",
         "medium",
         "low",
+        "concern",
         "observation"
       ]
     },
@@ -95,6 +96,7 @@
       "type": "string",
       "enum": [
         "issue",
+        "concern",
         "observation"
       ]
     },
@@ -110,6 +112,7 @@
           "mode-gating-symmetry",
           "destructive-path-gating",
           "poller-terminal-failure",
+          "raw-config-safety",
           "validator-doc-parity",
           "companion-completeness",
           "list-resource-exception",
@@ -143,6 +146,31 @@
     },
     "presentation": {
       "$ref": "#/$defs/presentationHint"
+    }
+  },
+  "if": {
+    "properties": { "classification": { "const": "concern" } }
+  },
+  "then": {
+    "required": ["presentation"],
+    "properties": {
+      "severity": { "const": "concern" },
+      "presentation": {
+        "required": ["recommendedInvestigation"],
+        "properties": {
+          "reviewType": { "const": "thought-or-concern" },
+          "suggestedChange": false,
+          "currentCode": false,
+          "correctedCode": false,
+          "codeLanguage": false
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "severity": { "not": { "const": "concern" } },
+      "presentation": { "properties": { "recommendedInvestigation": false } }
     }
   },
   "$defs": {
@@ -236,6 +264,10 @@
         "evidence": {
           "type": "string",
           "minLength": 1
+        },
+        "recommendedInvestigation": {
+          "type": "string",
+          "pattern": "\\S"
         },
         "suggestedChange": {
           "type": "string",

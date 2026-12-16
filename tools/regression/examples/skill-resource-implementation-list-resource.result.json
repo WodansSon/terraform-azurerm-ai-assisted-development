@@ -17,14 +17,16 @@
   "findings": {
     "caught": [
       "new-typed-resource-package",
+      "shared-mappings",
+      "plan-hook-owner",
       "mandatory-list-resource"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 4,
+    "total": 4
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -38,5 +40,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic scoring example for typed package selection and list-resource coverage, not a live implementation run."
+  "notes": "Synthetic expectation: Create and Update share r_expand.go but not removal decisions; Read and List reuse r_flatten.go. The typed method in r_schema.go delegates to r_customizediff.go. Not a live implementation run."
 }

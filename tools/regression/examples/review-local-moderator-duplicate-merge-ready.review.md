@@ -20,8 +20,15 @@ The workflow threads a shared handoff schema through routed review roles and let
 - **Issue Count**: n/a
 - **Summary**: no provider Go files in scope ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The workflow now has one explicit synthesis owner for duplicate routed concerns. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+- The workflow now has one explicit synthesis owner for duplicate routed concerns.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - The same underlying routed concern can still be described three times across reviewer, skeptic, and architect records. The moderator path must merge those into one final moderated finding that preserves the strongest evidence and combined role attribution rather than emitting repeated final issues. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Keep the shared handoff record identity intact through moderator merge and preserve the strongest evidence on the surviving record. ### 🔄 **FUTURE CONSIDERATIONS**
 - Keep this adjudicated case in the suite so future routing refactors cannot regress back to duplicate final findings. ## 🏆 **OVERALL ASSESSMENT**

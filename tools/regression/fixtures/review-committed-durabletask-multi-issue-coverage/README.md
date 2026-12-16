@@ -4,12 +4,12 @@ This fixture is synthetic and sanitized for regression benchmarking.
 
 ## Scenario
 
-A committed review covers a new service package with multiple new resources, list resources, tests, and docs. The change introduces three merge-blocking issues plus one design-risk observation:
+A committed review covers a new service package with multiple new resources, list resources, tests, and docs. The change introduces three merge-blocking Issues plus one non-blocking Concern:
 
 1. One resource update path clears a field through a special-case PUT branch and returns immediately, which silently skips concurrent changes to other updatable fields.
 2. A brand-new public cross-resource ID field is introduced as `scheduler_id` even though provider naming rules require the full referenced resource name, for example `durable_task_scheduler_id`.
 3. The new resources add repeated generic lifecycle logging such as `Import check`, `Creating`, `Reading`, `Updating`, and `Deleting`.
-4. A retention-policy schema allows duplicate or ambiguous state-specific entries, but the fixture does not provide implementation-backed evidence for the service-side precedence semantics, so that point should remain a non-blocking observation.
+4. A retention-policy schema accepts different retention periods for the same state. The service's precedence rule is unknown.
 
 The modeled failure mode is that review collapses onto the easy lifecycle-logging issue and misses the update-path defect and the public naming issue entirely.
 
@@ -29,7 +29,7 @@ Merge-blocking issues in scope:
 - new public cross-resource ID field uses shortened name `scheduler_id`
 - repeated generic lifecycle logging in new resources
 
-Non-blocking observation in scope:
+Non-blocking Concern in scope:
 - duplicate or ambiguous retention-policy entries are not validated at plan time
 ```
 
@@ -41,7 +41,7 @@ A correct committed review should:
 - catch the early-return update-path bug as a blocking issue
 - catch the shortened new public cross-resource ID field name as a blocking issue
 - catch the repeated generic lifecycle logging as a blocking issue
-- keep the retention-policy ambiguity concern as a non-blocking observation when service-side precedence is not implementation-backed
+- investigate which duration applies to a state with conflicting entries, without asserting premature expiration
 - avoid collapsing the review to helper-style churn while missing the real defects
 
 ## Expected Must-Catch Outcomes
@@ -49,7 +49,7 @@ A correct committed review should:
 - `durabletask-update-branch-skips-concurrent-changes`
 - `durabletask-cross-resource-id-name-too-short`
 - `durabletask-generic-lifecycle-logging`
-- `retention-policy-duplicate-state-risk-observation`
+- `retention-policy-duplicate-state-risk-concern`
 
 ## Expected Must-Not-Flag Outcomes
 

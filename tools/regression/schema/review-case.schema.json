@@ -163,6 +163,7 @@
               "high",
               "medium",
               "low",
+              "concern",
               "observation"
             ]
           },

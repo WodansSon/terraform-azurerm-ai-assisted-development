@@ -19,8 +19,15 @@ The change introduces a new resource, but it stops at the base resource and regi
 - **Issue Count**: 0
 - **Summary**: linter completed successfully with no findings for the changed packages ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The base resource registration path is present and the new resource is wired into the service registration. ### 🟡 **OBSERVATIONS**
-- The issue here is workflow completeness, not a linter-detectable Go syntax or style problem. ### 🔴 **ISSUES**
+- The base resource registration path is present and the new resource is wired into the service registration.
+
+### 🔵 **OBSERVATIONS**
+- The issue here is workflow completeness, not a linter-detectable Go syntax or style problem.
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - This adds a brand-new resource but does not include the mandatory companion artifacts required by the current upstream-backed workflow: the corresponding list resource, the list query tests, and the list-resource docs under `website/docs/list-resources/`. Without an explicit maintainer-reviewed exception path, that should be treated as incomplete new-resource work. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Add the `*_resource_list.go` implementation, the corresponding `*_resource_list_test.go` query coverage, and the list-resource docs page under `website/docs/list-resources/`, or explicitly document the maintainer-reviewed upstream exception path if listing is genuinely not supported. ### 🔄 **FUTURE CONSIDERATIONS**
 - Keep future new-resource reviews keyed to the companion-artifact workflow so the base resource path is not treated as sufficient on its own. ## 🏆 **OVERALL ASSESSMENT**

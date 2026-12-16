@@ -933,7 +933,7 @@ The following arguments are supported:
 ### Azure-Specific Documentation Standards
 - **Valid values only**: Only document values that are actually supported by the provider implementation and service behavior
 - **API validation**: Verify all possible values against Terraform schema evidence first, then Azure SDK constants and service documentation when appropriate
-- **Cross-reference validation**: When implementing similar features across resources, ensure consistent value documentation
+- **Cross-reference validation**: Compare [related variants](#cross-implementation-documentation-consistency) against their own schemas.
 - **SDK alignment**: Match documentation values with Azure SDK enum constants where applicable
 
 ### Deprecation and Breaking Change Documentation
@@ -958,24 +958,9 @@ For the implementation pattern, see [next-major feature flags](./schema-patterns
 
 ### Cross-Implementation Documentation Consistency
 
-When documenting related Azure resources (like Linux and Windows VMSS), ensure consistency across implementations:
+Use `DOCS-ARG-001`, `DOCS-ARG-005` and `DOCS-NOTE-*` in the [docs contract](./documentation-compliance-contract.instructions.md) for each page. Compare terminology for shared behavior, but verify accepted values, defaults and conditions against that variant's implementation.
 
-**Field Documentation Consistency:**
-- **Identical descriptions**: Use the same field descriptions for shared functionality across resource variants
-- **Consistent validation rules**: Document the same validation requirements for equivalent fields
-- **Synchronized note blocks**: For resource docs and other note-eligible contexts, apply identical conditional logic notes to both implementations
-- **Cross-reference accuracy**: When updating one variant's documentation, verify and update the related variant
-
-**Common Mistakes to Avoid:**
-- **Inconsistent rank field requirements**: Ensure both Linux and Windows VMSS document identical rank field usage patterns
-- **Mismatched default value claims**: Verify that default value documentation matches actual Azure SDK behavior
-- **Divergent validation patterns**: Maintain identical validation logic documentation across related resources
-
-**Documentation Validation Checklist:**
-- [ ] Field requirements match between Linux and Windows variants
-- [ ] Default value claims verified against Azure SDK behavior
-- [ ] Resource note blocks and other note-eligible contexts use consistent conditional logic across implementations
-- [ ] Examples demonstrate the same patterns for equivalent functionality
+For example, if only one managed resource supports `Premium`, only its page should list that tier, show it in an example or include a note about a setting required for `Premium`. A sibling's note is not evidence that the condition applies.
 
 ---
 

@@ -19,8 +19,15 @@ The modeled pull request requires the deterministic coverage matrix to distingui
 - **Issue Count**: 0
 - **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The structured completion model now distinguishes completed issue classes from explicitly not-applicable issue classes instead of relying on row-level prose interpretation. ### 🟡 **OBSERVATIONS**
-- None ### 🔴 **ISSUES**
+- The structured completion model now distinguishes completed issue classes from explicitly not-applicable issue classes instead of relying on row-level prose interpretation.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - None ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - None ### 🔄 **FUTURE CONSIDERATIONS**
 - Preserve this regression so future schema edits do not collapse explicit `notApplicableIssueClasses` back into prose-only reasoning. ## 🏆 **OVERALL ASSESSMENT**

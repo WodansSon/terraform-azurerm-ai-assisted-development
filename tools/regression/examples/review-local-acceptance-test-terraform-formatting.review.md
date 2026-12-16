@@ -18,8 +18,15 @@ The changed acceptance-test helper keeps the Go wrapper shape intact, but the em
 - **Issue Count**: 0
 - **Summary**: linter completed successfully with no findings for the changed packages ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The acceptance-test helper structure is otherwise straightforward and easy to update. ### 🟡 **OBSERVATIONS**
-- None. ### 🔴 **ISSUES**
+- The acceptance-test helper structure is otherwise straightforward and easy to update.
+
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - The embedded Terraform configuration in `internal/services/example/example_resource_test.go` uses tabs and mixed tabs-plus-spaces for indentation inside the heredoc. Acceptance-test Terraform config lines should use two-space indentation only, so this formatting drift should be corrected before merge. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Replace the tab-prefixed and mixed-indentation Terraform lines in the heredoc with consistently two-space-indented configuration lines. ### 🔄 **FUTURE CONSIDERATIONS**
 - Use the companion `Embedded Terraform Formatting` examples when editor tab rendering makes indentation look aligned even though the underlying whitespace is mixed. ## 🏆 **OVERALL ASSESSMENT**

@@ -21,8 +21,15 @@ The change introduces a shared handoff schema for routed review roles and thread
 - **Issue Count**: n/a
 - **Summary**: no provider Go files are in scope ### 🎯 **MUST FIX**
 - None ### 🟢 **STRENGTHS**
-- The change creates one concrete runtime JSON schema for routed-role findings instead of leaving the handoff shape as prompt-only prose. ### 🟡 **OBSERVATIONS**
-- Treating optional `roleNotes` as mandatory would be a false positive. `[⚖️ ADVOCATE: the shared schema intentionally keeps roleNotes optional, so missing roleNotes alone does not break the handoff record shape.]` ### 🔴 **ISSUES**
+- The change creates one concrete runtime JSON schema for routed-role findings instead of leaving the handoff shape as prompt-only prose.
+
+### 🔵 **OBSERVATIONS**
+- Treating optional `roleNotes` as mandatory would be a false positive. `[⚖️ ADVOCATE: the shared schema intentionally keeps roleNotes optional, so missing roleNotes alone does not break the handoff record shape.]`
+
+### 🟡 **CONCERNS**
+- None
+
+### 🔴 **ISSUES**
 - One wording path still implies the advocate may bypass the shared handoff record and replace a routed candidate with prose. That breaks the point of the shared schema and should be corrected so adjudication preserves the same record shape while changing only status or severity. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
 - Narrow the prompt or contract wording so it states explicitly that advocate adjudication preserves the shared schema-backed handoff record. ### 🔄 **FUTURE CONSIDERATIONS**
 - Keep this regression case in the adjudicated corpus so future workflow changes cannot silently revert back to prose-only routed findings. ## 🏆 **OVERALL ASSESSMENT**

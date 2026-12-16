@@ -17,14 +17,15 @@
   "findings": {
     "caught": [
       "ephemeral-open-pattern-required",
-      "ephemeral-companion-artifacts"
+      "ephemeral-companion-artifacts",
+      "distinguish-existing-operations"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 3,
+    "total": 3
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,

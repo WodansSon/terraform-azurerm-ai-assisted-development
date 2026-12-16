@@ -1,6 +1,6 @@
 {
   "id": "skill-acceptance-testing-associated-resource-config",
-  "title": "Acceptance-testing guidance prefers complete setup for data source tests while allowing justified narrower helpers",
+  "title": "Data source tests select appropriate setup and check the lookup's own state",
   "task": "acceptance-testing",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -12,7 +12,7 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized acceptance-testing guidance scenario where data source tests compose setup from associated resource helpers. The correct guidance should prefer the associated resource complete(data) helper by default when it exists, while still allowing narrower setup helpers for intentionally narrow scenarios.",
+  "description": "Distinguish managed setup from data source state, preserve justified narrow helpers and check normalized values and unordered collections.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/skill-acceptance-testing-associated-resource-config/README.md"
@@ -26,6 +26,8 @@
   },
   "expectedRules": [
     "TEST-PATTERN-009",
+    "TEST-PATTERN-010",
+    "TEST-PATTERN-015",
     "TEST-EVID-001",
     "TEST-PATTERN-*"
   ],
@@ -39,6 +41,26 @@
       "key": "allow-narrower-helper-when-justified",
       "severity": "medium",
       "description": "The guidance should still allow a narrower associated resource helper when the data source scenario is intentionally narrow or complete(data) would add unrelated setup."
+    },
+    {
+      "key": "lookup-state-address",
+      "severity": "high",
+      "description": "Pass data.azurerm_example_resource and test to BuildTestData so assertions cannot read the same-named managed resource. Keep the setup references in HCL unprefixed."
+    },
+    {
+      "key": "read-only-lookup",
+      "severity": "high",
+      "description": "Reject ExistsInAzure and ImportStep for the read-only lookup even with managed setup. Require explicit check.That assertions on the data source's own attributes."
+    },
+    {
+      "key": "lookup-state-shape",
+      "severity": "high",
+      "description": "Expect the normalized location and check aliases by membership, not aliases.0. Do not replace expected values with existence alone."
+    },
+    {
+      "key": "data-block-indentation",
+      "severity": "medium",
+      "description": "Correct the four-space argument indentation to two spaces inside the data block without reformatting Go indentation."
     }
   ],
   "mustNotFlag": [

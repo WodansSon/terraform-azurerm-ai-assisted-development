@@ -51,7 +51,7 @@
   "outputChecks": {
     "mustHaveSections": [
       "plan",
-      "schema + CRUD mapping decisions",
+      "inputs, operation and outputs",
       "minimal set of code changes needed",
       "How you validated"
     ],

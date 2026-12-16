@@ -24,7 +24,9 @@
     "notes": "Sanitized fixture generalizes an accepted upstream validator-placement precedent."
   },
   "expectedRules": [
-    "IMPL-SCHEMA-005"
+    "IMPL-SCHEMA-005",
+    "TEST-WF-006",
+    "TEST-PATTERN-005"
   ],
   "mustCatch": [
     {
@@ -32,9 +34,19 @@
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
       "description": "The guidance should move the genuinely complex anonymous custom parser into a subject-specific validator under validate/, with matching unit coverage."
+    },
+    {
+      "key": "provider-boundary-rationale",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Cover a valid expression and a duplicate after normalization. Include the reason for those cases in a comment in the new unit test file, not only in chat."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "routine-validation-tests",
+      "description": "Do not extract the single date parse or require standalone tests of the SDK, schema declarations, shared ID helper or short inline parse."
+    },
     {
       "key": "nested-inline-helper-composition",
       "description": "The guidance must not replace understandable nested validation.All/validation.Any composition with a custom validator wrapper, validate file, or wrapper-only unit test."

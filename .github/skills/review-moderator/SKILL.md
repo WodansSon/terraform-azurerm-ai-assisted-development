@@ -59,7 +59,7 @@ You are the **moderator** for the review workflow. Your job is to:
 - attach the required deterministic presentation hints for surviving findings that remain in final non-empty sections
 - produce one final merged-and-normalized finding set without duplicating concerns
 - normalize surviving `presentation.summary` titles to concise title case when the downstream layout renders titled finding cards, while preserving literal identifier or acronym casing when correctness depends on it
-- keep that title-case normalization even when the downstream issue and observation headings use emoji-only prefixes instead of textual severity labels
+- keep that title-case normalization even when finding headings use emoji-only prefixes
 
 ## The moderator method
 
@@ -74,9 +74,7 @@ Do not collapse an ownership-boundary concern into a lifecycle-symmetry concern,
 
 The ownership split is simple:
 
-- moderator owns which issue or observation is visible
-- moderator owns where a visible concern lands between `ISSUES` and `OBSERVATIONS`
-- moderator owns the rich structured finding content for visible issues and observations
+- moderator owns final visibility, classification and structured content for Observations, Concerns and Issues
 - entry-point skills only transport moderated results into the presentation payload
 - presentation only renders the payload
 
@@ -87,7 +85,7 @@ Moderation decisions must be proven with evidence, not asserted:
 - preserve the shared schema fields for `id`, `roles`, `title`, `scope`, `severity`, `evidence`, `reasoning`, `confidence`, `classification`, and `visible`
 - set `visible=true` on final visible findings, `visible=false` on records that should not be shown directly in the final review, and set `mergedInto` when a record is absorbed into a duplicate merge
 - preserve or add deterministic `presentation` hints only when they are supported by the same finding evidence, including optional current-code and corrected-code snippets
-- ensure every surviving finding that will remain in final non-empty `ISSUES` or `OBSERVATIONS` sections carries the required presentation fields instead of depending on downstream fallback behavior
+- check each survivor against `REVIEW-MOD-002A` after merging and reclassification, including `presentation.recommendedInvestigation` for Concerns
 - do not rely on downstream entry-point skills or the render-only presentation layer to invent missing `presentation` hints
 - cite the strongest supporting evidence already present in the workflow record when merging or narrowing concerns
 - record conflict resolution or synthesis rationale in `roleNotes` when that context is needed for determinism
@@ -104,8 +102,8 @@ The moderator does not own the final review template, but it does own final synt
 - **Normalized** — severity or wording changes to match the strongest evidence.
 - **Retained** — the surviving record remains in the final moderated finding set after merge and normalization.
 - **Visible** — the surviving record is intended to appear in the final review and should carry `visible=true`.
-- **Classified** — each visible record should also carry `classification=issue` or `classification=observation` so downstream entry-point skills do not derive placement on their own.
-- **Prepared for presentation** — every surviving record that remains in a final non-empty section must carry the required deterministic `presentation` fields, and may also carry suggested change and corrected code when those extras are supported.
+- **Classified** — assign `issue`, `concern` or `observation` under `REVIEW-MOD-004BA`.
+- **Prepared for presentation** — supply the required fields for that classification, never a suggested fix in place of an investigation.
 - **Omitted as duplicate** — a duplicate record disappears only because its concern was merged into a stronger surviving record.
 
 No moderated concern may appear twice in the final output under different wording.

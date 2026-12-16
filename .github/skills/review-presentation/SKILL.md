@@ -56,7 +56,7 @@ You are the **renderer** for the review workflow. Your job is to:
 
 - consume the frozen presentation payload
 - render the standard section order and headings
-- render contract-defined structured findings, including compact titled issue findings with severity-specific inline issue emojis, compact titled observation findings with the inline observation marker, emoji-prefixed `Impact`/`Evidence`/`Suggested Change` field labels, and expanded positive-feedback cards, plus suggested changes and corrected code blocks when the payload supplies them
+- render structured findings under `REVIEW-PRESENT-004B` through `REVIEW-PRESENT-004C`, including the contributor callout and Recommended Investigation for non-empty Concerns under `REVIEW-PRESENT-004BC`
 - preserve the supplied finding content exactly
 - render the footer deterministically when footer metadata is present
 
@@ -77,8 +77,7 @@ Rendering decisions must be mechanical, not interpretive:
 
 - take the payload fields as authoritative inputs
 - use the schema and contract to decide where each field renders
-- when the payload provides structured findings for issues or observations, render the contract-defined structured layout for that section rather than flattening the finding into a string or substituting a different card shape
-- for non-empty `observations` and `issues`, do not use plain-string fallback; if the payload is not presentation-complete for those sections, the successful render path is unsatisfied and the entry-point skill must hard-stop instead of rendering a normal review body
+- use the corresponding structured card for non-empty `observations`, `concerns` and `issues`. If required fields are missing, the entry point must hard-stop rather than use a plain-string fallback
 - render `immediateRecommendations` and `futureConsiderations` only as plain follow-up bullets, never as alternate finding cards
 - if the payload or rendered body contains forbidden local-link material such as `vscode-file://`, `vscode://`, `file://`, `workbench.html`, `AppData`, `workspaceStorage`, `C:\`, or `/Users/`, the successful render path is unsatisfied and the entry-point skill must hard-stop instead of emitting that body
 - do not infer missing content from surrounding context

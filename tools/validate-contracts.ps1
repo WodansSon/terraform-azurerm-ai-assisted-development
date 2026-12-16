@@ -39,18 +39,62 @@ $markerPrefixes = @{
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 
 $consumerRuleReferenceRequirements = @{
+    '.github/instructions/implementation-compliance-contract.instructions.md' = @(
+        foreach ($path in @(
+            '.github/skills/review-reviewer/SKILL.md'
+            '.github/instructions/migration-guide.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-SCHEMA-013')
+            }
+        }
+        foreach ($path in @(
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-EVID-002', 'IMPL-SCHEMA-013')
+            }
+        }
+        foreach ($path in @(
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/instructions/implementation-guide.instructions.md'
+            '.github/instructions/migration-guide.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/skills/review-architect/SKILL.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-WF-001C')
+            }
+        }
+    )
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008')
+        },
+        [PSCustomObject]@{
+            path = '.github/skills/review-reviewer/SKILL.md'
+            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-005')
+        }
+    )
+    '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(
+        foreach ($skill in 'code-review-local-changes', 'code-review-committed-changes', 'review-presentation') {
+            [PSCustomObject]@{
+                path = ".github/skills/$skill/SKILL.md"
+                ruleIds = @('REVIEW-PRESENT-004BC')
+            }
         }
     )
 }
@@ -616,6 +660,18 @@ function Get-ContractReport {
             if ($companionInstructionPaths.Count -gt 0 -and -not ($consumerLines -match $companionLoadPattern)) {
                 $errors.Add("Consumer must read each selected companion to EOF and verify its final marker: $declaredConsumerPath")
             }
+        }
+    }
+
+    if ($relativePath -eq '.github/instructions/code-review-compliance-contract.instructions.md') {
+        $matrix = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-coverage-matrix.schema.json') -Raw | ConvertFrom-Json
+        $handoff = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-workflow-handoff.schema.json') -Raw | ConvertFrom-Json
+        $classes = $matrix.'$defs'.issueClass.enum
+        if (Compare-Object $classes $handoff.properties.issueClasses.items.enum -CaseSensitive) {
+            $errors.Add('Coverage matrix and handoff schemas must accept the same issue classes.')
+        }
+        if ($classes -cnotcontains 'raw-config-safety') {
+            $errors.Add('Coverage matrix does not support raw-config-safety.')
         }
     }
 

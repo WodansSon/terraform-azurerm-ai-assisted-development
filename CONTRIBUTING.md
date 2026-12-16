@@ -38,6 +38,16 @@ When in doubt, keep changes scoped and easy to review.
 
 Use [LoggyPad](tools/LoggyPad.ps1) with PowerShell 7.2 or newer in this repository only. It does not replace AzureRM's HCL changelog workflow. Leave [CHANGELOG.md](CHANGELOG.md) and its archives to [release preparation](.github/workflows/RELEASING.md).
 
+**Guided entry:** From the repository root, run:
+
+```powershell
+pwsh -File ./tools/LoggyPad.ps1 -Interactive
+```
+
+Enter the PR number or press Enter to use `.changelog/0.json` before opening a PR. Choose a section, audience and capability by number. For `Notes`, choose a release note type instead. Describe the change in one line, check the destination and type `y` to save. Press Enter at a menu or the confirmation prompt to cancel without writing. Once GitHub assigns a number, rename the placeholder to `.changelog/<PR number>.json` and commit it on your branch.
+
+**Non-interactive commands:** Use `-Types` to list the choices and `-Add` to supply them directly. Both modes support `-PR <number>` and append to the selected file.
+
 ```powershell
 ./tools/LoggyPad.ps1 -Types
 ./tools/LoggyPad.ps1 -Add -Section 'Bug Fixes' -Tag Review -Body 'Reviews respect the selected branch scope.'
@@ -45,7 +55,7 @@ Use [LoggyPad](tools/LoggyPad.ps1) with PowerShell 7.2 or newer in this reposito
 ./tools/LoggyPad.ps1 -Preview
 ```
 
-- Before opening a PR, omit `-PR` to write `.changelog/0.json`. Rename it to `.changelog/<number>.json` when GitHub assigns the PR number, or pass `-PR <number>` to `-Add` when known. Commit the numbered file on the PR branch.
+- Without `-PR`, `-Add` writes to the same `.changelog/0.json` placeholder.
 - Each file is a nonempty JSON array. Each object has exactly three strings: `section`, `tag` and `body`. `-Add` appends a new outcome. To revise one, edit its object instead. Write one concise line per outcome without emojis, decorative symbols or manual PR links.
 - Choose a tag from `-Types` by who experiences the change. Improved generated code belongs under **User-Facing Changes**; improvements to the tools that validate our guidance belong under **Internal Changes**. Both audiences use `Features`, `Enhancements` and `Bug Fixes`. Use `-Section Notes -Tag 'Major Version'` or `-Section Notes -Tag Upgrade` for release-wide upgrade guidance.
 - `-Preview` renders pending notes without changing files. Supply `-Preview -Version X.Y.Z` to show the proposed version as unreleased. LoggyPad puts notes first, follows the [catalog](tools/config/loggypad.json) for audience and category order, and omits empty sections. Within each category, capability labels sort A–Z. Entries with the same label follow numeric PR order, then their order in the file. Numbered files supply the PR links automatically.

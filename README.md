@@ -313,6 +313,8 @@ For a user-facing provider change, commit `.changelog/<PR number>.hcl` to your P
 
 Both review commands run `review-advocate` automatically. It challenges findings and records evidence for `review-moderator`, which decides their final classification. You do not need to invoke either stage yourself.
 
+Only **Issues** block merge readiness. **Observations** are optional suggestions. For each **Concern**, follow the recommended investigation and either address the risk or explain why the behavior is appropriate. See [how to respond to a review](docs/CODE_REVIEW_RULES.md#how-to-respond-to-a-review).
+
 Both generic review skills now report the count of vendored files under `vendor/**` when they are in scope, but treat them as skipped non-actionable files rather than asking contributors to edit vendored third-party content directly.
 
 If Copilot does not already have PR context for your branch, pass the PR number explicitly:

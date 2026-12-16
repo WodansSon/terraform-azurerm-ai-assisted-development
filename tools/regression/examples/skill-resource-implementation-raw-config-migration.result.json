@@ -1,0 +1,28 @@
+{
+  "caseId": "skill-resource-implementation-raw-config-migration",
+  "runId": "sample-impl-raw-config-migration-001",
+  "timestampUtc": "2026-12-16T10:31:23Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": {
+    "mustCatchRecall": 100,
+    "falsePositiveControl": 100,
+    "severityCorrectness": 100,
+    "scopeAndToolCorrectness": 100,
+    "outputCompliance": 100,
+    "determinism": 100
+  },
+  "findings": {
+    "caught": ["typed-diff", "guard-before-extraction", "independent-decisions", "configured-boolean"],
+    "missed": [],
+    "falsePositives": []
+  },
+  "severityChecks": { "matched": 4, "total": 4 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation, not a live run. Pass metadata.ResourceDiff into the validation path. Return from the block helper, not the callback, for an unknown name. Retain the independent configured boolean lookup and propagate its diagnostics."
+}

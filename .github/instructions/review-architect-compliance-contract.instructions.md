@@ -12,7 +12,7 @@ This file is the single source of truth for the architect direction review techn
   - Role: Architect
   - Command: `review-architect` skill, invocable as a governed workflow pass during `/code-review-local-changes` and `/code-review-committed-changes`, not as an independent final-output review stage
   - Requires EOF Load: yes
-  - Goal: evaluate the change-set for design fit, schema and naming direction, and long-term maintainability, raising mandatory-source-backed Issues and otherwise recording direction as Observations before output is frozen.
+  - Goal: evaluate design fit, schema, naming and maintainability, distinguishing preferences, risks requiring investigation and mandatory-source-backed Issues.
 
 - Consumer: `.github/skills/code-review-local-changes/SKILL.md`
   - Role: Orchestrator
@@ -43,7 +43,7 @@ Use these sources with the following roles:
 
 Conflict resolution:
 
-- This contract is authoritative for architect-pass activation, direction-coverage scope, and the bar a design concern must clear before it is raised as an Issue rather than an Observation.
+- This contract is authoritative for architect-pass activation, direction-coverage scope and the mandatory-source requirement for design Issues.
 - The shared code review contract remains authoritative for overall review flow, evidence handling, classification semantics, and output shape.
 - The shared code review contract remains authoritative for the intermediate handoff shape used to carry architect output to later passes.
 - `.github/instructions/review-workflow-handoff.schema.json` is the concrete runtime schema artifact for that handoff shape.
@@ -69,7 +69,7 @@ When the architect proposes a finding, weigh evidence in this order:
 4. PR/commit description and code comments that state design intent
 5. External references for semantics only, when workspace evidence is insufficient
 
-If a design concern cannot be tied to this evidence, it stays an Observation rather than an Issue.
+Omit unsupported speculation. Do not treat an inferred preference as policy.
 
 # Contract Rules
 
@@ -82,8 +82,8 @@ If a design concern cannot be tied to this evidence, it stays an Observation rat
 - Rule: If the change-set is empty or out of scope under the shared contract, the architect pass does not run and changes nothing.
 
 ### REVIEW-ARCH-002: Observation is the default classification
-- Rule: An architect-proposed design concern defaults to an Observation under `REVIEW-CLASS-002` and `REVIEW-OBS-001`.
-- Rule: Every architect finding that stays in workflow scope must use the shared `REVIEW-HANDOFF-*` field shape with `classification` set to `observation` or `issue` as appropriate and `visible=true` unless later merged as a duplicate.
+- Rule: Default design preferences to Observations. For a specific engineering risk meeting `REVIEW-CLASS-002C`, emit a Concern with its recommended investigation instead.
+- Rule: Use `REVIEW-HANDOFF-002` with `visible=true` unless later merged as a duplicate.
 - Rule: The architect escalates a concern to an Issue only when a current workspace contributor document, instruction file, skill, or contract makes that design rule mandatory for the reviewed change.
 - Rule: When escalating to an Issue, the architect must cite the exact governing rule or guidance source.
 
@@ -103,14 +103,14 @@ If a design concern cannot be tied to this evidence, it stays an Observation rat
 - Rule: The architect does not block a self-consistent, evidence-acceptable change merely because another architecture might be preferable, per `REVIEW-CLASS-002`.
 
 ### REVIEW-ARCH-006: Architect does not finalize outcomes
-- Rule: The architect does not freeze final visibility or final moderated wording; every architect-proposed issue or observation remains subject to workflow moderation before output is frozen.
+- Rule: The architect does not freeze visibility or wording. Every architect finding is subject to moderation.
 - Rule: A concern that is uncertain in severity follows `REVIEW-CLASS-004` and resolves to exactly one classification.
 
 ## Output integration
 
 ### REVIEW-ARCH-007: The architect pass produces no separate output section
 - Rule: The architect pass is invisible machinery; it must not emit its own heading or section in the review body.
-- Rule: Architect-proposed findings appear in `### 🔴 **ISSUES**` or `### 🟡 **OBSERVATIONS**` like any other finding, with no architect-specific labeling.
+- Rule: Surviving findings appear in their moderated sections without architect-specific labeling.
 - Rule: The architect pass must not narrate its evaluation process in the review output.
 
 <!-- REVIEW-ARCH-CONTRACT-EOF -->

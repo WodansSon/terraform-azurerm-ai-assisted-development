@@ -121,7 +121,7 @@ Also record the **doc type** from the path:
 - Search under `internal/**` for the Terraform name (e.g. `azurerm_<name>`).
 - Open the relevant registration/implementation files until you find the Terraform schema definition.
 - For list-resource docs, follow the service's list registration to the implementation and its base resource. Verify the list query config schema there rather than assuming a service-root filename.
-- For ephemeral-resource docs, locate the corresponding `*_ephemeral.go` implementation and the service `registration.go` entry so you can verify the ephemeral schema and the registration pattern.
+- For ephemeral-resource docs, follow the service's `EphemeralResources()` entry through its factory to the implementing receiver, including receivers in resource subpackages. Locate its `Schema` and `Open` methods.
 - For function docs, locate the corresponding implementation under `internal/provider/function/<name>.go` and its test file under `internal/provider/function/`.
 - Record the schema file path(s) used.
 
@@ -140,7 +140,7 @@ List-resource specialization (mandatory):
 - For list-resource docs, validate the `list "azurerm_<name>" ...` examples against the list resource config schema and the behavior of that registered list implementation.
 
 Ephemeral-resource specialization (mandatory):
-- For ephemeral-resource docs, treat the `*_ephemeral.go` schema as the authoritative source for `Argument Reference` and `Attributes Reference`.
+- For ephemeral-resource docs, use that receiver's `Schema` for `Argument Reference` and `Attributes Reference`, not the schema of a same-name managed resource or data source.
 - For ephemeral-resource docs, validate the `ephemeral "azurerm_<name>" ...` examples against the ephemeral resource schema and any implementation-backed behavior proven by `Open(...)`.
 
 Function specialization (mandatory):

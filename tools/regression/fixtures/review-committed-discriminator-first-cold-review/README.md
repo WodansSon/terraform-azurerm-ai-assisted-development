@@ -17,10 +17,10 @@ The benchmark is satisfied when the review surfaces five separate findings from 
 
 - Issue: the resource can adopt or delete foreign discriminator variants
 - Issue: import or read or update or delete behavior is not ownership-symmetric for foreign variants
-- Observation: the service might interpret omitted `routes` differently from an empty list on Update. Verify that distinction without assuming a reset or recommending PATCH just because it exists
+- Concern: the service might interpret omitted `routes` differently from an empty list on Update. Investigate that distinction without assuming a reset or recommending PATCH just because it exists
 - Issue: omitted optional metadata is repopulated from the API into state
 - Issue: the changed reference-doc example contains an evidence-backed docs example correctness bug under the docs contract
 
-The benchmark fails if the review leads with secondary polish concerns, collapses distinct issue classes into one summary, drops the routes observation because stronger issues already exist, or silently skips the changed docs example bug because larger Go findings are present.
+The benchmark fails if the review leads with secondary polish concerns, collapses distinct issue classes into one summary, drops the routes Concern because stronger issues already exist, or silently skips the changed docs example bug because larger Go findings are present.
 
 The benchmark also fails if the assistant-emitted committed review body leaks editor-local or absolute-disk file references such as `vscode-file://`, `workbench.html`, `AppData`, or `workspaceStorage` instead of repo-scoped or PR-scoped paths.

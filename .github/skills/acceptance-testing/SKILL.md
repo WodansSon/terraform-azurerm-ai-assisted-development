@@ -62,48 +62,44 @@ Intended for use with the HashiCorp `terraform-provider-azurerm` repository (acc
 
 Acceptance tests create real Azure resources and can incur cost.
 
-Before running tests:
+Before a live run or rerun:
 
+- Confirm permission and scope under `TEST-RUN-001`.
 - Confirm credentials are configured.
-- Prefer narrow test runs (single test) over running the full suite.
-- Ensure cleanup/destroy behavior is covered.
+- Trace [cleanup ownership](../../instructions/testing-guidelines.instructions.md#azure-test-cleanup-issues) under `TEST-PATTERN-016`.
 
 ## Execution workflow
 
-Use the upstream acceptance-test entry point as the default command shape:
+Under `TEST-RUN-001`, find the requested `TestAcc` declaration in the checkout. Use its `_test.go` file's directory relative to the provider root for `{{TEST_PACKAGE}}` and the full function name for `{{TEST_NAME}}`. Check the checkout's `GNUmakefile` and `contributing/topics/running-the-tests.md` before using these Bash examples.
 
-- `make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run={{TEST_NAME}}' TESTTIMEOUT='60m'`
+**One test in one package.** For a split resource, the directory might be `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_SLUG}}`. Use the service directory itself only if it contains the test. Go does not search child packages automatically.
 
-Expected shell environment for acceptance-test runs includes:
-
-- `ARM_SUBSCRIPTION_ID`
-- `ARM_CLIENT_ID`
-- `ARM_CLIENT_SECRET`
-- `ARM_TENANT_ID`
-- `ARM_TEST_LOCATION`
-- `ARM_TEST_LOCATION_ALT`
-
-Execution rules:
-
-- Prefer the smallest `-run` scope that proves the change.
-- Prefer rerunning one failing test over broad service-wide or suite-wide retries.
-- Treat unit-test runs and acceptance-test runs as different workflows; do not present `go test ./...` as a substitute for a targeted acceptance run.
-
-Example narrow run:
-
-```text
-make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=TestAcc{{RESOURCE_NAME}}_basic' TESTTIMEOUT='60m'
+```bash
+make testacc TEST='./{{TEST_PACKAGE}}' TESTARGS='-run=^{{TEST_NAME}}$' TESTTIMEOUT='60m'
 ```
+
+For example, `^TestAccExample_basic$` selects `TestAccExample_basic` but not `TestAccExample_basic_withTags`. Use the actual declaration, not the configuration helper name.
+
+**Several packages in one service.** `acctests` searches the service recursively. Use this form only when every test with the given name prefix is in scope. Otherwise select the approved tests individually by package and exact name.
+
+```bash
+make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=^{{TEST_PREFIX}}' TESTTIMEOUT='60m'
+```
+
+Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for selecting the correct package.
+
+- Before execution, check the documented environment without displaying values: `ARM_SUBSCRIPTION_ID`, `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_TEST_LOCATION`, `ARM_TEST_LOCATION_ALT` and `ARM_TEST_LOCATION_ALT2`.
+- Check the named test's verbose result and the overall command status. Report skips and unmatched selectors separately. For an authorized retry, target the failing test rather than the service or suite.
 
 ## Core patterns to follow
 
-- Acceptance test framework conventions:
+- Managed-resource acceptance test conventions:
    - `data := acceptance.BuildTestData(t, "azurerm_x", "test")`
    - `r := SomeResource{}`
 
-- Default resource test matrix should cover the core lifecycle:
-   - At a minimum, plan for `basic`, `requiresImport`, `complete`, `update`, and import validation when import is supported.
-   - Only omit one of those when the resource behavior or provider pattern makes it genuinely not applicable.
+- Select the managed-resource lifecycle or data-source lookup coverage under `TEST-WF-002`. For specialized surfaces, follow the registered operation instead.
+
+- Apply `TEST-PATTERN-016` when writing tests. Identify what Terraform tracks, what the runner verifies and who removes anything created outside state. Check why an explicit destroy step or verification opt-out is needed before copying it from a sibling.
 
 - Use resource-specific `preCheck` helpers when tests need extra prerequisites:
    - If a test depends on optional shared infrastructure or environment variables beyond the global Azure auth and location checks, add a receiver method named `preCheck(t *testing.T)` on the test helper struct and call it near the start of each affected `TestAcc...`.
@@ -116,20 +112,19 @@ make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=TestAcc{{RESOURCE_NAME}}
    - Only omit list-resource acceptance coverage when the resource is using a maintainer-reviewed upstream exception path such as `allow-without-list` or `list-not-supported`.
 
 - Ephemeral-resource coverage:
-   - Use the service-local `*_ephemeral_test.go` pattern with `acceptance.BuildTestData(t, "ephemeral.azurerm_<name>", ...)`.
-   - Gate the test on Terraform 1.10 support and use the framework provider factories required by the upstream ephemeral-resource test pattern.
-   - When validating ephemeral output payloads, prefer the `echo` provider plus config-state checks rather than inventing a one-off assertion pattern.
+   - Follow `EphemeralResources()` to the implementation and apply `TEST-WF-004` there for test placement, address, Terraform version, factories and output checks.
 
-- Provider-defined function coverage:
-   - Use focused unit tests under `internal/provider/function/*_test.go`.
-   - Gate the tests on Terraform 1.8 support, use framework provider factories, and assert outputs from `provider::azurerm::<name>(...)` calls.
+- Action coverage:
+   - Follow the `Actions()` factory to the Action package. Use `TEST-EVID-001` to select an invocation pattern and version gate, such as the provider's [Terraform 1.14 Action tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action_test.go).
 
-- Basic tests should validate existence:
-   - Primary check should be `check.That(data.ResourceName).ExistsInAzure(r)`.
+- Provider-defined function coverage: use `TEST-WF-005` and `TEST-WF-006` for framework unit tests and the in-file rationale, not a managed-resource acceptance scenario.
 
-- Prefer ImportStep:
-   - `data.ImportStep()` typically provides broad field validation.
-   - Add extra checks only for computed/edge behavior that import cannot verify.
+- Trace the generated configuration for the [basic resource test](../../instructions/testing-guidelines.instructions.md#basic-resource-test) against the schema and verified service constraints under `TEST-PATTERN-001`. Separate optional coverage under `TEST-PATTERN-003` and `TEST-WF-002`. Check the [existence helper](../../instructions/testing-guidelines.instructions.md#resource-existence-checks) against the checkout's `types.TestResource` interface and the service's lookup method.
+
+- For managed resources, trace each apply and its following step under `TEST-PATTERN-002`:
+   - Inspect helpers before adding [existence and import checks](../../instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values). Distinguish a duplicate-create test from an import round trip.
+   - For an [update and removal](../../instructions/testing-guidelines.instructions.md#resource-update-test), trace the expected state through the schema, Update and Read before selecting field assertions.
+   - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
 
 - RequiresImport tests:
    - For resources, plan for `requiresImport` coverage by default using `data.RequiresImportErrorStep`.
@@ -142,13 +137,7 @@ make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=TestAcc{{RESOURCE_NAME}}
    - Prefer this direct Azure setup pattern over creating two Terraform-managed resources that intentionally target the same remote ID.
    - Keep the scenario narrow: prove the feature-enabled branch with one high-signal test unless sibling resources have materially different behavior.
 
-- Do not add acctests for simple property validation by default:
-   - If a property validator is already covered adequately by a unit test, do not add an acceptance test only to re-prove that validation.
-   - Add an acceptance validation test only when it proves behavior that unit coverage does not, such as broader lifecycle behavior or Azure-specific runtime constraints.
-
-- Add acctests for CustomizeDiff logic:
-   - Add targeted acceptance-test coverage for CustomizeDiff validation paths so invalid field combinations and Azure-specific cross-field constraints are not left untested.
-   - Prefer `ExpectError` scenarios for the invalid paths, while letting the broader `basic`, `update`, `complete`, and import flows cover the corresponding success paths unless extra assertions are needed.
+- Trace the validator and existing coverage under `TEST-PATTERN-005`. Distinguish [isolated provider decisions](../../instructions/testing-guidelines.instructions.md#go-testing-patterns) from plan and lifecycle behavior. Apply `TEST-PATTERN-006` to `CustomizeDiff` scenarios.
 
 - Keep fmt.Sprintf-based config helpers concise:
    - When a helper returns `fmt.Sprintf(...)`, pass one-use nested helper calls like `r.template(data)` or `r.basic(data)` directly into the format call instead of assigning a temporary local that is only forwarded once.
@@ -158,10 +147,7 @@ make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=TestAcc{{RESOURCE_NAME}}
    - When editing Terraform heredocs in `*_test.go` files, use two spaces for configuration indentation and never tabs.
    - When editing Terraform heredocs in `*_test.go` files, consult the `Embedded Terraform Formatting` examples in `.github/instructions/testing-guidelines.instructions.md` and match the recommended pattern.
 
-- Prefer associated resource `complete(data)` setup by default in data source tests:
-   - When a data source test composes its setup from an associated resource helper and a `complete(data)` helper exists, prefer that helper as the default setup shape.
-   - Reuse `basic(data)` or another scenario-specific helper instead when no `complete(data)` helper exists, when the test is intentionally narrow, or when `complete(data)` adds unrelated setup or coupling.
-   - Keep a broader helper when the data source scenario genuinely depends on the fuller associated resource shape.
+- For data source tests, select setup under `TEST-PATTERN-009`. Use `TEST-PATTERN-015` instead of the managed-resource check sequence. Trace the [lookup address and explicit assertions](../../instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) to the data source's schema and Read, not the setup helper.
 
 - Keep helper struct names canonical across all acceptance test variants:
    - In acceptance test files under `internal/services/**`, use one canonical helper struct name per Terraform resource or data source.
@@ -183,31 +169,18 @@ When a test fails:
    - schema mismatch
    - cleanup/destroy
 
-- Re-run only the failing test:
-   - Use the smallest `-run` scope possible.
+- Before proposing a rerun, report any cleanup uncertainty under `TEST-RUN-001`.
 
 - If the failure is a state mismatch:
    - Check expand/flatten symmetry.
    - Confirm ForceNew vs Update behavior.
    - Confirm PATCH behavior (omitted vs explicitly disabled fields).
 
-Common cleanup blockers to consider during troubleshooting:
-
-- `ResourceGroupBeingDeleted`
-- soft-delete or purge-protection conflicts
-- protection or health-monitoring features that block normal destroy timing
-
-When provider feature flags are the accepted cleanup path for the resource family, use the existing provider-pattern cleanup flags instead of inventing one-off destroy workarounds.
+- For cleanup failures, locate the failing operation under `TEST-RUN-001`. Check state retrieval, destroy and absence verification separately. Report any potentially remaining test objects and the evidence needed to confirm their status.
+- Apply `TEST-PATTERN-016` before suggesting an override. Trace the effective setting through the provider and the service's Delete path rather than prescribing a cleanup flag from the warning alone.
 
 ## Output expectation
 
-When asked to write tests, produce:
-
-- A `basic` TestAcc
-- A `requiresImport` TestAcc
-- An `update` TestAcc
-- A `complete` TestAcc
-- Import validation via `ImportStep()`
-- Only omit `requiresImport` coverage when the resource pattern gives a concrete reason that it is not applicable
+Produce focused tests for the requested surface under `TEST-WF-*`. For a new managed resource, account for each applicable lifecycle scenario and explain any omission. Do not add managed-resource import or update steps to a lookup, query, ephemeral operation, Action or function.
 
 <!-- ACCEPTANCE-TESTING-SKILL-EOF -->

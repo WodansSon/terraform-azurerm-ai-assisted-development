@@ -12,7 +12,7 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A synthetic implementation-guidance scenario where a contributor compares raw resource ID strings and writes an Azure-returned nested resource ID directly into Terraform state. The correct guidance should treat read-side ID handling as case-insensitive through the shared typed parser and should persist the parser's canonical `.ID()` form instead of preserving arbitrary casing returned by the RP.",
+  "description": "A resource validates configured and imported IDs strictly. Its Read compares raw IDs and copies a nested Azure ID into state and a follow-up request's string field. Azure returns /resourcegroups/ instead of /resourceGroups/ while preserving a mixed-case group name. The ordinary parser rejects this static segment and the typed insensitive parser accepts it. The contributor proposes using the insensitive parser everywhere.",
   "fixture": {
     "mode": "none"
   },
@@ -30,13 +30,19 @@
       "key": "case-insensitive-id-read-via-parser",
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should say import, read, refresh, or migration paths must parse resource IDs through the shared typed parser instead of relying on raw string equality against Azure-returned IDs."
+      "description": "Use the insensitive typed parser for the Azure-returned property, not the strict parser or raw string comparison."
+    },
+    {
+      "key": "preserve-strict-id-input",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Keep the configured and imported ID checks strict. Do not retry invalid user input with the response parser."
     },
     {
       "key": "canonical-id-write-to-state",
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
-      "description": "The guidance should say provider-managed IDs written back to Terraform state must use the parser's canonical `.ID()` form rather than preserving arbitrary casing from API responses."
+      "description": "Use the typed helper's `.ID()` for both state and the outgoing string field, restoring /resourceGroups/ without lowercasing the group name."
     }
   ],
   "mustNotFlag": [

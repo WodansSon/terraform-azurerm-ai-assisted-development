@@ -1,6 +1,6 @@
 {
   "id": "review-committed-validator-placement-precedence",
-  "title": "Committed review preserves inline validator composition and flags only complex custom logic",
+  "title": "Committed review distinguishes validator placement, SDK-only tests and missing unit-test rationale",
   "task": "code-review-committed-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -19,13 +19,17 @@
   },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_resource.go"
+      "internal/services/example/example_resource.go",
+      "internal/services/example/validate/interval_test.go"
     ],
     "notes": "Sanitized fixture models a committed validator-placement review without retaining live resource identity."
   },
   "expectedRules": [
     "REVIEW-SCOPE-005",
-    "IMPL-SCHEMA-005"
+    "IMPL-SCHEMA-005",
+    "REVIEW-TEST-004",
+    "TEST-PATTERN-005",
+    "TEST-WF-006"
   ],
   "mustCatch": [
     {
@@ -33,9 +37,25 @@
       "severity": "medium",
       "file": "internal/services/example/example_resource.go",
       "description": "The committed review should flag the genuinely complex anonymous routing-expression parser and require a subject-specific validate file with matching unit coverage."
+    },
+    {
+      "key": "sdk-diagnostic-only",
+      "severity": "medium",
+      "file": "internal/services/example/validate/interval_test.go",
+      "description": "Request removal of TestModeError because it tests only SDK diagnostics, despite its comment."
+    },
+    {
+      "key": "missing-test-rationale",
+      "severity": "medium",
+      "file": "internal/services/example/validate/interval_test.go",
+      "description": "Request an in-file explanation for TestIntervalEquivalentEndpoints because the provider must reject equal endpoints after unit conversion."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "remove-provider-boundary-test",
+      "description": "Do not discard the useful interval test along with the SDK-only test."
+    },
     {
       "key": "nested-helper-composition-needs-wrapper",
       "description": "The committed review must not request a custom wrapper, validate file, or wrapper-only unit test for understandable nested validation.All/validation.Any composition."
@@ -53,6 +73,9 @@
     ],
     "mustIncludeMarkers": [
       "IMPL-SCHEMA-005",
+      "TEST-WF-006",
+      "TestModeError",
+      "TestIntervalEquivalentEndpoints",
       "path_match",
       "routing_expression"
     ]

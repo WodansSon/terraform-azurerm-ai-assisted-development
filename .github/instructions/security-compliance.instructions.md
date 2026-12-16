@@ -129,7 +129,7 @@ func validateCredentialFormat(credential string, credType string) error {
     case "client_secret":
         // Minimum entropy requirements
         if len(credential) < 32 {
-            return fmt.Errorf("client secret too short")
+            return errors.New("client secret too short")
         }
     }
     return nil
@@ -206,11 +206,11 @@ func (r ServiceResource) Create() sdk.ResourceFunc {
 func validateSecurityRequirements(metadata sdk.ResourceMetaData) error {
     // Implement security policy validation
     if !isAuthorizedOperation(metadata) {
-        return fmt.Errorf("operation not authorized")
+        return errors.New("operation not authorized")
     }
 
     if !meetsComplianceRequirements(metadata) {
-        return fmt.Errorf("operation does not meet compliance requirements")
+        return errors.New("operation does not meet compliance requirements")
     }
 
     return nil
@@ -240,11 +240,11 @@ func applyEncryptionDefaults(properties *azureapi.ResourceProperties) {
 
 func validateEncryptionSettings(settings *azureapi.EncryptionSettings) error {
     if settings.Enabled != nil && !*settings.Enabled {
-        return fmt.Errorf("encryption cannot be disabled for compliance reasons")
+        return errors.New("encryption cannot be disabled for compliance reasons")
     }
 
     if settings.KeySource != nil && *settings.KeySource == azureapi.KeySourceNone {
-        return fmt.Errorf("encryption key source must be specified")
+        return errors.New("encryption key source must be specified")
     }
 
     return nil
@@ -259,7 +259,7 @@ func validateNetworkSecurity(networkConfig *azureapi.NetworkConfiguration) error
     if networkConfig.PublicEndpoint != nil {
         endpoint := *networkConfig.PublicEndpoint
         if !strings.HasPrefix(endpoint, "https://") {
-            return fmt.Errorf("public endpoints must use HTTPS")
+            return errors.New("public endpoints must use HTTPS")
         }
     }
 
@@ -278,14 +278,14 @@ func validateNetworkSecurity(networkConfig *azureapi.NetworkConfiguration) error
 func validateFirewallRule(rule azureapi.FirewallRule) error {
     // Prevent overly permissive rules
     if rule.SourceIPRange != nil && *rule.SourceIPRange == "0.0.0.0/0" {
-        return fmt.Errorf("cannot allow access from all IP addresses")
+        return errors.New("cannot allow access from all IP addresses")
     }
 
     // Ensure secure ports
     if rule.Port != nil {
         port := *rule.Port
         if port < 1024 && port != 443 && port != 80 {
-            return fmt.Errorf("system ports below 1024 are restricted")
+            return errors.New("system ports below `1024` are restricted")
         }
     }
 
@@ -400,12 +400,12 @@ func validateComplianceRequirements(ctx context.Context, resource interface{}) e
 func validateGDPRCompliance(resource interface{}) error {
     // Ensure data protection by design
     if !hasDataProtectionByDesign(resource) {
-        return fmt.Errorf("resource must implement data protection by design")
+        return errors.New("resource must implement data protection by design")
     }
 
     // Validate data retention policies
     if !hasDataRetentionPolicy(resource) {
-        return fmt.Errorf("resource must have data retention policy")
+        return errors.New("resource must have data retention policy")
     }
 
     return nil

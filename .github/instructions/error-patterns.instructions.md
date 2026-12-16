@@ -44,37 +44,35 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Field Names and Values with Backticks
 
-**Field names and values must be wrapped in backticks for clarity:**
+Under [IMPL-ERR-001](./implementation-compliance-contract.instructions.md#impl-err-001-use-provider-standard-error-wording), use backticks around the argument and relevant non-sensitive values. These examples illustrate wording, not constraints to copy into a schema.
 
 ```go
-// GOOD - Field names and values properly formatted with backticks
-return fmt.Errorf("creating Storage Account `%s` with SKU `%s` in location `%s`: %+v", name, skuName, location, err)
-return fmt.Errorf("property `account_tier` must be `Standard` or `Premium`, got `%s`", accountTier)
-return fmt.Errorf("field `zones` cannot be set when `availability_set_id` is specified")
+// GOOD
+return fmt.Errorf("`tier` must be `Standard` or `Premium`, got `%s`", tier)
+return errors.New("`zones` cannot be set when `availability_set_id` is specified")
 
 // BAD - Missing backticks around field names and values
-return fmt.Errorf("creating Storage Account %q with SKU %s in location %s: %+v", name, skuName, location, err)
-return fmt.Errorf("property account_tier must be Standard or Premium, got %s", accountTier)
-return fmt.Errorf("field zones can not be set when availability_set_id is specified")
+return fmt.Errorf("tier must be Standard or Premium, got %s", tier)
+return errors.New("zones cannot be set when availability_set_id is specified")
 ```
 
 ### Lowercase, No Punctuation, Descriptive
 
-**Error messages must follow Go standards:**
+Start with the operation in lowercase and omit trailing punctuation. Use the typed ID when available rather than repeating the resource type in front of its description.
 
 ```go
 // GOOD - Lowercase, no punctuation, descriptive error messages
-return fmt.Errorf("creating resource group `%s` in location `%s`: %+v", name, location, err)
-return fmt.Errorf("updating virtual network `%s`: %+v", id, err)
+return fmt.Errorf("creating {{RESOURCE_LABEL}} `%s` in location `%s`: %+v", name, location, err)
+return fmt.Errorf("updating %s: %+v", id, err)
 
 // BAD - Incorrect casing, punctuation, or vague messages
-return fmt.Errorf("Creating Resource Group %q in Location %q: %v", name, location, err)
-return fmt.Errorf("error updating virtual network: %s", err.Error())
+return fmt.Errorf("Creating {{RESOURCE_LABEL}} %q in Location %q: %v", name, location, err)
+return fmt.Errorf("error updating resource: %s", err.Error())
 ```
 
 ### Verbose Error Formatting
 
-**When reporting an underlying error in Terraform provider code, use `%+v` to preserve the full provider-standard error context.**
+Use `%+v` for the underlying error under `IMPL-ERR-001`. This requests verbose formatting where supported; it does not preserve a Go error chain.
 
 ```go
 // GOOD - Verbose error formatting provides full context
@@ -83,7 +81,7 @@ return fmt.Errorf("updating {{RESOURCE_LABEL}} rules: %+v", err)
 return fmt.Errorf("polling for completion of operation: %+v", err)
 ```
 
-**Do not use `%v`, `%s`, or `%w` in these provider-facing wrapped-error cases, because they lose the expected verbose context or shift the example away from the provider convention this guide is prescribing.**
+The following examples do not follow the provider convention for reporting these operation failures:
 
 ```go
 // BAD - Wrapped provider errors should not use %v, %s, or %w here
@@ -94,51 +92,49 @@ return fmt.Errorf("polling for completion of operation: %w", err)
 
 ### Static Errors vs Wrapped Errors
 
-**Use `errors.New(...)` for static errors and `fmt.Errorf(...)` when formatting or wrapping context:**
+Choose the constructor by what the message needs, not by whether the condition involves variables. A fixed message can name several arguments and literal values without formatting.
 
 ```go
 // GOOD - Static errors use errors.New
 return errors.New("field `name` cannot be empty")
-return errors.New("property `zones` cannot be used with `availability_set_id`")
+return errors.New("`enabled` cannot be `false` when `mode` is `active`")
 
 // GOOD - Formatted or wrapped errors use fmt.Errorf
-return fmt.Errorf("creating {{RESOURCE_LABEL}} `%s`: %+v", name, err)
-return fmt.Errorf("property `sku_name` must be one of `%s`, `%s`, or `%s`", standard, premium, classic)
+return fmt.Errorf("creating %s: %+v", id, err)
+return fmt.Errorf("`mode` must be `%s` or `%s`, got `%s`", firstMode, secondMode, mode)
 
 // BAD - Static error routed through fmt.Errorf without any formatting need
 return fmt.Errorf("field `name` cannot be empty")
 ```
 
-Use `errors.New(...)` for purely static messages that do not need formatting.
-
 ### Clear Context and Actionable Information
 
-```go
-// GOOD - Clear context and actionable information
-return fmt.Errorf("creating Storage Account `%s`: name must be globally unique, try a different name: %+v", name, err)
-return fmt.Errorf("VM size `%s` is not available in location `%s`, choose a different size or location", size, location)
-return fmt.Errorf("property `disk_size_gb` must be between 1 and 32767, got %d", diskSize)
+For an out-of-range integer, report the actual bounds and the rejected value. Here `minimum` and `maximum` are the inclusive bounds already established for the argument. The example does not define an Azure limit or require a custom validator.
 
-// BAD - Vague, unhelpful error messages
-return fmt.Errorf("creating Storage Account failed: %+v", err)
-return fmt.Errorf("VM size problem: %+v", err)
-return fmt.Errorf("invalid disk size: %+v", err)
+```go
+return fmt.Errorf("`disk_size_gb` must be between `%d` and `%d`, got `%d`", minimum, maximum, diskSize)
+```
+
+For a failed request, identify the operation and pass the typed resource ID to `%s`. The ID formats its own description. Include the returned error rather than guessing that a name is taken or a size is unavailable.
+
+```go
+if err != nil {
+	return fmt.Errorf("updating %s: %+v", id, err)
+}
 ```
 
 ### Contractions Policy
 
-**Do not use contractions in error messages:**
+Use full forms in both static and formatted messages:
 
 ```go
-// GOOD - Full words
-return fmt.Errorf("property `name` cannot be empty")
-return fmt.Errorf("resource `%s` is not available in this region", resourceName)
-return fmt.Errorf("field `enabled` cannot be disabled once set to true")
+// GOOD
+return errors.New("`name` cannot be empty")
+return fmt.Errorf("`mode` does not support `%s`", mode)
 
 // BAD - Contractions
-return fmt.Errorf("property `name` can't be empty")
-return fmt.Errorf("resource `%s` isn't available in this region", resourceName)
-return fmt.Errorf("field `enabled` can't be disabled once set to true")
+return errors.New("`name` can't be empty")
+return fmt.Errorf("`mode` doesn't support `%s`", mode)
 ```
 
 ---
@@ -238,51 +234,32 @@ if err != nil {
 
 ## 🐛 Debugging Patterns
 
-### PATCH Operation + "None" Pattern Debugging
+### Diagnosing a removed value that returns after an update
 
-**Common Symptoms:**
-- Resource state shows fields as disabled, but Azure portal shows them as enabled
-- Tests pass on creation but fail when testing disable → re-enable scenarios
-- Azure API calls return success, but resource configuration doesn't change
-- Residual state persists after removing Terraform configuration blocks
+If an update succeeds but the next plan repeats the removal, compare three changes: set the value, change only an unrelated field, then remove the value. A successful create does not exercise removal.
 
-**Root Cause Analysis Framework:**
+**Find the request.** From the provider root in PowerShell, replace `{{SERVICE_NAME}}` with the service directory name. Search for common call sites, including service-specific methods such as `UpdateTags`:
 
-- **Identify the HTTP Method**: Check if the Azure service uses PATCH vs PUT operations.
-  ```powershell
-  # Look for PatchThenPoll vs CreateOrUpdateThenPoll in Azure SDK calls
-  grep -r "PatchThenPoll|CreateOrUpdateThenPoll" internal/services/servicename/
-  ```
+```powershell
+Get-ChildItem -LiteralPath '.\internal\services\{{SERVICE_NAME}}' -Recurse -File -Filter '*.go' |
+    Where-Object { $_.Name -notlike '*_test.go' } |
+    Select-String -CaseSensitive -Pattern '\.(CreateOrUpdate|Update|Patch|Put)\w*\s*\('
+```
 
-- **Trace Azure SDK Filtering**: Verify if nil values are being filtered out.
-  ```go
-  // Look for patterns like this that cause issues:
-  if len(input) == 0 {
-      return nil // SDK filters this out, Azure never gets disable command
-  }
-  ```
+Matches are leads, not proof of the verb. Even if nothing matches, follow the registered Update through helpers to the client that sends the request. Check its HTTP method, path and API version. Apply [IMPL-PATCH-002](./azure-patterns.instructions.md#choosing-the-update-method) to the specific property, including the explanation above any PATCH request.
 
-- **Check "None" Pattern Implementation**: Ensure disabled features are explicit.
-  ```go
-  // WRONG - Causes residual state
-  func ExpandFeature(input []interface{}) *azuretype.Feature {
-      if len(input) == 0 {
-          return nil
-      }
-      // Configure only enabled features
-  }
+**Compare the serialized field.** Trace change detection, expansion, parent objects, JSON tags and any custom marshaler or workaround client. With standard Go JSON encoding:
 
-  // RIGHT - Prevents residual state
-  func ExpandFeature(input []interface{}) *azuretype.Feature {
-      result := &azuretype.Feature{
-          Enabled: pointer.To(false), // Explicit disable
-      }
-      if len(input) > 0 {
-          result.Enabled = pointer.To(true)
-      }
-      return result
-  }
-  ```
+| Go field in a serialized parent | JSON result |
+| --- | --- |
+| Nil pointer with `omitempty` | Key absent |
+| Nil pointer without `omitempty` | Key present with `null` |
+| Non-nil `*bool` pointing to `false` with `omitempty` | Key present with `false` |
+
+If the parent is omitted, no nested reset reaches the service. In the [policy example](./azure-patterns.instructions.md#patch-operation-pattern) under `IMPL-PATCH-001`, omitting `policy` is correct for an unrelated edit but leaves the old policy enabled on removal. That endpoint accepts `{"policy":{"enabled":false}}`. Do not substitute `false`, `"None"` or `null` for one another without evidence for the target endpoint.
+
+**Check the result.** Compare the relevant field in the completed operation's subsequent GET with what Read writes to state and the next plan. If Azure cleared the value but state restores it, trace flattening and prior-state handling rather than changing the request. If only the request is known, report what it sends, not what Azure retained.
+
 ---
 
 <a id="🔄-state-management-errors"></a>
@@ -295,14 +272,15 @@ The [typed Create example](./implementation-guide.instructions.md#typed-crud-ope
 
 ### State Validation Errors
 
+After a successful lookup, check the response members the operation requires. If the service permits absent properties, handle that case according to its API instead of reporting a missing `properties` object.
+
 ```go
-// Ensure required model fields are populated
 if model == nil {
-    return fmt.Errorf("retrieving %s: model was nil", id)
+	return fmt.Errorf("retrieving %s: `model` was nil", id)
 }
 
-if props := model.Properties; props == nil {
-    return fmt.Errorf("retrieving %s: properties was nil", id)
+if model.Properties == nil {
+	return fmt.Errorf("retrieving %s: `properties` was nil", id)
 }
 ```
 
@@ -344,49 +322,88 @@ Treat a dependency conflict as temporary only when the service's response and th
 
 ### Azure Service Quotas
 
-```go
-// Handle quota exceeded errors
-if strings.Contains(err.Error(), "QuotaExceeded") {
-    return fmt.Errorf("Azure service quota exceeded for resource `%s`: increase quota or use a different region: %+v", id, err)
-}
+Start with the [operation, typed ID when available and returned error](#clear-context-and-actionable-information). Under [IMPL-EVID-002](./implementation-compliance-contract.instructions.md#impl-evid-002-use-nearby-implementations-before-inventing-new-patterns), check what reaches this caller at the point of failure. A request rejection, a callback failure and a terminal polling error need not expose the same information.
 
-// Handle specific quota types
-if strings.Contains(err.Error(), "cores quota") {
-    return fmt.Errorf("CPU cores quota exceeded in region `%s`: request quota increase in Azure portal: %+v", location, err)
+**Only a formatted error is available.** Return the contextual error without guessing. HTTP 403, 409 or 429 alone does not identify a quota. An authorization failure can mention a resource named `QuotaExceeded`. Even `OperationNotAllowed` can indicate either [quota exhaustion](https://learn.microsoft.com/en-us/azure/azure-resource-manager/troubleshooting/error-resource-quota) or [a service upgrade](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/move-resources-operation-not-allowed-system-upgrade). Keep existing callbacks and [polling](#request-retries-and-polling) intact; do not replay a write to obtain more details.
+
+**Structured details are available.** Match the documented failure for this operation and API version. For example, suppose a Create returns a response value with optional [OData error details](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/odata/errors.go). In this illustration, a specific code and target **in the same detail** identify a quota and its scope. `limitCode` and `limitTarget` are verified nonempty strings for that operation, not SDK-wide constants. `limitName` and `limitScope` are the corresponding non-sensitive labels.
+
+```go
+if err != nil {
+	if resp.OData != nil && resp.OData.Error != nil && resp.OData.Error.Details != nil {
+		for _, detail := range *resp.OData.Error.Details {
+			if detail.Code != nil && *detail.Code == limitCode &&
+				detail.Target != nil && *detail.Target == limitTarget {
+				return fmt.Errorf("creating %s: quota `%s` exceeded for `%s`: %+v", id, limitName, limitScope, err)
+			}
+		}
+	}
+	return fmt.Errorf("creating %s: %+v", id, err)
 }
 ```
+
+The formatted error can omit the details. With missing, malformed or inconclusive evidence, keep the original diagnostic. For troubleshooting, verify the named limit and its scope before suggesting an increase, and only suggest one if that limit is adjustable. A group limit does not imply that changing regions will help, and [request throttling](#azure-api-rate-limiting) alone does not establish resource quota exhaustion.
 
 ### Validation Error Examples
 
+Suppose an existing untyped resource requires one `configuration` block only when `enabled` is explicitly `true`. A block is allowed otherwise. These constraints are illustrative, not Azure defaults. In this `pluginsdk.Resource` fragment, the schema validates the individual inputs and `CustomizeDiff` checks their relationship.
+
 ```go
-// CustomizeDiff validation errors
-func validateConfiguration(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
-    if diff.Get("enabled").(bool) && diff.Get("configuration") == nil {
-        return fmt.Errorf("`configuration` is required when `enabled` is true")
-    }
+Schema: map[string]*pluginsdk.Schema{
+	"configuration": {
+		Type:     pluginsdk.TypeList,
+		Optional: true,
+		MaxItems: 1,
+		Elem: &pluginsdk.Resource{
+			Schema: map[string]*pluginsdk.Schema{
+				"name": {
+					Type:     pluginsdk.TypeString,
+					Required: true,
+					ValidateFunc: validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9-]{1,64}$`),
+						"must contain `1` to `64` ASCII letters, digits or hyphens"),
+				},
+				"priority": {
+					Type:         pluginsdk.TypeInt,
+					Required:     true,
+					ValidateFunc: validation.IntBetween(1, 100),
+				},
+			},
+		},
+	},
+	"enabled": {
+		Type:     pluginsdk.TypeBool,
+		Optional: true,
+	},
+},
+CustomizeDiff: func(_ context.Context, diff *pluginsdk.ResourceDiff, _ any) error {
+	raw := diff.GetRawConfig()
+	if !raw.IsKnown() || raw.IsNull() {
+		return nil
+	}
+	enabled := raw.GetAttr("enabled")
+	if !enabled.IsKnown() || enabled.IsNull() || !enabled.True() {
+		return nil
+	}
 
-    if diff.Get("sku_name").(string) == "Premium" && !diff.Get("zone_redundant").(bool) {
-        return fmt.Errorf("`zone_redundant` must be true when `sku_name` is `Premium`")
-    }
-
-    return nil
-}
-
-// Schema validation errors
-func ValidateResourceName(v interface{}, k string) (warnings []string, errors []error) {
-    value := v.(string)
-
-    if len(value) > 64 {
-        errors = append(errors, fmt.Errorf("property `%s` cannot be longer than 64 characters, got %d", k, len(value)))
-    }
-
-    if !regexp.MustCompile(`^[a-zA-Z0-9-]+$`).MatchString(value) {
-        errors = append(errors, fmt.Errorf("property `%s` can only contain alphanumeric characters and hyphens", k))
-    }
-
-    return warnings, errors
-}
+	blocks := raw.GetAttr("configuration")
+	if !blocks.IsKnown() {
+		return nil
+	}
+	if blocks.IsNull() || blocks.LengthInt() == 0 {
+		return errors.New("`configuration` is required when `enabled` is `true`")
+	}
+	return nil
+},
 ```
+
+Under [IMPL-SCHEMA-013](./implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values), check only what the diagnostic needs:
+
+- An omitted `enabled` or explicit `false` imposes no requirement here. An unknown `enabled` defers this check; it is not evidence of `false`. See the [typed and untyped callbacks](./implementation-guide.instructions.md#customizediff-validation-patterns) for a rule that rejects explicit `false` but accepts omission.
+- With `enabled = true`, a null or empty list means no block. `diff.Get("configuration") == nil` misses an empty list. If the list length is unknown, defer the check. One known block satisfies the presence requirement even if its `name` is unknown.
+- If a rule depends on a [nested value](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern), guard that value separately. Deferring one check should not skip independent checks.
+
+The `internal/tf/validation` helpers express the example's name and priority constraints directly. Under [IMPL-SCHEMA-005](./implementation-compliance-contract.instructions.md#impl-schema-005-prefer-inline-composition-extract-only-genuinely-complex-bespoke-validation), use the verified constraints for the actual field rather than copying these limits or writing a separate validator for them.
+
 ---
 
 ## 🏗️ Error Recovery Patterns

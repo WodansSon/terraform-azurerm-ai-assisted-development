@@ -44,11 +44,12 @@ The old receiver was declared in the service package; the new receiver is declar
 
 Once the registrations match, compare behavior across the move:
 
-- **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and plan-time checks. Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
+- **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and [plan-time checks](#plan-checks-across-a-migration). Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
+- **Shared helpers:** Map every old caller to its new owner under [IMPL-WF-001C](./implementation-guide.instructions.md#helper-ownership-in-a-split-package). For example, move a shared expander once and reconnect both Create and Update. Compare omission on Create with removal on Update. If another package still needs the mapping, check its import path before moving the helper into the new resource package.
 - **Import, identity, and lifecycle:** Compare accepted IDs, custom import behavior, identity data written on Create and Read, and existing state upgraders where applicable. Trace each supported operation for timeouts, error and not-found handling, polling, update requests, and deletion. Check the behavior even if a method now delegates to a helper.
 - **Registration, companions, and tests:** Confirm the managed resource is registered exactly once under its original Terraform name. Check that existing data source and list registrations, where present, still point to the intended types and that their schemas and tests moved with them or remain reachable. Compare the scenarios and assertions, not just test filenames. Moved tests are not evidence that tests passed.
 
-**Expected review outcomes:** If the behavior is preserved, there is no layout finding and no reason to request a state upgrader or retroactively apply new-resource requirements. If the old schema rejects an invalid name and the new schema drops its validator with no equivalent check, report the newly accepted input, not the file split. The upstream example retains its name validator; the dropped check is a counterexample, not a finding about that migration. If the PR intentionally changes behavior as well as layout, assess that change on its own evidence. If the old registration or behavior is unavailable, state what could not be verified rather than assuming parity.
+**Expected review outcomes:** A behavior-preserving move alone warrants no finding, state upgrader or retroactive new-resource requirements. Assess helper ownership separately from the move. If the old schema rejects an invalid name and the new schema drops its validator with no equivalent check, report the newly accepted input, not the file split. The upstream example retains its name validator; the dropped check is a counterexample, not a finding about that migration. If the PR intentionally changes behavior as well as layout, assess that change on its own evidence. If the old registration or behavior is unavailable, state what could not be verified rather than assuming parity.
 
 ### Service Registration During Migration
 
@@ -81,6 +82,21 @@ For an explicit **untyped-to-typed SDK conversion**:
 - **Map the implementation:** Use the [model and schema examples](./implementation-guide.instructions.md#typed-resource-structure-pattern) for the chosen package layout. Map the original Terraform schema to the typed model without changing public keys or defaults. Use the existing ID parser/validator and port the original behavior to the [typed CRUD methods](./implementation-guide.instructions.md#typed-crud-operations-pattern), including the overwrite guard and identity writes where applicable.
 - **Switch registration and verify parity:** Follow the [SDK conversion example](#service-registration-during-migration); retain unrelated registrations. Adapt the existing [acceptance tests](./testing-guidelines.instructions.md) without changing the Terraform name or losing coverage. The acceptance test helper is separate from the production receiver; converting the resource does not dictate a new test helper.
 
+### Plan checks across a migration
+
+Compare the decisions under [IMPL-SCHEMA-013](./implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values). For example, an untyped `CustomizeDiff` reads `diff.GetRawConfig()`. After a typed conversion, the same helper can receive `metadata.ResourceDiff` and keep its direct Plugin SDK access. A package move alone needs no receiver change. Neither move calls for switching to an experimental `metadata.GetRawConfig()` wrapper.
+
+Suppose a check rejects an explicitly empty `name` inside an optional block. An independent check rejects explicit `enabled = false` but accepts omission. Compare both paths after extracting the name check:
+
+| Input | Expected behavior before and after |
+| --- | --- |
+| Unknown list, null list or empty list | Defer the name check for an unknown list. Skip it for an absent block. Do not index either. |
+| Known block with unknown `name` and `enabled = false` | Defer the name decision but report the independent boolean error. |
+| Known block with null `name` or `name = ""` | Accept null and reject the explicit empty string. Check the leaf before extracting it, even when the caller already checked the block. |
+| Failed targeted lookup | Propagate the diagnostic rather than treating it as an omitted input. |
+
+Trace each caller, including `DiffSuppressFunc` where applicable. A guard in the caller can protect a helper, but not a second caller that bypasses it. Compare what happens on each path, not the number or placement of guards.
+
 ### Migration Validation Checklist
 
 These prompts are for a behavior-preserving conversion, not a release checklist for a change that intentionally alters state or configuration.
@@ -88,7 +104,7 @@ These prompts are for a behavior-preserving conversion, not a release checklist 
 **Functionality Verification:**
 - [ ] All CRUD operations work correctly
 - [ ] Resource import functionality preserved
-- [ ] CustomizeDiff validations migrated correctly
+- [ ] Compared [plan checks](#plan-checks-across-a-migration) and diagnostics across the move, including any extracted helpers (`IMPL-SCHEMA-013`)
 - [ ] Error handling maintains same user experience
 - [ ] Timeout configurations preserved
 - [ ] All schema fields and validation rules maintained

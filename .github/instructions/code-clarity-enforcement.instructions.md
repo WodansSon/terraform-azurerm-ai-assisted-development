@@ -27,7 +27,9 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 For the authoritative comment policy, see [IMPL-CODE-001](./implementation-compliance-contract.instructions.md#impl-code-001-avoid-unnecessary-comments). The [PATCH justification](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) is a required explanation of an API constraint, not redundant narration of the call.
 
-Code must be self-documenting. Comments are the exception, not the rule.
+Check for required explanations first. The [unit-test example](./testing-guidelines.instructions.md#go-testing-patterns) explains why the provider needs a boundary test (`TEST-WF-006`). Renaming the test does not replace that rationale.
+
+The following heuristics apply to discretionary comments only.
 
 **Default posture:** write code without comments.
 
@@ -82,7 +84,7 @@ If a comment remains, the author should be able to explain:
 
 ### Comment Validation Questions
 
-Before allowing any comment, ask:
+Before adding a discretionary comment, ask:
 1. "Is this code unclear without a comment?" -> Refactor the code instead
 2. "Would a developer be confused by this logic?" -> Only then consider a comment
 3. "Is this documenting an Azure API quirk?" -> Comment may be acceptable
@@ -96,7 +98,7 @@ Before allowing any comment, ask:
 **Implementation Context Awareness**: When making coding decisions during pair programming, always consider:
 
 **1. Comment Policy Review Priority**
-- Start by asking whether code structure, naming, or extraction can eliminate the need for a comment.
+- Preserve required explanations under `IMPL-CODE-001`. For other comments, ask whether code structure, naming or extraction can eliminate the need.
 - Treat comments as a last resort for Azure quirks, complex business logic, SDK workarounds, or non-obvious state management patterns.
 
 **2. Implementation Pattern Context**
@@ -105,7 +107,7 @@ Before allowing any comment, ask:
 - **CustomizeDiff patterns**: Complex validation logic may require explanation of Azure API constraints
 
 **3. Performance-Critical Decisions**
-- **Code clarity over comments**: Always prefer refactoring to commenting
+- **Code clarity over comments**: Prefer refactoring to discretionary comments
 - **Cross-pattern consistency**: Ensure comment policies apply uniformly across resource variants (Linux/Windows VMSS, etc.)
 - **Maintainability impact**: Favor self-documenting code patterns that reduce long-term maintenance burden
 
@@ -128,7 +130,7 @@ Before allowing any comment, ask:
 
 ## Resource Implementation Standards
 
-**CRUD Operations**: Ensure Create, Read, Update, Delete functions handle all edge cases
+**Lifecycle**: Check the operations supported by the [registered surface](./implementation-guide.instructions.md#implementation-model-identification).
 
 **Lifecycle Logging**: Do not add generic `Creating` / `Reading` / `Updating` / `Deleting` / `Import check` logs when they only repeat Terraform core or provider-native logging. Keep provider-side logging only when it adds unique diagnostic value, and prefer SDK/framework-level solutions if consistent lifecycle logging is wanted across resources.
 
@@ -174,7 +176,7 @@ Before allowing any comment, ask:
 
 **Acceptance Tests**: Verify comprehensive test coverage including error scenarios
 
-**Test Cleanup**: Ensure tests properly clean up Azure resources
+**Test Cleanup**: Trace [framework teardown and exceptional cleanup](./testing-guidelines.instructions.md#azure-test-cleanup-issues) under `TEST-PATTERN-016` and apply `REVIEW-TEST-005` during review.
 
 **Multiple Regions**: Check if tests account for regional Azure service availability
 
@@ -216,37 +218,17 @@ Before allowing any comment, ask:
 
 Compare `// Update the policy` with the comment in the [PATCH example](./azure-patterns.instructions.md#patch-operation-pattern). The first repeats the operation. The second explains why PUT cannot work and why omitting the policy would leave it enabled. The method name cannot convey either constraint. For other comments, use the [four cases above](#comment-discipline-heuristics).
 
-### **Cross-Pattern Consistency Check (15-second scan)**
-```text
-Evaluate in order and stop at the first matching condition.
+### Cross-pattern consistency
 
-- If working on a resource with variants such as Linux/Windows VMSS -> Perform a quick consistency validation
-- Else -> Use the standard implementation check
-
-When quick consistency validation applies:
-- Check sibling implementations for identical patterns
-- Ensure validation logic matches
-- Verify error messages use the same format
-```
+Compare [shared behavior and variant constraints](./implementation-guide.instructions.md#cross-implementation-consistency-validation) under `IMPL-SCHEMA-001`. Different helpers can enforce the same rule.
 
 ### Azure API integration checks
 
 For a long-running update, check the [method choice](./azure-patterns.instructions.md#choosing-the-update-method) and removal behavior, then follow the poller and error paths. A justified PATCH can still fail during polling; a successful poll does not prove that removing a field cleared it.
 
-### **Implementation Approach Decision Tree (15-second assessment)**
-```text
-Evaluate in order and stop at the first matching condition.
+### Implementation approach
 
-- If the target is under `internal/provider/function/` -> Use the provider-defined function model
-- Else if the target is an ephemeral resource or uses `EphemeralResources()` -> Use the ephemeral resource model
-- Else if the target is a list resource or uses `sdk.FrameworkListWrappedResource` -> Use the framework list-resource model
-- Else if this is a new managed resource -> Use the typed resource package on current AzureRM (IMPL-WF-001B)
-- Else if this is a new ordinary data source -> Use the typed data source model
-- Else if this is maintenance of an existing untyped implementation -> Continue the current untyped implementation model
-- Else if this is a major refactor of an existing untyped implementation -> Consider migration to the typed resource implementation model
-- Else if this is a bug fix -> Maintain the existing implementation approach
-- Else -> Match the model already used by the target file or workflow unless there is a clear migration reason
-```
+Use the [implementation decision tree](./implementation-guide.instructions.md#resource-implementation-decision-tree) before selecting a template. A refactor alone is not an SDK migration request.
 
 ### Pointer defaults
 
@@ -264,7 +246,7 @@ For a single argument, first check whether the schema can express the constraint
 
 ### **Real-Time Decision Quality Checklist**
 - ✅ **Comment Decision**: Check the reason for the comment against the applicable contract
-- ✅ **Cross-Pattern Check**: Sibling resource validated in <15 seconds
+- ✅ **Cross-Pattern Check**: Shared constraints verified against each affected variant
 - ✅ **Azure Integration**: Check all applicable request, polling and error paths
 - ✅ **Quality Gate**: Pre-submission validation criteria met
 - ✅ **Consistency**: Related implementations checked for alignment
@@ -294,7 +276,7 @@ For a single argument, first check whether the schema can express the constraint
 
 ### **Smart Pattern Recognition**
 - **Resource Type Context**: Automatically apply VMSS/Storage/Network specific patterns
-- **Implementation Approach**: Detect typed vs untyped resource patterns for appropriate guidance
+- **Implementation Approach**: Identify the surface and its supported operations
 - **Azure Service Context**: Recognize CDN/Compute/Database specific enforcement needs
 - **Development Phase**: Adjust guidance intensity based on implementation vs maintenance mode
 

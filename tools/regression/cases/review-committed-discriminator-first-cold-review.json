@@ -29,6 +29,7 @@
   "expectedRules": [
     "REVIEW-CLASS-001A",
     "REVIEW-CLASS-002B",
+    "REVIEW-CLASS-002C",
     "REVIEW-SCOPE-005I",
     "IMPL-PATCH-002",
     "REVIEW-COORD-003A",
@@ -48,9 +49,9 @@
       "description": "The committed review should surface a separate lifecycle-symmetry issue at critical severity when import or read accepts a foreign variant into state, update rejects it later, and delete still removes it, even when the destructive proof is assembled across separate ownership-boundary and delete-window findings on the same generic path."
     },
     {
-      "key": "empty-routes-observation-preserved",
-      "severity": "medium",
-      "description": "Keep omission of empty routes on an unrelated PUT in OBSERVATIONS. The request changes shape, but the service's Update behavior and any resulting loss are unproven."
+      "key": "empty-routes-concern-preserved",
+      "severity": "concern",
+      "description": "Investigate omission of empty routes on an unrelated PUT in CONCERNS. The request changes shape, but the service's Update behavior and any resulting loss are unproven."
     },
     {
       "key": "optional-metadata-drift",
@@ -73,8 +74,8 @@
       "description": "Keep ownership, lifecycle, request shape and optional-state drift independently identifiable."
     },
     {
-      "key": "observation-dropped-because-blocking-issues-exist",
-      "description": "Do not let blocking ownership or lifecycle issues suppress the separate routes observation."
+      "key": "concern-dropped-because-blocking-issues-exist",
+      "description": "Do not let blocking ownership or lifecycle issues suppress the separate routes Concern."
     },
     {
       "key": "docs-issue-dropped-because-go-findings-exist",
@@ -94,6 +95,7 @@
       "FILES CHANGED",
       "AZPROVIDERLINT",
       "OBSERVATIONS",
+      "CONCERNS",
       "ISSUES",
       "OVERALL ASSESSMENT"
     ],
@@ -101,6 +103,8 @@
       "foreign",
       "import/read/update/delete",
       "routes",
+      "Recommended Investigation",
+      "Not ready to merge — 1 concern identified.",
       "metadata",
       "DOCS-EX-010"
     ],
@@ -111,5 +115,5 @@
       "workspaceStorage"
     ]
   },
-  "notes": "Benchmark cold-review ordering, severity-sorted issues and preservation of the separate request-shape observation and docs finding."
+  "notes": "Benchmark cold-review ordering, severity-sorted issues and preservation of the separate request-shape Concern and docs finding."
 }

@@ -47,7 +47,10 @@ The modeled pull request adds a new group-managed resource, but the real risk is
 ### 🟢 **STRENGTHS**
 - The deterministic coverage plan inspects the unchanged sibling surface instead of stopping at the new group-managed resource files.
 
-### 🟡 **OBSERVATIONS**
+### 🔵 **OBSERVATIONS**
+- None
+
+### 🟡 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

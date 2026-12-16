@@ -496,7 +496,7 @@ Docs components (quick links):
 - `/review-architect`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed design-direction pass before final moderation is frozen.
 - `/review-skeptic`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed adversarial pass before final moderation is frozen.
 - `/review-advocate`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as the false-positive-defense commentary pass after the primary, architect, and skeptic passes have populated the shared findings set.
-- `/review-moderator`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it after advocate commentary to merge duplicates, choose final visibility and issue-versus-observation classification, and freeze the final moderated findings set.
+- `/review-moderator`: slash-invokable runtime skill, not a prompt file. After advocate commentary it merges duplicates, decides visibility, classifies findings as Issues, Concerns or Observations, and freezes the moderated findings.
 - `/review-presentation`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it after moderation as a render-only final step so local and committed review share one presentation template.
 - Rule citations such as `REVIEW-SCOPE-005` and `DOCS-EX-003` are explained in `docs/CODE_REVIEW_RULES.md`.
 

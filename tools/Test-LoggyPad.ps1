@@ -25,6 +25,18 @@ function Get-Snapshot {
         ForEach-Object { "$($_.FullName):$((Get-FileHash -LiteralPath $_.FullName).Hash)" }) -join "`n"
 }
 
+function Invoke-Wizard([string[]]$Answers, [string]$Number) {
+    $responses = [Collections.Generic.Queue[string]]::new($Answers)
+    function Read-Host([string]$Prompt) {
+        if (!$responses.Count) { throw "Unexpected prompt: $Prompt" }
+        $responses.Dequeue()
+    }
+    $options = @{}
+    if ($Number) { $options.PR = $Number }
+    & $tool -Interactive @options 6>$null
+    if ($responses.Count) { throw 'LoggyPad did not ask all expected questions' }
+}
+
 # Only simulate Git's read-only answers. Never create or change a branch, tag or index.
 function git {
     if ($args[0] -ne '-C' -or $args[1] -ne $fixture) { throw "Unexpected Git root: $args" }
@@ -170,6 +182,26 @@ Use -Types to list supported values or define new ones in tools/config/loggypad.
     if ((& $tool -Preview) -cnotmatch '(?s)UPDATES:.*\*\*Reports\*\* - Both new\.') {
         throw 'Preview did not use the new section and tag from the same change'
     }
+    $before = Get-Snapshot
+    $null = Invoke-Wizard @('1', '2', '1', 'Do not save.', '') -Number 2
+    $null = Invoke-Wizard @('', '')
+    Assert-Rejected { Invoke-Wizard @('1', '1', '1', 'Valid.', 'y') -Number 2 } 'duplicate pending body'
+    if ((Get-Snapshot) -cne $before) { throw 'Cancelled or invalid interactive entry changed the fixture' }
+
+    $null = Invoke-Wizard @('02', '2', 'wrong', '4', '1', '0', '4', 'New report.', 'yes')
+    $updated = Get-Content -LiteralPath $entry -Raw | ConvertFrom-Json
+    if ($updated.Count -ne 4 -or $updated[0].body -cne 'Valid.' -or $updated[-1].section -cne 'Updates' -or
+        $updated[-1].tag -cne 'Reports' -or $updated[-1].body -cne 'New report.') {
+        throw 'Interactive entry did not append the selected catalog values to the numbered file'
+    }
+    $message = Invoke-Wizard @('', '5', '2', ' Upgrade guidance. ', 'Y')
+    $placeholder = Join-Path $fixture '.changelog/0.json'
+    $note = Get-Content -LiteralPath $placeholder -Raw | ConvertFrom-Json
+    if ($note.section -cne 'Notes' -or $note.tag -cne 'Upgrade' -or $note.body -cne 'Upgrade guidance.' -or
+        !($message -match 'rename .changelog/0.json')) {
+        throw 'Interactive release note did not use the placeholder and explain the rename'
+    }
+    [IO.File]::Delete($placeholder)
     [IO.File]::WriteAllText($entry, '[')
     [IO.File]::WriteAllText($other, '[{},{"section":"Features","tag":"Review","body":4}]')
     Assert-Rejected { & $tool -Validate } '(?s)2\.json: invalid JSON.*10\.json \(Entry 1\): expected an object.*10\.json \(Entry 2\).*body must be a string'

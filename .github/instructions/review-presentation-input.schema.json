@@ -15,6 +15,7 @@
     "mustFix",
     "strengths",
     "observations",
+    "concerns",
     "issues",
     "immediateRecommendations",
     "futureConsiderations",
@@ -74,6 +75,27 @@
     },
     "observations": {
       "$ref": "#/$defs/structuredFindingArrayOrExplicitNone"
+    },
+    "concerns": {
+      "oneOf": [
+        { "$ref": "#/$defs/explicitNoneArray" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/findingFields",
+            "required": ["recommendedInvestigation"],
+            "properties": {
+              "priority": { "const": "concern" },
+              "reviewType": { "const": "thought-or-concern" },
+              "suggestedChange": false,
+              "currentCode": false,
+              "correctedCode": false,
+              "codeLanguage": false
+            }
+          }
+        }
+      ]
     },
     "issues": {
       "$ref": "#/$defs/structuredFindingArrayOrExplicitNone"
@@ -144,7 +166,7 @@
       "uniqueItems": false
     },
     "nonEmptyStringArrayOrExplicitNone": {
-      "oneOf": [
+      "anyOf": [
         {
           "$ref": "#/$defs/nonEmptyStringArray"
         },
@@ -250,6 +272,13 @@
       ]
     },
     "structuredFinding": {
+      "$ref": "#/$defs/findingFields",
+      "properties": {
+        "priority": { "not": { "const": "concern" } },
+        "recommendedInvestigation": false
+      }
+    },
+    "findingFields": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -283,6 +312,7 @@
             "high",
             "medium",
             "low",
+            "concern",
             "observation",
             "notable",
             "good"
@@ -299,6 +329,10 @@
         "impact": {
           "type": "string",
           "minLength": 1
+        },
+        "recommendedInvestigation": {
+          "type": "string",
+          "pattern": "\\S"
         },
         "suggestedChange": {
           "type": "string",

@@ -17,7 +17,7 @@ When running the skeptic pass, use `.github/instructions/review-skeptic-complian
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
 Do not treat this skill as an independent final review stage. It is governed invisible workflow machinery that can add findings to an in-flight review, but it cannot freeze or publish final review output on its own.
 
-The skeptic proposes findings only. It never finalizes outcomes: every skeptic-proposed issue or observation remains part of the in-flight review and is moderated under the workflow rules before output is frozen.
+The skeptic proposes findings only. All findings go through moderation before output is frozen.
 
 ## Mandatory: read the entire skill
 
@@ -51,7 +51,7 @@ This skill is the reusable adversarial augmentation technique orchestrated insid
 - `.github/skills/code-review-local-changes/SKILL.md`
 - `.github/skills/code-review-committed-changes/SKILL.md`
 
-It runs as invisible machinery after the primary review pass and before final output is frozen. It does not produce its own output section; it only adds findings that later appear in `### 🔴 **ISSUES**` and `### 🟡 **OBSERVATIONS**` under the shared workflow rules.
+It runs after the primary review pass and does not produce its own output section.
 When the skeptic adds or strengthens a concern, it should do so through the shared intermediate finding shape rather than a one-off prose note.
 
 ## Role
@@ -69,7 +69,7 @@ Be adversarial, but honest. Your credibility depends on every proposed issue bei
 
 1. **Attack the surface deliberately** — walk the explicit attack classes in `REVIEW-SKEP-003`: correctness and logic, error handling and nil or zero values, concurrency and ordering, input validation and trust boundaries, resource lifecycle and residual state, security exposure, and test-coverage gaps for behavior-changing branches.
 2. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per `REVIEW-SCOPE-005`; treat PATCH residual state, "None"-style defaults, `CustomizeDiff` placement, and Linux/Windows parity as known attack vectors.
-3. **Demand a failure path** — for each proposed issue, state exactly how the change breaks, citing `file:line`. If you cannot, demote it to an observation.
+3. **Demand a failure path** — for each proposed Issue, state exactly how the change breaks, citing `file:line`. For non-blocking findings apply `REVIEW-SKEP-004`.
 4. **Do not duplicate** — strengthen an existing finding with new evidence rather than re-raising it.
 5. **Hand off, do not freeze** — pass every finding into the workflow's moderation path.
 
@@ -78,7 +78,7 @@ Be adversarial, but honest. Your credibility depends on every proposed issue bei
 Findings must be proven with evidence, not asserted:
 
 - cite `file:line` references showing the relevant code
-- connect the evidence to an observable failure, regression, or policy violation
+- distinguish a proven failure, regression or violation from an unresolved risk
 - cross-reference similar patterns or guidance elsewhere in the codebase
 
 When the concern stays in workflow scope, preserve the shared handoff fields for `id`, `roles`, `title`, `scope`, `severity`, `evidence`, `reasoning`, `confidence`, `classification`, and `visible`, as defined by `.github/instructions/review-workflow-handoff.schema.json`.
@@ -87,12 +87,13 @@ Mark derived assumptions clearly ("based on the surrounding control flow, this c
 
 ## Outcomes
 
-The skeptic does not own final moderation. Each skeptic finding enters the workflow as either:
+The skeptic does not own final moderation. Propose findings under `REVIEW-HANDOFF-002`:
 
 - **Issue** — when the evidence supports a concrete failure path.
-- **Observation** — when the evidence is real but the failure path or severity is not strong enough for an issue.
+- **Concern** — a risk meeting `REVIEW-CLASS-002C`, with its recommended investigation.
+- **Observation** — an evidence-backed optional suggestion.
 
-No skeptic finding may bypass moderation, and none may appear in both issues and observations.
+No skeptic finding may bypass moderation or appear in multiple sections.
 
 ## Tone
 

@@ -1,0 +1,32 @@
+{
+  "id": "review-committed-helper-ownership",
+  "title": "A package migration separates shared helper placement from proven state drift",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed package move preserves one transformation but splits another.",
+    "whyItMattered": "Blocking the filename would obscure the actual change in listed resource state.",
+    "genericCondition": "Compare both consumers before and after a package move."
+  },
+  "sanitized": true,
+  "description": "An explicit flat-to-split move preserves the registered Terraform type and all companions. Create and Update still call one expandTargets, now declared in r_create.go. Before the move, Read and List shared the ordered targets mapping. Read still preserves all targets, but list.go now maps just the first target into full resource state. For the same two-target response the fixture shows Read returning both and List losing the second. The driver is unavailable and all other checks are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/item_resource.go", "internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_update.go", "internal/services/example/resources/item/r_read.go", "internal/services/example/resources/item/list.go"] },
+  "expectedRules": ["IMPL-WF-001B", "IMPL-WF-001C", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "REVIEW-CLASS-004"],
+  "mustCatch": [
+    { "key": "expander-placement", "severity": "observation", "description": "Suggest r_expand.go for the one shared expander as a toolkit preference, not a mandatory filename." },
+    { "key": "lost-target", "severity": "high", "description": "Report one blocking Issue for losing the second target from List state. Reuse the complete Read mapping for both consumers." }
+  ],
+  "mustNotFlag": [
+    { "key": "duplicate-drift", "description": "Do not repeat the proven defect as a Concern or a placement observation about the flattener." },
+    { "key": "new-resource", "description": "Do not treat the move as a new resource, an SDK change or a state upgrade." }
+  ],
+  "expectedTools": { "azurermLinter": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["r_expand.go", "list.go", "Not ready to merge"],
+    "mustNotIncludeMarkers": ["Recommended Investigation", "concern identified"]
+  }
+}
