@@ -113,9 +113,10 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 ## Evidence & guardrails
 
 ### DOCS-EVID-001: Do not guess when evidence is required
-- **Rule**: If a compliance-relevant claim cannot be backed by schema/implementation evidence (for example example value validity, import ID shape, conditional requirements), do not guess.
+- **Rule**: For a wording or punctuation defect established by the page alone, cite the page location, offending text, and exact rule. No schema is needed for that finding. Verify any separate claim about accepted values, defaults, or behavior against the implementation.
+- **Rule**: Do not guess whether an example value is valid, which ID an importer accepts, or when an argument is required.
 - **Writer behavior**: prefer removing/avoiding the unproven claim, or locate evidence.
-- **Auditor behavior**: record an Issue stating evidence could not be proven.
+- **Auditor behavior**: In a standalone audit, record missing implementation evidence as an Observation under `DOCS-EVID-001`. Leave the affected checks unverified. Missing evidence alone is neither an Issue nor a pass.
 
 ---
 
@@ -804,8 +805,11 @@ Example (rewrite long bullet to bullet + note):
   - That guidance defines the canonical wording for enums, single-value constraints, and numeric ranges
 
 ### DOCS-WORD-005: Oxford comma for lists
-- **Rule**: For lists of 3+ items in prose (including enum lists), use the Oxford comma.
-- **Example**: `Possible values are `A`, `B`, and `C`.` (not `Possible values are `A`, `B` and `C`.`)
+- **Rule**: In reference documentation prose, including enum lists, put a comma before the final `and` or `or` in a series of three or more items. Do not insert a serial comma for two items or apply this prose rule to code syntax.
+- **Auditor behavior**: Report a missing Oxford comma as an Issue under `DOCS-EVID-001`. Identify where to insert it without changing the list's values or meaning.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` shows the serial comma in the required three-value wording. This toolkit applies it to prose lists throughout the page.
 
 ### DOCS-WORD-006: Use the canonical resource name in section prose
 - **Scope**: resource docs under `website/docs/r/**`.

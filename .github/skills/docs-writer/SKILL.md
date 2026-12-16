@@ -79,6 +79,7 @@ Before editing a docs page:
 
 After editing a docs page:
 
+- re-check prose and enum lists for Oxford commas under `DOCS-WORD-005`
 - re-check ordering rules for arguments, attributes, and nested blocks
 - re-check note markers and placement
 - re-check examples for fences, secrets, self-contained references, and implementation-backed or acceptance-test-backed values and key casing

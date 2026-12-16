@@ -113,6 +113,7 @@
           "destructive-path-gating",
           "poller-terminal-failure",
           "raw-config-safety",
+          "default-mapping",
           "validator-doc-parity",
           "companion-completeness",
           "list-resource-exception",

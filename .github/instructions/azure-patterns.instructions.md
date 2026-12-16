@@ -182,9 +182,7 @@ In a separate, real provider example, trace `log_scrubbing_rule` through the fol
 
 ### The "None" Value Pattern
 
-For the authoritative omission-based `None`/`Off`/`Default` requirement, see `IMPL-SCHEMA-008` in `.github/instructions/implementation-compliance-contract.instructions.md`.
-
-Many Azure APIs accept values like None, Off, or Default as default values. The provider is moving away from exposing these values directly to users, instead leveraging Terraform's native null handling by allowing fields to be omitted.
+Apply `IMPL-SCHEMA-008` in the [implementation contract](./implementation-compliance-contract.instructions.md). These typed fragments illustrate the [configurable string example](./schema-patterns.instructions.md#the-none-value-pattern). Here the request and response use `*string` and the service treats `None` as omission. For independent child settings, see the [composite example](./schema-patterns.instructions.md#enhanced-none-value-conversion-pattern).
 
 **Modern Approach (Preferred):**
 ```go

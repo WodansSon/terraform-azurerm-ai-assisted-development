@@ -51,7 +51,7 @@ This skill is used in a review→apply→re-review loop. To avoid run-to-run "gu
 
 No-snippets determinism guardrail (mandatory):
 - Not emitting snippets must NOT reduce correctness.
-- Derive fixes internally from workspace evidence (`internal/**` then `vendor/**`) and include enough literal detail in each `Fix N` to apply deterministically (exact argument names, exact ordering lists, exact enum values, and exact example `name` strings when constrained).
+- Derive fixes from the applicable evidence under `DOCS-EVID-001` and include enough literal detail in each `Fix N` to apply deterministically (exact argument names, exact ordering lists, exact enum values, and exact example `name` strings when constrained).
 - The text of `Fix N` is a user-facing instruction summary; do not treat it as the source of truth for the actual patch.
 - Evidence sources must follow the contract evidence hierarchy:
   1) `internal/**` schema + provider implementation
@@ -244,12 +244,12 @@ Internal multi-pass audit (mandatory):
     - Function rule (mandatory): in function docs, if an argument item contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the parameter is.
     - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per `DOCS-NOTE-003`.
     - **Examples pass**: enforce `DOCS-EX-*` (fences, resource self-containedness, data source lookup behavior, list-resource query examples, ephemeral-resource examples, function call examples, required `depends_on` preservation, ValidateFunc-safe values, no secrets).
-- **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`.
+- **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`. Check prose and enum lists throughout the page under `DOCS-WORD-005`, including in a standards-only audit.
 
 If you cannot confidently verify a section due to missing workspace evidence, do not guess; record an Observation and cite `DOCS-EVID-001`.
 
 Output rules (keep compact; no snippets):
-- **Issues**: must map to `DOCS-*` rule IDs and include schema/implementation evidence.
+- **Issues**: cite exact `DOCS-*` rule IDs and the relevant evidence under `DOCS-EVID-001`. Use page text for wording and punctuation; include schema or implementation evidence for behavioral claims.
 - **Minimal fixes**: `Fix N` steps only (no fenced/indented blocks); include exact ordering lists and exact constrained literal values when needed.
 - **Notes coverage**: in Observations, include a compact "required notes coverage" summary (constraints extracted vs documented notes).
 

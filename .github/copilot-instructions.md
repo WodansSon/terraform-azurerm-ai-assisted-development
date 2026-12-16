@@ -155,10 +155,7 @@ Write self-documenting code by default. Follow [IMPL-CODE-001](./instructions/im
 - Default to GET, modify and PUT under [IMPL-PATCH-002](./instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put). For a [PATCH exception](./instructions/azure-patterns.instructions.md#patch-operation-pattern), explain why PUT cannot be used above the request and verify clearing under `IMPL-PATCH-001`.
 
 **"None" Value Pattern:**
-- Many Azure APIs accept "None", "Off", or "Default" as default values
-- **I exclude these from validation and handle them in expand/flatten functions**
-- **When users omit fields, I convert to Azure "None" values automatically**
-- **When Azure returns "None", I convert back to empty Terraform state**
+- Use [IMPL-SCHEMA-008](./instructions/implementation-compliance-contract.instructions.md#impl-schema-008-represent-azure-none-style-defaults-as-omissionnull-in-schema-design) to distinguish an omission-equivalent default from an explicit choice or a computed-only result.
 
 **CustomizeDiff Validation:**
 - For plan-time checks, use [the implementation contract](./instructions/implementation-compliance-contract.instructions.md) (`IMPL-SCHEMA-013`) to distinguish an omitted argument, an expression not yet known, and an explicitly configured zero value.

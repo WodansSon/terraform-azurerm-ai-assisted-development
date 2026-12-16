@@ -253,6 +253,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: `Required`, `Optional`, `Computed`, and validation behavior must reflect real API requirements and established provider conventions.
 - Rule: Do not make a field required, optional, or validated more strictly without evidence.
 - Rule: Compare related variants by supported behavior. Align validation, conditional requirements and defaults where the constraints match. Preserve verified API, platform or mode differences. A shared field name does not establish parity, and different `CustomizeDiff` implementations alone do not establish a defect.
+- Rule: When a verified capability or parent setting excludes a requested combination, validate the combination rather than silently dropping the request or substituting `false`. Check the resulting configuration even when only the tier or parent changes. Apply `IMPL-SCHEMA-013` to unresolved inputs and `IMPL-SCHEMA-008` to omission and removal.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` ties validation to accepted API inputs. The [Linux](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/linux_virtual_machine/r_schema.go) and [Windows](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/windows_virtual_machine/r_schema.go) schemas use different `computer_name` validators and different `admin_password` constraints.
@@ -279,12 +280,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-fields-to-resource.md` says `validation.StringIsNotEmpty` is the minimum only when a stronger validation pattern cannot be determined
 
 ### IMPL-SCHEMA-004: Prefer SDK PossibleValues helpers for enum validation unless the real accepted subset is narrower
-- Rule: When the SDK package exposes a `PossibleValuesFor...` helper that matches the real accepted enum values for the field, prefer that helper inside `validation.StringInSlice(...)` instead of hardcoding the values manually.
+- Rule: Compare the SDK's `PossibleValuesFor...` result with the values practitioners can configure, not just the values Azure accepts. Apply `IMPL-SCHEMA-008` first. Prefer the helper in `validation.StringInSlice(...)` only when the sets match.
 - Rule: If the SDK helper returns values that are broader than what the specific resource, API path, or service behavior actually accepts, define the narrowed validation set from evidence instead of blindly using the full SDK helper output.
 - Rule: Do not mix enum values from unrelated services or discriminator types into a field's validation list simply because they appear in the same SDK or provider tree.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` says validation should use the real constraints of the argument rather than weaker or looser checks
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` and `The None value or similar` shows why a configurable subset can exclude an API default.
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-fields-to-resource.md` says appropriate validation should be added for new properties and stronger patterns should be used when they can be determined
 
 ### IMPL-SCHEMA-005: Prefer inline composition; extract only genuinely complex bespoke validation
@@ -319,12 +320,13 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - That guidance says preview fields should not be supported until they reach GA status
 
 ### IMPL-SCHEMA-008: Represent Azure `None`-style defaults as omission/null in schema design
-- Rule: When the Azure API uses `None`, `Off`, or `Default` to express the default state, design the Terraform schema so omission/null expresses that default and convert during expand/flatten.
-- Rule: Do not require practitioners to configure `None`-style values explicitly when omission already expresses the default behavior.
+- Rule: For a new configurable argument, including `Optional` with `Computed`, check whether an API value such as `None`, `Off`, or `Default` has the same effect as omitting the argument. If so, use Terraform omission/null instead of accepting or defaulting to that literal in the schema. Translate omission to the representation the operation needs and map the returned default back to no selection. For a computed-only attribute, report the value returned by Azure, including `None`.
+- Rule: Establish equivalence for the specific field under `IMPL-EVID-002` and `IMPL-SCHEMA-001`. Preserve distinct choices such as disabling rather than inheriting, and existing supported inputs under `IMPL-SCHEMA-019`. A [child default](./schema-patterns.instructions.md#enhanced-none-value-conversion-pattern) does not establish that its entire block is absent. A SKU supporting a feature does not establish its default.
+- Rule: Verify how Create expresses omission and how Read represents the result, including on import. Check removal separately under `IMPL-PATCH-001` and `IMPL-PATCH-002`; neither a nil pointer nor a normalized state value proves that the previous setting was cleared.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `The None value or similar`
-  - That guidance says omission should map to the API default rather than exposing `None`, `Off`, or `Default` directly
+  - The `shutdown_on_idle` example converts one configurable default. The following note explicitly preserves computed-only values. The `SKU fields` section explains that SKU implementations vary.
 
 ### IMPL-SCHEMA-009: Array schema should use `MinItems` and `MaxItems` when API constraints are known
 - Rule: When API constraints define list cardinality, set `MinItems` and `MaxItems` in the Terraform schema instead of leaving cardinality implicit.
@@ -334,11 +336,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - That guidance says array fields should use `MinItems` and `MaxItems` to provide clear validation feedback
 
 ### IMPL-SCHEMA-010: Optional `TypeList` blocks with no required nested fields need explicit non-empty validation
-- Rule: When a `pluginsdk.TypeList` block has no required nested fields, add conditional validation such as `AtLeastOneOf` or `ExactlyOneOf` so the block cannot be empty.
+- Rule: Check each configurable `pluginsdk.TypeList` block independently. If it has no required child, require at least one configured child when the block is present. Keep an optional block omissible. A required field in its parent, a sibling block, a default, or a list length check does not satisfy this requirement.
+- Rule: Use `AtLeastOneOf` on the participating optional fields when they may coexist, or `ExactlyOneOf` for a verified exclusive choice. Validate presence, not truthiness. Use [singleton paths](./schema-patterns.instructions.md#optional-blocks-and-capability-checks) only where supported. For repeated elements, enforce the constraint per element rather than checking only index zero.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation for TypeList fields with no Required fields`
-  - That guidance shows `AtLeastOneOf`-style validation as the pattern for optional list blocks that would otherwise accept empty configuration
+  - The example places the same `AtLeastOneOf` paths on both children. The [SDK path check](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1210) limits traversal to singleton lists.
 
 ### IMPL-SCHEMA-011: Flatten single-property `MaxItems: 1` blocks unless there is evidence to keep the wrapper
 - Rule: When a `MaxItems: 1` nested block contains only a single user-meaningful property, prefer flattening it into the parent schema instead of preserving a wrapper block by default.

@@ -39,6 +39,14 @@ $markerPrefixes = @{
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 
 $consumerRuleReferenceRequirements = @{
+    '.github/instructions/documentation-compliance-contract.instructions.md' = @(
+        foreach ($skill in 'docs-writer', 'code-review-docs', 'review-reviewer') {
+            [PSCustomObject]@{
+                path = ".github/skills/$skill/SKILL.md"
+                ruleIds = @('DOCS-WORD-005')
+            }
+        }
+    )
     '.github/instructions/docs-review-presentation-compliance-contract.instructions.md' = @(
         foreach ($skill in 'code-review-docs', 'docs-review-presentation') {
             [PSCustomObject]@{
@@ -63,7 +71,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-EVID-002', 'IMPL-SCHEMA-013')
+                ruleIds = @('IMPL-EVID-002', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-013')
             }
         }
         foreach ($path in @(
@@ -678,8 +686,10 @@ function Get-ContractReport {
         if (Compare-Object $classes $handoff.properties.issueClasses.items.enum -CaseSensitive) {
             $errors.Add('Coverage matrix and handoff schemas must accept the same issue classes.')
         }
-        if ($classes -cnotcontains 'raw-config-safety') {
-            $errors.Add('Coverage matrix does not support raw-config-safety.')
+        foreach ($class in 'raw-config-safety', 'default-mapping') {
+            if ($classes -cnotcontains $class) {
+                $errors.Add("Coverage matrix does not support $class.")
+            }
         }
     }
 

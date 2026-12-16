@@ -139,9 +139,11 @@ For exact compliance behavior, use the contract as the source of truth:
 
 At minimum, enforce these high-signal items:
 
-- Oxford comma for 3+ values
+- Oxford comma in prose and enum lists (`DOCS-WORD-005`)
   - Incorrect: Possible values are `Default`, `InitiatorOnly` and `ResponderOnly`.
   - Correct: Possible values are `Default`, `InitiatorOnly`, and `ResponderOnly`.
+  - Three alternatives: Choose a daily, weekly, or monthly schedule.
+  - Two alternatives: Choose a daily or weekly schedule.
 - Enum wording (provider standard)
   - Prefer: `Possible values are ...`
   - Rewrite: `Valid values are ...`, `Valid options are ...`, and `Possible values include ...`.
@@ -667,26 +669,11 @@ Rules:
 
 ### The "None" Value Pattern in Documentation
 
-When documenting resources that implement the "None" value pattern (where users omit optional fields instead of explicitly setting "None" values), examples should reflect this behavior:
+Use the documented surface's actual schema and Read behavior (`DOCS-ARG-005`, `DOCS-EX-010`, and `DOCS-ATTR-003`), not every value in an SDK enum.
 
-**Example Considerations:**
-- Show meaningful field access in outputs rather than fields that might be omitted due to the "None" pattern
-- For log scrubbing examples, demonstrate accessing `match_variable` rather than `enabled` since `enabled` follows the "None" pattern
-- Focus examples on fields that users actually configure and can reliably access
-
-**Good Example Pattern:**
-```hcl
-output "{{OUTPUT_NAME}}" {
-  value = data.azurerm_{{DATA_SOURCE_SLUG}}.example.{{CONFIGURED_BLOCK_NAME}}.0.{{CONFIGURED_FIELD_NAME}}
-}
-```
-
-**Pattern to Avoid:**
-```hcl
-output "{{OUTPUT_NAME}}" {
-  value = data.azurerm_{{DATA_SOURCE_SLUG}}.example.{{OPTIONAL_OR_DERIVED_FIELD_NAME}}.0.{{OPTIONAL_OR_DERIVED_ATTRIBUTE}}
-}
-```
+- If the argument accepts only `Automatic` and `Manual` and omission sends `None`, write “Possible values are `Automatic` and `Manual`.” Omit the argument in an example of the default behavior.
+- If omission inherits a setting but `None` explicitly disables it, document all three supported choices: “Possible values are `Automatic`, `Manual`, and `None`.”
+- A computed-only result can return `None`. Describe what it reports without listing enum choices. For a nested output, verify that the example produces the referenced block and supports the chosen access syntax. A disabled flag alone does not establish whether the block exists.
 
 ### Example Configuration Strategy
 

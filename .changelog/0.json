@@ -198,5 +198,20 @@
     "section": "Enhancements",
     "tag": "Review",
     "body": "Standalone documentation reviews show severity, impact, evidence and suggested changes in the same format as code reviews. Each issue points to a numbered fix, and only reviews that need changes offer a patch."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Check generated and reviewed code for missing default conversions, even when an SDK validator supplies the choices. Preserve explicit settings, disabled blocks with meaningful values, and computed results. SKU support alone does not imply enablement."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Check Oxford commas in prose and enum lists even when the schema is unavailable. Documentation examples distinguish omitted inputs from explicit choices and reported values."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Reject empty nested blocks without rejecting explicit false values. Check tier and parent changes so unsupported requests are reported rather than silently disabled."
   }
 ]

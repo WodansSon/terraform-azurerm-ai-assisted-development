@@ -192,6 +192,10 @@ It is the rule that tells the auditor to load the scoped Go instructions and ski
 
 Under [IMPL-EVID-002](../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002-use-nearby-implementations-before-inventing-new-patterns), authoring and both review modes check whether a nearby example fits the target operation. For example, a shared SDK enum can include values that only one endpoint accepts. Rejecting those values on another endpoint is correct when its API excludes them. A difference alone is not a finding.
 
+Under [IMPL-SCHEMA-008](../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-008-represent-azure-none-style-defaults-as-omissionnull-in-schema-design), authoring and both review modes check for missing conversions even when only an SDK enum validator changes. Exposing an omission-equivalent `None` on a new argument is an Issue. Preserve a distinct choice, a supported legacy input, or a computed-only result. The [worked examples](../.github/instructions/schema-patterns.instructions.md#enhanced-none-value-conversion-pattern) show when disabling a feature preserves its other settings.
+
+For [optional nested blocks](../.github/instructions/schema-patterns.instructions.md#optional-blocks-and-capability-checks), `IMPL-SCHEMA-010` distinguishes an omitted block, an empty block, and a configured `false`. A required parent field does not validate a child block. Reviewers also check whether a change to the parent or tier alone could silently discard a requested setting.
+
 On current AzureRM, a new managed resource starts in its own typed package, even next to flat typed siblings. `IMPL-WF-001B` preserves the registered layout during maintenance. The [paired layouts](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show both. When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
 Authoring and both review modes use [IMPL-WF-001C](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation) to identify one owner for equivalent behavior. The [helper filenames](../.github/instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package) are toolkit conventions for new split packages and explicit layout migrations, not upstream merge requirements or a reason to rearrange existing files during maintenance.
@@ -229,7 +233,7 @@ In practice, they require the workflow to:
 - start new or materially changed variant-constrained ownership reviews with ownership-boundary and lifecycle-symmetry checks before secondary polish findings such as metadata filtering or test-shape completeness
 - build the matrix early but validate standards-dependent completion only after the relevant scoped guidance is loaded
 - model issue-class completion explicitly, including not-applicable issue classes, instead of inferring that state only from prose
-- account for `raw-config-safety` on each changed AzureRM Go implementation row and across the review. Record safe reads as checked, explain when no read is affected and link each distinct finding before routing onward
+- account for `raw-config-safety` and `default-mapping` independently on each changed AzureRM Go implementation row and across the review. Record compliant paths, explain inapplicable checks, and link each distinct finding before routing onward
 - treat the router validation sub-phase as the canonical completion gate rather than relying on orchestration prose alone
 - block architect, skeptic, advocate, and moderator routing until the coverage matrix is complete
 - fail closed if an evidence-backed concern was discovered but no structured handoff record ID was emitted for it before routed roles begin
@@ -431,7 +435,7 @@ These IDs come from `.github/instructions/documentation-compliance-contract.inst
 | `DOCS-NOTE-*` | Notes | Required note blocks, note severity, formatting, and de-duplication |
 | `DOCS-ARG-*` | Arguments Reference | Field coverage, ordering, defaults, and validation wording |
 | `DOCS-ATTR-*` | Attributes Reference | Computed field coverage and ordering |
-| `DOCS-WORD-*` | Wording | Canonical phrasing such as ForceNew and enum wording |
+| `DOCS-WORD-*` | Wording | ForceNew and enum phrasing. For [Oxford commas](../.github/instructions/documentation-compliance-contract.instructions.md#docs-word-005-oxford-comma-for-lists) in prose lists of three or more items, the page text is sufficient evidence, even without a schema. |
 | `DOCS-TIMEOUT-*` | Timeouts | Timeouts formatting and readability |
 | `DOCS-LINK-*` | Links | Link correctness and hygiene |
 | `DOCS-SEC-*` | Security | Secret exposure or unsafe examples |

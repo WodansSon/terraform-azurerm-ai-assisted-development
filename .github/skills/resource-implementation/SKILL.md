@@ -134,6 +134,8 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - Use singular names for configured object blocks and plural names for primitive or computed multi-value collections.
    - Use consistent validation and error message formats.
    - Apply `IMPL-SCHEMA-005` to the changed constraint. Look for matching validators and inline compositions before distinguishing a short local check from a complex service-local validator.
+   - For [optional blocks](../../instructions/schema-patterns.instructions.md#optional-blocks-and-capability-checks), apply `IMPL-SCHEMA-010` at each level. Check resulting combinations under `IMPL-SCHEMA-001` even when only a parent or tier changes.
+   - Before choosing a validator or default, apply `IMPL-SCHEMA-008` and `IMPL-SCHEMA-004` to the field and the actual SDK values, even when no [default mapping](../../instructions/schema-patterns.instructions.md#the-none-value-pattern) exists. Trace omission, explicit choices, and removal through requests and refreshed state. Preserve existing inputs during maintenance and migration.
    - For `CustomizeDiff`, diff suppression and their helpers, follow `IMPL-SCHEMA-013` from each caller to the [raw value](../../instructions/azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern) it reads. Verify the receiver, permitted access path, lookup diagnostics and guards, including after moving a check.
    - Trace each ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers](../../instructions/implementation-guide.instructions.md#resource-id-management) separately, including scopes, before writing canonical state.
 

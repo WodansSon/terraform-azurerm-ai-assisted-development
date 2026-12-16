@@ -202,8 +202,7 @@ The patterns, lengths and enum values below illustrate individual fields, not Az
 
 ### SDK Enum Helpers Should Be Preferred When They Match Reality
 
-- If the SDK exposes `PossibleValuesFor...` for the field and those values match the real accepted set for the resource, use that helper in `validation.StringInSlice(...)` rather than copying the values by hand.
-- If the SDK helper is broader than what the specific resource or API path actually accepts, narrow the validation list to the evidence-backed subset instead of importing the whole helper uncritically.
+- Apply `IMPL-SCHEMA-004` to the Terraform choices. For example, if `PossibleValuesFor...` includes the redundant default in the [omission example](#the-none-value-pattern), use the two configurable SDK constants instead. If omission inherits a policy but `None` explicitly disables it, keep that choice. The name alone does not decide.
 - Do not pull enum values from unrelated services or discriminator branches into a field's validator just because they happen to exist in the same SDK namespace.
 
 ### Validation Placement
@@ -296,126 +295,69 @@ For the authoritative preview-field requirement, see `IMPL-SCHEMA-007` in `.gith
 
 ### The "None" Value Pattern
 
-For the authoritative `None`/`Off`/`Default` requirement, see `IMPL-SCHEMA-008` in `.github/instructions/implementation-compliance-contract.instructions.md`.
-
-**Modern Approach (Preferred) - Exclude "None" from validation:**
+Under `IMPL-SCHEMA-008` in the [implementation contract](./implementation-compliance-contract.instructions.md), first identify what omission means for this field. In the contributor guide's `shutdown_on_idle` example, the two active modes are configurable and `None` is the API spelling of no selection. Assume a `*string` property, an empty decoded string for omission and a service that accepts `None` to reset this field. These fragments use an illustrative `azureapi` package.
 
 ```go
-// Schema excludes the "None" value - users omit the field instead
 "shutdown_on_idle": {
     Type:     pluginsdk.TypeString,
     Optional: true,
     ValidateFunc: validation.StringInSlice([]string{
         string(azureapi.ShutdownOnIdleModeUserAbsence),
         string(azureapi.ShutdownOnIdleModeLowUsage),
-        // Note: While the "None" value exists it is handled in the Create/Update and Read functions.
-        // NOT exposed in validation
-        // string(azureapi.ShutdownOnIdleModeNone),
     }, false),
 },
 ```
 
-**Implementation in Create/Update:**
-```go
-// Convert Terraform null to Azure "None"
-shutdownOnIdle := string(azureapi.ShutdownOnIdleModeNone)
-if model.ShutdownOnIdle != "" {
-    shutdownOnIdle = model.ShutdownOnIdle
-}
+**Create or a change to this field:** Assign the value on the writable model. On an unrelated update leave the retrieved field alone.
 
-properties := azureapi.ServiceProperties{
-    ShutdownOnIdle: &shutdownOnIdle,
+```go
+shutdownOnIdle := model.ShutdownOnIdle
+if shutdownOnIdle == "" {
+    shutdownOnIdle = string(azureapi.ShutdownOnIdleModeNone)
 }
+properties.ShutdownOnIdle = pointer.To(shutdownOnIdle)
 ```
 
-**Implementation in Read:**
+**Read and import:** Only the configurable argument uses this conversion. For a computed-only string, `pointer.From(props.ShutdownOnIdle)` would retain the returned `None`. The empty Go string below is the model's representation of no selection, not a test for Terraform null during planning.
+
 ```go
-// Convert Azure "None" back to Terraform null
-shutdownOnIdle := ""
-if props.ShutdownOnIdle != nil && *props.ShutdownOnIdle != string(azureapi.ShutdownOnIdleModeNone) {
-    shutdownOnIdle = *props.ShutdownOnIdle
+model.ShutdownOnIdle = pointer.From(props.ShutdownOnIdle)
+if model.ShutdownOnIdle == string(azureapi.ShutdownOnIdleModeNone) {
+    model.ShutdownOnIdle = ""
 }
-model.ShutdownOnIdle = shutdownOnIdle
 ```
 
 ### Enhanced "None" Value Conversion Pattern
 
-**Advanced Conversion Logic for Complex Azure APIs:**
-When Azure APIs use complex enum states beyond simple "None" values, implement comprehensive state mapping:
+**Normalize the field, not its siblings.** Suppose a singleton block has a required `enabled` boolean and an optional `mode`. A missing object means no block. A disabled object can retain its mode, and `None` means only that no mode was selected. Here the illustrative API returns a boolean and a pointer to a string enum.
 
 ```go
-// Complex Azure API state mapping
-func ExpandAdvancedFeature(input []interface{}) *azureapi.AdvancedFeature {
-    // Handle multiple "disabled" states from Azure API
-    defaultState := &azureapi.AdvancedFeature{
-        State: pointer.To(azureapi.FeatureStateDisabled),
-        Mode:  pointer.To(azureapi.FeatureModeNone),
-        Level: pointer.To(azureapi.FeatureLevelOff),
-    }
-
-    if len(input) == 0 || input[0] == nil {
-        return defaultState
-    }
-
-    raw := input[0].(map[string]interface{})
-
-    return &azureapi.AdvancedFeature{
-        State: pointer.To(azureapi.FeatureStateEnabled),
-        Mode:  pointer.To(azureapi.FeatureMode(raw["mode"].(string))),
-        Level: pointer.To(azureapi.FeatureLevel(raw["level"].(string))),
-    }
-}
-
-// Complex flatten with multiple "None" equivalents
-func FlattenAdvancedFeature(input *azureapi.AdvancedFeature) []interface{} {
+func flattenFeature(input *azureapi.Feature) []FeatureModel {
     if input == nil {
-        return make([]interface{}, 0)
+        return []FeatureModel{}
     }
 
-    // Multiple conditions that represent "disabled/none" state
-    isDisabled := pointer.From(input.State) == azureapi.FeatureStateDisabled ||
-                  pointer.From(input.Mode) == azureapi.FeatureModeNone ||
-                  pointer.From(input.Level) == azureapi.FeatureLevelOff
-
-    if isDisabled {
-        return make([]interface{}, 0)
+    mode := pointer.FromEnum(input.Mode)
+    if mode == string(azureapi.FeatureModeNone) {
+        mode = ""
     }
 
-    return []interface{}{
-        map[string]interface{}{
-            "mode":  string(pointer.From(input.Mode)),
-            "level": string(pointer.From(input.Level)),
-        },
-    }
+    return []FeatureModel{{Enabled: input.Enabled, Mode: mode}}
 }
 ```
 
-**Conditional "None" Pattern with Dependencies:**
-```go
-// Complex conditional "None" handling
-func ExpandConditionalFeature(input []interface{}, skuTier string) *azureapi.ConditionalFeature {
-    // Default varies by SKU tier
-    var defaultState azureapi.FeatureState
-    switch skuTier {
-    case "Premium":
-        defaultState = azureapi.FeatureStateEnabled
-    default:
-        defaultState = azureapi.FeatureStateDisabled
-    }
+For this mapping, `false` with a configured mode keeps both values. `true` with `None` keeps the block enabled. Even `false` with `None` differs from no block. In contrast, the [rules-only wrapper](./azure-patterns.instructions.md#implementation-pattern-for-schema-flattening) exposes no independent switch: its disabled state represents no active rules.
 
-    if len(input) == 0 || input[0] == nil {
-        return &azureapi.ConditionalFeature{
-            State: pointer.To(defaultState),
-        }
-    }
+**Capability is not a default.** Suppose a tier supports a feature, omission inherits the service setting, and explicit `false` disables it. The tier determines whether the user may enable the feature, not whether the provider should send `true`.
 
-    raw := input[0].(map[string]interface{})
-    return &azureapi.ConditionalFeature{
-        State:  pointer.To(azureapi.FeatureStateEnabled),
-        Config: expandFeatureConfig(raw["config"].([]interface{})),
-    }
-}
-```
+| Case | Behavior for this example |
+| --- | --- |
+| Omitted on Create | Leave the property absent to inherit, even on a supported tier. |
+| Explicitly disabled | Send `false`, not an omitted property. Preserve that choice on refresh. |
+| Unrelated update | Preserve the existing selection. Do not recompute it from the tier. |
+| Removed after configuration | Use the operation's verified reset to restore inheritance. Check the serialized request, refresh and next plan. |
+
+If the schema instead defaults the argument to `false`, the effective Create value is already false. If the API returns only an effective boolean, that alone cannot distinguish inheritance from an explicit setting on import. Establish the mapping before promising a round trip. See [configuration presence](./azure-patterns.instructions.md#when-to-use-dgetrawconfig-vs-dget) and [update method selection](./azure-patterns.instructions.md#choosing-the-update-method).
 
 ### Advanced "Enabled" Property Handling Patterns
 
@@ -439,73 +381,41 @@ Tri-state nuance (for example `Enabled`/`Disabled`/`None` or `On`/`Off`/`None`):
         - `false` -> Azure `Disabled`
     - If `None` is a distinct, user-settable state (not representable as omission): a string enum may be justified, but the implementation must explicitly justify why a boolean cannot model the API semantics.
 
-**Dynamic Enable/Disable Based on Azure Service Capabilities:**
+### Optional blocks and capability checks
+
+Apply `IMPL-SCHEMA-010` in the [implementation contract](./implementation-compliance-contract.instructions.md) at each level. In these illustrative singleton lists, the switches are independent and omitted switches default to `false`. The block itself is optional. Supplying `false` counts as a selection; relying on both defaults inside an empty block does not.
+
 ```go
-// SKU-dependent enable patterns
 "advanced_security": {
     Type:     pluginsdk.TypeList,
     Optional: true,
     MaxItems: 1,
     Elem: &pluginsdk.Resource{
         Schema: map[string]*pluginsdk.Schema{
-            "threat_detection_enabled": {
-                Type:     pluginsdk.TypeBool,
-                Optional: true,
-                Default:  false,
+            "assessment_enabled": {
+                Type:         pluginsdk.TypeBool,
+                Optional:     true,
+                Default:      false,
+                AtLeastOneOf: []string{"advanced_security.0.assessment_enabled", "advanced_security.0.detection_enabled"},
             },
-            "vulnerability_assessment_enabled": {
-                Type:     pluginsdk.TypeBool,
-                Optional: true,
-                Default:  false,
-            },
-            "advanced_data_security_enabled": {
-                Type:     pluginsdk.TypeBool,
-                Optional: true,
-                Default:  false,
+            "detection_enabled": {
+                Type:         pluginsdk.TypeBool,
+                Optional:     true,
+                Default:      false,
+                AtLeastOneOf: []string{"advanced_security.0.assessment_enabled", "advanced_security.0.detection_enabled"},
             },
         },
     },
 },
 ```
 
-**Expand Function with SKU Validation:**
+**Capability checks:** Suppose only detection requires tier support. Under `IMPL-SCHEMA-001`, check the planned tier and `detection_enabled` together. Reject `true` on a known unsupported tier, including a tier downgrade while detection stays on. Do not disable assessment or reject `false` merely because enabling detection is unsupported. If the operation prohibits sending the property at all, check that different constraint instead. Use the target operation's evidence, not a list of tier names copied from another resource.
+
+For an unresolved tier or switch, follow the [plan-time checks](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern). Defer only the dependent decision and recheck it before writing. An expander that silently returns an all-disabled object hides the requested change.
+
+**Nested singletons:** Here `monitoring.enabled` is required when `monitoring` is present. The optional `logs` and `metrics` blocks each need their own group. Each `.0` crosses a `TypeList` with `MaxItems: 1`. These paths do not work through sets or repeated blocks.
+
 ```go
-func ExpandAdvancedSecurity(input []interface{}, skuName string) *azureapi.SecurityConfiguration {
-    // Base configuration with all features disabled
-    config := &azureapi.SecurityConfiguration{
-        ThreatDetection:      &azureapi.ThreatDetectionConfig{Enabled: pointer.To(false)},
-        VulnerabilityAssess:  &azureapi.VulnerabilityConfig{Enabled: pointer.To(false)},
-        AdvancedDataSecurity: &azureapi.AdvancedDataConfig{Enabled: pointer.To(false)},
-    }
-
-    if len(input) == 0 || input[0] == nil {
-        return config
-    }
-
-    raw := input[0].(map[string]interface{})
-
-    // Enable features based on configuration and SKU capabilities
-    if skuName == "Premium" || skuName == "BusinessCritical" {
-        if threatEnabled := raw["threat_detection_enabled"].(bool); threatEnabled {
-            config.ThreatDetection.Enabled = pointer.To(true)
-        }
-
-        if vulnEnabled := raw["vulnerability_assessment_enabled"].(bool); vulnEnabled {
-            config.VulnerabilityAssess.Enabled = pointer.To(true)
-        }
-
-        if advEnabled := raw["advanced_data_security_enabled"].(bool); advEnabled {
-            config.AdvancedDataSecurity.Enabled = pointer.To(true)
-        }
-    }
-
-    return config
-}
-```
-
-**Hierarchical Enable Pattern:**
-```go
-// Parent-child enable relationships
 "monitoring": {
     Type:     pluginsdk.TypeList,
     Optional: true,
@@ -516,48 +426,44 @@ func ExpandAdvancedSecurity(input []interface{}, skuName string) *azureapi.Secur
                 Type:     pluginsdk.TypeBool,
                 Required: true,
             },
-            "metrics": {
-                Type:     pluginsdk.TypeList,
-                Optional: true,
-                MaxItems: 1,
-                Elem: &pluginsdk.Resource{
-                    Schema: map[string]*pluginsdk.Schema{
-                        "enabled": {
-                            Type:     pluginsdk.TypeBool,
-                            Optional: true,
-                            Default:  false,
-                        },
-                        "retention_days": {
-                            Type:         pluginsdk.TypeInt,
-                            Optional:     true,
-                            Default:      30,
-                            ValidateFunc: validation.IntBetween(1, 365),
-                        },
-                    },
-                },
-            },
             "logs": {
                 Type:     pluginsdk.TypeList,
                 Optional: true,
                 MaxItems: 1,
                 Elem: &pluginsdk.Resource{
                     Schema: map[string]*pluginsdk.Schema{
-                        "enabled": {
-                            Type:     pluginsdk.TypeBool,
-                            Optional: true,
-                            Default:  false,
+                        "read_enabled": {
+                            Type:         pluginsdk.TypeBool,
+                            Optional:     true,
+                            Default:      false,
+                            AtLeastOneOf: []string{"monitoring.0.logs.0.read_enabled", "monitoring.0.logs.0.write_enabled"},
                         },
-                        "categories": {
-                            Type:     pluginsdk.TypeSet,
-                            Optional: true,
-                            Elem: &pluginsdk.Schema{
-                                Type: pluginsdk.TypeString,
-                                ValidateFunc: validation.StringInSlice([]string{
-                                    "Audit",
-                                    "Performance",
-                                    "Security",
-                                }, false),
-                            },
+                        "write_enabled": {
+                            Type:         pluginsdk.TypeBool,
+                            Optional:     true,
+                            Default:      false,
+                            AtLeastOneOf: []string{"monitoring.0.logs.0.read_enabled", "monitoring.0.logs.0.write_enabled"},
+                        },
+                    },
+                },
+            },
+            "metrics": {
+                Type:     pluginsdk.TypeList,
+                Optional: true,
+                MaxItems: 1,
+                Elem: &pluginsdk.Resource{
+                    Schema: map[string]*pluginsdk.Schema{
+                        "latency_enabled": {
+                            Type:         pluginsdk.TypeBool,
+                            Optional:     true,
+                            Default:      false,
+                            AtLeastOneOf: []string{"monitoring.0.metrics.0.latency_enabled", "monitoring.0.metrics.0.request_count_enabled"},
+                        },
+                        "request_count_enabled": {
+                            Type:         pluginsdk.TypeBool,
+                            Optional:     true,
+                            Default:      false,
+                            AtLeastOneOf: []string{"monitoring.0.metrics.0.latency_enabled", "monitoring.0.metrics.0.request_count_enabled"},
                         },
                     },
                 },
@@ -567,53 +473,16 @@ func ExpandAdvancedSecurity(input []interface{}, skuName string) *azureapi.Secur
 },
 ```
 
-**Hierarchical Expand Function:**
-```go
-func ExpandMonitoringConfiguration(input []interface{}) *azureapi.MonitoringConfiguration {
-    if len(input) == 0 || input[0] == nil {
-        return &azureapi.MonitoringConfiguration{
-            Enabled: pointer.To(false),
-            Metrics: &azureapi.MetricsConfig{Enabled: pointer.To(false)},
-            Logs:    &azureapi.LogsConfig{Enabled: pointer.To(false)},
-        }
-    }
+`monitoring { enabled = false }` is not empty. Adding `logs {}` makes it invalid even if `metrics` is configured. `ExactlyOneOf` would incorrectly prohibit two switches in the same child.
 
-    raw := input[0].(map[string]interface{})
+**Request and state:** The schema does not establish the service's parent-child behavior. Compare these cases against the [default mapping example](#enhanced-none-value-conversion-pattern) and the actual writable API model:
 
-    config := &azureapi.MonitoringConfiguration{
-        Enabled: pointer.To(raw["enabled"].(bool)),
-        Metrics: &azureapi.MetricsConfig{Enabled: pointer.To(false)},
-        Logs:    &azureapi.LogsConfig{Enabled: pointer.To(false)},
-    }
-
-    // Only process child configurations if parent is enabled
-    if config.Enabled != nil && *config.Enabled {
-        if metricsRaw, exists := raw["metrics"]; exists {
-            metricsList := metricsRaw.([]interface{})
-            if len(metricsList) > 0 && metricsList[0] != nil {
-                metrics := metricsList[0].(map[string]interface{})
-                config.Metrics = &azureapi.MetricsConfig{
-                    Enabled:       pointer.To(metrics["enabled"].(bool)),
-                    RetentionDays: pointer.To(int32(metrics["retention_days"].(int))),
-                }
-            }
-        }
-
-        if logsRaw, exists := raw["logs"]; exists {
-            logsList := logsRaw.([]interface{})
-            if len(logsList) > 0 && logsList[0] != nil {
-                logs := logsList[0].(map[string]interface{})
-                config.Logs = &azureapi.LogsConfig{
-                    Enabled:    pointer.To(logs["enabled"].(bool)),
-                    Categories: expandStringSet(logs["categories"].(*pluginsdk.Set).List()),
-                }
-            }
-        }
-    }
-
-    return config
-}
-```
+| Transition | Evidence to check |
+| --- | --- |
+| Omit `monitoring` on Create | Does the operation accept absence, require an explicit disabled object, or inherit a setting? |
+| Disable the parent with configured children | If the API retains their settings, preserve those selections through expansion and Read. If it forbids them, validate the combination instead of dropping them. |
+| Remove only `logs` | Apply the verified reset to `logs` without resetting `metrics`. Preserve unrelated settings on the retrieved object. |
+| Remove the parent | Verify how the request clears prior settings and how Read represents the result. Compare the serialized request, refreshed state, and next plan under `IMPL-PATCH-001/002`. |
 
 ### SixPointOh Feature Flag Patterns
 

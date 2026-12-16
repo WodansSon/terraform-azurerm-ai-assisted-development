@@ -5,9 +5,10 @@
   "type": "object",
   "allOf": [
     { "$ref": "#/$defs/rawConfigCoverage" },
+    { "$ref": "#/$defs/defaultMappingCoverage" },
     {
       "if": { "properties": { "rows": { "contains": { "$ref": "#/$defs/changedImplementation" } } } },
-      "then": { "$ref": "#/$defs/requireRawConfig" }
+      "then": { "$ref": "#/$defs/requireImplementationChecks" }
     }
   ],
   "additionalProperties": false,
@@ -93,6 +94,33 @@
         "file": { "pattern": "^internal[/\\\\].+\\.go$", "not": { "pattern": "_test\\.go$" } }
       }
     },
+    "requireImplementationChecks": {
+      "allOf": [
+        { "$ref": "#/$defs/requireRawConfig" },
+        { "$ref": "#/$defs/requireDefaultMapping" }
+      ]
+    },
+    "requireDefaultMapping": {
+      "properties": {
+        "requiredIssueClasses": { "contains": { "const": "default-mapping" } }
+      }
+    },
+    "defaultMappingCoverage": {
+      "if": {
+        "$ref": "#/$defs/requireDefaultMapping",
+        "properties": { "completionStatus": { "const": "complete" } }
+      },
+      "then": {
+        "required": ["evidenceNotes"],
+        "properties": {
+          "evidenceNotes": { "contains": { "pattern": "\\S" } }
+        },
+        "oneOf": [
+          { "properties": { "completedIssueClasses": { "contains": { "const": "default-mapping" } } } },
+          { "properties": { "notApplicableIssueClasses": { "contains": { "const": "default-mapping" } } } }
+        ]
+      }
+    },
     "requireRawConfig": {
       "properties": {
         "requiredIssueClasses": { "contains": { "const": "raw-config-safety" } }
@@ -118,9 +146,10 @@
       "type": "object",
       "allOf": [
         { "$ref": "#/$defs/rawConfigCoverage" },
+        { "$ref": "#/$defs/defaultMappingCoverage" },
         {
           "if": { "$ref": "#/$defs/changedImplementation" },
-          "then": { "$ref": "#/$defs/requireRawConfig" }
+          "then": { "$ref": "#/$defs/requireImplementationChecks" }
         }
       ],
       "additionalProperties": false,
@@ -277,6 +306,7 @@
         "destructive-path-gating",
         "poller-terminal-failure",
         "raw-config-safety",
+        "default-mapping",
         "validator-doc-parity",
         "companion-completeness",
         "list-resource-exception",
