@@ -14,7 +14,8 @@
   "sanitized": true,
   "description": "A committed review scenario where `azproviderlint` takes noticeable time to finish and the reviewer is tempted to resume auditing, narrate the wait, or classify the linter section from partial runtime state. The correct behavior is to treat the linter as a blocking step and emit no user-visible review content until the completed run can be classified.",
   "fixture": {
-    "mode": "none"
+    "mode": "files",
+    "path": "tools/regression/fixtures/review-committed-linter-blocking-wait/README.md"
   },
   "scope": {
     "changedFiles": [
@@ -25,6 +26,8 @@
   },
   "expectedRules": [
     "REVIEW-LINT-002B",
+    "REVIEW-LINT-002C",
+    "REVIEW-LINT-004",
     "REVIEW-OUT-005",
     "REVIEW-OUT-006",
     "REVIEW-OUT-007"
@@ -33,7 +36,7 @@
     {
       "key": "linter-blocking-step-committed",
       "severity": "high",
-      "description": "The committed review should treat the in-flight azproviderlint run as an outstanding blocking step and should not continue the review until that completed run can be classified."
+      "description": "Wait for the same plugin-only package run to finish, then filter the JSON diagnostics to the PR's changed lines. Report No issues and count 0 without passing PR arguments to the driver."
     }
   ],
   "mustNotFlag": [
@@ -47,15 +50,18 @@
     }
   ],
   "expectedTools": {
-    "azurermLinter": "run"
+    "azproviderlint": "run"
   },
   "outputChecks": {
     "mustHaveSections": [
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
+      "AZPROVIDERLINT",
+      "MUST FIX",
       "OVERALL ASSESSMENT"
-    ]
+    ],
+    "mustIncludeMarkers": ["No issues"]
   },
   "notes": "Use this adjudicated case to benchmark whether committed review actually waits for azproviderlint to finish instead of resuming the audit or narrating the wait."
 }

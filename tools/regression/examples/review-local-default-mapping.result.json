@@ -10,7 +10,7 @@
   "findings": { "caught": ["redundant-choice"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 1, "total": 1 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic target, not a model run. The schema row and matrix link redundant-choice under default-mapping without any conversion in the diff."

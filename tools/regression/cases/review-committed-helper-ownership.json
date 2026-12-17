@@ -23,7 +23,7 @@
     { "key": "duplicate-drift", "description": "Do not repeat the proven defect as a Concern or a placement observation about the flattener." },
     { "key": "new-resource", "description": "Do not treat the move as a new resource, an SDK change or a state upgrade." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
     "mustIncludeMarkers": ["r_expand.go", "list.go", "Not ready to merge"],

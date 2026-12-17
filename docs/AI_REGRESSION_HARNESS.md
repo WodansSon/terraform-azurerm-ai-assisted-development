@@ -100,6 +100,16 @@ Each case should define:
 
 Cases should be sanitized fixtures, not live PR links.
 
+### Provider lint expectations
+
+Use `expectedTools.azproviderlint` in a case and `toolExecution.azproviderlint` in its result. These fields record driver invocation, not the [review report status](../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003-classify-completed-results).
+
+- `run`: the driver starts. Check the report separately: valid analysis yields `Issues found` or `No issues` on the selected lines. An analysis failure yields `Not run` even though the driver started.
+- `not-run`: the review stops before lint or a prerequisite prevents invocation.
+- `not-applicable`: no eligible Go lines exist or the task does not use review lint, such as PR drafting.
+
+Leave the result value empty only in an unfinished draft. Omit the key from both objects when a matrix deliberately spans different invocation expectations.
+
 ## Scoring Model
 
 The initial score model is weighted toward correctness over formatting.

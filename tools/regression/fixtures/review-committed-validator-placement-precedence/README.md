@@ -1,6 +1,6 @@
 # Sanitized Fixture: Committed Validator Placement Review
 
-This fixture is synthetic and sanitized for regression benchmarking.
+This synthetic branch review has no PR context. The checkout matches the branch head. The pinned `azproviderlint` v0.20.0 plugin completes with no diagnostics across `./internal/services/example` and `./internal/services/example/validate`.
 
 ## Scenario
 

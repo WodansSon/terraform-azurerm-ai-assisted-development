@@ -33,7 +33,7 @@ The new resource can adopt and delete foreign variants. Read also repopulates om
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: linter completed successfully for the in-scope provider Go files with no findings that change the review outcome
+- **Summary**: azproviderlint reported no findings on the selected PR lines
 
 ### 🎯 **MUST FIX**
 - None

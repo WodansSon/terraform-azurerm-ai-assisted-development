@@ -68,13 +68,13 @@ func processResourcesInParallel(ctx context.Context, resources []Resource) error
 
 ### Efficient State Management
 
+This sketch assumes the configured client and parsed ID are available, and the current response supplies all the state fields. Keep any additional lookups needed for fields the response omits.
+
 ```go
-// Minimize state reads and writes
 func (r ServiceResource) Read() sdk.ResourceFunc {
     return sdk.ResourceFunc{
         Timeout: 5 * time.Minute,
         Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            // Single API call for all resource data
             resp, err := client.Get(ctx, id)
             if err != nil {
                 if response.WasNotFound(resp.HttpResponse) {
@@ -83,7 +83,6 @@ func (r ServiceResource) Read() sdk.ResourceFunc {
                 return fmt.Errorf("retrieving %s: %+v", id, err)
             }
 
-            // Batch state updates
             state := buildCompleteState(resp.Model)
             return metadata.Encode(&state)
         },
@@ -116,45 +115,16 @@ func processResource(data interface{}) error {
 
 ### Caching Strategies
 
-```go
-// Implement intelligent caching
-type CachedClient struct {
-    client azure.Client
-    cache  map[string]CacheEntry
-    mutex  sync.RWMutex
-    ttl    time.Duration
-}
+Under `IMPL-WF-008`, distinguish reusing the [configured client](#reuse-the-configured-service-client) from reusing a previous response. A lock protects the map, not the accuracy of its contents.
 
-type CacheEntry struct {
-    Data      interface{}
-    ExpiresAt time.Time
-}
+| Example | Which result can the caller use? |
+| --- | --- |
+| List returns every field needed to flatten an item | Pass that item to the shared flattener (`IMPL-WF-001C`). A later Read is a separate observation. |
+| Update reads a model, changes a tag, and writes it | The pre-write model is not the result of the post-write Read. Refresh from the service even if the cache entry has not expired. |
+| Another client deletes the object | Invalidating only on local writes misses this change. A confirmed absence can remove a managed object from state, while a lookup requiring an existing object reports not found. A failed request is not proof of deletion. |
+| A readiness check requires consecutive successes | Each poll needs a new observation. Replaying one success can hide an intervening not-found response that should restart the count. |
 
-func (c *CachedClient) GetWithCache(ctx context.Context, id string) (interface{}, error) {
-    c.mutex.RLock()
-    if entry, exists := c.cache[id]; exists && time.Now().Before(entry.ExpiresAt) {
-        c.mutex.RUnlock()
-        return entry.Data, nil
-    }
-    c.mutex.RUnlock()
-
-    // Cache miss - fetch from Azure
-    data, err := c.client.Get(ctx, id)
-    if err != nil {
-        return nil, err
-    }
-
-    // Update cache
-    c.mutex.Lock()
-    c.cache[id] = CacheEntry{
-        Data:      data,
-        ExpiresAt: time.Now().Add(c.ttl),
-    }
-    c.mutex.Unlock()
-
-    return data, nil
-}
-```
+For a separate metadata cache, consider two configured clients looking up the same name in different environments. If their answers can differ, isolate those entries. Check how the metadata is refreshed and whether a lookup started before invalidation can publish an obsolete result afterward. Knowing an endpoint does not establish that the object still exists.
 
 ## Monitoring & Observability Patterns
 
@@ -200,28 +170,25 @@ func collectMetrics(operation string, duration time.Duration, success bool) {
 
 ### Resource Dependency Optimization
 
-```go
-// Optimize resource creation order
-func optimizeResourceCreation(resources []Resource) []Resource {
-    // Topological sort based on dependencies
-    graph := buildDependencyGraph(resources)
-    return topologicalSort(graph)
-}
+Under `IMPL-WF-009`, distinguish Terraform's graph from the API calls inside a provider operation. For example, a consumer may require a permission grant to exist without reading any of its attributes. This minimal HCL models that hidden dependency using Terraform's built-in resources:
 
-// Parallel resource creation where possible
-func createResourcesInParallel(ctx context.Context, resources []Resource) error {
-    dependencyLevels := groupByDependencyLevel(resources)
+```hcl
+resource "terraform_data" "grant" {}
 
-    for _, level := range dependencyLevels {
-        // Create resources at same dependency level in parallel
-        if err := processLevelInParallel(ctx, level); err != nil {
-            return err
-        }
-    }
-
-    return nil
+resource "terraform_data" "consumer" {
+  depends_on = [terraform_data.grant]
 }
 ```
+
+When creating both, Terraform completes `grant` before starting `consumer`. When destroying both, it completes destruction of `consumer` before destroying `grant`. The `depends_on` meta-argument orders Terraform operations; it does not verify that a remote service has finished propagating a change.
+
+| Example | Who orders the work? |
+| --- | --- |
+| A standalone child references its parent's name | Terraform infers the dependency from the expression, not from matching name strings. No additional `depends_on` is needed for that dependency. The parent callback does not create the standalone child. |
+| An inline setting uses a separate endpoint that requires the parent to exist | The provider completes the parent write and checks its result before applying the configured setting. If polling fails, return the error without starting the dependent request (`IMPL-WF-007`). |
+| Two associations reference the same parent but write different fields through its full PUT | Terraform can schedule both. If both read the original model, the second payload can omit the first change. Where the provider coordinates writers with a shared lock, read the current model under that lock and keep it through the write. Locking only the PUT leaves the stale read intact. |
+
+For an inline collection with a standalone alternative, compare a parent-only tag update with explicit removal. In a schema where omission leaves the collection unmanaged and `[]` requests removal, the tag update preserves the remote collection and the explicit clear sends an empty collection. Verify those semantics for the target; `Optional` + `Computed` alone does not establish them. Ordering two competing owners with `depends_on` does not resolve the conflict.
 
 ### Large-Scale Resource Management
 
@@ -253,35 +220,35 @@ func processLargeResourceSet(ctx context.Context, resources []Resource) error {
 
 ### Memory-Efficient Data Processing
 
+Under `IMPL-WF-010`, trace where the results accumulate. Suppose the first page contains A, an empty second page links to a third, and the last page contains B and C. An unfiltered query for all items returns A, B, and C. If the third request fails, A alone is not a successful answer.
+
+| Observed interface | How to handle the result |
+| --- | --- |
+| `ListComplete` returns `Items` and its underlying `List` uses an `ExecutePaged` implementation that combines pages | Both calls already collect the results. Iterating the slice or delivering it through `stream.Results` does not turn the Azure request into a streaming read. Check the request error before using the items. |
+| A `Complete` helper returns an iterator positioned on the first item | After checking the initial error, read `Value()` while `NotDone()` is true. Check `NextWithContext(ctx)` after each item. Let the iterator handle continuation links. A data source that encodes all items still retains the mapped collection. |
+| `io.Reader.Read` returns `n > 0` with `io.EOF` | Consume `buf[:n]` before handling the error. Preserve non-EOF failures too. A custom batch reader may have different rules; check its contract. |
+
+For a Terraform List, distinguish a request made before `List` returns from one made later by `stream.Results`. If the wrapper defers `cancel()` in `List`, capture the deadline there, before assigning the iterator:
+
 ```go
-// Stream processing for large datasets
-func processLargeDataset(ctx context.Context, dataSource DataSource) error {
-    reader := dataSource.NewReader()
-    defer reader.Close()
-
-    // Process in streaming fashion
-    for {
-        batch, err := reader.ReadBatch(1000) // Read in batches
-        if err == io.EOF {
-            break
-        }
-        if err != nil {
-            return fmt.Errorf("reading batch: %+v", err)
-        }
-
-        if err := processBatch(ctx, batch); err != nil {
-            return fmt.Errorf("processing batch: %+v", err)
-        }
-
-        // Force garbage collection periodically
-        if reader.Position()%10000 == 0 {
-            runtime.GC()
-        }
-    }
-
-    return nil
+deadline, ok := ctx.Deadline()
+if !ok {
+	sdk.SetResponseErrorDiagnostic(stream, "internal-error", errors.New("context had no deadline"))
+	return
 }
 ```
+
+Inside that iterator, before the first deferred API request:
+
+```go
+listCtx, cancel := context.WithDeadline(context.Background(), deadline)
+defer cancel()
+```
+
+Pass `listCtx` to those requests. Deriving it from the cancelled context would cancel it immediately. This preserves the deadline, not the original cancellation signal. If a lookup fails, push the error diagnostic and return. After a successful result, `if !push(result) { return }` prevents further lookups when the consumer stops.
+
+Compare heap profiles at the same query scope and result size before changing buffering. `runtime.GC()` blocks the caller and cannot reclaim a slice the iterator still needs.
+
 ---
 
 <!-- PERFORMANCE-OPTIMIZATION-EOF -->

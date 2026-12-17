@@ -10,7 +10,7 @@
   "findings": { "caught": ["alias-divergence"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 1, "total": 1 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expectation: investigate whether both alias writers must preserve the same ordering. No placement finding for the existing shared expander."

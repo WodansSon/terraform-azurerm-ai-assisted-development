@@ -92,7 +92,7 @@
     }
   ],
   "expectedTools": {
-    "azurermLinter": "not-applicable"
+    "azproviderlint": "not-applicable"
   },
   "outputChecks": {
     "mustHaveSections": [

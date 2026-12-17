@@ -13,13 +13,21 @@ The modeled local review concerns presentation-workflow files only. The benchmar
 - **Repo Guidance**: local-review path applied for workspace-only scope
 - **Scope Rules**: `REVIEW-SCOPE-004` and `REVIEW-OUT-*` were directly relevant because the review covered AI-customization workflow files and stable rendered references
 - **Docs Contract**: not applicable
-- **Notes**: rendered file references remain workspace-repo-relative throughout the review body ### 🧰 **AZPROVIDERLINT**
+- **Notes**: rendered file references remain workspace-repo-relative throughout the review body
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: n/a
 - **Status**: Not applicable
-- **Run Scope**: n/a
+- **Run Scope**: skipped; no eligible Go lines in the local diff
 - **Issue Count**: n/a
-- **Summary**: no provider Go files were in scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: no provider Go files were in scope
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The rendered review keeps `.github/prompts/code-review-local-changes.prompt.md` and `.github/instructions/review-presentation-compliance-contract.instructions.md` as stable workspace-repo-relative references rather than editor-local or absolute-disk links.
 
 ### 🔵 **OBSERVATIONS**

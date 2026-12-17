@@ -12,13 +12,21 @@ The modeled pull request requires the deterministic coverage matrix to distingui
 - **Repo Guidance**: the review-coordinator validation phase treated row-level and top-level issue classes as satisfied only when they were explicitly completed or explicitly marked not applicable with current-run evidence
 - **Scope Rules**: matrix completion did not rely on prose-only implication for issue-class state
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
-- **Notes**: the review tracked row-level and top-level `notApplicableIssueClasses` explicitly instead of leaving those states implicit ### 🧰 **AZPROVIDERLINT**
+- **Notes**: the review tracked row-level and top-level `notApplicableIssueClasses` explicitly instead of leaving those states implicit
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: v0.20.0
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: azproviderlint reported no findings on the selected PR lines
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The structured completion model now distinguishes completed issue classes from explicitly not-applicable issue classes instead of relying on row-level prose interpretation.
 
 ### 🔵 **OBSERVATIONS**

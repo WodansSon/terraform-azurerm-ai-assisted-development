@@ -10,7 +10,7 @@
   "findings": { "caught": ["retained-attachment", "unknown-replica"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 2, "total": 2 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expected outcome: one proven leak and one separate uncertainty. Both justified exceptions are acknowledged."

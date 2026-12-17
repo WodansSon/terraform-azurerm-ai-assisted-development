@@ -22,6 +22,6 @@
   "mustNotFlag": [
     { "key": "distinct-or-legacy", "description": "Do not remove explicit disabling or break the legacy input." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-008", "None", "ReportedMode", "Not ready to merge"] }
 }

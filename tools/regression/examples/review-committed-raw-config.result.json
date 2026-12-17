@@ -10,7 +10,7 @@
   "findings": { "caught": ["unknown-list", "unsafe-name"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 2, "total": 2 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expectation: raw-config-safety links unknown-list and unsafe-name at both levels. Only the LengthInt and AsString panics are visible Issues. The coverage check is internal."

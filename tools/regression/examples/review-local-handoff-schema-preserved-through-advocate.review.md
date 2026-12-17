@@ -14,13 +14,21 @@ The change introduces a shared handoff schema for routed review roles and thread
 - **Repo Guidance**: AI-customization review scope applied for `.github/prompts/**` and `.github/instructions/**`
 - **Scope Rules**: `REVIEW-SCOPE-004`, `REVIEW-HANDOFF-*`, `REVIEW-SKEP-002`, and `REVIEW-ADV-005` were directly relevant because the change defines a workflow schema and routes it through skeptic and advocate behavior
 - **Docs Contract**: not applicable
-- **Notes**: the routed architect, skeptic, and advocate passes all ran because the local review prompt now treats the schema-backed handoff as workflow machinery ### 🧰 **AZPROVIDERLINT**
+- **Notes**: the routed architect, skeptic, and advocate passes all ran because the local review prompt now treats the schema-backed handoff as workflow machinery
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: n/a
 - **Status**: Not applicable
-- **Run Scope**: n/a
+- **Run Scope**: skipped; no eligible Go lines in the local diff
 - **Issue Count**: n/a
-- **Summary**: no provider Go files are in scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: no provider Go files are in scope
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The change creates one concrete runtime JSON schema for routed-role findings instead of leaving the handoff shape as prompt-only prose.
 
 ### 🔵 **OBSERVATIONS**

@@ -18,6 +18,8 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Basic Field Types
 
+The [timeout example](#consistency-across-resources) assumes a hypothetical service that accepts every whole second from 1 through 3600. These limits are not provider defaults.
+
 ```go
 // Required string field with validation
 "name": {
@@ -35,7 +37,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 },
 
 // Optional integer with range validation
-"timeout_seconds": {
+"timeout_in_seconds": {
     Type:         pluginsdk.TypeInt,
     Optional:     true,
     ValidateFunc: validation.IntBetween(1, 3600),
@@ -196,9 +198,9 @@ The patterns, lengths and enum values below illustrate individual fields, not Az
 ### Fallback Validators Should Stay Exceptional
 
 - Treat `validation.StringIsNotEmpty` as the floor, not the goal. Use it only when no stronger evidence-backed pattern, enum, length rule, resource ID validator, or format validator can be established.
-- Treat `validation.IntAtLeast(...)` the same way for numeric fields. If the API or existing provider behavior defines a bounded range or explicit set of valid values, encode that real constraint instead of a one-sided minimum check.
+- Apply `IMPL-SCHEMA-003` to numeric fields. For example, `validation.IntAtLeast(1)` fits a positive count with no upper bound. It would also accept `4` for the `replica_count` above, which allows only specific counts.
 - For `name`-like fields, prefer concrete length and character-set validation. For resource references, prefer `commonids` or resource-specific SDK validators. For URLs, IPs, durations, percentages, and sizes, prefer the corresponding format-specific validators.
-- If all available evidence only proves non-empty or minimum-only semantics, document that as the fallback rationale rather than implying the generic validator is ideal.
+- If the maximum is unclear, identify the missing service evidence rather than guessing a limit or assuming there is none.
 
 ### SDK Enum Helpers Should Be Preferred When They Match Reality
 
@@ -486,209 +488,105 @@ For an unresolved tier or switch, follow the [plan-time checks](./azure-patterns
 
 ### SixPointOh Feature Flag Patterns
 
-**Breaking Changes and Deprecation Management:**
+**One setting, two Terraform names.** Start with the [optional boolean schema](./api-evolution-patterns.instructions.md#worked-example-rename-an-optional-boolean) under `IMPL-SCHEMA-019`. The same entries belong in typed `Arguments()` or an existing untyped resource's `Schema`. In 5.x both names are `Optional` and `Computed`, with reciprocal conflicts. In 6.0 only `scaling_enabled` remains, defaulting to `false`. This is a name-only change, not two Azure properties.
 
-The `SixPointOh` feature flag system allows controlled introduction of breaking changes during development of major provider versions. This system is essential for managing deprecations and breaking changes in a controlled way.
+In this example omission on Create means `false` in both modes. During a 5.x update, omission of both names retains the existing setting. Verify those assumptions for the target. Use the checkout's [release flag](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/features/six_point_oh.go) only with disposable test state. `ARM_SIXPOINTZERO_BETA=true` can irreversibly change state; never enable it in production.
 
-**Key Functions:**
+**Write the configured value.** In Create and Update, the [configuration check](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/explicitly_null_config.go) distinguishes a configured legacy `false` from an omitted argument. An alias populated by Read is not evidence of configuration. These are apply-time fragments for known inputs, not plan checks or complete callbacks.
+
+For an existing untyped implementation, use the registered callback's `d`:
+
 ```go
-import "github.com/hashicorp/terraform-provider-azurerm/internal/features"
-
-// Check if running in 6.0 mode
-if features.SixPointOh() {
-    // Breaking change behavior for 6.0
+func expandScalingEnabled(d *pluginsdk.ResourceData) bool {
+    if !features.SixPointOh() && !pluginsdk.IsExplicitlyNullInConfig(d, "enable_scaling") {
+        return d.Get("enable_scaling").(bool)
+    }
+    return d.Get("scaling_enabled").(bool)
 }
 ```
 
-**Untyped Resource Schema Deprecation Pattern:**
+For a typed resource, after a successful `metadata.Decode(&model)`, use `model.scalingEnabled(metadata.ResourceData)`. These are the relevant fields of the existing model:
+
 ```go
-// Schema with conditional deprecated fields (untyped resources)
-func resourceServiceSchema() map[string]*pluginsdk.Schema {
-    schema := map[string]*pluginsdk.Schema{
-        "name": {
-            Type:     pluginsdk.TypeString,
-            Required: true,
-            ForceNew: true,
-        },
-        "new_field": {
-            Type:     pluginsdk.TypeString,
-            Optional: true,
-        },
-    }
+type ExampleItemModel struct {
+    ScalingEnabled bool `tfschema:"scaling_enabled"`
+    EnableScaling  bool `tfschema:"enable_scaling,removedInNextMajorVersion"`
+}
 
-    // Add deprecated fields conditionally - placed after main schema
-    if !features.SixPointOh() {
-        schema["legacy_field"] = &pluginsdk.Schema{
-            Type:       pluginsdk.TypeString,
-            Optional:   true,
-            Deprecated: "This field will be removed in v6.0. Use `new_field` instead.",
-        }
+func (m ExampleItemModel) scalingEnabled(d *pluginsdk.ResourceData) bool {
+    if !features.SixPointOh() && !pluginsdk.IsExplicitlyNullInConfig(d, "enable_scaling") {
+        return m.EnableScaling
     }
-
-    return schema
+    return m.ScalingEnabled
 }
 ```
 
-**Typed Resource Schema Deprecation Pattern:**
+Use the appropriate selector on Create and reuse it on Update. For a writable `*bool` property, assign `pointer.To(enabled)` even when `enabled` is `false`. On Update, change that property on the retrieved model only when the setting changes. Check both keys while both exist:
+
 ```go
-// Schema with conditional deprecated fields (typed resources)
-func (r ServiceNameResource) Arguments() map[string]*pluginsdk.Schema {
-    arguments := map[string]*pluginsdk.Schema{
-        "name": {
-            Type:     pluginsdk.TypeString,
-            Required: true,
-            ForceNew: true,
-        },
-        "new_field": {
-            Type:     pluginsdk.TypeString,
-            Optional: true,
-        },
-    }
-
-    // Add deprecated fields conditionally - placed after main schema
-    if !features.SixPointOh() {
-        arguments["legacy_field"] = &pluginsdk.Schema{
-            Type:       pluginsdk.TypeString,
-            Optional:   true,
-            Deprecated: "This field will be removed in v6.0. Use `new_field` instead.",
-        }
-    }
-
-    return arguments
-}
+changed := d.HasChange("scaling_enabled") || (!features.SixPointOh() && d.HasChange("enable_scaling"))
 ```
 
-**Untyped Resource Implementation Patterns:**
+For example, after refresh both aliases might hold `true`. If the practitioner now sets `enable_scaling = false`, the unchanged replacement value must not mask that update. The reverse applies when changing the replacement. Check removal separately: the 6.0 default can produce a change that the 5.x computed fields did not.
+
+**Read and import.** After handling lookup errors and checking the response model, map the returned boolean to both supported names, regardless of which name was configured. Import has no configuration to select from. For an untyped resource:
+
 ```go
-// Conditional behavior in resource operations (untyped)
-func resourceServiceNameCreate(ctx context.Context, d *pluginsdk.ResourceData, meta interface{}) error {
-    properties := &serviceapi.Properties{
-        Name: d.Get("name").(string),
+func setScalingEnabled(d *pluginsdk.ResourceData, enabled bool) error {
+    if err := d.Set("scaling_enabled", enabled); err != nil {
+        return fmt.Errorf("setting `scaling_enabled`: %+v", err)
     }
-
-    // Use new field in 6.0, legacy field in 5.x
-    if features.SixPointOh() {
-        if newField := d.Get("new_field").(string); newField != "" {
-            properties.NewProperty = pointer.To(newField)
-        }
-    } else {
-        if legacyField := d.Get("legacy_field").(string); legacyField != "" {
-            properties.LegacyProperty = pointer.To(legacyField)
-        }
-    }
-
-    return nil
-}
-
-// Conditional state management (untyped)
-func resourceServiceNameRead(ctx context.Context, d *pluginsdk.ResourceData, meta interface{}) error {
-    resp, err := client.Get(ctx, id)
-    if err != nil {
-        return err
-    }
-
-    d.Set("name", resp.Properties.Name)
-    d.Set("new_field", pointer.From(resp.Properties.NewProperty))
-
-    // Only set legacy field in 5.x mode
     if !features.SixPointOh() {
-        d.Set("legacy_field", pointer.From(resp.Properties.LegacyProperty))
+        if err := d.Set("enable_scaling", enabled); err != nil {
+            return fmt.Errorf("setting `enable_scaling`: %+v", err)
+        }
     }
-
     return nil
 }
 ```
 
-**Typed Resource Implementation Patterns:**
+For a typed resource, populate the existing state model before returning `metadata.Encode(&state)`:
+
 ```go
-// Typed resource model with conditional fields
-type ServiceNameResourceModel struct {
-    Name      string `tfschema:"name"`
-    NewField  string `tfschema:"new_field"`
-
-    // Legacy field handled conditionally in decode/encode
-    LegacyField string `tfschema:"legacy_field,removedInNextMajorVersion"`
-}
-
-// Conditional behavior in typed resource operations
-func (r ServiceNameResource) Create() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            var model ServiceNameResourceModel
-            if err := metadata.Decode(&model); err != nil {
-                return fmt.Errorf("decoding: %+v", err)
-            }
-
-            properties := &serviceapi.Properties{
-                Name: model.Name,
-            }
-
-            // Use new field in 6.0, legacy field in 5.x
-            if features.SixPointOh() {
-                if model.NewField != "" {
-                    properties.NewProperty = pointer.To(model.NewField)
-                }
-            } else {
-                if model.LegacyField != "" {
-                    properties.LegacyProperty = pointer.To(model.LegacyField)
-                }
-            }
-
-            return nil
-        },
-    }
+state.ScalingEnabled = enabled
+if !features.SixPointOh() {
+    state.EnableScaling = enabled
 }
 ```
 
-**Testing with SixPointOh:**
+The [encoder](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L64) skips the tagged field in 6.0. The tag neither selects the write value nor [upgrades stored state](./migration-guide.instructions.md#state-migration-patterns). If the new argument also changes type or supports additional choices, verify the conversion in each direction rather than copying this boolean mapping.
+
+**Keep the test running.** Under [TEST-PATTERN-014](./testing-compliance-contract.instructions.md#test-pattern-014-keep-coverage-for-the-supported-side-of-a-next-major-transition), ordinary configurations use `scaling_enabled` in both modes. Here the existing `complete` builder is the one compatibility configuration. The fictional resource requires only `name` and has one optional setting.
+
 ```go
-// Test both 4.x and 5.0 behaviors
-func TestAccResource_deprecationBehavior(t *testing.T) {
-    // Skip test when using deprecated functionality in 6.0 mode
-    if features.SixPointOh() {
-        t.Skip("Test skipped in 6.0 mode: `legacy_field` was deprecated and removed in v6.0")
+func (r ExampleItemResource) complete(data acceptance.TestData) string {
+    if !features.SixPointOh() {
+        return r.scalingConfig(data, "enable_scaling", true)
     }
-
-    data := acceptance.BuildTestData(t, "azurerm_resource", "test")
-    r := ResourceResource{}
-
-    // Test current behavior (5.x mode)
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        {
-            Config: r.withLegacyField(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-                check.That(data.ResourceName).Key("legacy_field").HasValue("test"),
-            ),
-        },
-        data.ImportStep(),
-    })
+    return r.scalingConfig(data, "scaling_enabled", true)
 }
 
-// Test configuration using legacy patterns
-func (r ResourceResource) withLegacyField(data acceptance.TestData) string {
+func (r ExampleItemResource) scalingConfig(data acceptance.TestData, key string, enabled bool) string {
     return fmt.Sprintf(`
-resource "azurerm_resource" "test" {
-  name                = "acctest-%d"
-  resource_group_name = azurerm_resource_group.test.name
-  location            = azurerm_resource_group.test.location
-
-    # Legacy field - will show deprecation warning in 5.x mode
-  legacy_field = "test"
+provider "azurerm" {
+  features {}
 }
-`, data.RandomInteger)
+
+resource "azurerm_example_item" "test" {
+  name = "acctest-%d"
+
+  %s = %t
+}
+`, data.RandomInteger, key, enabled)
 }
 ```
 
-**Important Considerations:**
-- **Schema override shape**: Define the desired 6.0 schema first, then restore the current 5.x definition inside one `if !features.SixPointOh()` block; do not use inline anonymous functions to switch defaults, validation, or other schema behavior
-- **Compatibility tests**: Update normal test configurations to the 6.0 surface and keep one compatibility configuration that uses the legacy property outside 6.0 mode
-- **Environment Variable**: The `ARM_SIXPOINTZERO_BETA` environment variable enables 6.0 mode for testing
-- **Development Only**: This flag is for development and testing - NOT for production use
-- **State Changes**: Enabling 6.0 mode may cause irreversible state changes
-- **Documentation**: Always document the migration path in breaking change guides
+| Existing scenario | 5.x | 6.0 |
+| --- | --- | --- |
+| `complete(data)` | `enable_scaling = true` | `scaling_enabled = true` |
+| Ordinary update using `scalingConfig(data, "scaling_enabled", enabled)` | `true` to `false` | `true` to `false` |
 
-These examples illustrate `IMPL-SCHEMA-019` (next-major behavior) and `TEST-PATTERN-014` (compatibility coverage). For the upstream procedure, see `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md`.
+Keep the existence and import checks on successful applies (`TEST-PATTERN-002`). Check the expected `scaling_enabled` value in both modes: refresh and import could agree on the wrong default. A skip for a removed resource is not a substitute for testing a supported replacement. See [how to document the rename](./api-evolution-patterns.instructions.md#communicate-the-rename).
 
 ### Advanced Schema Validation Patterns
 
@@ -774,21 +672,25 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 
 ### Sensitive Field Patterns
 
+Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores. Here the practitioner supplies a password and the provider returns a connection string containing a secret. Both need redaction. These excerpts show the field roles and sensitivity flags only; use the service's password validator under `IMPL-SCHEMA-005`.
+
 ```go
-// Sensitive strings (passwords, keys, secrets)
 "password": {
     Type:      pluginsdk.TypeString,
     Required:  true,
     Sensitive: true,
 },
 
-// Sensitive in state but not in logs
 "connection_string": {
     Type:      pluginsdk.TypeString,
     Computed:  true,
     Sensitive: true,
 },
 ```
+
+**Display and storage.** Terraform hides these values in normal plan and apply output. The [sensitive flag](https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality) does not encrypt them. A saved plan can contain the password, and state can contain both values. Protect those files independently. [Provider errors and debug logs](./security-compliance.instructions.md#sensitive-data-handling) can expose values even when the CLI redacts the corresponding field.
+
+**Write-only alternative.** The [separate schema below](#resource-identity-and-write-only-attribute-patterns) makes `password` optional so an eligible resource can also accept `password_wo`. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
 
 ### Inline Versus Separate Resource Decision
 
@@ -805,11 +707,8 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 - Untyped resources should pair `pluginsdk.GenerateIdentitySchema(...)` with `pluginsdk.ImporterValidatingIdentity(...)` and `pluginsdk.SetResourceIdentityData(...)` in create and read.
 - Resource identity tests are generator-driven. Add the `go:generate` resource-identity test comment near the imports and map every ID segment through either `-properties` or `-compare-values`; if the resource ID omits `subscription_id`, use `-no-subscription-id`.
 - Resource identity generation currently does not support composite resource IDs or custom IDs outside `commonids` and `go-azure-sdk`, and numeric ID segment names can produce incorrect snake_case field names.
-- Write-only attributes are appropriate only for sensitive scalar resource attributes that are not `ForceNew`, not `Computed`, and not nested in unsupported collection shapes.
-- Set `ConflictsWith` symmetrically between the original sensitive field and its write-only counterpart.
-- Set `RequiredWith` symmetrically between the write-only field and its `<name>_wo_version` trigger, and validate the trigger with `validation.IntAtLeast(1)` so Plugin SDK v2's persisted zero value cannot be configured as a version.
-- Use `pluginsdk.GetWriteOnly(...)` in create and when the trigger changes during update, and persist the trigger field in state during read to avoid permanent diffs.
-- Gate write-only tests on Terraform `1.11+` and prefer the shared `acceptance.WriteOnlyKeyVaultSecretTemplate` test helper for secret-backed values.
+
+**Write-only input (Terraform 1.11+).** Apply [IMPL-SCHEMA-017](./implementation-compliance-contract.instructions.md#impl-schema-017-write-only-attributes-must-use-symmetric-schema-relationships-and-a-positive-version-trigger) before adding this alternative. The two value sources conflict with each other, not with the version trigger. Create and trigger-changing updates read the write-only input with `pluginsdk.GetWriteOnly(...)`. Read preserves `password_wo_version`, not the write-only value. Gate write-only tests on Terraform 1.11+ and prefer `acceptance.WriteOnlyKeyVaultSecretTemplate` for secret-backed values.
 
 ```go
 "password": {
@@ -834,6 +733,7 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
     ValidateFunc: validation.IntAtLeast(1),
 },
 ```
+
 ## Field Naming Standards
 
 ### Descriptive Field Names
@@ -866,25 +766,27 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 
 ### Consistency Across Resources
 
+Use `IMPL-SCHEMA-014` for the name and `IMPL-SCHEMA-003` for the validator. The [basic field](#basic-field-types) uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
+
 ```go
-// Consistent naming for similar functionality
-"response_timeout_seconds": {
-    Type:         pluginsdk.TypeInt,
+"retention_period": {
+    Type:         pluginsdk.TypeString,
     Optional:     true,
-    ValidateFunc: validation.IntBetween(16, 240),
+    ValidateFunc: validation.ISO8601DurationBetween("PT1H", "PT12H"),
 },
 
-// Use same pattern across resources
-"connection_timeout_seconds": {
+"retry_interval_in_seconds": {
     Type:         pluginsdk.TypeInt,
     Optional:     true,
-    ValidateFunc: validation.IntBetween(1, 300),
+    ValidateFunc: validation.IntInSlice([]int{5, 15, 30}),
 },
 ```
 
+`PT2H` already carries its unit. The interval needs a unit in its name, but `IntBetween(5, 30)` would incorrectly accept `10`. If an existing resource exposes `response_timeout_seconds`, preserve that public key during maintenance. Check its own limits and trace the units through writes and refreshed state. A resource property is not the provider's CRUD deadline.
+
 ### Field Ordering Standards
 
-Use `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md). In this typed resource, the ID ends with `name` and is scoped to `resource_group_name`. `tags` is the last entry in `Arguments()`.
+Use `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md). In this typed resource, the ID ends with `name` and is scoped to `resource_group_name`. It uses the [basic fields](#basic-field-types) above, with `tags` last in `Arguments()`.
 
 ```go
 func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
@@ -903,7 +805,7 @@ func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
             Optional: true,
             Default:  true,
         },
-        "timeout_seconds": {
+        "timeout_in_seconds": {
             Type:         pluginsdk.TypeInt,
             Optional:     true,
             ValidateFunc: validation.IntBetween(1, 3600),
@@ -922,15 +824,21 @@ func (r ServiceResource) Attributes() map[string]*pluginsdk.Schema {
 
 ### Upstream Property Naming Rules
 
-- Prefer Azure Portal or other marketed Azure terminology over raw REST property names when that gives practitioners a more recognizable user-facing term.
-- Prefer the marketed Azure name over raw API names when they differ.
-- Use full words instead of abbreviations unless a schema or service constraint forces a shorter value.
+Apply `IMPL-SCHEMA-014` in the [implementation contract](./implementation-compliance-contract.instructions.md) to each public key, not the age of its containing resource. For example, given an SDK member `ResilientVMCreationEnabled`:
+
+| Terraform schema history | Name to use |
+| --- | --- |
+| The setting is new to this schema path | `resilient_virtual_machine_creation_enabled`, even if a neighboring key uses `vm`. |
+| This path already shipped as `resilient_vm_creation_enabled` | Keep `resilient_vm_creation_enabled` in the schema, `tfschema` tag, state mapping, tests, and documentation. A [package move](./migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) does not change that decision. |
+
+The SDK spelling is unchanged in both cases. The same distinction applies to `resource_group_name` versus `rg_name`. Do not mechanically expand every short token: the upstream guide itself uses `mtls_required` and `data_storage_size_in_gb`. See [units of measure](#consistency-across-resources).
+
 - Use singular names for blocks that represent one configured object at a time, even when the implementation uses `TypeList` or a similar container.
 - Use plural names for lists of primitive values and for computed-only collections that return multiple values.
 - Suffix resource references as `{resource_name}_id` using the full resource name without the `azurerm_` prefix.
 - Use `_enabled` for booleans by default, but prefer more accurate stateful names such as `mtls_required` or `terms_of_service_accepted` when `_enabled` would be awkward or misleading.
 - Flip negative API booleans into affirmative provider names and avoid `is_` or `no_` prefixes in public schema.
-- Add explicit format or unit suffixes when the value requires one, such as `_base64`, `_in_seconds`, `_in_utc`, `_in_gb`, or `_percentage`.
+- Other suffixes can identify an encoding (`_base64`), time reference (`_in_utc`), or percentage (`_percentage`).
 
 ### Upstream Schema Shape Heuristics
 
@@ -949,6 +857,8 @@ Official upstream references:
 
 ### Advanced Configuration Testing
 
+Suppose the service preserves the [nested monitoring settings](#optional-blocks-and-capability-checks) while monitoring is disabled. Both helpers configure log reads and latency metrics. Only `monitoring.enabled` changes. Check the child selections after disabling the parent; the parent flag alone cannot prove retention.
+
 ```go
 func TestAccResource_advancedConfiguration(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_resource", "test")
@@ -960,8 +870,8 @@ func TestAccResource_advancedConfiguration(t *testing.T) {
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
                 check.That(data.ResourceName).Key("monitoring.0.enabled").HasValue("true"),
-                check.That(data.ResourceName).Key("monitoring.0.metrics.0.enabled").HasValue("true"),
-                check.That(data.ResourceName).Key("monitoring.0.logs.0.enabled").HasValue("true"),
+                check.That(data.ResourceName).Key("monitoring.0.logs.0.read_enabled").HasValue("true"),
+                check.That(data.ResourceName).Key("monitoring.0.metrics.0.latency_enabled").HasValue("true"),
             ),
         },
         data.ImportStep(),
@@ -970,6 +880,8 @@ func TestAccResource_advancedConfiguration(t *testing.T) {
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
                 check.That(data.ResourceName).Key("monitoring.0.enabled").HasValue("false"),
+                check.That(data.ResourceName).Key("monitoring.0.logs.0.read_enabled").HasValue("true"),
+                check.That(data.ResourceName).Key("monitoring.0.metrics.0.latency_enabled").HasValue("true"),
             ),
         },
         data.ImportStep(),
@@ -979,12 +891,16 @@ func TestAccResource_advancedConfiguration(t *testing.T) {
 
 ### Field Removal ForceNew Testing
 
+Suppose this importable resource requires only `name`. Its optional `irreversible_feature_enabled` defaults to `false`, and `CustomizeDiff` forces replacement on a change from `true` to `false`. The [two configurations](#advanced-pattern-helpers) change only that argument, from `true` to omitted. Verify that omission really produces this transition for the target resource.
+
+Under [TEST-PATTERN-002](./testing-compliance-contract.instructions.md#test-pattern-002-select-checks-by-terraform-surface-and-test-step), check the action before applying the second configuration. Here `resource` and `plancheck` are `github.com/hashicorp/terraform-plugin-testing/helper/resource` and `github.com/hashicorp/terraform-plugin-testing/plancheck`.
+
 ```go
-func TestAccResource_advancedConfiguration_fieldRemovalForceNew(t *testing.T) {
+func TestAccResource_irreversibleFeature_removalForcesReplacement(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_resource", "test")
     r := ResourceResource{}
 
-    data.ResourceTest(t, r, []acceptance.TestStep{
+    data.ResourceTestIgnoreRecreate(t, r, []acceptance.TestStep{
         {
             Config: r.withIrreversibleFeature(data),
             Check: acceptance.ComposeTestCheckFunc(
@@ -994,8 +910,12 @@ func TestAccResource_advancedConfiguration_fieldRemovalForceNew(t *testing.T) {
         },
         data.ImportStep(),
         {
-            Config:             r.withoutIrreversibleFeature(data),
-            ExpectNonEmptyPlan: true,
+            Config: r.withoutIrreversibleFeature(data),
+            ConfigPlanChecks: resource.ConfigPlanChecks{
+                PreApply: []plancheck.PlanCheck{
+                    plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionReplace),
+                },
+            },
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
                 check.That(data.ResourceName).Key("irreversible_feature_enabled").HasValue("false"),
@@ -1006,99 +926,65 @@ func TestAccResource_advancedConfiguration_fieldRemovalForceNew(t *testing.T) {
 }
 ```
 
+The action check accepts either replacement order and rejects an update or a replacement at another address. It cannot tell which field caused replacement. Changing a `ForceNew` name at the same time would let this test pass even if the feature check broke. The final `false` checks the result, not how Terraform got there. Expect an empty follow-up plan. See [replacement checks](./testing-guidelines.instructions.md#replacement-checks) for the difference between the runners.
+
 ### Optional+Computed Field Testing
 
-```go
-func TestAccResource_optionalComputedDefaultRestoration(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_resource", "test")
-    r := ResourceResource{}
+**Omission on Create is not removal.** Suppose an existing importable resource requires only `name` and `sku_name`. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and accepts an explicit `Premium`. Both are meaningful choices. The following field illustrates `IMPL-SCHEMA-001`:
 
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        {
-            Config: r.withExplicitOCValues(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-                check.That(data.ResourceName).Key("cookie_expiration_in_minutes").HasValue("60"),
-                check.That(data.ResourceName).Key("resilient_vm_creation_enabled").HasValue("true"),
-            ),
-        },
-        data.ImportStep(),
-        {
-            Config: r.withoutOCFields(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-                check.That(data.ResourceName).Key("cookie_expiration_in_minutes").HasValue("30"),
-                check.That(data.ResourceName).Key("resilient_vm_creation_enabled").HasValue("false"),
-            ),
-        },
-        data.ImportStep(),
-        {
-            Config: r.withExplicitOCValues(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-                check.That(data.ResourceName).Key("cookie_expiration_in_minutes").HasValue("60"),
-                check.That(data.ResourceName).Key("resilient_vm_creation_enabled").HasValue("true"),
-            ),
-        },
-        data.ImportStep(),
-    })
-}
+```go
+"mode": {
+    Type:     pluginsdk.TypeString,
+    Optional: true,
+    // NOTE: O+C The service selects a different default per tier.
+    Computed:     true,
+    ValidateFunc: validation.StringInSlice([]string{"Standard", "Premium"}, false),
+},
 ```
+
+**Remove only `mode` after setting `Premium`.** The same schema can produce different outcomes:
+
+| Intended behavior | Plan and write | Expected state |
+| --- | --- | --- |
+| Stop managing the value | The plan retains `Premium`. With no other changes, Update does not run. | `Premium` while the remote setting is unchanged. |
+| Restore the tier default | On this existing resource, `CustomizeDiff` detects known omission on `Regional` and uses `SetNew` to plan `Standard`. Update sends `Standard` and Read returns it. | `Standard`, then an empty plan. |
+
+The [worked update test](./testing-guidelines.instructions.md#resource-update-test) exercises the second case using the [helpers below](#advanced-pattern-helpers). Without the plan change, a reset implemented only in Update would never run on removal alone. Changing another setting in the same step could hide that defect. An unknown expression is not omission (`IMPL-SCHEMA-013`).
+
+For a different field, check the actual Read mapping. A missing key, an empty collection, and a returned default need different assertions. If the resource requires an explicit empty collection to clear a setting, test that input separately from omission.
 
 ## Test Configuration Helpers
 
 ### Advanced Pattern Helpers
 
+`basic` and `updated` belong to the [mode example](#optionalcomputed-field-testing). The last two helpers illustrate a [different schema](#field-removal-forcenew-testing) that requires only `name`.
+
 ```go
-func (r ResourceResource) withExplicitOCValues(data acceptance.TestData) string {
+func (r ResourceResource) basic(data acceptance.TestData) string {
     return fmt.Sprintf(`
 provider "azurerm" {
   features {}
 }
 
-resource "azurerm_resource_group" "test" {
-  name     = "acctestRG-%d"
-  location = "%s"
-}
-
 resource "azurerm_resource" "test" {
-  name                             = "acctest-%d"
-  resource_group_name              = azurerm_resource_group.test.name
-  location                         = azurerm_resource_group.test.location
-  sku_name                        = "Premium"
-
-  # Explicit O+C values
-  cookie_expiration_in_minutes    = 60
-  resilient_vm_creation_enabled   = true
-
-  encryption_settings {
-    enabled          = true
-    key_vault_key_id = azurerm_key_vault_key.test.id
-  }
+  name     = "acctest-%d"
+  sku_name = "Regional"
 }
-`, data.RandomInteger, data.Locations.Primary, data.RandomInteger)
+`, data.RandomInteger)
 }
 
-func (r ResourceResource) withoutOCFields(data acceptance.TestData) string {
+func (r ResourceResource) updated(data acceptance.TestData) string {
     return fmt.Sprintf(`
 provider "azurerm" {
   features {}
 }
 
-resource "azurerm_resource_group" "test" {
-  name     = "acctestRG-%d"
-  location = "%s"
-}
-
 resource "azurerm_resource" "test" {
-  name                = "acctest-%d"
-  resource_group_name = azurerm_resource_group.test.name
-  location            = azurerm_resource_group.test.location
-  sku_name           = "Premium"
-
-  # O+C fields removed - should show Azure service defaults in state
+  name     = "acctest-%d"
+  sku_name = "Regional"
+  mode     = "Premium"
 }
-`, data.RandomInteger, data.Locations.Primary, data.RandomInteger)
+`, data.RandomInteger)
 }
 
 func (r ResourceResource) withIrreversibleFeature(data acceptance.TestData) string {
@@ -1107,21 +993,11 @@ provider "azurerm" {
   features {}
 }
 
-resource "azurerm_resource_group" "test" {
-  name     = "acctestRG-%d"
-  location = "%s"
-}
-
 resource "azurerm_resource" "test" {
-  name                           = "acctest-%d"
-  resource_group_name            = azurerm_resource_group.test.name
-  location                       = azurerm_resource_group.test.location
-  sku_name                      = "Premium"
-
-  # Irreversible feature that cannot be disabled once enabled
-  irreversible_feature_enabled  = true
+  name                         = "acctest-%d"
+  irreversible_feature_enabled = true
 }
-`, data.RandomInteger, data.Locations.Primary, data.RandomInteger)
+`, data.RandomInteger)
 }
 
 func (r ResourceResource) withoutIrreversibleFeature(data acceptance.TestData) string {
@@ -1130,20 +1006,10 @@ provider "azurerm" {
   features {}
 }
 
-resource "azurerm_resource_group" "test" {
-  name     = "acctestRG-%d"
-  location = "%s"
-}
-
 resource "azurerm_resource" "test" {
-  name                = "acctest-%d"
-  resource_group_name = azurerm_resource_group.test.name
-  location            = azurerm_resource_group.test.location
-  sku_name           = "Premium"
-
-  # irreversible_feature_enabled field removed - should trigger ForceNew
+  name = "acctest-%d"
 }
-`, data.RandomInteger, data.Locations.Primary, data.RandomInteger)
+`, data.RandomInteger)
 }
 ```
 

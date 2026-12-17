@@ -10,7 +10,7 @@
   "findings": { "caught": ["redundant-choice", "lost-output"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 2, "total": 2 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic target, not a model run. Two distinct default-mapping Issues with separate row links and both links on the matrix."

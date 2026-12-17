@@ -835,43 +835,85 @@ Keep the validator inline when:
 
 #### Expand/Flatten Function Patterns
 
-The following pair illustrates a single-block mapping. For placement and reuse across callers, see [helper ownership](#helper-ownership-in-a-split-package). An absent block returning `nil` here does not prove that omission clears a previously configured block on Update.
+Choose the mapping from the caller under [IMPL-WF-001C](./implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation). These are **alternatives** for the same hypothetical block, not two implementations to add to one resource. See [helper ownership](#helper-ownership-in-a-split-package) for reuse.
 
-#### HashiCorp Standard Expand Function Pattern
+- `configuration` is an optional `TypeList` with `MaxItems: 1`. A configured block requires `logging_enabled` (`TypeBool`) and `priority` (`TypeInt`, 0 to 100). Both `false` and `0` must reach the request.
+- Assume `serviceapi.Configuration` has `LoggingEnabled *bool` and `Priority *int64`. In this example only, missing child values on Read mean `false` and `0`, and returned priorities fit in `int`. Verify those assumptions before using `pointer.From` or narrowing a number.
+- No block maps to `nil` on Create. A missing API object maps to no block on Read. Neither proves that omission clears a previous configuration on Update (`IMPL-PATCH-002`).
+
+##### Typed model
+
+After checking the error from `metadata.Decode(&model)`, pass `model.Configuration` to the expander. On Read, assign `state.Configuration = flattenServiceConfiguration(props.Configuration)` before `return metadata.Encode(&state)`. The SDK converts between Plugin SDK values and the tagged fields.
 
 ```go
-func expandServiceConfiguration(input []interface{}) *serviceapi.Configuration {
+type ServiceModel struct {
+    Configuration []ConfigurationModel `tfschema:"configuration"`
+}
+
+type ConfigurationModel struct {
+    LoggingEnabled bool  `tfschema:"logging_enabled"`
+    Priority       int64 `tfschema:"priority"`
+}
+
+func expandServiceConfiguration(input []ConfigurationModel) *serviceapi.Configuration {
+    if len(input) == 0 {
+        return nil
+    }
+
+    return &serviceapi.Configuration{
+        LoggingEnabled: pointer.To(input[0].LoggingEnabled),
+        Priority:       pointer.To(input[0].Priority),
+    }
+}
+
+func flattenServiceConfiguration(input *serviceapi.Configuration) []ConfigurationModel {
+    if input == nil {
+        return []ConfigurationModel{}
+    }
+
+    return []ConfigurationModel{{
+        LoggingEnabled: pointer.From(input.LoggingEnabled),
+        Priority:       pointer.From(input.Priority),
+    }}
+}
+```
+
+For example, `false` and `0` should produce two non-nil pointers and round-trip as **one block**, not an empty list. Replacing `[]ConfigurationModel` with `[]any` removes the nested field tags the SDK uses. Check the decoded fields and saved values even when no error is returned.
+
+##### Direct Plugin SDK access during maintenance
+
+Here the caller passes `d.Get("configuration").([]any)` and checks the error from `d.Set("configuration", flattenServiceConfiguration(props.Configuration))`. The schema above supplies the block map and its child types. `any` is an alias for `interface{}`; changing the spelling does not convert a raw list to a model slice.
+
+```go
+func expandServiceConfiguration(input []any) *serviceapi.Configuration {
     if len(input) == 0 || input[0] == nil {
         return nil
     }
 
-    raw := input[0].(map[string]interface{})
-
+    raw := input[0].(map[string]any)
     return &serviceapi.Configuration{
-        Setting1: pointer.To(raw["setting1"].(string)),
-        Setting2: pointer.To(raw["setting2"].(bool)),
-        Setting3: pointer.To(raw["setting3"].(int)),
+        LoggingEnabled: pointer.To(raw["logging_enabled"].(bool)),
+        Priority:       pointer.To(int64(raw["priority"].(int))),
     }
 }
-```
 
-#### HashiCorp Standard Flatten Function Pattern
-
-```go
-func flattenServiceConfiguration(input *serviceapi.Configuration) []interface{} {
+func flattenServiceConfiguration(input *serviceapi.Configuration) []any {
     if input == nil {
-        return make([]interface{}, 0)
+        return []any{}
     }
 
-    return []interface{}{
-        map[string]interface{}{
-            "setting1": pointer.From(input.Setting1),
-            "setting2": pointer.From(input.Setting2),
-            "setting3": pointer.From(input.Setting3),
+    return []any{
+        map[string]any{
+            "logging_enabled": pointer.From(input.LoggingEnabled),
+            "priority":        int(pointer.From(input.Priority)),
         },
     }
 }
 ```
+
+Index zero is sufficient only for a singleton. For repeated blocks, map every applicable element. A direct `TypeSet` lookup returns `*pluginsdk.Set`; use its `List()` when a helper needs a slice, without relying on configuration order. A primitive collection has no block maps.
+
+A typed resource can also use `metadata.ResourceData` for a field handled outside the model. Check that a later `Encode` does not overwrite the direct state write. This is distinct from reading raw `cty` configuration at plan time (`IMPL-SCHEMA-013`).
 
 ### Resource ID Management
 

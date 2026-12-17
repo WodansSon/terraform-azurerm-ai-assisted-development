@@ -1,6 +1,6 @@
 # Synthetic Fixture: Local Review For Write-Only Schema Relationships
 
-This fixture is synthetic and sanitized for regression benchmarking.
+In this synthetic local review, the pinned `azproviderlint` v0.20.0 plugin completes with no diagnostics for `./internal/services/example`.
 
 ## Scenario
 

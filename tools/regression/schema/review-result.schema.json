@@ -140,8 +140,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "azurermLinter": {
-          "type": "string"
+        "azproviderlint": {
+          "type": "string",
+          "enum": [
+            "",
+            "run",
+            "not-applicable",
+            "not-run"
+          ]
         }
       }
     },

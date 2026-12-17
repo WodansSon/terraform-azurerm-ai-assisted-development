@@ -12,13 +12,21 @@ The change keeps the prompt wired to the dedicated advocate skill and contract, 
 - **Repo Guidance**: AI-customization review scope applied for `.github/prompts/**` and `.github/instructions/**`
 - **Scope Rules**: `REVIEW-SCOPE-004` and `REVIEW-CLASS-006` were directly relevant because the change touched prompt orchestration and the dedicated advocate contract
 - **Docs Contract**: not applicable
-- **Notes**: the advocate pass ran because the primary review produced candidate Issues, so the final output must reflect deterministic post-advocate outcomes ### 🧰 **AZPROVIDERLINT**
+- **Notes**: the advocate pass ran because the primary review produced candidate Issues, so the final output must reflect deterministic post-advocate outcomes
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: n/a
 - **Status**: Not applicable
-- **Run Scope**: n/a
+- **Run Scope**: skipped; no eligible Go lines in the local diff
 - **Issue Count**: n/a
-- **Summary**: no provider Go files are in scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: no provider Go files are in scope
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The prompt continues to delegate advocate behavior to the dedicated skill and contract instead of re-embedding rule text locally.
 
 ### 🔵 **OBSERVATIONS**

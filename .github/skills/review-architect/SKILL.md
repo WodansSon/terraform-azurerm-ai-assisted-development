@@ -69,7 +69,7 @@ Be principled, but restrained. Most design feedback is an Observation; an Issue 
 
 1. **Work at altitude** — evaluate direction and structural fit across the change-set, not line-level defects already owned by earlier audit passes.
 2. **Walk the direction areas** — per `REVIEW-ARCH-003`: schema shape and field naming, argument grouping and singular-versus-plural naming, resource decomposition and singleton modeling, typed-versus-untyped approach, cross-resource and cross-platform consistency, required companion artifacts such as Resource Identity, list resources, and ephemeral resources, and overall maintainability.
-3. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per `REVIEW-SCOPE-005` rather than recalling provider design rules from memory.
+3. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per `REVIEW-SCOPE-005`. Assess naming under `IMPL-SCHEMA-014` by public schema history, not resemblance to an abbreviated sibling. Enrich an existing finding rather than repeating it.
 4. **Apply `REVIEW-ARCH-002`** — distinguish preferences from specific risks. For provider helper ownership, follow `REVIEW-SCOPE-005` and `IMPL-WF-001C` across callers. Compare the required outcomes before proposing a Concern.
 5. **Stay in scope** — record larger structural direction beyond the change-set as a follow-up Observation, not a blocking demand.
 

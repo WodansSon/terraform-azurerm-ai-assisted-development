@@ -41,7 +41,7 @@
     }
   ],
   "expectedTools": {
-    "azurermLinter": "run"
+    "azproviderlint": "run"
   },
   "outputChecks": {
     "mustHaveSections": [

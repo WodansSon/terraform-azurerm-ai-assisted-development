@@ -23,6 +23,6 @@
     { "key": "presence", "description": "Accept the guarded top-level Plugin SDK path and block count without requiring a wholly known subtree." },
     { "key": "sibling", "description": "Do not flag the unchanged metadata wrapper, unimplemented proposals or an invented lint result." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["LengthInt", "AsString", "Not ready to merge"] }
 }

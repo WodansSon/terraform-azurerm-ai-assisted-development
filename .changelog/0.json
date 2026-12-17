@@ -27,7 +27,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Show how to migrate resources without changing Terraform names or sibling registrations, distinguish field renames from state upgrades and select stable API versions."
+    "body": "Show how to preserve registrations during resource migrations, distinguish field renames from state upgrades, and select stable API versions. Check that renamed arguments work as soon as they are available, including explicit false values."
   },
   {
     "section": "Enhancements",
@@ -107,7 +107,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Show how to test each supported state migration path separately and retain compatibility tests during major-version transitions."
+    "body": "Show how to test each supported state migration path separately. Exercise a renamed argument in both release modes and switch one compatibility configuration from the old name to the new one."
   },
   {
     "section": "Bug Fixes",
@@ -122,12 +122,12 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use each field's actual naming rules instead of blanket keyword filters. Preserve platform-specific validation and defaults in related resources, their tests and their documentation."
+    "body": "Use full words for new Terraform fields and flag new abbreviations in reviews without renaming shipped fields. Replace blanket keyword, path, and network restrictions with field-specific validation. Distinguish local files from remote names and network matches from access decisions. Check units and numeric limits against the target operation and preserve platform-specific validation and defaults in related resources, tests, and documentation."
   },
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Check managed resource existence and import separately, including when an ignore prefix skips fields or matching states hide a failed reset."
+    "body": "Check managed resource existence and import separately, including skipped fields. Test removal in isolation to distinguish intentional retention from a failed reset that matching states can hide."
   },
   {
     "section": "Bug Fixes",
@@ -157,7 +157,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Target the package and exact acceptance test requested, distinguish skipped or unmatched tests from passes, and diagnose failures without printing generated configurations."
+    "body": "Check required acceptance settings without inventing credential requirements or displaying values. Target the requested package and test, distinguish skipped or unmatched tests from passes, and diagnose failures without printing generated configurations."
   },
   {
     "section": "Bug Fixes",
@@ -187,12 +187,12 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Reuse one helper for equivalent mappings across operations. Reviews distinguish file placement preferences from duplication risks and proven defects."
+    "body": "Match expand and flatten helpers to typed model fields or direct Plugin SDK values, and reuse equivalent mappings across operations. Reviews distinguish placement preferences from duplication risks and proven defects."
   },
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Code generation and review check that nearby examples fit the target operation rather than treating a sibling implementation as a requirement."
+    "body": "Code generation and review check that nearby examples fit the target operation. They distinguish deployment location from replica and backup settings, and configured controls from compliance assessments."
   },
   {
     "section": "Enhancements",
@@ -202,7 +202,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Check generated and reviewed code for missing default conversions, even when an SDK validator supplies the choices. Preserve explicit settings, disabled blocks with meaningful values, and computed results. SKU support alone does not imply enablement."
+    "body": "Check for missing default conversions in generated and reviewed code. Preserve explicit settings, disabled blocks with meaningful values, and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
   },
   {
     "section": "Bug Fixes",
@@ -213,5 +213,35 @@
     "section": "Bug Fixes",
     "tag": "Implementation",
     "body": "Reject empty nested blocks without rejecting explicit false values. Check tier and parent changes so unsupported requests are reported rather than silently disabled."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Distinguish Terraform display redaction from write-only inputs. Check saved plans, state, and diagnostics separately, and avoid logging whole requests or state changes."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Testing",
+    "body": "Check that a test proves replacement of the intended resource before apply, rather than relying on a non-empty plan or the final state."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Tooling",
+    "body": "Regression cases track `azproviderlint` invocation separately from the review result and no longer expect lint for non-Go changes."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Code generation and review distinguish safe reuse of lookup results from stale cache hits that hide updates, mask deletions, or end polling too early."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Code generation and review distinguish how Terraform references and `depends_on` order creation and destruction from how the provider sequences API calls and preserves settings managed elsewhere."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Code generation and review check that paginated reads keep the final results, report later failures, and use a valid deadline for deferred List requests."
   }
 ]

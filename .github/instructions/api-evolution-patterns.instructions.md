@@ -47,15 +47,17 @@ args := map[string]*pluginsdk.Schema{
 
 if !features.SixPointOh() {
     args["enable_scaling"] = &pluginsdk.Schema{
-        Type:          pluginsdk.TypeBool,
-        Optional:      true,
+        Type:     pluginsdk.TypeBool,
+        Optional: true,
+        // NOTE: O+C Read also populates this legacy name when scaling_enabled is configured.
         Computed:      true,
         ConflictsWith: []string{"scaling_enabled"},
         Deprecated:    "`enable_scaling` is deprecated in favour of `scaling_enabled` and will be removed in v6.0 of the AzureRM Provider",
     }
     args["scaling_enabled"] = &pluginsdk.Schema{
-        Type:          pluginsdk.TypeBool,
-        Optional:      true,
+        Type:     pluginsdk.TypeBool,
+        Optional: true,
+        // NOTE: O+C Read also populates this replacement name when enable_scaling is configured.
         Computed:      true,
         ConflictsWith: []string{"enable_scaling"},
     }
@@ -64,16 +66,7 @@ if !features.SixPointOh() {
 return args
 ```
 
-In the current mode, the two arguments represent **one** Azure setting. For example, a typed Create that has decoded both fields can select the value for its request like this:
-
-```go
-enabled := model.ScalingEnabled
-if !features.SixPointOh() && !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, "enable_scaling") {
-    enabled = model.EnableScaling
-}
-```
-
-The [configuration check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/tf/pluginsdk/explicitly_null_config.go) distinguishes an explicit `enable_scaling = false` from omission. Checking whether the decoded boolean is true would lose that distinction. The release guard runs first so the next-major path never looks up the removed key.
+The two arguments represent **one** Azure setting. The [typed and untyped lifecycle examples](./schema-patterns.instructions.md#sixpointoh-feature-flag-patterns) use configuration presence rather than the decoded boolean to choose the input. The release guard runs first so the next-major path never checks the removed key in configuration.
 
 | Configuration | Current mode | Next-major mode |
 | --- | --- | --- |

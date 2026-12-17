@@ -223,8 +223,8 @@ Use the [testing contract](./instructions/testing-compliance-contract.instructio
 
 **Field Names and Values with Backticks:**
 - Field names in error messages must be wrapped in backticks: `field_name`
-- Field values in error messages must be wrapped in backticks: `Standard`, `Premium`
-- Use `%+v` for verbose error formatting with full context
+- Wrap non-sensitive values in backticks: `Standard`, `Premium`
+- Apply [IMPL-ERR-001](./instructions/implementation-compliance-contract.instructions.md#impl-err-001-use-provider-standard-error-wording) before including underlying errors. [Sensitive fields](./instructions/schema-patterns.instructions.md#sensitive-field-patterns) do not make diagnostic output safe.
 
 **Error Message Standards:**
 - Lowercase, no punctuation, descriptive
@@ -268,9 +268,7 @@ For a new managed resource on current AzureRM, start with the [typed resource pa
 ### **Essential Patterns**
 
 **Error Handling:**
-- Use `%+v` for verbose error formatting
-- Wrap field names and values in backticks
-- Follow Go standards: lowercase, no punctuation
+- Follow the [error handling standards](#error-handling-standards) for safe context and formatting.
 
 **Schema Validation Placement:**
 - Use `IMPL-SCHEMA-005` in the [implementation contract](./instructions/implementation-compliance-contract.instructions.md) to select existing helpers, inline composition, a short local check or a complex service validator.

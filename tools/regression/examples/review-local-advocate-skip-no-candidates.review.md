@@ -12,13 +12,21 @@ The change aligns wording between the dedicated advocate skill and the advocate 
 - **Repo Guidance**: AI-customization review scope applied for `.github/instructions/**` and `.github/skills/**`
 - **Scope Rules**: `REVIEW-SCOPE-004` was directly relevant because the change touched AI customization files
 - **Docs Contract**: not applicable
-- **Notes**: the change is wording alignment only and does not alter shipped runtime boundaries or output semantics ### 🧰 **AZPROVIDERLINT**
+- **Notes**: the change is wording alignment only and does not alter shipped runtime boundaries or output semantics
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: n/a
 - **Status**: Not applicable
-- **Run Scope**: n/a
+- **Run Scope**: skipped; no eligible Go lines in the local diff
 - **Issue Count**: n/a
-- **Summary**: no provider Go files are in scope ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: no provider Go files are in scope
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The skill and contract continue to keep authority boundaries clear: the skill describes the method and the contract owns the deterministic rules.
 - The update does not reintroduce the removed instruction-file design.
 

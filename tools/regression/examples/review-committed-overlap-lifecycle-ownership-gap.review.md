@@ -39,7 +39,7 @@ The modeled pull request adds a new group-managed resource, but the real risk is
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: the filtered JSON run completed successfully for the in-scope provider Go changes with no findings that change the review outcome
+- **Summary**: azproviderlint reported no findings on the selected PR lines
 
 ### 🎯 **MUST FIX**
 - None

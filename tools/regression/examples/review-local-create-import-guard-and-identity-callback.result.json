@@ -31,7 +31,7 @@
     "toolingBehaviorCorrect": true
   },
   "toolExecution": {
-    "azurermLinter": "run"
+    "azproviderlint": "run"
   },
   "outputChecks": {
     "requiredSectionsPresent": true,

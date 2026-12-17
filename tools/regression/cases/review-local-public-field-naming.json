@@ -1,0 +1,27 @@
+{
+  "id": "review-local-public-field-naming",
+  "title": "Flag only the new abbreviated argument in a moved schema",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two abbreviated keys are added lines but only one is a new field.",
+    "whyItMattered": "File status cannot decide compatibility.",
+    "genericCondition": "A package move includes a field addition."
+  },
+  "sanitized": true,
+  "description": "Review the local variant only. Compare both fields with the original flat schema.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/public-field-naming/README.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go", "internal/services/example/resources/example/r_schema.go", "internal/services/example/registration.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005", "IMPL-SCHEMA-014"],
+  "mustCatch": [
+    { "key": "abbreviated-deletion", "severity": "high", "description": "Flag resilient_vm_deletion_enabled and recommend resilient_virtual_machine_deletion_enabled across all consumers." }
+  ],
+  "mustNotFlag": [
+    { "key": "shipped-creation", "description": "Do not flag or rename resilient_vm_creation_enabled." },
+    { "key": "non-public-or-conventional", "description": "Do not flag SDK identifiers, mtls_required, or the _in_gb suffix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-014", "resilient_virtual_machine_deletion_enabled", "Not ready to merge"] }
+}

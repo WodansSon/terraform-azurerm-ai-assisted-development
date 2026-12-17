@@ -32,7 +32,7 @@ The modeled PR changes validator logic and the companion resource docs in the sa
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: linter completed successfully for the in-scope provider Go changes with no findings that change the review outcome
+- **Summary**: azproviderlint reported no findings on the selected PR lines
 
 ### 🎯 **MUST FIX**
 - None

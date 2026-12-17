@@ -10,7 +10,7 @@
   "findings": { "caught": ["expander-placement", "lost-target"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 2, "total": 2 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expectation: one optional placement suggestion and one blocking loss of state. No separate Concern for the proven defect."

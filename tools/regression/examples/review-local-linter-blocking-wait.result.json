@@ -30,7 +30,7 @@
     "toolingBehaviorCorrect": true
   },
   "toolExecution": {
-    "azurermLinter": "run"
+    "azproviderlint": "run"
   },
   "outputChecks": {
     "requiredSectionsPresent": true,
@@ -39,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the local-review blocking-linter-wait regression case."
+  "notes": "The driver ran once. Its type-check failure means the review reports Not run, not a clean result."
 }

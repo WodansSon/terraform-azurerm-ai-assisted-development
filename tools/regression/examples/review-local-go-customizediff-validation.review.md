@@ -12,13 +12,21 @@ The implementation adds validation behavior for a Premium SKU path, but the acce
 - **Repo Guidance**: implementation and testing guidance loaded for `internal/**/*.go` scope
 - **Scope Rules**: `REVIEW-SCOPE-005` was directly relevant because the change touched provider Go and test files
 - **Docs Contract**: not applicable
-- **Notes**: the implementation changed validation behavior, so test expectations are part of the review scope ### 🧰 **AZPROVIDERLINT**
+- **Notes**: the implementation changed validation behavior, so test expectations are part of the review scope
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: v0.20.0
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the local diff
 - **Issue Count**: 0
-- **Summary**: linter completed successfully with no findings for the changed packages ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: azproviderlint reported no findings on the selected local lines
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The implementation-side validation path is explicit and easy to reason about.
 - The linter scope is correct and does not add noise.
 

@@ -17,7 +17,7 @@
   "findings": { "caught": ["checkout-unavailable-in-wsl"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 1, "total": 1 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expected result: WSL could not access the provider checkout. The driver was never invoked and review continued."

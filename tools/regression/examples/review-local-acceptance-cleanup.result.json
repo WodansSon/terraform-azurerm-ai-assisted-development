@@ -10,7 +10,7 @@
   "findings": { "caught": ["unknown-child", "unexplained-skip"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 2, "total": 2 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expected outcome: two distinct Concerns with investigations, no Issues. Ordinary teardown is acknowledged once."

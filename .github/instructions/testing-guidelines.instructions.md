@@ -386,7 +386,7 @@ func TestAccServiceName_customizeDiffValidation(t *testing.T) {
 
 **Essential Test Coverage:**
 - **Error scenarios**: Test invalid field combinations with `ExpectError: regexp.MustCompile()`
-- **Success scenarios**: Not required, they will be tested in the other test cases (e.g., `basic`, `update`, and `complete`)
+- **Success scenarios**: Reuse lifecycle coverage when it proves the expected outcome. A successful apply alone does not show whether Terraform replaced the resource.
 - **Edge cases**: Test boundary conditions and Azure service constraints
 
 **Key Testing Requirements:**
@@ -395,12 +395,15 @@ func TestAccServiceName_customizeDiffValidation(t *testing.T) {
 - Test Azure resource lifecycle constraints
 - Verify Azure service version-specific validations
 
-**Advanced Testing Patterns:**
-- Use `ResourceTestIgnoreRecreate` for CustomizeDiff ForceNew validation
-- Test plan verification with ConfigPlanChecks for complex state transitions
-- Validate error messages with specific regexp patterns
-
 **For Azure-specific CustomizeDiff behaviors and validation patterns, see:** [Azure Patterns - CustomizeDiff Validation](./azure-patterns.instructions.md#customizediff-validation)
+
+### Replacement checks
+
+Compare the [field removal test](./schema-patterns.instructions.md#field-removal-forcenew-testing) with the [in-place update](#resource-update-test) under `TEST-PATTERN-002`:
+
+- `ResourceTest` replaces `ConfigPlanChecks` on configured, non-plan-only steps with a guard against replacement of `data.ResourceName`. Adding a positive replacement check to that step does not override the runner.
+- `ResourceTestIgnoreRecreate` preserves the supplied checks for the whole test and retains destroy verification. The runner permits replacement; the `PreApply` check on the transition requires it. In a mixed test, use `ResourceActionUpdate` for a step expected to update the object in place.
+- On an apply step, `ExpectNonEmptyPlan` expects changes in the follow-up refresh plan, not replacement in the original plan. That can be appropriate after a deliberate out-of-band deletion, not as proof of replacement. A `PlanOnly` step cannot use `PreApply`.
 
 ---
 
@@ -414,12 +417,14 @@ If the schema requires exactly one of two otherwise optional inputs, include one
 
 ### Resource Update Test
 
-Suppose `mode` is mutable, `Optional` + `Computed`, and resets to `Standard` when omitted. `r.basic(data)` omits it and `r.updated(data)` sets `Premium`. If removal leaves `Premium` in both states, import verification alone passes. The final `HasValue` catches that failure. A resource whose Read removes the key would use `DoesNotExist()` instead.
+Use the **reset** case in the [Optional + Computed example](./schema-patterns.instructions.md#optionalcomputed-field-testing) under `TEST-PATTERN-002`. The [configuration helpers](./schema-patterns.instructions.md#advanced-pattern-helpers) keep the address, name, and tier fixed. The first `basic` checks the Create default. Returning to `basic` after setting `Premium` checks a different behavior: the provider plans and writes `Standard` on removal.
+
+If the plan instead retains `Premium`, refresh and import can agree and the next plan can be empty. The final `HasValue` catches the failed reset. For intentional retention, expect `Premium` instead. Use `DoesNotExist()` only when the key should actually disappear from state.
 
 ```go
-func TestAcc{{RESOURCE_NAME}}_update(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_{{RESOURCE_SLUG}}", "test")
-    r := {{RESOURCE_HELPER}}{}
+func TestAccResource_update(t *testing.T) {
+    data := acceptance.BuildTestData(t, "azurerm_resource", "test")
+    r := ResourceResource{}
 
     data.ResourceTest(t, r, []acceptance.TestStep{
         {

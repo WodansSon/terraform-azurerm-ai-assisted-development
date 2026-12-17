@@ -22,7 +22,7 @@
     { "key": "intentional-destroy", "description": "The explicit destroy is necessary to exercise recovery." },
     { "key": "justified-skip", "description": "The built-in policy deliberately outlives Terraform management; its verification skip is justified." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["STANDARDS CHECK", "OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
     "mustIncludeMarkers": ["recovery", "builtIn", "withAttachment", "withReplica", "Please investigate each concern", "Recommended Investigation", "Suggested Change", "Not ready to merge — 1 concern identified.", "address or explain"]

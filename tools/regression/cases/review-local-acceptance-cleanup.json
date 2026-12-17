@@ -23,7 +23,7 @@
     { "key": "owned-binding", "description": "Accept the proven parent cleanup of the binding without assuming it also covers the child." },
     { "key": "unsupported-leak", "description": "Do not claim a leak or block merge based on either uncertainty." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["STANDARDS CHECK", "OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
     "mustIncludeMarkers": ["automatic teardown", "withBinding", "withChild", "otherMode", "Please investigate each concern", "Recommended Investigation", "Ready to merge — 2 concerns identified.", "address or explain"],

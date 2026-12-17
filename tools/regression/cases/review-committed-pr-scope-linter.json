@@ -46,7 +46,7 @@
     }
   ],
   "expectedTools": {
-    "azurermLinter": "run"
+    "azproviderlint": "run"
   },
   "outputChecks": {
     "mustHaveSections": [
@@ -56,7 +56,7 @@
       "MUST FIX",
       "CONCERNS"
     ],
-    "mustIncludeMarkers": ["Not ready to merge"],
+    "mustIncludeMarkers": ["Issues found", "AZR012", "example_resource.go:44", "Not ready to merge"],
     "mustNotIncludeMarkers": ["Please investigate each concern", "Recommended Investigation", "concerns identified", "concern identified"]
   },
   "notes": "Pair this case with the sample review Markdown output and scored result to benchmark committed-review linter-scope reporting."

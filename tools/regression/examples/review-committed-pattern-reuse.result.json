@@ -10,7 +10,7 @@
   "findings": { "caught": ["false-quota"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 1, "total": 1 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expectation: only r_update.go misdiagnoses an authorization failure for the name QuotaExceeded. No finding for the narrower enum, fixed limit or unavailable Update details."

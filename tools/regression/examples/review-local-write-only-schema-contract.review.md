@@ -22,11 +22,17 @@ The change adds `password_wo` and `password_wo_version`. The reciprocal `Require
 - **Implementation Rule**: `IMPL-SCHEMA-017`
 - **Guidance Applied**: implementation contract and schema-pattern companion
 
-## AZPROVIDERLINT
+### 🧰 **AZPROVIDERLINT**
 
+- **Version**: v0.20.0
 - **Status**: No issues
-- **Run Scope**: filtered local-diff scope
+- **Run Scope**: `./internal/services/example`; findings filtered to the local diff
 - **Issue Count**: 0
+- **Summary**: No findings on the changed local lines.
+
+### 🎯 **MUST FIX**
+
+- None
 
 ### 🔵 **OBSERVATIONS**
 

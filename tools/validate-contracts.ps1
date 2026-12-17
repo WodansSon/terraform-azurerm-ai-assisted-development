@@ -39,6 +39,28 @@ $markerPrefixes = @{
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 
 $consumerRuleReferenceRequirements = @{
+    '.github/instructions/testing-compliance-contract.instructions.md' = @(
+        foreach ($path in @(
+            '.github/skills/acceptance-testing/SKILL.md'
+            '.github/instructions/security-compliance.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('TEST-WF-002A', 'TEST-RUN-001')
+            }
+        }
+        foreach ($path in @(
+            '.github/skills/acceptance-testing/SKILL.md'
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('TEST-PATTERN-002', 'TEST-PATTERN-014')
+            }
+        }
+    )
     '.github/instructions/documentation-compliance-contract.instructions.md' = @(
         foreach ($skill in 'docs-writer', 'code-review-docs', 'review-reviewer') {
             [PSCustomObject]@{
@@ -56,13 +78,30 @@ $consumerRuleReferenceRequirements = @{
         }
     )
     '.github/instructions/implementation-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/instructions/performance-optimization.instructions.md'
+            ruleIds = @('IMPL-WF-001C', 'IMPL-WF-007', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010')
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/security-compliance.instructions.md'
+            ruleIds = @('IMPL-SCHEMA-001', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-008', 'IMPL-PATCH-002')
+        }
         foreach ($path in @(
             '.github/skills/review-reviewer/SKILL.md'
             '.github/instructions/migration-guide.instructions.md'
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-SCHEMA-013')
+                ruleIds = @('IMPL-SCHEMA-013', 'IMPL-SCHEMA-014')
+            }
+        }
+        foreach ($path in @(
+            '.github/instructions/schema-patterns.instructions.md'
+            '.github/skills/review-architect/SKILL.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-SCHEMA-014')
             }
         }
         foreach ($path in @(
@@ -71,7 +110,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-EVID-002', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-013')
+                ruleIds = @('IMPL-EVID-002', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010', 'IMPL-SCHEMA-001', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014', 'IMPL-SCHEMA-017', 'IMPL-SCHEMA-019', 'IMPL-ERR-001')
             }
         }
         foreach ($path in @(

@@ -43,6 +43,7 @@ The old receiver was declared in the service package; the new receiver is declar
 Once the registrations match, compare behavior across the move:
 
 - **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and [plan-time checks](#plan-checks-across-a-migration). Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
+- **Public names:** Under `IMPL-SCHEMA-014`, match each destination key to its original Terraform path. Keep [legacy abbreviations](./schema-patterns.instructions.md#upstream-property-naming-rules) in moved keys and their model tags. Evaluate any genuinely new field in the same change separately. An intentional [field rename](#field-rename-migration) is not a mechanical migration.
 - **Shared helpers:** Map every old caller to its new owner under [IMPL-WF-001C](./implementation-guide.instructions.md#helper-ownership-in-a-split-package). For example, move a shared expander once and reconnect both Create and Update. Compare omission on Create with removal on Update. If another package still needs the mapping, check its import path before moving the helper into the new resource package.
 - **Import, identity, and lifecycle:** Compare accepted IDs, custom import behavior, identity data written on Create and Read, and existing state upgraders where applicable. Trace each supported operation for timeouts, error and not-found handling, polling, update requests, and deletion. Check the behavior even if a method now delegates to a helper.
 - **Registration, companions, and tests:** Confirm the managed resource is registered exactly once under its original Terraform name. Check that existing data source and list registrations, where present, still point to the intended types and that their schemas and tests moved with them or remain reachable. Compare the scenarios and assertions, not just test filenames. Moved tests are not evidence that tests passed.
@@ -163,7 +164,7 @@ These excerpts show the starting and destination shapes, **not** a one-step rena
 },
 ```
 
-For a worked compatibility scenario, exercise the old name before the major-version switch and the new name after it (`TEST-PATTERN-014`). If old state also needs transforming, that is a separate migration path (`TEST-PATTERN-013`).
+When the replacement is already available, exercise it in both modes. Only the [compatibility configuration](./schema-patterns.instructions.md#sixpointoh-feature-flag-patterns) changes names at the switch (`TEST-PATTERN-014`). If old state also needs transforming, that is a separate migration path (`TEST-PATTERN-013`).
 
 ### Schema Flattening Breaking Changes
 

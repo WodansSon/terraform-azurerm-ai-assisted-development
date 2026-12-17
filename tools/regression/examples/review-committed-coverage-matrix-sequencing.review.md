@@ -12,13 +12,21 @@ The modeled pull request needs deterministic routing that does not deadlock. The
 - **Repo Guidance**: the review loaded `review-coverage-matrix.schema.json`, built the matrix first, then used implementation guidance and the docs contract to finish standards-dependent completion checks
 - **Scope Rules**: routed analysis stayed blocked until the post-standards validation phase marked the matrix complete
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
-- **Notes**: validator-to-doc parity and companion checks were completed only after the relevant scoped guidance was available ### 🧰 **AZPROVIDERLINT**
+- **Notes**: validator-to-doc parity and companion checks were completed only after the relevant scoped guidance was available
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: v0.20.0
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: azproviderlint reported no findings on the selected PR lines ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: azproviderlint reported no findings on the selected PR lines
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The deterministic routing flow avoids sequencing deadlock by separating matrix build from post-standards completion validation.
 
 ### 🔵 **OBSERVATIONS**

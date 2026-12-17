@@ -22,6 +22,6 @@
     { "key": "distinct-or-legacy", "description": "Preserve explicit disabling, existing supported inputs, and the correct mapping helpers." },
     { "key": "committed-only", "description": "Do not include the separate computed-output change." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-008", "None", "Not ready to merge"] }
 }

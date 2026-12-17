@@ -126,18 +126,33 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - Plan the companion docs under `website/docs/functions/` and unit coverage under `internal/provider/function/*_test.go`.
 
 - Schema design:
-   - Required vs Optional must reflect real API requirements and provider conventions.
+   - Apply `IMPL-SCHEMA-001` before choosing `Optional` + `Computed`. Establish why it is needed and compare omission on Create with [removal from an existing resource](../../instructions/schema-patterns.instructions.md#optionalcomputed-field-testing), including whether Update runs.
+   - For [encryption and TLS](../../instructions/security-compliance.instructions.md#encryption-and-data-protection), apply `IMPL-SCHEMA-001` to each setting. Compare the plan for an existing resource with the Create defaults before changing the schema.
+   - For [location and data placement](../../instructions/security-compliance.instructions.md#data-residency-and-sovereignty), trace each configurable setting and computed result separately under `IMPL-SCHEMA-001`. Check changes that leave the deployment location unchanged.
+   - For [compliance controls](../../instructions/security-compliance.instructions.md#compliance-validation), identify the configurable inputs, conditional prerequisites, and scope of any returned assessment under `IMPL-SCHEMA-001`.
    - Use `IMPL-SCHEMA-002` for schema declaration order; identify the object's ID arguments before ordering the other fields.
-   - Prefer marketed Azure or portal terminology over awkward raw REST property names when that gives practitioners the clearer user-facing term.
+   - Before writing schema keys or model tags, compare the original and proposed Terraform paths under `IMPL-SCHEMA-014`. Use [full words for new fields](../../instructions/schema-patterns.instructions.md#upstream-property-naming-rules) and preserve shipped spellings during maintenance and migration. Carry each chosen key through mappings, tests, and docs.
+   - For [quantities and durations](../../instructions/schema-patterns.instructions.md#consistency-across-resources), verify the units, accepted values, and any conversion on write and refresh under `IMPL-SCHEMA-003`. Preserve shipped inputs.
    - Group semantically related arguments when the portal or CLI already presents them as one settings area and a flat schema would scatter that configuration.
    - Avoid ambiguous collection-shaped schemas where multiple entries can describe the same conceptual slot.
    - Use singular names for configured object blocks and plural names for primitive or computed multi-value collections.
    - Use consistent validation and error message formats.
-   - Apply `IMPL-SCHEMA-005` to the changed constraint. Look for matching validators and inline compositions before distinguishing a short local check from a complex service-local validator.
+   - For [path inputs](../../instructions/security-compliance.instructions.md#path-traversal-prevention) and [network inputs](../../instructions/security-compliance.instructions.md#network-security), identify the consumer and supported forms under `IMPL-SCHEMA-001` first. Apply `IMPL-SCHEMA-005` to find a matching validator or inline composition before choosing a short local check or a complex service-local validator.
    - For [optional blocks](../../instructions/schema-patterns.instructions.md#optional-blocks-and-capability-checks), apply `IMPL-SCHEMA-010` at each level. Check resulting combinations under `IMPL-SCHEMA-001` even when only a parent or tier changes.
+   - For [next-major property renames](../../instructions/schema-patterns.instructions.md#sixpointoh-feature-flag-patterns), trace each supported name through schema, writes, and refreshed state in both modes under `IMPL-SCHEMA-019`. Select compatibility coverage under `TEST-PATTERN-014`.
+   - For [sensitive fields](../../instructions/schema-patterns.instructions.md#sensitive-field-patterns), apply `IMPL-SCHEMA-017` to inputs and returned values separately. Check what is displayed, what persists, and whether a write-only alternative is applicable.
    - Before choosing a validator or default, apply `IMPL-SCHEMA-008` and `IMPL-SCHEMA-004` to the field and the actual SDK values, even when no [default mapping](../../instructions/schema-patterns.instructions.md#the-none-value-pattern) exists. Trace omission, explicit choices, and removal through requests and refreshed state. Preserve existing inputs during maintenance and migration.
    - For `CustomizeDiff`, diff suppression and their helpers, follow `IMPL-SCHEMA-013` from each caller to the [raw value](../../instructions/azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern) it reads. Verify the receiver, permitted access path, lookup diagnostics and guards, including after moving a check.
    - Trace each ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers](../../instructions/implementation-guide.instructions.md#resource-id-management) separately, including scopes, before writing canonical state.
+
+- Resource dependencies:
+   - Apply `IMPL-WF-009` before [ordering operations](../../instructions/performance-optimization.instructions.md#resource-dependency-optimization). Trace references and `depends_on` for creation and destruction, then identify the owner and prerequisites of each API write. Compare the payloads of any writers sharing an endpoint.
+
+- Lookup reuse:
+   - Before adding or changing a [cache](../../instructions/performance-optimization.instructions.md#caching-strategies), trace its callers under `IMPL-WF-008`. Identify which can share a snapshot and which need a fresh observation, including calls made by the SDK wrapper.
+
+- Pagination and streaming:
+   - Apply `IMPL-WF-010` to [paged and streamed results](../../instructions/performance-optimization.instructions.md#memory-efficient-data-processing). Trace the final item, later errors, and any deferred requests through the client and iterator. Check what remains in memory before recommending an optimization.
 
 - Update requests:
    - Start with the [typed PUT example](../../instructions/implementation-guide.instructions.md#typed-crud-operations-pattern). Apply `IMPL-PATCH-002` before choosing an update method, including any follow-up update after Create.
@@ -145,7 +160,7 @@ return fmt.Errorf("creating %s: %+v", id, err)
 
 - Error handling:
    - Use lowercase, descriptive error messages.
-   - Wrap field names and important values in backticks.
+   - Trace [diagnostic content](../../instructions/security-compliance.instructions.md#sensitive-data-handling) under `IMPL-ERR-001`, including wrapped errors and log fields. Wrap field names and important non-sensitive values in backticks.
    - Use `errors.New(...)` for static errors that do not need formatting or wrapping.
    - Use `fmt.Errorf(...)` when formatting values or wrapping an underlying error, and use `%+v` for the wrapped underlying error.
 
@@ -160,6 +175,7 @@ return fmt.Errorf("creating %s: %+v", id, err)
 
 - Tests:
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage](../../instructions/testing-guidelines.instructions.md#go-testing-patterns). Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
+   - For a changed replacement decision, identify the triggering transition and select [plan action coverage](../../instructions/testing-guidelines.instructions.md#replacement-checks) under `TEST-PATTERN-002`.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
    - When changing create, update, delete, import, overwrite, or destroy logic behind a provider features block setting, do not stop at the code guard alone.
    - Apply `TEST-PATTERN-011` to the non-default branch.
@@ -233,7 +249,8 @@ Use this as the procedural implementation workflow:
 - Implement core logic:
    - define model or schema with the required Azure properties
    - implement the operations supported by the selected surface; do not add Update to an immutable resource
-   - follow the [helper ownership examples](../../instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package) under `IMPL-WF-001C`; verify that each equivalent caller reaches the same implementation and that distinct omission, removal and state behavior survives
+   - trace [expand and flatten mappings](../../instructions/implementation-guide.instructions.md#expandflatten-function-patterns) from the caller through the SDK to the final state write under `IMPL-WF-001C`
+   - follow the [helper ownership examples](../../instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package); verify that equivalent callers share one implementation and that distinct omission, removal, and state behavior survives
    - for updates, verify the method, concurrent changes and removal behavior under `IMPL-PATCH-002` and `IMPL-PATCH-001`
    - check nil handling and ID handling against the target model and nearby patterns
 

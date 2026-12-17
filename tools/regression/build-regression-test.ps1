@@ -492,18 +492,11 @@ function Read-TaskValue {
         return $CurrentValue
     }
 
-    $allowedTasks = @(
-        "code-review-local-changes",
-        "code-review-committed-changes",
-        "code-review-docs",
-        "docs-writer",
-        "resource-implementation",
-        "acceptance-testing"
-    )
+    $allowedTasks = (Get-RegressionTestDefinition).enums.task
 
-    Write-Output "Select task:"
+    Write-Host "Select task:"
     for ($i = 0; $i -lt $allowedTasks.Count; $i++) {
-        Write-Output "  $($i + 1). $($allowedTasks[$i])"
+        Write-Host "  $($i + 1). $($allowedTasks[$i])"
     }
 
     while ($true) {
@@ -585,7 +578,7 @@ function Read-MustCatchItems {
         return $items
     }
 
-    Write-Output "Enter must-catch findings. Leave the description empty when finished."
+    Write-Host "Enter must-catch findings. Leave the description empty when finished."
 
     $items = @()
     while ($true) {
@@ -649,7 +642,7 @@ function Read-MustNotFlagItems {
         return $items
     }
 
-    Write-Output "Enter must-not-flag findings. Leave the description empty when finished."
+    Write-Host "Enter must-not-flag findings. Leave the description empty when finished."
 
     $items = @()
     while ($true) {
@@ -673,20 +666,33 @@ function Read-MustNotFlagItems {
 }
 
 function Get-TaskProfile {
-    param([string] $Task)
+    param([string] $Task, [string[]] $ChangedFiles)
+
+    $hasProviderGo = $ChangedFiles -cmatch '^(?:\.[\\/])?internal[\\/].+\.go$'
+    $lintExpectation = if ($hasProviderGo) { "run" } else { "not-applicable" }
+    $reviewRules = @("REVIEW-LINT-*")
+    if ($hasProviderGo) {
+        $reviewRules += "REVIEW-SCOPE-005"
+    }
 
     $profiles = @{
         "code-review-local-changes" = [ordered]@{
-            expectedRules = @("REVIEW-SCOPE-005", "REVIEW-LINT-*")
-            expectedTools = [ordered]@{ azurermLinter = "run" }
-            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "ISSUES") }
+            expectedRules = $reviewRules
+            expectedTools = [ordered]@{ azproviderlint = $lintExpectation }
+            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "MUST FIX", "ISSUES") }
             includeSampleOutput = $true
         }
         "code-review-committed-changes" = [ordered]@{
-            expectedRules = @("REVIEW-LINT-*", "REVIEW-SCOPE-005")
-            expectedTools = [ordered]@{ azurermLinter = "run" }
+            expectedRules = $reviewRules
+            expectedTools = [ordered]@{ azproviderlint = $lintExpectation }
             outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "MUST FIX") }
             includeSampleOutput = $true
+        }
+        "draft-pr-description" = [ordered]@{
+            expectedRules = @("PRDESC-OUT-*")
+            expectedTools = [ordered]@{ azproviderlint = "not-applicable" }
+            outputChecks = [ordered]@{ mustHaveSections = @("Suggested PR Title", "Annotated PR Template") }
+            includeSampleOutput = $false
         }
         "code-review-docs" = [ordered]@{
             expectedRules = @("DOCS-ARG-*", "DOCS-NOTE-*", "DOCS-WORD-*", "DOCS-PRESENT-*")
@@ -815,7 +821,6 @@ $Task = if ($null -ne $parsedSpec) {
 else {
     Read-TaskValue -CurrentValue $Task
 }
-$profile = Get-TaskProfile -Task $Task
 
 $Id = if ($null -ne $parsedSpec) {
     if ([string]::IsNullOrWhiteSpace($Id)) { throw "spec did not provide id" }
@@ -847,6 +852,7 @@ $ChangedFiles = if ($null -ne $parsedSpec) {
 else {
     Read-ListValue -Prompt "Changed file paths (comma-separated)" -CurrentValue $ChangedFiles
 }
+$profile = Get-TaskProfile -Task $Task -ChangedFiles $ChangedFiles
 $ScopeNotes = if ($null -ne $parsedSpec) { $ScopeNotes } else { Read-OptionalValue -Prompt "Scope notes (optional)" -CurrentValue $ScopeNotes }
 $CaseNotes = if ($null -ne $parsedSpec) { $CaseNotes } else { Read-OptionalValue -Prompt "Maintainer notes (optional)" -CurrentValue $CaseNotes }
 $OriginKind = if ($null -ne $parsedSpec) {
@@ -1035,7 +1041,7 @@ $case = [ordered]@{
 
 $case | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $casePath
 
-& pwsh -NoProfile -File (Join-Path $PSScriptRoot "scaffold-regression-result.ps1") -CasePath $casePath -OutputPath $resultPath | Out-Null
+& (Join-Path $PSScriptRoot "scaffold-regression-result.ps1") -CasePath $casePath -OutputPath $resultPath | Out-Null
 
 if ($includeSampleOutputValue) {
     $reviewLines = @(
@@ -1049,7 +1055,7 @@ if ($includeSampleOutputValue) {
     $reviewLines | Set-Content -LiteralPath $reviewPath
 }
 
-& pwsh -NoProfile -File (Join-Path $PSScriptRoot "validate-regression-artifacts.ps1") -CasePath $casePath -ResultPath $resultPath | Out-Null
+& (Join-Path $PSScriptRoot "validate-regression-artifacts.ps1") -CasePath $casePath -ResultPath $resultPath | Out-Null
 
 Write-Output "Regression test scaffold created"
 Write-Output "  Case File        : $casePath"

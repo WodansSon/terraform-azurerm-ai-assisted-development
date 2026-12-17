@@ -263,24 +263,7 @@ metadata.Logger.Warnf("Client secret: %s", clientSecret)      // Never log secre
 log.Printf("[DEBUG] SAS token: %s", sasToken)                 // Never log tokens
 ```
 
-**Secure Environment Variable Handling:**
-```go
-func validateTestCredentials() error {
-    requiredVars := []string{
-        "ARM_SUBSCRIPTION_ID",
-        "ARM_CLIENT_ID",
-        "ARM_CLIENT_SECRET",
-        "ARM_TENANT_ID",
-    }
-
-    for _, envVar := range requiredVars {
-        if value := os.Getenv(envVar); value == "" {
-            return fmt.Errorf("required environment variable %s is not set", envVar)
-        }
-    }
-    return nil
-}
-```
+For acceptance tests, distinguish [global settings from optional test prerequisites](./security-compliance.instructions.md#secure-environment-variable-handling). The runner supplies the global check; individual resources do not need a second credential validator.
 
 ### Input Validation and Sanitization
 

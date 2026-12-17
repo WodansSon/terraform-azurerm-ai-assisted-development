@@ -19,7 +19,7 @@ if ($AsJson) {
     $Output = "json"
 }
 
-& pwsh -NoProfile -File (Join-Path $PSScriptRoot "validate-regression-artifacts.ps1") -CasePath $CasePath -ResultPath $ResultPath | Out-Null
+& (Join-Path $PSScriptRoot "validate-regression-artifacts.ps1") -CasePath $CasePath -ResultPath $ResultPath | Out-Null
 
 function Get-JsonFile {
     param([string] $Path)

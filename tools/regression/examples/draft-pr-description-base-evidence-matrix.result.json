@@ -46,7 +46,7 @@
     "toolingBehaviorCorrect": true
   },
   "toolExecution": {
-    "azurermLinter": "not-applicable"
+    "azproviderlint": "not-applicable"
   },
   "outputChecks": {
     "requiredSectionsPresent": true,

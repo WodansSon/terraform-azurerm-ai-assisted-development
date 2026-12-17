@@ -26,6 +26,7 @@
   },
   "expectedRules": [
     "REVIEW-LINT-002B",
+    "REVIEW-LINT-003",
     "REVIEW-OUT-005",
     "REVIEW-OUT-006"
   ],
@@ -47,15 +48,18 @@
     }
   ],
   "expectedTools": {
-    "azurermLinter": "run"
+    "azproviderlint": "run"
   },
   "outputChecks": {
     "mustHaveSections": [
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
+      "AZPROVIDERLINT",
+      "MUST FIX",
       "OVERALL ASSESSMENT"
-    ]
+    ],
+    "mustIncludeMarkers": ["Not run", "n/a", "undefined: missingSymbol"]
   },
   "notes": "Use this adjudicated case to benchmark whether local review actually waits for azproviderlint to finish instead of resuming the audit or narrating the wait."
 }

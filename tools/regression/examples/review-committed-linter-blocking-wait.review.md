@@ -13,13 +13,21 @@ The modeled pull request combines a bounded provider implementation change with 
 - **Repo Guidance**: committed-review path applied for explicit PR context, with implementation/testing guidance and docs guidance loaded for the in-scope files
 - **Scope Rules**: `REVIEW-SCOPE-005`, `REVIEW-LINT-*`, and docs-file coverage rules were directly relevant because the scope includes provider Go and reference docs
 - **Docs Contract**: applicable for the modeled `website/docs/r/` file
-- **Notes**: the review stays within the resolved PR scope and does not treat the linter as optional background work ### 🧰 **AZPROVIDERLINT**
+- **Notes**: the review stays within the resolved PR scope and does not treat the linter as optional background work
+
+### 🧰 **AZPROVIDERLINT**
+
 - **Version**: v0.20.0
 - **Status**: No issues
 - **Run Scope**: `./internal/services/example`; findings filtered to the PR diff
 - **Issue Count**: 0
-- **Summary**: linter completed successfully for the modeled pull request changes with no findings ### 🎯 **MUST FIX**
-- None ### 🟢 **STRENGTHS**
+- **Summary**: No findings on the changed PR lines. One diagnostic on an unchanged line was excluded.
+
+### 🎯 **MUST FIX**
+
+- None
+
+### 🟢 **STRENGTHS**
 - The review keeps the linter result tied to the committed PR scope instead of drifting into broader branch-wide analysis.
 - The final review body remains concise and does not leak execution chatter into the user-visible output.
 
@@ -30,7 +38,11 @@ The modeled pull request combines a bounded provider implementation change with 
 - None
 
 ### 🔴 **ISSUES** (only actual problems)
-- None identified from the modeled committed-review scope. ## ✅ **RECOMMENDATIONS** ### 🎯 **IMMEDIATE**
-- Preserve the single-run PR-scoped linter behavior and classify the linter section only from the completed primary run. ### 🔄 **FUTURE CONSIDERATIONS**
+- None
+
+## ✅ **RECOMMENDATIONS**
+
+### 🎯 **IMMEDIATE**
+- Filter the completed package analysis to the PR patch. ### 🔄 **FUTURE CONSIDERATIONS**
 - Keep future committed-review fixtures explicit about PR scope so linter reporting does not drift toward local-review wording. ## 🏆 **OVERALL ASSESSMENT**
 The committed-review flow is acceptable when it keeps the linter as a blocking step, reports the completed PR-scoped result cleanly, and emits the review once in final form.

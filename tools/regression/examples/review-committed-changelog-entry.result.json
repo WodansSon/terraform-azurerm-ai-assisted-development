@@ -10,7 +10,7 @@
   "findings": { "caught": ["wrong-destination", "kind-not-type", "type-specific-body"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 3, "total": 3 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
-  "toolExecution": { "azurermLinter": "not-run" },
+  "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
   "notes": "Synthetic expected result: one rename and two independent block corrections. The two valid repeated-type entries and the approved entry without a regex are not findings."

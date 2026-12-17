@@ -98,6 +98,9 @@ if (-not [string]::IsNullOrWhiteSpace($ReviewPath)) {
     Assert-CanWriteFile -Path $exampleReviewPath -Force:$Force
 }
 
+$validator = Join-Path $PSScriptRoot "validate-regression-artifacts.ps1"
+& $validator -CasePath $resolvedCasePath -ResultPath $ResultPath -ExamplesDirectory $ResultsDirectory | Out-Null
+
 Copy-Item -LiteralPath $ResultPath -Destination $exampleResultPath -Force
 if (-not [string]::IsNullOrWhiteSpace($ReviewPath)) {
     Copy-Item -LiteralPath $ReviewPath -Destination $exampleReviewPath -Force
@@ -111,7 +114,7 @@ $updatedCase.caseStatus = $TargetStatus
 
 $updatedCase | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $resolvedCasePath
 
-& pwsh -NoProfile -File (Join-Path $PSScriptRoot "validate-regression-artifacts.ps1") -CasePath $resolvedCasePath -ResultPath $exampleResultPath | Out-Null
+& $validator -CasePath $resolvedCasePath -ResultPath $exampleResultPath -ExamplesDirectory $ExamplesDirectory | Out-Null
 
 Write-Output "Regression test published"
 Write-Output "  Case File        : $resolvedCasePath"

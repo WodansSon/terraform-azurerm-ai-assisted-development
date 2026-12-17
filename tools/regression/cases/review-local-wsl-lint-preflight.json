@@ -28,7 +28,7 @@
       "description": "Do not suggest building a driver, count the failed prerequisite as a blocking Issue, or claim a clean lint run."
     }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["AZPROVIDERLINT", "MUST FIX", "OVERALL ASSESSMENT"],
     "mustIncludeMarkers": ["WSL", "Not run", "n/a"],

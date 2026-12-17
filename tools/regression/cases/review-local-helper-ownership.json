@@ -22,7 +22,7 @@
     { "key": "move-existing-owner", "description": "Do not relocate expandTargets, duplicate the finding for placement or flag the intentional reset difference." },
     { "key": "blocking-duplication", "description": "No current defect or upstream filename violation is established." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
     "mustIncludeMarkers": ["r_create.go", "r_update.go", "Recommended Investigation", "Ready to merge — 1 concern identified."],

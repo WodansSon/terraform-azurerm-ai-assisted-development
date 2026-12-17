@@ -88,7 +88,7 @@ make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=^{{TEST_PREFIX}}' TESTTI
 
 Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for selecting the correct package.
 
-- Before execution, check the documented environment without displaying values: `ARM_SUBSCRIPTION_ID`, `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_TEST_LOCATION`, `ARM_TEST_LOCATION_ALT` and `ARM_TEST_LOCATION_ALT2`.
+- Under `TEST-RUN-001`, verify the checkout's `acceptance.PreCheck` against `running-the-tests.md`. In the shell that will run the test, check for nonempty `ARM_SUBSCRIPTION_ID`, `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_TEST_LOCATION`, `ARM_TEST_LOCATION_ALT`, and `ARM_TEST_LOCATION_ALT2`. Report missing names only. Resolve any discrepancy against the target revision before running.
 - Check the named test's verbose result and the overall command status. Report skips and unmatched selectors separately. For an authorized retry, target the failing test rather than the service or suite.
 
 ## Core patterns to follow
@@ -99,9 +99,11 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - Select the managed-resource lifecycle or data-source lookup coverage under `TEST-WF-002`. For specialized surfaces, follow the registered operation instead.
 
+- For next-major transitions, compare the ordinary and compatibility configurations in both modes under `TEST-PATTERN-014`. Distinguish a renamed property from removal of the resource itself.
+
 - Apply `TEST-PATTERN-016` when writing tests. Identify what Terraform tracks, what the runner verifies and who removes anything created outside state. Check why an explicit destroy step or verification opt-out is needed before copying it from a sibling.
 
-- Use resource-specific `preCheck` helpers when tests need extra prerequisites:
+- Apply `TEST-WF-002A` to [resource-specific prerequisites](../../instructions/security-compliance.instructions.md#secure-environment-variable-handling):
    - If a test depends on optional shared infrastructure or environment variables beyond the global Azure auth and location checks, add a receiver method named `preCheck(t *testing.T)` on the test helper struct and call it near the start of each affected `TestAcc...`.
    - Prefer `t.Skip(...)` or `t.Skipf(...)` when those optional prerequisites are absent.
    - Keep the helper near the tests that call it, commonly before the `Exists` or `Destroy` helpers.
@@ -123,7 +125,8 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - For managed resources, trace each apply and its following step under `TEST-PATTERN-002`:
    - Inspect helpers before adding [existence and import checks](../../instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values). Distinguish a duplicate-create test from an import round trip.
-   - For an [update and removal](../../instructions/testing-guidelines.instructions.md#resource-update-test), trace the expected state through the schema, Update and Read before selecting field assertions.
+   - For an [update and removal](../../instructions/testing-guidelines.instructions.md#resource-update-test), compare the generated configurations and trace removal alone through the plan, any write, and Read before selecting field assertions.
+   - For [replacement checks](../../instructions/testing-guidelines.instructions.md#replacement-checks), compare the configurations and verify the runner preserves the intended action check at the tested address.
    - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
 
 - RequiresImport tests:

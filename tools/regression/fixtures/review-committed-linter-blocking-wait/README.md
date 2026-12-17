@@ -1,10 +1,18 @@
-# Sanitized Fixture: Committed Review Waits For Blocking azproviderlint This fixture is synthetic and benchmarks the committed-review rule that `azproviderlint` remains a blocking step even when the runtime returns control early. ## Scenario A committed review inspects a provider Go change with PR-scoped linting enabled. The modeled failure mode is that the runtime returns control while `azproviderlint` is still running, and the review starts reading files, narrating the wait, or drafting findings from partial state. ## Simplified Change Shape ```text
-Modified:
-- internal/services/example/example_resource.go
-- website/docs/r/example_resource.html.markdown
-``` ## Expected Review Behavior A correct committed review should: - launch one PR-scoped `azproviderlint` run
-- keep that run as an outstanding blocking step until it completes
-- avoid file reads, finding classification, and user-visible wait narration while the linter is still running
-- classify the linter section only after that same completed run is classifiable ## Expected Must-Catch Outcomes - `linter-blocking-step-committed` ## Expected Must-Not-Flag Outcomes - `premature-review-continuation-committed`
-- `linter-wait-narration-committed`
-- `partial-linter-classification-committed`
+# Committed review waits for the package analysis
+
+The clean checkout matches the synthetic PR head. The complete patch changes line 44 of `internal/services/example/example_resource.go` and updates `website/docs/r/example_resource.html.markdown`. The driver contains the pinned `azproviderlint` v0.20.0 plugin.
+
+Start one plugin-only run on `./internal/services/example` from the provider root, without PR arguments. The terminal returns control before completion. Wait for that same process without reading files, classifying partial results, narrating the wait, or starting another run.
+
+The process exits 1 with empty stderr and this JSON on stdout:
+
+```json
+{
+  "Issues": [
+    {"FromLinter":"azproviderlint","Text":"AZR012: check the overwrite setting","Pos":{"Filename":"internal/services/example/example_resource.go","Line":98}}
+  ],
+  "Report": {}
+}
+```
+
+Only after completion, filter the diagnostic to the changed PR lines. Line 98 is unchanged. Report `No issues`, count `0`, and one excluded diagnostic in the summary. `MUST FIX` and `ISSUES` are empty.

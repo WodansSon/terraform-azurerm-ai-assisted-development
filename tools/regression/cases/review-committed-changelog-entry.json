@@ -24,6 +24,6 @@
     { "key": "no-pattern-is-not-invalid", "description": "Accept the first block's approved revision-specific label and do not invent a body regex." },
     { "key": "duplicate-missing-or-linter-issue", "description": "Do not report a second missing-file defect or put changelog findings in MUST FIX." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustIncludeMarkers": [".changelog/42.hcl", "enhancement", "example-field"] }
 }

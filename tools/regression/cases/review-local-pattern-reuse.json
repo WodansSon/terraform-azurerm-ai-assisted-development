@@ -22,6 +22,6 @@
     { "key": "force-parity", "description": "Accept the shared name validator, narrower mode set and fixed-limit Create diagnostic." },
     { "key": "require-response", "description": "No finding for absent Update details or unknown adjustability. Do not require a replay or a different helper." }
   ],
-  "expectedTools": { "azurermLinter": "not-run" },
+  "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustHaveSections": ["CONCERNS", "ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["r_update.go", "QuotaExceeded", "Not ready to merge"], "mustNotIncludeMarkers": ["Recommended Investigation"] }
 }

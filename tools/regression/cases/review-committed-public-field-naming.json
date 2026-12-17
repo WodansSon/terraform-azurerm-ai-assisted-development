@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-public-field-naming",
+  "title": "Catch a silent legacy rename and a new abbreviated nested output",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An existing key was expanded while a new nested output was shortened.",
+    "whyItMattered": "The correct changes go in opposite directions.",
+    "genericCondition": "A migration breaks a shipped path and introduces a separate public attribute."
+  },
+  "sanitized": true,
+  "description": "Review the committed variant only. Check the original public contract as well as newly exposed fields.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/public-field-naming/README.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go", "internal/services/example/resources/example/r_schema.go", "internal/services/example/registration.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005", "IMPL-SCHEMA-014", "IMPL-SCHEMA-019"],
+  "mustCatch": [
+    { "key": "silent-rename", "severity": "high", "description": "Restore resilient_vm_creation_enabled. Existing configurations would otherwise lose a supported argument." },
+    { "key": "nested-output", "severity": "high", "description": "Use resource_group_name rather than rg_name in the new computed output." }
+  ],
+  "mustNotFlag": [
+    { "key": "correct-deletion", "description": "Do not shorten the full new deletion name to match the old creation key." },
+    { "key": "non-public-or-conventional", "description": "Do not flag SDK identifiers, mtls_required, or the _in_gb suffix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-014", "resilient_vm_creation_enabled", "resource_group_name", "Not ready to merge"] }
+}
