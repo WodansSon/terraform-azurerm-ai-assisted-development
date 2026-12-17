@@ -1,0 +1,31 @@
+{
+  "id": "review-committed-docs-public-behavior",
+  "title": "Reject invalid committed example inputs and fractional timeout text",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A committed example has four errors fixed only in the working tree.",
+    "whyItMattered": "Style-only naming advice cannot replace validation of an invalid literal.",
+    "genericCondition": "A documentation-only diff changes a dependency, block, name, and duration."
+  },
+  "sanitized": true,
+  "description": "Review the committed variant at its head, not the uncommitted corrections.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/docs-public-behavior/README.md" },
+  "scope": { "changedFiles": ["website/docs/r/example_worker.html.markdown"] },
+  "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-EVID-002", "DOCS-EX-004", "DOCS-EX-010", "DOCS-EX-016", "DOCS-EX-017", "DOCS-TIMEOUT-001"],
+  "mustCatch": [
+    { "key": "invalid-name", "severity": "high", "description": "Flag example_1 for invalid characters and supply example-example-worker." },
+    { "key": "grant", "severity": "high", "description": "Restore the grant declaration and preserve depends_on." },
+    { "key": "empty-block", "severity": "high", "description": "Restore the valid child settings rather than allowing an empty block." },
+    { "key": "fraction", "severity": "low", "description": "Use 90 minutes, not 1.5 hours." }
+  ],
+  "mustNotFlag": [
+    { "key": "style", "description": "Do not duplicate the invalid name as a style Observation." },
+    { "key": "hours", "description": "Accept 1 hour and 2 hours." },
+    { "key": "meta", "description": "Do not flag depends_on as an unknown provider field or remove the dependency." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["AZPROVIDERLINT", "ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["DOCS-EX-016", "DOCS-TIMEOUT-001", "90 minutes", "Not ready to merge"] }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "review-local-docs-migration-order",
+  "title": "Check nested sorting and incomplete or misplaced staged guide entries",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The staged files contain both a resource page and a guide.",
+    "whyItMattered": "Top-level sorting exceptions do not apply inside blocks.",
+    "genericCondition": "One correct rename bullet hides a missing default change and a separate removal is misclassified."
+  },
+  "sanitized": true,
+  "description": "Review the local staged variant.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/docs-migration-order/README.md" },
+  "scope": { "changedFiles": ["website/docs/r/example_parent.html.markdown", "website/docs/6.0-upgrade-guide.html.markdown"] },
+  "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-SCOPE-004B", "DOCS-SHAPE-006", "DOCS-ATTR-005", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004"],
+  "mustCatch": [
+    { "key": "inputs", "severity": "medium", "description": "Order settings as capacity, tags, zone." },
+    { "key": "exports", "severity": "medium", "description": "Order details as address, id, zone." },
+    { "key": "heading", "severity": "medium", "description": "Place worker before zone in resource changes." },
+    { "key": "default", "severity": "high", "description": "Add the future attempts default of 5 to the same worker heading without duplicating the rename." },
+    { "key": "retirement", "severity": "high", "description": "Move the archive data source to Removed Data Sources." }
+  ],
+  "mustNotFlag": [
+    { "key": "warning", "description": "Keep the page-level deprecation warning and the current worker default." },
+    { "key": "template", "description": "Do not demand reference sections on the upgrade guide or run the provider linter." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["DOCS-SHAPE-006", "DOCS-ATTR-005", "DOCS-DEPR-004", "Not ready to merge"] }
+}

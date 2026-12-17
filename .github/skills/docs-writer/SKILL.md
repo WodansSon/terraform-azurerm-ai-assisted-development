@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: Write or update terraform-provider-azurerm documentation pages (website/docs/**/*.html.markdown) in HashiCorp style. Use when creating/updating resource or data source docs, fixing docs lint issues, or when you need to find correct argument/attribute descriptions.
+description: Write or update terraform-provider-azurerm reference pages and versioned upgrade guide entries, including deprecations, field renames, documentation lint fixes, and argument or attribute descriptions.
 ---
 # docs-writer (AzureRM Provider)
 
@@ -22,8 +22,7 @@ Before you start an audit or edit, you MUST complete this checklist. If you cann
 Checklist:
 - [ ] I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF` before applying all applicable `DOCS-*` rules.
 - [ ] I have read each selected companion to EOF and verified its final marker, including `DOCUMENTATION-GUIDELINES-EOF` for the documentation guide.
-- [ ] I have located and applied: **Example naming conventions** and **Naming constraints (ValidateFunc)**.
-- [ ] I have located and applied: **Code fence language (mandatory in Example sections)**.
+- [ ] I have located the example naming and validation rules (`DOCS-EX-007`, `DOCS-EX-015`, `DOCS-EX-016`) and fence rules (`DOCS-EX-001`, `DOCS-EX-002`).
 
 Hard-stop rule:
 - If preflight is not complete, do not audit and do not propose edits.
@@ -45,6 +44,7 @@ Use this skill when working on Terraform AzureRM provider documentation pages un
 - `website/docs/list-resources/*.html.markdown` (list resources)
 - `website/docs/ephemeral-resources/*.html.markdown` (ephemeral resources)
 - `website/docs/functions/*.html.markdown` (provider-defined functions)
+- Versioned upgrade guide entries for resource and data source transitions (`DOCS-DEPR-003`, `DOCS-DEPR-004`). Edit the verified guide in place. Skip reference-page structure, ordering, and scaffolding for the guide itself.
 
 Your goal is to produce docs that match provider conventions and stay consistent with the actual Terraform schema.
 
@@ -53,7 +53,7 @@ Assume the user request may be minimal (for example: "fix this doc" / "make it c
 
 When this skill is invoked, you must still:
 - verify schema parity and enforce ordering
-- enforce the standard generic ForceNew sentence
+- check unconditional and conditional replacement under `DOCS-ARG-003` and `DOCS-ARG-006`
 - add missing required notes where the contract permits them (for example resource field notes and example-adjacent notes), and enforce the data source no-field-notes rule
 - enforce the list-resource doc-type rules when the page lives under `website/docs/list-resources/`, including the list-resource title/summary shape, `Argument Reference` heading, list query examples, and no-import behavior
 - enforce the ephemeral-resource doc-type rules when the page lives under `website/docs/ephemeral-resources/`, including the `Ephemeral:` title, Terraform 1.10 support note, `Argument Reference` heading, `ephemeral` examples, and no-import behavior
@@ -79,8 +79,9 @@ Before editing a docs page:
 
 After editing a docs page:
 
+- compare the finished bullets, notes, and HCL against the same public behavior established before editing, including exact keys and any removal or persistence claims
 - re-check prose and enum lists for Oxford commas under `DOCS-WORD-005`
-- re-check ordering rules for arguments, attributes, and nested blocks
+- compare the final argument sequence with the verified ID mapping under `DOCS-ARG-002` and `DOCS-ARG-010` ([worked examples](../../instructions/documentation-guidelines.instructions.md#field-ordering-standards)). Check top-level attributes and each block independently.
 - re-check note markers and placement
 - re-check examples for fences, secrets, self-contained references, and implementation-backed or acceptance-test-backed values and key casing
 - re-check import ID shape from implementation evidence when the page has an import section
@@ -102,7 +103,7 @@ Writer requirement:
 - If you cannot fully satisfy the contract (for example missing schema evidence, ambiguous behavior, or missing required doc structure), you must say so and list the failing `DOCS-...` rule IDs with a one-line reason for each.
 
 Evidence hierarchy reminder (mandatory):
-- Use workspace evidence in this order: `internal/**` → `vendor/**` (SDK constants/models) → existing in-repo docs/examples (tone/structure) → Azure docs (semantics only).
+- Use the documentation contract's evidence hierarchy and `DOCS-EVID-001` for gaps.
 - Do not use Azure docs (or any web source) to infer provider-required arguments, validation rules (`ValidateFunc`), import ID shapes, or example values.
 
 Auditor independence:
@@ -142,6 +143,13 @@ Use this to avoid missing common compliance breakpoints. The authoritative detai
 
 These procedures exist to keep `/docs-writer` aligned with `/code-review-docs` and prevent run-to-run drift.
 
+### Match the documented behavior before drafting
+
+- Apply `DOCS-EVID-002` using [Tracing public behavior](../../instructions/documentation-guidelines.instructions.md#tracing-public-behavior). Resolve public paths and any release transition before copying keys into prose or HCL.
+- For a deprecation or breaking change, identify the affected object, release, and required documentation under `DOCS-DEPR-003`. Check both the current page and the actual guide entry even when only one file was supplied. Update both where needed and authorized. If scope excludes a required edit or evidence is missing, state the outstanding path or evidence and rule rather than claiming completion.
+- Follow [the paired example](../../instructions/documentation-guidelines.instructions.md#deprecation-and-breaking-change-documentation). After applying `DOCS-DEPR-001` and `DOCS-DEPR-002`, search the page for stale uses of the old path and verify the replacement in context. Check each migration against `DOCS-DEPR-004` without duplicating entries.
+- Check defaults, removal, units, supported choices, and any sensitive or write-only fields under `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Follow the relevant mappings for block presence and exported values. Keep implementation details out of the page.
+
 ### CustomizeDiff / diff-time constraint extraction (follow the chain)
 When auditing or updating docs notes for conditional requirements:
 - Search `internal/**` for `CustomizeDiff` for the target resource/data source.
@@ -156,6 +164,7 @@ Use the [import evidence procedure](../../instructions/documentation-guidelines.
 
 ### Examples remediation (mandatory; no deletions)
 When fixing Example sections:
+- Check each block against its own schema. Trace references and Terraform meta-arguments separately under `DOCS-EX-017` and `DOCS-EX-021`.
 - If a resource Example is not self-contained, fix it by adding the missing `resource`/`data`/`module` declarations to the page (prefer adding shared objects to `## Example Usage`).
 - If a data source Example is intended to look up an existing object, do not add resource scaffolding solely to create the lookup target.
 - Do not delete an `Example*` section or remove a fenced Terraform configuration block as a remediation (see `DOCS-EX-012`).

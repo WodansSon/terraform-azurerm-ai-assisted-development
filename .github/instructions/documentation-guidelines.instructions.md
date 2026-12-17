@@ -157,13 +157,11 @@ At minimum, enforce these high-signal items:
   - In data source docs, keep the bullet concise and field-definitional rather than adding field-level notes.
 - Consistent value quoting
   - Enum values must be wrapped in backticks.
-- Attributes Reference ordering
+- Top-level Attributes Reference ordering
   - `id` first, remaining attributes alphabetical.
   - Do not bury `id` in the middle of the list.
 - Timeouts duration readability
-  - Defaults >60 minutes are expressed in hours.
-  - Prefer: `(Defaults to 1 hour)` over `(Defaults to 60 minutes)`
-  - Prefer: `(Defaults to 2 hours)` over `(Defaults to 120 minutes)`
+  - See [Timeout default readability](#timeout-default-readability-mandatory) for examples at the hour boundary.
 - Timeouts link hygiene
   - Prefer the developer.hashicorp.com timeouts link when adding/standardizing the section.
   - If an existing page already uses the legacy terraform.io link and you are not touching the timeouts content, keep it unchanged for consistency.
@@ -174,21 +172,17 @@ For timeout coverage, see `DOCS-STRUCT-003`; for formatting, imports, and eviden
 
 Companion guidance:
 - Use the current timeouts link for new or standardized sections.
-- Express defaults greater than 60 minutes as hours for readability.
 - When verifying imports, derive the shape from implementation evidence rather than example drift.
 
 ### ForceNew subset-switch wording (high-signal)
 
 <a id="ai-docs-forcenew-subset"></a>
 
-If ForceNew behavior is triggered when switching between subsets of values (for example between two groups inside an enum), document it explicitly and bidirectionally.
+For conditional replacement (`DOCS-ARG-003`), follow the actual plan check. If switching groups in either direction forces replacement but changing within a group does not, an adjacent note could read:
 
-Companion guidance:
-- Avoid “and vice versa” in ForceNew conditions.
-- Prefer the canonical "between these two groups" wording from the contract and use it consistently when a field switches between enumerated subsets:
-  - Changing this forces a new resource to be created when changing `{{FIELD_NAME}}` between these two groups: `A`, `B`, and `C`; `D`, `E`, and `F`.
+~> **Note:** Changing `mode` between the two groups (`A` and `B`; `C` and `D`) forces a new resource to be created.
 
-This rewrite is preferred because it is bidirectional, removes “vice versa”, and makes the boundary-switch behavior unambiguous.
+For a one-way condition, name only the proven direction, such as changing from `A` to `C`.
 
 ### Boolean `*_enabled` fields (canonical phrasing)
 
@@ -196,7 +190,7 @@ This rewrite is preferred because it is bidirectional, removes “vice versa”,
 
 For boolean fields ending in `_enabled`, use the contract for exact compliance and this file for phrasing guidance:
 - In resource docs, prefer: Whether `{{THING}}` is enabled.
-- When a default is known in resource docs, add a separate sentence: Defaults to `<value>`.
+- For the default sentence, see `DOCS-ARG-004`.
 - In data source docs, prefer: Whether `{{THING}}` is enabled.
 
 Derive `<thing>` from the field name:
@@ -229,9 +223,7 @@ Rules:
     An `identity` block exports the following:
 - Indefinite article rule:
   - Use `An` when the block name starts with `a`, `e`, `i`, `o`, or `u` (after stripping backticks); otherwise use `A`.
-- Nested field ordering:
-  - Block arguments: required first (alphabetical), then optional (alphabetical), with `tags` last when present.
-  - Block attributes: `id` first (if present), then remaining attributes alphabetical.
+- For nested fields, see [Field Ordering Standards](#field-ordering-standards) for examples under `DOCS-SHAPE-006` and `DOCS-ATTR-005`.
 
 ### Attributes Reference wording restrictions
 
@@ -268,7 +260,7 @@ Do not leave `TODO` placeholders in the final documentation (do not leave `TODO`
 
 After editing a docs page, re-check:
 - Top-level resource and data source argument order matches the ID used by the implementation (see [Field Ordering Standards](#field-ordering-standards)).
-- Attributes ordering (`id` first, then alphabetical)
+- Top-level attribute ordering (`id` first when present, then alphabetical)
 - Notes use correct markers (`->`/`~>`/`!>`) and placement
 - Examples are fenced correctly in `Example*` sections (`hcl` for config, `shell`/`shell-session` for CLI) and contain no hard-coded secrets
 - Import example ID shape matches importer/parser evidence
@@ -283,14 +275,34 @@ Examples must not contain hard-coded secrets (passwords, tokens, shared keys, cl
 
 If you see a hard-coded secret in an example:
 - Replace it with a Terraform `var.<name>` reference (for example `var.client_secret`). The `<name>` must be context-aware and match the setting being configured.
-- Do not add a full `variable` block unless it materially improves the clarity of the example.
+- In a self-contained resource example, declare the input on the page without a secret default (`DOCS-EX-003`).
 
-Preferred pattern (minimal):
+For example, these excerpts use a hypothetical resource with two mutually exclusive credential sources. The write-only input and its positive integer trigger require each other. Updating the trigger sends the new value (`DOCS-SEC-001`).
+
 ```hcl
-resource "azurerm_..." "example" {
-  client_secret = var.client_secret
+variable "client_secret" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
+resource "azurerm_example_service" "example" {
+  client_secret_wo         = var.client_secret
+  client_secret_wo_version = 1
 }
 ```
+
+```markdown
+* `client_secret` - (Optional) The client secret.
+
+* `client_secret_wo` - (Optional, Write-Only) The client secret.
+
+~> **Note:** `client_secret_wo` requires Terraform 1.11 or later and conflicts with `client_secret`. Specify `client_secret_wo` and `client_secret_wo_version` together.
+
+* `client_secret_wo_version` - (Optional) An integer of at least `1`. Increment this value to update `client_secret_wo`.
+```
+
+The version is an ordinary argument. An ordinary sensitive input can persist in state; an ephemeral variable is not a substitute for a write-only destination.
 
 ### Schema + docs audit (recommended)
 
@@ -351,6 +363,15 @@ When the wording is not already obvious from the page:
 3) Azure docs for semantics only (write provider-style wording)
 4) If still ambiguous: document only what you can verify
 
+### Tracing public behavior
+
+Start with the registered object and schema path (`DOCS-EVID-002`). Follow the value from configuration to the request, or from the response to the final state write, as needed for the claim. A tagged model and a direct state write can produce the same public shape. Neither a Go slice nor an SDK pointer tells readers how to configure a block.
+
+- **Keys** (`DOCS-ARG-001`): If the schema retains `vm_count` and adds `virtual_machine_limit`, use those exact keys. Write "virtual machine" in prose without inventing `virtual_machine_count`. For an actual rename, see [Deprecation and Breaking Change Documentation](#deprecation-and-breaking-change-documentation).
+- **Units** (`DOCS-ARG-005`): Suppose `interval_in_minutes` accepts `1`, `5`, and `10` and the request converts minutes to seconds. Write "The interval in minutes. Possible values are `1`, `5`, and `10`." Neither `60` to `600` seconds nor a continuous range from `1` to `10` describes the input.
+- **Defaults** (`DOCS-ARG-004`): If an optional, computed `mode` inherits a regional setting on creation, do not write "Defaults to `Automatic`" based on one Read. If removing `mode` alone preserves prior state without an update, do not promise a reset. For a collection, check separately whether `[]` clears it.
+- **Block presence** (`DOCS-NOTE-002`): Suppose an optional `settings` block requires at least one of `logging_enabled` and `priority`. Omission is valid, `settings {}` is not, and either `logging_enabled = false` or `priority = 0` satisfies that presence check if accepted by the respective validator. A nested default alone does not create `settings`.
+
 ### Output expectation
 
 <a id="ai-docs-output-expectation"></a>
@@ -365,7 +386,7 @@ When the wording is not already obvious from the page:
 
 - Use Terraform names exactly (`azurerm_*`).
 - Use the ordering rule for the page and section; [Field Ordering Standards](#field-ordering-standards) illustrates the top-level resource and data source case.
-- Keep Attributes Reference ordered (`id` first, then alphabetical).
+- Check top-level attributes and each block separately (`DOCS-ATTR-001`, `DOCS-ATTR-005`).
 - Do not invent fields that are not in the schema.
 - Keep examples realistic and minimal; include only required fields unless an optional field is required to demonstrate behavior.
 
@@ -457,12 +478,6 @@ resource "azurerm_service_resource" "example" {
   name                = "example-service-resource"
   resource_group_name = azurerm_resource_group.example.name
   location            = azurerm_resource_group.example.location
-
-  sku_name = "Standard"
-
-  tags = {
-    environment = "Production"
-  }
 }
 ```
 
@@ -661,11 +676,9 @@ The [docs contract](./documentation-compliance-contract.instructions.md) owns th
 
 ### Example `depends_on` guidance (deterministic)
 
-Rules:
-- Existing resource docs: do not remove or weaken `depends_on` entries in examples purely to make a snippet “self-contained”. If `depends_on` references resources not declared on the page, fix self-containedness by adding the missing referenced resources (prefer the primary `## Example Usage` block).
-- Net-new docs: do not introduce `depends_on` unless you have concrete schema/implementation evidence that ordering is required (or the example is explicitly teaching an ordering constraint).
-- If a note says `depends_on` must reference multiple resources (for example both a route and a security policy), preserve all required references.
-- If you cannot reliably determine whether a page is net-new vs existing, default to preserving `depends_on` intent.
+In the [resource template](#standard-resource-documentation-structure), the name reference already orders creation after the Resource Group and destruction before it. No additional `depends_on` is needed for that relationship.
+
+Suppose a separate grant must exist before the consumer is created, but the consumer reads no grant value. With the grant declared on the page, `depends_on = [azurerm_example_grant.example]` inside the consumer expresses that hidden dependency. Terraform destroys the consumer before the grant. If the declaration is missing, restore it rather than shortening the list. See `DOCS-EX-004`, `DOCS-EX-017`, and `DOCS-EX-018`.
 
 ### The "None" Value Pattern in Documentation
 
@@ -744,8 +757,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ### Timeout default readability (mandatory)
 
-Companion guidance:
-- When documenting timeout defaults greater than 60 minutes, express them in hours (for example `12 hours`, `24 hours`) rather than raw minutes.
+Under `DOCS-TIMEOUT-001`, use `(Defaults to 1 hour)`, `(Defaults to 90 minutes)`, and `(Defaults to 2 hours)` for 60, 90, and 120 minutes respectively. Use `90 minutes`, not `1.5 hours` or `1 hour and 30 minutes`.
 
 ### Data Source Timeout Block
 
@@ -807,7 +819,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ## Attributes Reference Differences
 
-For both resources and data sources, list `id` first, then all other exported attributes alphabetically, including `location` and `tags` (`DOCS-ATTR-001` and `DOCS-ATTR-004`).
+For both resources and data sources, list the top-level `id` first, then all other exported attributes alphabetically, including `location` and `tags` (`DOCS-ATTR-001` and `DOCS-ATTR-004`).
 
 ### Resource Attributes
 - Focus on what becomes available after creation
@@ -857,14 +869,19 @@ In addition to the Arguments listed above - the following Attributes are exporte
 
 For top-level resource and data source arguments, use `DOCS-ARG-002` for the order and `DOCS-ARG-010` for the evidence in the [docs contract](./documentation-compliance-contract.instructions.md). Trace the ID used by Create or Read back to its schema arguments. A related resource's ID is not necessarily part of this object's ID.
 
-For example, suppose a child resource builds its ID as `{parent_resource_id}/bindings/{binding_key}`. Its schema also has optional `location`, required `capacity` and `mode`, and optional `zone_enabled` and `tags`. Its Arguments Reference reads:
+These hypothetical paths omit fixed prefixes. The braces identify the actual input arguments, not the Go parameter names.
 
-- `binding_key`, `parent_resource_id` — the last user-specified ID segment first, then the parent argument.
-- `location` — before the remaining required fields, even though it is optional here.
-- `capacity`, `mode` — the remaining required arguments, alphabetically.
-- `zone_enabled`, `tags` — `tags` goes last in the Arguments Reference, even though it sorts before `zone_enabled`.
+| Documented object | ID path | Start of Arguments Reference |
+| --- | --- | --- |
+| Resource in a Resource Group | `resourceGroups/{resource_group_name}/.../parents/{name}` | `name`, `resource_group_name`, `location` |
+| Child with a single parent ID | `{parent_resource_id}/children/{name}` | `name`, `parent_resource_id`, `location` |
+| Child with separate parent inputs | `resourceGroups/{resource_group_name}/.../parents/{parent_name}/children/{name}` | `name`, `resource_group_name`, `parent_name`, `location` |
+| Data source reading that child by the same inputs, with computed `location` | `resourceGroups/{resource_group_name}/.../parents/{parent_name}/children/{name}` | `name`, `resource_group_name`, `parent_name` |
+| Data source reading the parent, with computed `location` | `resourceGroups/{resource_group_name}/.../parents/{name}` | `name`, `resource_group_name` |
 
-There is no separate `resource_group_name` to document if the group is supplied only through `parent_resource_id`. If the same schema also exposes a required `resource_group_name` for a **related object**, it belongs with the remaining required arguments: `capacity`, `mode`, `resource_group_name`. It does not go before `location`. Nested block arguments, exported attributes, list queries, and function parameters use their own ordering rules.
+The resource rows assume configurable `location`. If a child uses `{parent_resource_id}/bindings/{binding_key}`, followed by optional `location`, required `mode` and `capacity`, and optional `tags` and `zone_enabled`, the complete order is `binding_key`, `parent_resource_id`, `location`, `capacity`, `mode`, `zone_enabled`, `tags`. Do not invent a separate group input. A required `resource_group_name` for an unrelated object would sort after `mode`.
+
+An inline block is not a child resource page. Under `DOCS-SHAPE-006`, a block with required `mode` and `capacity` and optional `zone` and `tags` reads `capacity`, `mode`, `tags`, `zone`. Under `DOCS-ATTR-005`, nested exports read `address`, `id`, `zone`, unlike the top-level `id`, `address`, `zone`. Move notes with their fields and recheck `above` and `below` after sorting block subsections.
 
 ### Note Format Standards
 - **Use note blocks for conditional behavior**: When field usage depends on other field values, use note format instead of inline descriptions
@@ -897,24 +914,39 @@ The following arguments are supported:
 - **Valid values only**: Only document values that are actually supported by the provider implementation and service behavior
 - **API validation**: Verify all possible values against Terraform schema evidence first, then Azure SDK constants and service documentation when appropriate
 - **Cross-reference validation**: Compare [related variants](#cross-implementation-documentation-consistency) against their own schemas.
-- **SDK alignment**: Match documentation values with Azure SDK enum constants where applicable
+- **SDK alignment**: Check the [accepted subset](#the-none-value-pattern-in-documentation) rather than publishing an SDK enum verbatim.
 
 ### Deprecation and Breaking Change Documentation
 
-When the provider schema shows that a field is accepted only for compatibility and will be absent in the next major version, leave it out of the current reference page. Use `DOCS-DEPR-001` and `DOCS-DEPR-002` in the [docs contract](./documentation-compliance-contract.instructions.md) to determine which fields to document.
+Use `DOCS-DEPR-001` and `DOCS-DEPR-002` in the [docs contract](./documentation-compliance-contract.instructions.md) for the current page and `DOCS-DEPR-003` and `DOCS-DEPR-004` for the migration.
 
-For example, suppose an optional boolean is renamed without changing its meaning or values.
+For example, suppose an optional boolean is renamed and both spellings work today. A separate `attempts` argument defaults to `3` today and `5` in the next major version. Use the replacement name without publishing the future default on the reference page.
 
-**Current reference page:**
+**Current reference page:** Remove the `enable_archiving` bullet, insert `archiving_enabled` before `attempts`, and change `enable_archiving = false` to `archiving_enabled = false` in the example. Update any notes referencing this input. An identically named argument on another object is not part of this rename.
 
 ```markdown
 * `archiving_enabled` - (Optional) Whether `archiving` is enabled.
+
+* `attempts` - (Optional) The number of attempts. Defaults to `3`.
 ```
 
-**Version-specific upgrade guide:**
+**Version-specific upgrade guide:** For a 6.0 transition, suppose `contributing/topics/guide-breaking-changes.md` points to `website/docs/6.0-upgrade-guide.html.markdown` and the release flag confirms 6.0. For an older 5.0 transition with no explicit path or root-level guide, `DOCS-DEPR-004` instead finds `website/docs/guides/5.0-upgrade-guide.html.markdown`. An entry there cannot satisfy the 6.0 transition.
+
+In the 6.0 guide, insert `azurerm_example_worker` between `azurerm_example_store` and `azurerm_example_zone` under the resource changes section, or extend its existing heading. The two bullets describe separate changes.
 
 ```markdown
-* Rename `enable_archiving` to `archiving_enabled` in your configuration. Keep the existing boolean value.
+## Breaking Changes in Resources
+
+### `azurerm_example_worker`
+
+* The deprecated `enable_archiving` property has been removed in favour of `archiving_enabled`. Keep the existing boolean value.
+* The `attempts` property now defaults to `5`. Set `attempts` to `3` to retain the previous behavior.
+```
+
+If a data source drops a deprecated `legacy_code` output without replacement, its entry goes under `Breaking Changes in Data Sources`, not `Removed Data Sources`. If the entire data source retires instead, keep its current page with a warning such as the following and document the removal under `Removed Data Sources`:
+
+```markdown
+~> **Note:** The `azurerm_example_worker` data source is deprecated because the lookup API is retiring. It will be removed in version 6.0 of the AzureRM Provider.
 ```
 
 For the implementation pattern, see [next-major feature flags](./schema-patterns.instructions.md#sixpointoh-feature-flag-patterns).
@@ -937,9 +969,7 @@ Applicability reminder:
 - Data source arguments, attributes, and nested fields must stay concise and limited to explaining what the field is; do not add field-level note blocks.
 - Example-adjacent notes remain allowed when required by the contract.
 
-Breaking changes should not be included in resource documentation notes:
-- Breaking changes in a minor version should be added to the top of the changelog
-- Breaking changes in a major version should be added to the upgrade guide
+For breaking changes, distinguish field previews from whole-object warnings under `DOCS-NOTE-007`. See [Deprecation and Breaking Change Documentation](#deprecation-and-breaking-change-documentation).
 
 ### Informational Note (`-> **Note:**`)
 Use informational note blocks when providing additional useful information, recommendations and/or tips to the user.

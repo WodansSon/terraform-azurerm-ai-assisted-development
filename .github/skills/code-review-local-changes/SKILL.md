@@ -37,6 +37,7 @@ If the fresh-run requirements are not satisfied, hard-stop and output exactly th
 
 ## Command authorization
 The required read-only Git and linter commands are already authorized for this skill.
+For staged fallback under `REVIEW-SCOPE-004B`, use targeted `git ls-files --cached` and `git show :<path>` for tracked companions. Read reviewed untracked files directly.
 Execute the required review commands immediately when their step applies.
 Do not stop to ask the user for confirmation before running them.
 Do not emit a preamble that asks permission or waits for approval before running them.
@@ -137,7 +138,7 @@ Rules:
 - Read any file-scoped instructions or skills that directly govern the changed files.
 - For `internal/**/*.go`, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
 - For `internal/**/*_test.go`, also read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply exact `TEST-*` rules to those tests.
-- For `website/docs/**/*.html.markdown`, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Apply `DOCS-*` only to those docs.
+- For `website/docs/**/*.html.markdown` or a possible migration under `REVIEW-SCOPE-004B` even without changed docs, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Check companions in the selected local snapshot.
 - Include all guides required by `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-005`. Read each selected companion to EOF and verify its final marker under `REVIEW-EVID-011`.
 - If any required toolkit guidance is incomplete, stop before Step 3A with `Cannot run code-review-local-changes: scoped guidance not fully loaded: {{PATH}}.` Substitute the first incomplete file's repository-relative path.
 - If provider contributor guidance exists in the current workspace or is explicitly fetched as evidence, apply it only where relevant.

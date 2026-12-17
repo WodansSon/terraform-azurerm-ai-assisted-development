@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-docs-writer-public-behavior",
+  "runId": "sample-writer-public-behavior-001",
+  "timestampUtc": "2026-12-17T02:00:00Z",
+  "task": "docs-writer",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["current-keys", "choices", "retention", "storage"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 4, "total": 4 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation, not a model run. Use vm_count, default attempts to 3, list discrete minutes and accepted modes, remove the reset claim, and distinguish token storage from the write-only value and its trigger."
+}

@@ -14,7 +14,7 @@ When running the reviewer pass, use these sources in this order:
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
   - authoritative when Step 4 produced linter scope or linter findings for provider Go or test files
 - `.github/instructions/documentation-compliance-contract.instructions.md`
-  - authoritative for documentation compliance whenever `website/docs/**/*.html.markdown` files are in the current review scope
+  - authoritative for reference pages and migration companions under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`, including Go-only transitions
 - `.github/instructions/testing-compliance-contract.instructions.md`
   - authoritative for testing compliance whenever `internal/**/*_test.go` files are in the current review scope
 - `.github/instructions/review-coverage-matrix.schema.json`
@@ -70,7 +70,7 @@ You are the **reviewer** for the change-set. Your job is to:
 - walk the deterministic coverage matrix in its established order
 - apply the mandatory issue-class checks required by the shared review contract
 - for variant-constrained managed surfaces, complete ownership-boundary and lifecycle-symmetry checks before freezing any later secondary concern on that same surface
-- apply the docs compliance contract when docs files are in scope
+- apply the docs compliance contract to affected pages and required migration companions
 - apply the testing compliance contract when acceptance-test files are in scope
 - emit schema-conformant `REVIEW-HANDOFF-*` records immediately when evidence-backed concerns are found
 - keep row-level and matrix-level linkage state current while the review is happening
@@ -96,7 +96,9 @@ You are the **reviewer** for the change-set. Your job is to:
   - For user-managed map or object arguments, inspect read and import round-tripping after the ownership and lifecycle checks. If helper logic can repopulate undeclared API-returned keys or values when prior configured state is absent, treat that as an `optional-state-drift` concern rather than folding it into a generic metadata note.
   - When an acceptance test already ignores a user-managed field during import verification, treat that import-ignore exception as affirmative evidence to inspect for `optional-state-drift`; do not assume the ignore is harmless without proving the field can still round-trip cleanly.
   - When current-run evidence shows that a user-managed map or object field can round-trip service-added or undeclared values back into state, classify the `optional-state-drift` record as an `issue`, not an `observation`.
-  - Apply exact `DOCS-*` rules for in-scope docs files, including `DOCS-WORD-005` under `REVIEW-SCOPE-004A`, and exact `TEST-*` rules for in-scope test files instead of treating those files as generic support evidence only.
+  - Under `REVIEW-SCOPE-004A`, check page wording (`DOCS-WORD-005`) independently of behavior (`DOCS-EVID-002`). Trace changed claims through the documented surface, including `DOCS-SEC-001` where applicable. Check Terraform dependencies under `DOCS-EX-017` separately from provider keys. Apply exact `TEST-*` rules to in-scope tests.
+  - Derive the affected argument sequence from `DOCS-ARG-002` and `DOCS-ARG-010`. Check nested arguments and exports independently under `DOCS-SHAPE-006` and `DOCS-ATTR-005`.
+  - For `companion-completeness` under `REVIEW-SCOPE-004B`, trace each transition under `DOCS-DEPR-003` even on a Go-only diff. Check the current page for stale aliases and missing replacements under `DOCS-DEPR-001` and `DOCS-DEPR-002`, then verify the actual guide entry under `DOCS-DEPR-004`. Link each distinct defect to the triggering change.
   - When changed reference docs are in scope alongside implementation or acceptance-test files, inspect changed examples for implementation-backed or acceptance-test-backed casing, field-key, map-key, value, or shape mismatches and emit a separate docs-example correctness record with the exact supporting `DOCS-*` rule instead of folding that evidence into a Go-only finding.
   - If the docs and a local acceptance test both show the same Terraform argument as a map or object literal, compare the keys directly and treat spelling/casing drift on that same argument as a docs-example correctness defect.
   - For brand-new managed resources with acceptance coverage, treat the absence of a distinct `complete` scenario as its own `acceptance-test-matrix` concern when the resource exposes optional metadata, multiple supported shapes, or other broader supported configuration beyond the narrow `basic` and `update` paths.

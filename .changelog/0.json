@@ -67,7 +67,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Documentation",
-    "body": "Correct page templates, example names, argument and attribute ordering, configurable timeouts and placement of field renames in upgrade guides."
+    "body": "Correct page templates, order arguments by the resource or data source ID, and sort nested fields independently. Treat valid example name variations as suggestions and format timeouts as whole hours when exact, including one hour."
   },
   {
     "section": "Bug Fixes",
@@ -207,7 +207,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Documentation",
-    "body": "Check Oxford commas in prose and enum lists even when the schema is unavailable. Documentation examples distinguish omitted inputs from explicit choices and reported values."
+    "body": "Check Oxford commas even without a schema. Documentation writing and review now verify exact Terraform keys, accepted values, units, and dependencies, distinguish defaults from removal behavior, and explain when write-only values are updated."
   },
   {
     "section": "Bug Fixes",
@@ -243,5 +243,10 @@
     "section": "Bug Fixes",
     "tag": "Implementation",
     "body": "Code generation and review check that paginated reads keep the final results, report later failures, and use a valid deadline for deferred List requests."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Replace deprecated field names throughout reference pages and document migrations in the target upgrade guide. Reviews check for missing entries even when only provider code changes."
   }
 ]

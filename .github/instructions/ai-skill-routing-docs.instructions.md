@@ -9,19 +9,16 @@ When editing files under `website/docs/**/*.html.markdown`, you must consult and
 
 - `.github/skills/docs-writer/SKILL.md`
 
-This is required even if the user does not explicitly ask to “use the skill”. Treat the skill as the authoritative checklist for schema parity, mandatory style enforcement, and large-document handling.
+This is required even without an explicit skill request. Follow the writer's procedure for the page type, including versioned upgrade guide entries for deprecations and breaking changes.
 
 ## Verification marker (assistant response only)
 
-Because use of this skill is mandatory for `website/docs/**/*.html.markdown`, the assistant's final response must include the docs-writer verification footer lines (in this exact order):
+For successful edits, include the docs-writer verification footer lines (in this exact order):
 
 Preflight complete: yes
 Skill used: docs-writer
 
-If preflight cannot be completed due to missing context, the assistant must instead output the docs-writer preflight-failed footer (and nothing else):
-
-Preflight complete: no (skill file not fully loaded; load this skill to EOF, then re-run /docs-writer)
-Skill used: docs-writer
+If preflight fails, return only the exact failure text from the [docs-writer preflight](../skills/docs-writer/SKILL.md#preflight-checklist-hard-stop-do-not-proceed-on-partial-reads). This routing instruction does not add a writer footer to reviews.
 
 Rules:
 - Do not write this marker into repository files.

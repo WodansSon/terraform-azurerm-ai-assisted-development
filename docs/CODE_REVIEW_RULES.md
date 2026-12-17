@@ -163,6 +163,10 @@ This means the review applied AI-customization-file checks because the change to
 
 It usually signals that the reviewer checked determinism, precedence, and alignment with shared contracts.
 
+### `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
+
+Local and committed reviews check reference pages and migration guidance separately. A Go-only change can require both. Reviewers use [DOCS-DEPR-004](../.github/instructions/documentation-compliance-contract.instructions.md#docs-depr-004-verify-the-version-section-and-migration) to locate the guide for the affected major in the reviewed snapshot, not just the newest or changed guide. An accurate existing entry needs no duplicate. A deprecation-only change can require an upgrade entry without requiring a provider changelog entry.
+
 ### `REVIEW-FILE-004`
 
 This means the review applied the committed-review PR-scope rules.
@@ -454,22 +458,22 @@ These IDs come from `.github/instructions/documentation-compliance-contract.inst
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
-| `DOCS-EVID-*` | Evidence guardrails | The docs audit refused to guess values, imports, or constraints without code evidence |
+| `DOCS-EVID-*` | Evidence guardrails | Check user-visible behavior on the documented Terraform type and release, even for a docs-only change. Missing implementation evidence is not proof of a defect or a pass. |
 | `DOCS-OBS-*` | Observation-only guidance | Non-blocking docs or schema-design suggestions |
 | `DOCS-FM-*` | Frontmatter | YAML frontmatter requirements such as `page_title`, `layout`, and `subcategory` |
 | `DOCS-STRUCT-*` | Document structure | Required sections, section ordering, and doc-type structure for resource, data source, list-resource, ephemeral-resource, and function pages |
 | `DOCS-FMT-*` | Formatting | Backticks, intro lines, and code-fence conventions |
 | `DOCS-IMP-*` | Import docs | Import wording and example correctness |
 | `DOCS-SHAPE-*` | Schema shape parity | Whether docs reflect blocks, maps, lists, and nested structures correctly |
-| `DOCS-EX-*` | Example code | Example correctness, resource self-containedness, data source lookup behavior, list-resource query behavior, ephemeral-resource usage, function-call usage, naming, and Terraform syntax |
+| `DOCS-EX-*` | Example code | Check references, `depends_on`, and valid inputs for each example. A valid object name that differs only in style merits an Observation, not an Issue. |
 | `DOCS-NOTE-*` | Notes | Required note blocks, note severity, formatting, and de-duplication |
-| `DOCS-ARG-*` | Arguments Reference | Field coverage, ordering, defaults, and validation wording |
-| `DOCS-ATTR-*` | Attributes Reference | Computed field coverage and ordering |
+| `DOCS-ARG-*` | Arguments Reference | Match exact keys, units, choices, defaults, and removal behavior. For resources and data sources put the last user-supplied ID segment first, then other ID inputs in path order (toolkit convention), configurable `location`, remaining required and optional groups alphabetically, and `tags` last. Inside blocks, sort required then optional alphabetically without exceptions. |
+| `DOCS-ATTR-*` | Attributes Reference | Put exported `id` first only at the top level. Sort other exports and each nested list alphabetically. |
 | `DOCS-WORD-*` | Wording | ForceNew and enum phrasing. For [Oxford commas](../.github/instructions/documentation-compliance-contract.instructions.md#docs-word-005-oxford-comma-for-lists) in prose lists of three or more items, the page text is sufficient evidence, even without a schema. |
-| `DOCS-TIMEOUT-*` | Timeouts | Timeouts formatting and readability |
+| `DOCS-TIMEOUT-*` | Timeouts | Use whole hours when exact, starting at `1 hour`. Keep `90 minutes` in minutes. |
 | `DOCS-LINK-*` | Links | Link correctness and hygiene |
-| `DOCS-SEC-*` | Security | Secret exposure or unsafe examples |
-| `DOCS-DEPR-*` | Deprecation handling | Next-major and deprecated-surface rules |
+| `DOCS-SEC-*` | Sensitive and write-only values | Distinguish display redaction from storage and check the write-only label and update trigger. |
+| `DOCS-DEPR-*` | Deprecation handling | Use the supported replacement throughout the current reference page, not the compatibility alias or future defaults. Keep a warning on a deprecated object's page. Record each transition under the correct version, section, and alphabetically placed Terraform name in the upgrade guide. |
 
 ## `IMPL-*` Rule Areas
 

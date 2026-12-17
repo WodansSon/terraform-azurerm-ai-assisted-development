@@ -65,7 +65,11 @@ $consumerRuleReferenceRequirements = @{
         foreach ($skill in 'docs-writer', 'code-review-docs', 'review-reviewer') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
-                ruleIds = @('DOCS-WORD-005')
+                ruleIds = @(
+                    'DOCS-EVID-002', 'DOCS-SEC-001', 'DOCS-EX-017', 'DOCS-WORD-005'
+                    'DOCS-ARG-002', 'DOCS-ARG-010', 'DOCS-SHAPE-006', 'DOCS-ATTR-005'
+                    'DOCS-DEPR-001', 'DOCS-DEPR-002', 'DOCS-DEPR-003', 'DOCS-DEPR-004'
+                )
             }
         }
     )
@@ -129,19 +133,19 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-005')
+            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005')
         }
     )
     '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(

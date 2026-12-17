@@ -37,7 +37,7 @@ If the fresh-run requirements are not satisfied, hard-stop and output exactly th
 
 ## Command authorization
 The required read-only Git and linter commands are already authorized for this skill.
-That authorization includes the mandatory branch and diff commands plus targeted follow-on read-only git inspection commands scoped to already identified in-scope files, such as `git diff -- <paths>` and `git show <rev>:<path>`.
+That authorization includes the mandatory branch and diff commands plus targeted read-only Git inspection of scoped paths and their required supporting evidence. For `REVIEW-SCOPE-004B`, locate the companion paths with `git ls-tree` and read them with `git show <rev>:<path>` at the reviewed head without expanding the diff.
 Read-only shell-native HTTPS requests to the GitHub pull-request files endpoint are authorized when step 1 requires authoritative PR file scope for a deterministic PR number.
 Read-only `gh api` pull-request metadata commands are authorized only when the user explicitly asks to use `gh`.
 Execute the required review commands immediately when their step applies.
@@ -91,7 +91,7 @@ Do not emit a preamble that asks permission or waits for approval before running
 
 ### 1) Gather the committed change-set
 Use GitHub-backed pull request tools for PR metadata and changed-file scope resolution whenever they can provide the authoritative PR payload.
-Use `run_in_terminal` with `mode: "sync"`, a concrete `goal`, and a short `timeout` only for the required git commands in this step, targeted follow-on read-only git inspection commands on already identified in-scope files, the direct shell-native HTTPS PR-files request when the contract requires it, and `gh api` only when the user explicitly asks to use `gh`.
+Use `run_in_terminal` with `mode: "sync"`, a concrete `goal`, and a short `timeout` only for the required Git commands in this step, targeted read-only inspection under Command authorization, the direct shell-native HTTPS PR-files request when the contract requires it, and `gh api` only when the user explicitly asks to use `gh`.
 The commands in steps 1 and 4 must be executed again for each invocation of this skill, even if they were executed earlier in the conversation.
 
 Run this command first and do not repeat it:
@@ -164,14 +164,9 @@ Rules:
 - Read any file-scoped instructions or skills that directly govern the changed files.
 - For `internal/**/*.go`, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
 - For `internal/**/*_test.go`, also read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply exact `TEST-*` rules to those tests.
-- For `website/docs/**/*.html.markdown`, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Apply `DOCS-*` only to those docs.
+- For `website/docs/**/*.html.markdown` or a possible migration under `REVIEW-SCOPE-004B` even without changed docs, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Check companions at the reviewed head, not in the working tree.
 - Include all guides required by `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-005`. Read each selected companion to EOF and verify its final marker under `REVIEW-EVID-011`.
 - If any required toolkit guidance is incomplete, stop before Step 3A with `Cannot run code-review-committed-changes: scoped guidance not fully loaded: {{PATH}}.` Substitute the first incomplete file's repository-relative path.
-- When `website/docs/**/*.html.markdown` files are in scope, audit those docs files using the docs contract instead of generic schema-parity assumptions.
-- For docs files in committed review scope, treat `DOCS-DEPR-*` as authoritative for next-major deprecations: legacy non-vNext fields may be intentionally removed from live reference docs and moved to versioned upgrade guides.
-- Do not raise an Issue solely because a legacy field still exists on a non-vNext implementation path when the docs contract and docs guidance classify that field as legacy-only and require it to stay out of current reference docs.
-- For docs files in committed review scope, every docs Issue must cite at least one exact `DOCS-*` rule ID that supports the claim.
-- If no exact `DOCS-*` rule supports a proposed docs Issue, demote it to an Observation or omit it.
 - If provider contributor guidance exists in the current workspace or is explicitly fetched as evidence, apply it only where relevant.
 - Use the precedence rules from the shared review contract.
 

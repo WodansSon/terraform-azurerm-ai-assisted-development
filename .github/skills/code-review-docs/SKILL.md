@@ -53,11 +53,7 @@ No-snippets determinism guardrail (mandatory):
 - Not emitting snippets must NOT reduce correctness.
 - Derive fixes from the applicable evidence under `DOCS-EVID-001` and include enough literal detail in each `Fix N` to apply deterministically (exact argument names, exact ordering lists, exact enum values, and exact example `name` strings when constrained).
 - The text of `Fix N` is a user-facing instruction summary; do not treat it as the source of truth for the actual patch.
-- Evidence sources must follow the contract evidence hierarchy:
-  1) `internal/**` schema + provider implementation
-  2) `vendor/**` SDK constants/models when referenced by validation logic
-  3) existing in-repo docs/examples for tone/structure
-  4) Azure docs (Microsoft Learn) for semantics only, as a last resort
+- Use the documentation contract's evidence hierarchy and `DOCS-EVID-002` for behavioral claims.
 - External/web sources must NEVER be used to infer provider validation rules, required arguments, import ID shapes, or example values.
 - External/web sources must NEVER be used as templates for Terraform example configuration blocks.
 - Azure docs may be used only for service semantics in prose/notes, as a last resort.
@@ -66,7 +62,7 @@ No-snippets determinism guardrail (mandatory):
 No repo-tool invocation (mandatory):
 - Do NOT suggest, attempt, or instruct running any repository tooling as part of this audit.
   - This includes (but is not limited to) any docs schema validators, scaffolding tools, linters/formatters, or generator commands (for example `go run ...`, `make docs`, `website-scaffold`, `documentfmt`, `document-lint`, or similar).
-- All findings and fixes must be derived from static workspace evidence only (`website/docs/**`, `internal/**`, and `vendor/**` when referenced by validation logic).
+- Derive findings and fixes from static workspace evidence only. Follow referenced validation and mapping helpers without executing the provider.
 - Prefer the smallest deterministic fix that removes the Issue and is consistent with the rules in this skill and HashiCorp's documentation standards (for example `contributing/topics/reference-documentation-standards.md`).
 
 No TODO lists / plans (mandatory; output determinism):
@@ -109,6 +105,7 @@ Rules (mandatory):
 - If any presentation prerequisite, payload check or rendering step fails, stop with exactly: `Cannot run code-review-docs: documentation review presentation is incomplete.` Do not substitute a generic review.
 
 ### 1) Identify the Terraform object from the doc path
+- A versioned upgrade guide is supporting evidence, not a single-object reference page. If it is the active file, stop with `Cannot run code-review-docs: open the affected reference page or use a local or committed review for upgrade guide changes.`
 - Resource docs: `website/docs/r/<name>.html.markdown` → `azurerm_<name>`
 - Data source docs: `website/docs/d/<name>.html.markdown` → `azurerm_<name>`
 - List-resource docs: `website/docs/list-resources/<name>.html.markdown` → `azurerm_<name>`
@@ -138,7 +135,7 @@ From the schema, extract:
 - optional arguments
 - computed attributes
 - ForceNew fields (`ForceNew: true`)
-- constraints that affect docs (e.g. `ConflictsWith`, `ExactlyOneOf`, `AtLeastOneOf`, validations), if clearly visible
+- constraints that affect docs, including shared validators, defaults, `Sensitive`, `WriteOnly`, and any version trigger
 
 List-resource specialization (mandatory):
 - For list-resource docs, treat the list resource config schema as the authoritative source for `Argument Reference`.
@@ -152,8 +149,8 @@ Function specialization (mandatory):
 - For function docs, treat the implementation under `internal/provider/function/<name>.go` as the authoritative source for the function name, summary, signature, arguments, and return shape.
 - For function docs, validate `provider::azurerm::<name>(...)` usage against the function `Definition(...)` and `Run(...)` implementations rather than ordinary resource schema rules.
 
-**Mandatory: validate all example-used fields against schema evidence (not just `name`)**
-- Enumerate every argument assignment used in any Terraform configuration block under headings starting with `Example` (for example: `name = ...`, `sku_name = ...`, `ttl = ...`, nested blocks, and meta-arguments like `depends_on`).
+**Mandatory: validate every example input (not just `name`)**
+- Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under `DOCS-EX-004`, `DOCS-EX-017`, and `DOCS-EX-021`, not against provider schema keys.
 - Mandatory scope expansion (prevents skipped auxiliary blocks):
   - This validation applies to **every** Terraform `resource`, `data`, and `ephemeral` block that appears in any `Example*` section, not only the primary object being documented.
   - For each such block type (for example `azurerm_resource_group`, `azurerm_dns_zone`, or `azurerm_key_vault_secret` in an `ephemeral` block), you MUST locate its schema under `internal/**` and validate the example-used fields against that schema/implementation evidence.
@@ -164,51 +161,29 @@ Function specialization (mandatory):
   - Diff-time / CustomizeDiff constraints and any helper validation functions
 - Use that evidence to verify the example values are valid and pasteable.
 
-Vendored constants allowance (mandatory):
-- If the schema/validation logic references SDK constants/enums (e.g. cipher suite constants), use `vendor/**` as supporting evidence for the allowed values.
-
-**Mandatory: deterministic example naming + ValidateFunc evidence (no invented names):**
-- If you must introduce new Terraform blocks into a resource example to satisfy self-containedness (`DOCS-EX-003`), any name-like string values you add or rename MUST follow `DOCS-EX-015` (derive from the Terraform type suffix; do not make up values like `example-route`).
-- If the value is constrained by `ValidateFunc`/validation logic, you MUST derive a compliant deterministic value from workspace evidence.
-  - Primary: `internal/**` validation logic.
-  - Supporting (when referenced): `vendor/**` SDK constants/enums.
-  - Guardrail: if you cannot prove the allowed charset/length/enum from workspace evidence, do not guess a placeholder; record an Observation and cite `DOCS-EVID-001`.
-
-**Mandatory: apply `DOCS-EX-015` only when a rename is required (contract-accurate):**
-- `DOCS-EX-015` is a deterministic *derivation rule* for replacement values when you must propose/apply a rename.
-- Do NOT treat `DOCS-EX-015` as a blanket requirement that every Example `name = "..."` literal must equal the type-derived value.
-- When you do need to rename a name-like value (for example to satisfy `DOCS-EX-007`, or to replace an invalid value per `DOCS-EX-016`, or when adding/updating resource-example scaffolding blocks for self-containedness), derive the new value per `DOCS-EX-015` and ensure it is ValidateFunc-safe per `DOCS-EX-016`.
-
-Generalized deterministic-name preference (nit-level; evidence-gated):
-- For any Terraform `resource`/`data` block in `Example*` sections, when a `name = "..."` **string literal** is present:
-  - For a prefix mismatch, apply `DOCS-EX-007` and its evidence gate before proposing a nit-level rename under `DOCS-EX-015`.
-  - If the value follows the prefix convention but does not match the `DOCS-EX-015` type-derived value, you MUST record a Low nit Issue recommending renaming to the type-derived value **only when** schema/implementation evidence proves that the derived value is valid for that specific field (`DOCS-EX-016`).
-    - If the field has domain/label-style constraints (for example DNS zone names, hostnames) and the type-derived value cannot be proven valid, do not suggest an exact-match rename; keep it as-is and, if needed, record an Observation per `DOCS-EVID-001`.
-
-**Mandatory: evidence-gated renames (prevents invalid “fixes”):**
-- You MUST NOT propose or apply a rename for any Example string literal (including `name` and other name-like fields) unless you can cite schema/implementation evidence for that specific field’s constraints (for example `ValidateFunc`, enum validation, length bounds, charset/regex).
-- If you cannot prove the replacement value is valid for that field from `internal/**` (and `vendor/**` only when referenced by validation logic), do NOT guess a “better” example value; record an Observation and cite `DOCS-EVID-001`.
-- This evidence gate applies even to nit-level example naming conventions (`DOCS-EX-007`) and deterministic derivation (`DOCS-EX-015`).
+**Mandatory: distinguish name validity from style**
+- Check literals against each field's validator first (`DOCS-EX-016`). Use `DOCS-EX-007` for style-only Observations, not numbered fixes. Check block labels separately under `DOCS-EX-013`.
+- Derive any proposed names, including scaffolding, under `DOCS-EX-015`. Verify the replacement against that field's constraints and the example's references. If uncertain, apply `DOCS-EVID-001` instead of guessing.
 
 **Mandatory: internal example validation (no silent skip; compact output):**
 - Perform the full validation described above, but do not print a full per-field matrix.
 - Output rule (default/compact):
   - Only surface validation failures as **Issues** (with schema/implementation evidence + a concrete fix step).
-  - In Observations, include at most one short line summarizing example validation status, for example: `Example validation: 0 failures` or `Example validation: 3 failures (see Issues)`.
+  - Summarize example validity in the existing standards checks. Preserve naming Observations and evidence gaps without claiming a pass for unverified values.
 
 ### 3.5) Extract additional evidence (compact; contract-driven)
-In addition to the schema snapshot above, extract and report (or state `none` for each):
-- **Next-major deprecated fields**: detect next-major deprecations from `internal/**` (feature flag blocks / `Deprecated:` / typed model tags).
+In addition to the schema snapshot above, extract and report (use `none` only for verified absence):
+- **Next-major deprecated fields**: compare both release modes. Apply `DOCS-DEPR-001` and `DOCS-DEPR-002` to all uses of affected paths, including examples, notes, and references. Distinguish a whole-object warning from a field preview.
+- For a verified transition on this object, check `DOCS-DEPR-003` and `DOCS-DEPR-004` against the target guide. Report a proven missing or incorrect companion entry separately from page defects with the exact section, heading, and correction. Limit this check to the active object's transitions; do not infer PR scope or apply reference-page checks to the guide. Disclose unavailable evidence under `DOCS-EVID-001`.
 - **Cross-field constraints**: from schema (`ConflictsWith`, `ExactlyOneOf`, `AtLeastOneOf`, `RequiredWith*`, etc.).
 - **Diff-time constraints**: follow the `CustomizeDiff` call chain to the actual condition logic.
-- **Implicit behavior constraints**: expand/flatten behavior that changes semantics based on block presence/shape.
+- **Implicit behavior constraints**: apply [Tracing public behavior](../../instructions/documentation-guidelines.instructions.md#tracing-public-behavior) under `DOCS-EVID-002`. Check block presence, removal, and returned values where the page relies on them.
 
 Evidence requirements:
 - Always cite `internal/**` file path + function/helper name for any diff-time/implicit behavior claim.
-- Use `vendor/**` only as supporting evidence when validation logic references SDK constants/enums.
 
 Doc requirements (contract-driven):
-- In resource docs, any constraint that affects valid config must be documented as notes per `DOCS-NOTE-*`.
+- In resource docs, check conditional notes under `DOCS-NOTE-002` separately from core argument wording under `DOCS-ARG-011`.
 - In data source docs, enforce the contract rule that field documentation stays concise and limited to explaining what the field is, with no field-level note blocks.
 - In list-resource docs, enforce the contract rule that query-argument documentation stays concise and limited to explaining what the field is, with no field-level note blocks.
 - In ephemeral-resource docs, enforce the contract rule that query arguments and exported attributes stay concise and limited to what the field is, with only the top-level runtime-support note.
@@ -233,7 +208,8 @@ Internal multi-pass audit (mandatory):
       - Under `## Argument Reference` for list-resource docs, the intro line MUST be exactly: `This list resource supports the following arguments:`.
     - Under `## Attributes Reference` for ephemeral-resource docs, the intro line MUST be exactly: `The following attributes are exported:`.
 - **Arguments/Attributes pass**:
-    - Top-level ordering and coverage (`DOCS-ARG-*`, `DOCS-ATTR-*`)
+    - Compare literal keys, defaults and removal claims, input units and choices, and write-only labels and triggers under `DOCS-ARG-001`, `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Check conditional replacement under `DOCS-ARG-003`.
+    - Derive the expected top-level sequence under `DOCS-ARG-002` and `DOCS-ARG-010` from the object's ID inputs. Check top-level exports separately under `DOCS-ATTR-001`. Give the exact corrected order for each proven mismatch.
     - Block shape + subsection placement/order (`DOCS-SHAPE-001/002/003/004/005`)
     - Nested field ordering inside each block subsection (`DOCS-SHAPE-006`, `DOCS-ATTR-005`)
     - Bullet conciseness + note splitting (`DOCS-ARG-011`, `DOCS-NOTE-*`)
@@ -243,7 +219,7 @@ Internal multi-pass audit (mandatory):
     - Ephemeral-resource rule (mandatory): in ephemeral-resource docs, if an argument or attribute bullet contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the field is.
     - Function rule (mandatory): in function docs, if an argument item contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the parameter is.
     - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per `DOCS-NOTE-003`.
-    - **Examples pass**: enforce `DOCS-EX-*` (fences, resource self-containedness, data source lookup behavior, list-resource query examples, ephemeral-resource examples, function call examples, required `depends_on` preservation, ValidateFunc-safe values, no secrets).
+- **Examples pass**: enforce `DOCS-EX-*` (fences, resource self-containedness, data source lookup behavior, list-resource query examples, ephemeral-resource examples, function call examples, required `depends_on` preservation, ValidateFunc-safe values, no secrets).
 - **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`. Check prose and enum lists throughout the page under `DOCS-WORD-005`, including in a standards-only audit.
 
 If you cannot confidently verify a section due to missing workspace evidence, do not guess; record an Observation and cite `DOCS-EVID-001`.

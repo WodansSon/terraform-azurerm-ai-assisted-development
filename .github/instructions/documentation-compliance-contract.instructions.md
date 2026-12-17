@@ -1,6 +1,6 @@
 ---
 applyTo: "website/docs/**/*.html.markdown"
-description: "Shared documentation compliance contract (single source of truth) used by both docs-writer (writer) and /code-review-docs (auditor)."
+description: "Shared AzureRM reference documentation and upgrade guide rules for writing and review."
 ---
 
 # Documentation Compliance Contract
@@ -9,7 +9,7 @@ This file is the **single source of truth** for documentation compliance rules i
 
 ## Consumers
 
-Writing and review workflows MUST follow this contract for reference documentation:
+Writing and review workflows MUST follow this contract for reference documentation and its migration guidance. Versioned upgrade guides are not reference pages: apply `DOCS-DEPR-003` and `DOCS-DEPR-004` to their entries, not reference-page templates or schema ordering.
 
 - Consumer: `.github/skills/docs-writer/SKILL.md`
   - Role: Writer
@@ -26,17 +26,18 @@ Writing and review workflows MUST follow this contract for reference documentati
   - The auditor freezes the findings for `docs-review-presentation`. Its presentation contract defines the layout, not the documentation rules enforced here.
 
 - Consumer: `.github/skills/code-review-local-changes/SKILL.md`
-  - Role: Auditor under `REVIEW-SCOPE-004A`
+  - Role: Auditor under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
   - Requires EOF Load: yes
 - Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
-  - Role: Auditor under `REVIEW-SCOPE-004A`
+  - Role: Auditor under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
   - Requires EOF Load: yes
 
 ## Canonical sources of truth (precedence)
 
 Use these sources with the following roles:
-- Upstream contributor standards in the target repo: `contributing/topics/reference-documentation-standards.md`
-  - Baseline source for provider documentation standards.
+- Upstream contributor standards in the target repo:
+  - `contributing/topics/reference-documentation-standards.md` for resource and data source reference pages.
+  - `contributing/topics/guide-breaking-changes.md` and the target major's upgrade guide for migrations.
   - Applicable upstream standards MUST be represented in this contract.
 - This contract: `.github/instructions/documentation-compliance-contract.instructions.md`
   - Authoritative compliance rules for this repository.
@@ -100,7 +101,7 @@ Provenance rollout is incremental. New rules and touched ambiguous rules should 
 
 When a rule requires behavioral claims, use this evidence order:
 - Terraform schema + provider implementation (`internal/**`)
-- Vendored SDK constants/models in this repo (`vendor/**`) when referenced by validation logic (enums, cipher suites, SDK constants)
+- Vendored SDK definitions (`vendor/**`) used by that validation or mapping, as supporting evidence only
 - Existing provider docs (tone/phrasing patterns)
 - Azure docs for semantics only (service behavior/background), not for provider validation/requirements
 
@@ -117,6 +118,14 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Do not guess whether an example value is valid, which ID an importer accepts, or when an argument is required.
 - **Writer behavior**: prefer removing/avoiding the unproven claim, or locate evidence.
 - **Auditor behavior**: In a standalone audit, record missing implementation evidence as an Observation under `DOCS-EVID-001`. Leave the affected checks unverified. Missing evidence alone is neither an Issue nor a pass.
+
+### DOCS-EVID-002: Verify public behavior on the documented surface
+- **Rule**: Match the page type, registered Terraform name, nested path, and applicable release mode. Check the effective schema or function signature, including shared helpers. A sibling, model tag, SDK type, or test name alone does not establish behavior.
+- **Rule**: Trace claims beyond the schema through the relevant validation, plan, request, or final state mapping. Check the result for the documented scenario, including query scope and returned collections. Apply the same checks to typed and direct Plugin SDK access. Document effects, not implementation details.
+- **Auditor behavior**: Cite the page claim and the evidence that contradicts it. A provider design preference or defect is not itself a documentation Issue. If behavior cannot be established, apply `DOCS-EVID-001`.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` distinguishes configurable arguments from returned attributes and applies ordering to both implementation styles. Tracing the public result is a toolkit safeguard.
 
 ---
 
@@ -296,6 +305,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-SHAPE-001: Block vs inline vs map parity
 - **Rule**: Docs must match the schema's structural shape.
+- **Rule**: Match singleton versus repeated blocks and list versus set access in examples. Verify that a referenced child is returned for that configuration before assuming it exists at index zero. Do not index a set.
 - If schema defines a nested block (commonly `TypeList`/`TypeSet` with `Elem: &Resource{Schema: ...}` and `MaxItems: 1`), docs must describe a `${block}` block and list nested fields under a "A `${block}` block supports the following:" section.
 - If schema defines a scalar/inline field (`TypeString`/`TypeBool`/`TypeInt`/etc.), docs must not describe it as a block and must not document nested subfields.
 - If schema defines a map (`TypeMap`), docs must describe it as a map (not a block).
@@ -321,12 +331,12 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-SHAPE-006: Nested block argument ordering (Arguments Reference)
 - **Scope**: nested field bullets inside a block subsection under `## Arguments Reference` (i.e. under `A `<block>` block supports the following:`).
-- **Rule**: Nested fields MUST be ordered as:
-  1) required nested arguments first (alphabetical)
-  2) optional nested arguments next (alphabetical)
-  3) `tags` always last when present
+- **Rule**: In each block, list required arguments alphabetically, then optional arguments alphabetically. Do not apply top-level ID, `location`, or `tags` exceptions inside a block.
 - **Rule**: Required vs optional MUST be derived from the nested schema (do not guess).
 - **Rule**: Any note blocks that apply to a nested field MUST remain directly attached to that field when reordering.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Block Arguments` specifies two alphabetical groups.
 
 ### DOCS-SHAPE-007: Directional block references must match subsection position
 - **Scope**: block references inside block subsections (for example nested bullets that describe another documented block subsection in the same page section).
@@ -436,8 +446,8 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - Prevents audits or rewrites from simplifying examples in ways that silently remove required ordering
 
 ### DOCS-EX-017: Do not introduce net-new `depends_on` without evidence
-- **Rule**: Do not introduce `depends_on` in examples unless schema/implementation evidence proves ordering is required, or the docs are explicitly teaching an ordering constraint.
-- **Guardrail**: If ordering requirements cannot be proven from schema/implementation evidence, do not add `depends_on` (see DOCS-EVID-001).
+- **Rule**: Check `depends_on` as a Terraform meta-argument, not a provider field. Trace expression references and explicit dependencies through creation and reverse destruction. Check that the targets are declared and the example introduces no cycle.
+- **Rule**: Prefer a reference when it expresses the dependency. Add `depends_on` only for a verified hidden dependency or an example explicitly teaching that ordering. Do not infer ordering from block position or a shared parent. Preserve existing dependencies under `DOCS-EX-004`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added to prevent speculative example fixes that add `depends_on` without proof
@@ -462,12 +472,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-EX-007: Example naming convention (nit-level)
 - **Rule**: Use `example-` for literal object names in resource and data source examples where field validation allows it, including names used to locate an existing object. Otherwise use a simple valid value (`DOCS-EX-015`/`DOCS-EX-016`). Terraform block labels are covered separately by `DOCS-EX-013`.
-- **Severity**: drift from this convention is a **nit** and must not, by itself, make a doc review invalid.
-- **Auditor behavior**: when this convention is violated and a deterministic rename can be derived from workspace evidence (see `DOCS-EX-015`/`DOCS-EX-016`), report it as a low-priority Issue with a concrete fix step.
-
-Additional auditor behavior (deterministic suffix; nit-level):
-- Even when a name-like value already uses the preferred prefix, if it does not match the deterministic `DOCS-EX-015` type-derived value, the auditor SHOULD still recommend renaming it to the type-derived value when (and only when) schema/implementation evidence proves the type-derived value is valid for that specific field (`DOCS-EX-016`).
-- If that validity cannot be proven from workspace evidence, do not guess; record an Observation per `DOCS-EVID-001`.
+- **Auditor behavior**: A valid literal differing only in prefix or type-derived suffix is an Observation, not an Issue or a failed validity check. Suggest the preferred value only if valid for that field and scenario. If the literal violates an actual constraint, report the violation under `DOCS-EX-016` instead, without a second naming nit. Apply `DOCS-EVID-001` to uncertain values.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Resources` and `Data Sources` uses the same prefix for created and looked-up objects. The nit severity and deterministic suffix are local review policy.
@@ -562,7 +567,7 @@ Additional auditor behavior (deterministic suffix; nit-level):
 - **Clarification (mandatory)**: this applies to **all** Example blocks on the page, including auxiliary/scaffolding blocks added for self-containedness.
   - Do NOT base an auxiliary block's `name` on the primary resource's type or scenario wording.
   - Synthetic example: if an Example includes both `azurerm_foo_widget` (primary) and `azurerm_bar_dependency` (auxiliary), use `example-foo-widget` and `example-bar-dependency` respectively (not `example-foo-widget-dependency`).
-- **Writer behavior**: when you create or update any Example Terraform block (including auxiliary blocks added for self-containedness), you MUST apply this derivation to `name` unless `DOCS-EX-016`/ValidateFunc evidence proves it would be invalid.
+- **Writer behavior**: Apply this derivation when creating or renaming literal names, including in scaffolding. Preserve references, required distinctions between objects, and lookup targets. Do not change a valid name solely because an unrelated field changed.
 - **ValidateFunc-safe fallback**: if schema/implementation evidence shows the preferred value would be invalid, derive a deterministic value that satisfies all proven constraints (allowed characters, separators, casing, and length bounds).
   - Separator selection must be evidence-driven:
     - Prefer `-` when allowed.
@@ -596,7 +601,7 @@ Additional auditor behavior (deterministic suffix; nit-level):
 - `!> **Note:**` high-impact caution / irreversible or risky actions
 
 ### DOCS-NOTE-002: Required conditional notes must be documented
-- **Rule**: Cross-field requirements from schema constraints and diff-time validation (e.g., `CustomizeDiff`, expand/flatten rules that enforce compatibility) MUST be documented as notes where they affect valid configuration.
+- **Rule**: In resource docs, document cross-field requirements that affect valid configuration as notes. Follow schema constraints, diff-time validation, and implicit compatibility checks. Distinguish an omitted block, an empty block, and explicit `false` or `0` where the implementation treats them differently. Verify each nested condition independently. For other page types apply `DOCS-NOTE-009`.
 - **Rule**: If a note claims a requirement (e.g. ordering/`depends_on`), the example must match it.
 
 ### DOCS-NOTE-005: Conditional requirements must use `~> **Note:**`
@@ -617,8 +622,7 @@ Additional auditor behavior (deterministic suffix; nit-level):
 - **Rule**: If a note states a requirement, the schema/implementation must support it; otherwise rewrite/remove the claim.
 
 ### DOCS-NOTE-007: Do not document breaking changes as notes
-- **Rule**: Do not add breaking changes as notes in resource documentation.
-- **Rule**: Breaking changes in a minor version belong in the changelog; breaking changes in a major version belong in the upgrade guide.
+- **Rule**: Do not preview a breaking change in a field note. Minor-version breaking changes belong in the provider changelog; major-version changes follow `DOCS-DEPR-003`. A page-level warning for an already deprecated resource or data source under `DOCS-DEPR-002` is not a field note.
 
 ### DOCS-NOTE-008: De-duplicate equivalent notes
 - **Rule**: Do not document the same conditional requirement/conflict multiple times in separate notes.
@@ -644,11 +648,12 @@ Additional auditor behavior (deterministic suffix; nit-level):
 ## Arguments Reference
 
 ### DOCS-ARG-001: Schema parity (no invented or missing fields)
-- **Rule**: Docs must not describe fields that do not exist in the schema.
+- **Rule**: Use exact public keys in arguments, blocks, nested fields, attributes, references, and examples. Keep shipped abbreviations and use the actual spelling of new keys. Never expand a key in HCL to satisfy a naming preference. Apply `DOCS-DEPR-*` to proven transitions, not abbreviations or package moves.
 - **Rule**: Docs must cover schema-exposed arguments/blocks that materially affect configuration validity.
 
 ### DOCS-ARG-002: Required vs optional ordering
-- **Rule**: In the Arguments Reference, list each argument except `tags` once, in the first applicable group:
+- **Scope**: Top-level Arguments Reference on resource and data source pages, typed or untyped. A child object has its own top-level list. Use `DOCS-SHAPE-006` inside blocks.
+- **Rule**: After resolving `DOCS-DEPR-*`, list each configurable argument or block except `tags` once, in the first applicable group. Keep attached notes with their bullets. Exclude computed-only outputs.
   1) arguments that form this resource or data source's own ID, as verified under `DOCS-ARG-010`. List the argument supplying the last user-specified ID segment first (for example, `name` then `resource_group_name`, or `name` then `parent_resource_id`).
   2) `location`, if it is an argument and was not already listed
   3) remaining required arguments (alphabetical)
@@ -682,11 +687,15 @@ Additional auditor behavior (deterministic suffix; nit-level):
 
 ### DOCS-ARG-003: ForceNew behavior must be documented
 - **Rule**: For `ForceNew: true` arguments, include the standard ForceNew sentence (see DOCS-WORD-001).
+- **Rule**: For conditional replacement only, describe the proven transition and direction in a resource note (`DOCS-NOTE-006`), not as unconditional replacement. A test that permits replacement does not prove what triggers it.
 
 ### DOCS-ARG-010: ID-segment ordering must be evidence-based
-- **Rule**: Trace the object's ID in Create, Read, or the importer back to the exposed schema arguments that supply its segments. A field name alone is not evidence. If `resource_group_name` describes a related object rather than forming this object's ID, order it with the remaining required or optional arguments. If the group is encoded in `parent_resource_id`, list that argument; do not invent a separate `resource_group_name`.
-- **Writer behavior**: If the provider does not prescribe the relative order of the other verified ID arguments, preserve it on an existing page; on a new page, use their order in the verified ID path. If the mapping itself is unclear, identify the missing evidence instead of guessing.
-- **Auditor behavior**: Cite the implementation evidence from `internal/**` for a requested reorder. If the mapping cannot be established, record the missing evidence as an Observation, not an Issue (see `DOCS-EVID-001`). Do not flag a different relative order among the other ID arguments when upstream does not prescribe one.
+- **Rule**: Trace the registered object's Create, Read, or importer to the ID path and the arguments supplying it. Distinguish a parent ID from an unrelated reference or filter. Skip fixed segments and provider-supplied values. Treat a composite parent ID as one argument; do not unpack it into invented inputs.
+- **Rule**: Put the argument supplying the last user-specified segment first (often `name`), then the remaining distinct ID arguments in path order from the root toward the child. Use this order on new and existing pages. With no user-supplied ID segments, start at the next applicable group in `DOCS-ARG-002`. Do not promote fields by spelling alone.
+- **Auditor behavior**: For an incorrect order, cite the implementation mapping and give the exact corrected sequence. If the mapping is unresolved, identify the evidence gap under `DOCS-EVID-001`, not an ordering Issue.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` specifies the last user-supplied segment first. Ordering the remaining arguments by ID path is the toolkit tie-break, not an additional upstream requirement.
 
 ### DOCS-ARG-008: Argument descriptions must be concise
 - **Rule**: Argument descriptions should be concise and avoid excessive detail or external links.
@@ -734,17 +743,33 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: All schema required arguments/blocks must be documented in Arguments Reference.
 
 ### DOCS-ARG-004: Defaults must be documented
-- **Rule**: When schema defines a default value, docs must include a `Defaults to ...` sentence.
+- **Rule**: Use `Defaults to ...` for the effective schema default, including `false` and `0`. Qualify conditional defaults. A child default does not enable an omitted block. Do not present an API-only default, a Read result, or prior state as a schema default.
+- **Rule**: Check removal separately from initial omission. For a reset, retention, or clearing claim, trace the plan with prior state when only that input is removed, then any resulting update and Read. `Optional` + `Computed` alone proves none of these outcomes. Do not substitute an explicit empty collection or an unrelated update for removal.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Descriptions` specifies default wording. `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Setting Properties to Optional + Computed` distinguishes API defaults and explicit clearing. The isolated removal check is a local safeguard.
 
 ### DOCS-ARG-005: Validations must be documented (when constraining user input)
-- **Rule**: When schema validations constrain values (enums, bounds, etc.), docs must describe allowed values using the standard wording (see DOCS-WORD-002).
+- **Rule**: Describe the accepted Terraform inputs in their public units using `DOCS-WORD-002`. Resolve validator helpers and conversions. Preserve discrete choices, bounds, and exclusions. State only a proven limit when just one bound is known.
+- **Rule**: List the supported subset, not every SDK constant. Include `None` if selectable, not when it only represents omission in the API or a computed result. Apply `DOCS-ATTR-003` to outputs.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Descriptions` distinguishes lists, single values, and ranges and shows units with the validated input.
+
+### DOCS-SEC-001: Distinguish sensitive and write-only values
+- **Rule**: `Sensitive` redacts normal Terraform display. It does not by itself encrypt data or exclude it from plans or state. Do not describe ordinary sensitive inputs or computed results as write-only.
+- **Rule**: For a write-only resource argument, include `Write-Only` inside the required/optional parentheses. Its value is not persisted in resource state. Do not extend that guarantee to its ordinary version argument or other copies. Write-only arguments require Terraform 1.11 or later.
+- **Rule**: Document the actual update trigger and how to change it. Apply `DOCS-ARG-005` to its allowed values and `DOCS-NOTE-002` to pairing and conflicts. Check examples under `DOCS-EX-005` and `DOCS-EX-010` without reproducing secrets.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-write-only-attribute.md` shows the label, version requirement, trigger, and update behavior. Distinguishing display from storage in documentation claims is a local safeguard.
 
 ---
 
 ## Attributes Reference
 
 ### DOCS-ATTR-001: Attributes ordering
-- **Rule**: `id` first, then remaining computed attributes alphabetical.
+- **Rule**: At the top level, list `id` first when exported, then all other attributes alphabetically. For block contents use `DOCS-ATTR-005`.
 
 ### DOCS-ATTR-002: Computed attribute coverage
 - **Rule**: Computed attributes surfaced by the schema should be documented.
@@ -755,13 +780,15 @@ Example (rewrite long bullet to bullet + note):
 
 ### DOCS-ATTR-004: Do not special-case common fields in Attributes Reference
 - **Rule**: Do not special-case `name`, `resource_group_name`, `location`, or `tags` under `## Attributes Reference`.
-- **Rule**: Ordering is always `id` first, then remaining attributes alphabetical.
+- **Rule**: Apply `DOCS-ATTR-001` to top-level bullets and `DOCS-ATTR-005` independently within each block.
 
 ### DOCS-ATTR-005: Nested block attribute ordering (Attributes Reference)
 - **Scope**: nested attribute bullets inside a block subsection under `## Attributes Reference` (i.e. under `A `<block>` block exports the following:`).
-- **Rule**: If a nested `id` attribute is present, it MUST be listed first.
-- **Rule**: Remaining nested attributes MUST be listed alphabetically.
+- **Rule**: Sort all nested attributes alphabetically within each block, including `id`.
 - **Rule**: Any note blocks that apply to a nested attribute MUST remain directly attached to that attribute when reordering.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Block Attributes` orders each subsection independently of the top-level list.
 
 ---
 
@@ -780,7 +807,7 @@ Example (rewrite long bullet to bullet + note):
 
 ### DOCS-WORD-004: `*_enabled` field phrasing
 - **Rule**: In resource docs, for boolean fields ending in `_enabled`, prefer: `Whether <thing> is enabled.`
-- **Rule**: When a default is known in resource docs, add a separate sentence: `Defaults to `<value>`.`
+- **Rule**: Apply `DOCS-ARG-004` for the separate default sentence.
 - **Rule**: In data source docs, prefer: `Whether <thing> is enabled.`
 - **Rule**: Derive `<thing>` from the field name by removing the trailing `_enabled`, replacing underscores with spaces, and wrapping the result in backticks.
 
@@ -841,8 +868,10 @@ Example (rewrite long bullet to bullet + note):
 ## Timeouts
 
 ### DOCS-TIMEOUT-001: Duration readability
-- **Rule**: Defaults greater than 60 minutes must be expressed in hours (and match the schema default where available).
-- **Rule**: Keep minutes for values `<= 60 minutes`.
+- **Rule**: Match the configurable default exactly. For positive whole-minute durations, use hours when divisible by 60, starting at `1 hour`. Otherwise keep minutes. Do not round, use decimal hours, or mix units.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - The provider's `internal/tools/document-fmt/data/timeout.go` formats whole hours, including one. `internal/tools/document-fmt/rule/rule_s002_timeouts_section.go` checks the full line against that format. The linter's suggested fix and scaffold text are not the formatting rule.
 - **Example rewrites**:
   - `(Defaults to 720 minutes)` → `(Defaults to 12 hours)`
   - `(Defaults to 1440 minutes)` → `(Defaults to 24 hours)`
@@ -878,11 +907,35 @@ Example (rewrite long bullet to bullet + note):
 ## Deprecations (vNext)
 
 ### DOCS-DEPR-001: Next-major deprecations
-- **Rule**: When schema indicates next-major deprecations (feature flag patterns), docs should focus on vNext surface area.
-- **Rule**: Do not require documenting legacy fields that are not part of the vNext surface area (for example fields gated behind a next-major feature flag, or fields marked as deprecated/removed in the next major version).
+- **Rule**: Compare current and target-major behavior on the same registered object and field path. For a soft rename with a replacement supported today, remove the old entry and document the replacement once in its correct order. Update nested descriptions, notes, cross-references, example inputs, and output expressions using that field. Preserve example intent and unrelated keys with the same spelling.
+- **Rule**: Keep migration instructions in the upgrade guide. Do not publish a future-only field, default, or behavior as current or preview it in a note. A future-only replacement does not make a still-required current input obsolete today.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` contrasts the replacement name with a future default in the same example.
 
 ### DOCS-DEPR-002: Legacy (non-vNext) fields must not be documented
-- **Rule**: When schema/implementation evidence indicates a field is legacy-only (not part of the vNext surface area), docs MUST NOT document that field.
-- **Auditor behavior**: if a legacy-only field appears in `## Arguments Reference` or `## Attributes Reference`, record an Issue.
+- **Rule**: Omit a deprecated compatibility-only field from the current reference page even if still accepted. Without a replacement, remove obsolete uses and keep examples valid without inventing a substitute. Report stale uses or a missing supported replacement as an Issue. A version guard alone does not prove deprecation.
+- **Rule**: For deprecation of an entire resource or data source, retain its current page while supported. Add a page-level `~> **Note:**` identifying the deprecation, verified reason, removal version, and replacement if any. Do not strip its fields as though each were a deprecated alias.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` distinguishes removing whole objects from soft property deprecations.
+
+### DOCS-DEPR-003: Decide when an upgrade guide entry is required
+- **Rule**: Require coverage in the target major's upgrade guide for each deprecation or major-version breaking change. Include resource and data source removals, property removals and renames, newly required inputs, loss of computed behavior, type changes, stricter validation, and changed defaults or behavior that invalidate existing configurations or change their plans. Include changes affecting only new deployments with previously valid configuration.
+- **Rule**: Check the actual public transition, not just a feature flag or a file name. An SDK-only rename, compatible addition, refactor, or post-release cleanup with no new transition does not require a new entry. After release, align the reference with effective behavior. Evaluate provider changelog eligibility separately; a deprecation-only exemption does not waive the guide.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` describes breaking schema changes, object removals, and post-release cleanup.
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/maintainer-merging.md` requires an upgrade guide entry instead of a changelog entry for deprecations.
+
+### DOCS-DEPR-004: Verify the version, section, and migration
+- **Rule**: Resolve `{{MAJOR}}` for the affected transition from the reviewed revision's `contributing/topics/guide-breaking-changes.md` and applicable release flags. Never select the highest numbered guide or assume the current major for an older transition.
+- **Lookup (local safeguard)**: Use the checkout's explicit guide path for that major when provided. Otherwise check `website/docs/{{MAJOR}}.0-upgrade-guide.html.markdown` first, then `website/docs/guides/{{MAJOR}}.0-upgrade-guide.html.markdown` if the first path is absent. Verify the guide's title or contents against the target release in the same snapshot. Do not switch guides because an entry is missing.
+- **Rule**: Identify the expected path when the guide is confirmed absent. If the version, authoritative path, or snapshot cannot be established, disclose the gap under `DOCS-EVID-001` rather than guessing or reporting a missing entry.
+- **Rule**: Use the guide's corresponding `Removed Resources` or `Removed Data Sources` section for whole objects, and `Breaking Changes in Resources` or `Breaking Changes in Data Sources` for property or behavior changes. Reuse the exact Terraform type heading in that section or insert it alphabetically by full name. Ignore fenced examples and the contents list. A same-name heading in another section does not count.
+- **Rule**: Cover each distinct change once in the guide's format. Identify the affected field path and old and new names for a rename, removal with or without replacement, or the new constraint, default, or behavior and any required user action. An existing accurate entry suffices. Do not duplicate it or require unrelated reordering.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
 
 <!-- DOCS-CONTRACT-EOF -->
