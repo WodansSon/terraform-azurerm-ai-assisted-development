@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-write-only-transitions",
+  "runId": "sample-committed-write-only-transitions-001",
+  "timestampUtc": "2026-12-16T20:36:00Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["no-rotation", "no-return"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: two coverage Issues on r_update.go. For rotation increment the version with the changed input and verify an in-place update. For the return step replace basic with ordinary and omit the version. The forward switch is covered. A fresh import cannot recover the local trigger. No switching applies to the sole token input. Not ready to merge."
+}

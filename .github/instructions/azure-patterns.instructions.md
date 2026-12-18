@@ -63,7 +63,7 @@ Check the generated client's HTTP method, JSON tags and any custom marshaler for
 **For complete import patterns, detailed examples, and implementation guidance, see:** [Implementation Guide - CustomizeDiff Import Requirements](./implementation-guide.instructions.md#customizediff-import-requirements)
 ### Boolean Comparison Best Practices in CustomizeDiff
 
-For two known booleans, `oldEnabled && !newEnabled` expresses a transition from true to false. A `ForceNewIfChange` predicate receives `ctx`, `old`, `new`, and `meta`, not a diff. If replacement depends on whether the user explicitly configured the new value, use a callback that receives `*pluginsdk.ResourceDiff`; old and new booleans alone cannot answer that question.
+For two known booleans, `oldEnabled && !newEnabled` expresses a transition from true to false. A `ForceNewIfChange` predicate receives `ctx`, `old`, `new`, and `meta`, not a diff. It cannot check `NewValueKnown`, another field or configuration presence by itself. `ForceNewIf` passes the diff to its predicate. A [direct callback](./implementation-guide.instructions.md#conditional-replacement) can also propagate errors from a lookup or `ForceNew` itself.
 
 ### Azure-Specific CustomizeDiff Use Cases
 
@@ -118,7 +118,7 @@ The [typed and untyped callback example](./implementation-guide.instructions.md#
 
 ### Field Removal ForceNew Pattern
 
-For an existing resource, omission only warrants replacement if the previous state, planned change and service behavior establish an irreversible transition. An unknown configuration is not evidence that a feature was removed. Evaluate each affected field rather than returning after the first successful check. `diff.ForceNew(key)` requires a change on the key; `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
+Under `IMPL-SCHEMA-020`, compare the [one-way feature](./implementation-guide.instructions.md#conditional-replacement) with an [omitted computed argument](./schema-patterns.instructions.md#optionalcomputed-field-testing) that retains its prior value. Only the first removal plans a change that requires recreation. If a related field alone changes, check whether that transition requires replacement on the changed field. `diff.ForceNew(key)` fails on an unchanged key. `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
 
 ---
 

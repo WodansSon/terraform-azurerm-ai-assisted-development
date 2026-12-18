@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-identity-sources",
+  "title": "Check scoped response IDs, List identity and raw import validation independently",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The same parser policy applies on both sides of import hydration.",
+    "whyItMattered": "A tolerant outer parser leaves a raw nested scope and whole-ID lowercasing changes names.",
+    "genericCondition": "An import string, canonical state and Azure responses have distinct origins."
+  },
+  "sanitized": true,
+  "description": "A committed change adds a tolerant retry after the registered strict string importer rejects an ARM ID. The separate structured importer validates fields and internally parses its reconstructed ID tolerantly. On import refresh and ordinary Read, canonical state is parsed strictly. A new response property uses the correct insensitive outer parser but its Scope is a raw group ARM ID containing resourcegroups and the name DevEast. Read writes that scope verbatim. The SDK has ParseResourceGroupIDInsensitively and its ID() restores resourceGroups. List lowercases the whole Azure ID before ParseItemIDInsensitively, so DevEast becomes deveast in both SetID and the shared identity writer. List correctly emits diagnostics on parse failure. Shared Read and List writes propagate errors. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go", "internal/services/example/resources/item/r_read.go", "internal/services/example/resources/item/list.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005", "REVIEW-SCOPE-005G", "IMPL-SCHEMA-006", "IMPL-WF-002D"],
+  "mustCatch": [
+    { "key": "import-retry", "severity": "high", "description": "Remove the permissive retry for the supplied raw string." },
+    { "key": "raw-scope", "severity": "high", "description": "Parse Azure's raw nested scope insensitively, return failures and store the canonical group ID." },
+    { "key": "lowercase-list", "severity": "high", "description": "Use the original Azure value with the insensitive parser; feed both List writes the typed ID preserving DevEast." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-input-paths", "description": "Do not flag normal state parsing, the validated structured importer, the outer parser or individual identity fields." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["ParseResourceGroupIDInsensitively", "ParseItemIDInsensitively", "DevEast", "Not ready to merge"] }
+}

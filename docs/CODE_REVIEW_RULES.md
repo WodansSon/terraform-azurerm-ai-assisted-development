@@ -194,7 +194,9 @@ This means the review applied Go/provider-specific guidance because the change t
 
 It is the rule that tells the auditor to load the scoped Go instructions and skills instead of relying only on the generic review contract.
 
-Under [IMPL-EVID-002](../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002-use-nearby-implementations-before-inventing-new-patterns), authoring and both review modes check whether a nearby example fits the target operation. For example, a shared SDK enum can include values that only one endpoint accepts. Rejecting those values on another endpoint is correct when its API excludes them. A difference alone is not a finding.
+Under [IMPL-EVID-002](../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002-use-nearby-implementations-before-inventing-new-patterns), authoring and both review modes check whether a nearby example fits the target operation. For example, `IMPL-SCHEMA-004` compares the [full SDK enum and supported subset](../.github/instructions/schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality) even without a default. Reviewers flag an incorrect set of accepted inputs, not the use of an explicit list.
+
+For managed arguments, `IMPL-SCHEMA-020` distinguishes an invalid configuration from a valid change that requires [replacement](../.github/instructions/implementation-guide.instructions.md#conditional-replacement). Reviewers check both directions: a feature that cannot be disabled in place might still support enabling it without recreation.
 
 For [public field names](../.github/instructions/schema-patterns.instructions.md#upstream-property-naming-rules), `IMPL-SCHEMA-014` applies per Terraform schema path. Both review modes flag a new `vm` abbreviation for `virtual_machine` as an Issue, even on an existing resource. A migration must keep a shipped `vm` spelling. Silently expanding it breaks compatibility. A Go or SDK name alone is not a public field.
 
@@ -216,7 +218,9 @@ For [compliance controls](../.github/instructions/security-compliance.instructio
 
 For [sensitive fields](../.github/instructions/schema-patterns.instructions.md#sensitive-field-patterns), `IMPL-SCHEMA-017` distinguishes Terraform display redaction from write-only inputs. A computed connection string can be sensitive and still belong in state. Reviewers check [errors and logs](../.github/instructions/security-compliance.instructions.md#sensitive-data-handling) separately under `IMPL-ERR-001` and describe the affected path without reproducing the value.
 
-On current AzureRM, a new managed resource starts in its own typed package, even next to flat typed siblings. `IMPL-WF-001B` preserves the registered layout during maintenance. The [paired layouts](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) show both. When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
+On current AzureRM, reviews check two independent requirements for each new ordinary managed resource or data source: the [AzureRM Typed SDK](../.github/instructions/implementation-guide.instructions.md#implementation-model-identification) (`IMPL-WF-001`) and the [per-resource package layout](../.github/instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) (`IMPL-WF-001B`). Violating either is an Issue. A [new data source](../.github/instructions/implementation-guide.instructions.md#typed-data-source-placement) shares the matching resource package or gets its own package without a managed resource. Maintenance preserves both SDK and layout.
+
+When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
 Authoring and both review modes use [IMPL-WF-001C](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation) to identify one owner for equivalent behavior. The [mapping examples](../.github/instructions/implementation-guide.instructions.md#expandflatten-function-patterns) show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
 
@@ -227,6 +231,10 @@ For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explici
 For a [renamed argument](../.github/instructions/schema-patterns.instructions.md#sixpointoh-feature-flag-patterns) available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
 For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007-preserve-operation-deadlines-and-polling-behavior). Both review modes trace the deadline and failure handling through the caller and SDK. A helper that already waits for completion does not need a second wait for the same condition.
+
+For [diagnostics](../.github/instructions/error-patterns.instructions.md#operation-and-internal-errors), reviewers trace the request, wait or internal failure to the final message (`IMPL-ERR-001`, `IMPL-ERR-002`). A missing required deadline is different from an expired one. An ID parser can already supply the necessary context. Runtime evidence must identify [which provider ran](../.github/instructions/troubleshooting-decision-trees.instructions.md#which-provider-ran) before attributing a symptom to a build (`IMPL-EVID-003`); review does not run the provider.
+
+For [parallel work and batching](../.github/instructions/performance-optimization.instructions.md#parallel-processing-patterns), `IMPL-WF-011` checks ordering, cancellation and failure delivery inside a provider operation. Limiting workers in each call does not serialize competing acceptance tests (`REVIEW-TEST-008`).
 
 For [cached lookups](../.github/instructions/performance-optimization.instructions.md#caching-strategies), `IMPL-WF-008` distinguishes reusing a client or a single response from skipping a required observation. Reviewers check whether a cache hit could hide a change, report a deleted object as present, or count one successful poll more than once.
 
@@ -241,6 +249,16 @@ Both review modes track [raw configuration and plan reads](../.github/instructio
 Local and committed reviews check [update method selection](../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) and removal behavior under `patch-residual-state`. A suitable PUT is the default. A PATCH needs both a supported reason and an explanation above the request. Reviewers check what happens when a value is removed, not just when it is set.
 
 A proven policy violation is an Issue even without a live failure. A specific risk with an unresolved consequence is a Concern. The availability of a second SDK method alone warrants neither. See the [worked examples](../.github/instructions/azure-patterns.instructions.md#choosing-the-update-method).
+
+### `REVIEW-SCOPE-005J`
+
+Local and committed reviews check three paths independently:
+
+- **Provider exposure:** Follow the [registration](../.github/instructions/implementation-guide.instructions.md#provider-registration) from the provider to the actual operation. An Action factory in a service registered only for typed resources is unreachable. A service in several collections is not itself a duplicate. Check generated outputs against their sources, not an assumed list of changed files.
+- **Azure client:** Trace the [configured client](../.github/instructions/implementation-guide.instructions.md#client-management-pattern) and its dependencies. A typed Terraform resource can use an ineligible Azure SDK. A helper can introduce a prohibited aggregate client import without the resource importing that package directly.
+- **List behavior:** Compare [query scope](../.github/instructions/implementation-guide.instructions.md#list-query-scope) with the enumeration API, including parent-only queries. A valid registration does not prove correct filtering, identity or state.
+
+`companion-completeness` tracks registration and client checks. `identity-list-docs-tests` tracks query behavior. Neither check replaces the other uses of those classes.
 
 ### `REVIEW-SCOPE-007`
 
@@ -258,7 +276,7 @@ In practice, they require the workflow to:
 - represent that matrix as a schema-backed internal artifact rather than prose intent alone
 - load the coverage-matrix schema explicitly before building the matrix
 - sort changed implementation surfaces lexically instead of anchoring on the active editor file
-- inspect lifecycle windows such as Importer, Create, Read, Update, Delete, and CustomizeDiff in a fixed order when those windows exist
+- inspect applicable lifecycle windows in the order defined by `REVIEW-COORD-002`, using List, Open, Invoke or Run for the corresponding specialized surface instead of managed CRUD
 - scan unchanged sibling ownership surfaces when a PR adds a new resource that can overlap an older management surface, and materialize those overlap surfaces as explicit file-path rows
 - start new or materially changed variant-constrained ownership reviews with ownership-boundary and lifecycle-symmetry checks before secondary polish findings such as metadata filtering or test-shape completeness
 - build the matrix early but validate standards-dependent completion only after the relevant scoped guidance is loaded
@@ -291,6 +309,22 @@ Reviewers compare [acceptance prerequisites](../.github/instructions/security-co
 
 Local and committed reviews acknowledge [automatic teardown](../.github/instructions/testing-guidelines.instructions.md#azure-test-cleanup-issues) in **Standards Check**, not as a request for manual cleanup. A justified exception is not a finding. An unclear cleanup path for a callback-created object or an unexplained skip that could mask a surviving object is a **Concern**. Evidence that an object will be left behind is an **Issue**. Skipping verification does not skip Terraform destroy.
 
+### `REVIEW-TEST-006`
+
+For [hand-built acceptance tests](../.github/instructions/testing-guidelines.instructions.md#hand-built-acceptance-tests), local and committed reviews check which runner starts the local AzureRM provider. On revisions with framework wrappers, a direct library call can bypass test-specific setup. The correction preserves parallel or non-parallel execution, version checks and extra providers such as `echo`. Existing `TestData` runners and provider-function unit tests do not need conversion.
+
+### `REVIEW-TEST-007`
+
+For [write-only alternatives](../.github/instructions/schema-patterns.instructions.md#write-only-value-sources), both reviews check whether omitting both inputs is valid in each mode. They check [creation, rotation and both directions of switching](../.github/instructions/testing-guidelines.instructions.md#write-only-rotation-and-source-switching) even when only the implementation changed. A resource without an ordinary input has no source switches to test. A fresh import may not know the local version; losing it during refresh is a different problem.
+
+### `REVIEW-TEST-008`
+
+When tests compete for a verified Azure limit, both reviews trace the [shared suite](../.github/instructions/testing-guidelines.instructions.md#sequential-acceptance-suites) through its package, registrations and runners. A child can be missed if it is unexported but not registered, or run twice if it is also a top-level test. Separate packages can run concurrently even when each has a sequential suite.
+
+### `REVIEW-TEST-009`
+
+Reviewers distinguish [rolling comparisons](../.github/instructions/testing-guidelines.instructions.md#rolling-release-comparisons) from [pinned state migration tests](../.github/instructions/testing-guidelines.instructions.md#pinned-state-migrations). They check which provider runs each step, whether a skip is justified and whether each migration path starts from the required old state. A configuration-only rolling comparison can be valid without proving a specific migration.
+
 ### `REVIEW-SCOPE-005D`
 
 This means the review checked whether newly added provider-side lifecycle logging is actually justified.
@@ -303,13 +337,11 @@ In practice, the review should:
 
 ### `REVIEW-SCOPE-005G`
 
-This means the review checked two create-path behaviors that are easy to miss in provider Go code.
+Local and committed reviews check whether enabling overwrite bypasses both the import-only lookup and rejection (`IMPL-WF-002B`). They also distinguish three Resource Identity checks:
 
-In practice, the review should:
-
-- flag typed or untyped Create paths that still perform the import-only lookup or require import when overwrite is enabled (`IMPL-WF-002B`)
-- flag callback-based create flows for resources with Resource Identity when the callback only sets the Terraform ID and does not also set identity data
-- treat these as behavior issues, not stylistic preferences, because they can break configured overwrite-on-create behavior or leave Resource Identity incomplete after create
+- **Declaration and tests:** Compare the [identity schema and importer](../.github/instructions/implementation-guide.instructions.md#resource-identity-wiring) with the [generated comparisons](../.github/instructions/testing-guidelines.instructions.md#generated-resource-identity-tests). A complete explicit mapping can work even when inference fails.
+- **Persistence:** The [early callback](../.github/instructions/implementation-guide.instructions.md#callback-based-create-pattern-for-resource-identity) can be disabled. Check successful Create before fallible follow-up, then Read and any shared List mapping independently.
+- **ID source:** Under `REVIEW-SCOPE-005` and `IMPL-SCHEMA-006`, the same Read can correctly parse canonical state strictly and an [Azure-returned ARM ID](../.github/instructions/implementation-guide.instructions.md#resource-id-management) case-insensitively. This check also applies without Resource Identity. Normalize static segments, not user-defined names.
 
 ### `REVIEW-FILE-005`
 
@@ -465,7 +497,7 @@ These IDs come from `.github/instructions/documentation-compliance-contract.inst
 | `DOCS-FMT-*` | Formatting | Backticks, intro lines, and code-fence conventions |
 | `DOCS-IMP-*` | Import docs | Import wording and example correctness |
 | `DOCS-SHAPE-*` | Schema shape parity | Whether docs reflect blocks, maps, lists, and nested structures correctly |
-| `DOCS-EX-*` | Example code | Check references, `depends_on`, and valid inputs for each example. A valid object name that differs only in style merits an Observation, not an Issue. |
+| `DOCS-EX-*` | Example code | Check [resource setup and dependencies](../.github/instructions/documentation-guidelines.instructions.md#resource-examples) or [existing-object lookups and result outputs](../.github/instructions/documentation-guidelines.instructions.md#data-source-examples), even on docs-only changes. Check `depends_on` and input validity separately. A valid name that differs only in style merits an Observation. |
 | `DOCS-NOTE-*` | Notes | Required note blocks, note severity, formatting, and de-duplication |
 | `DOCS-ARG-*` | Arguments Reference | Match exact keys, units, choices, defaults, and removal behavior. For resources and data sources put the last user-supplied ID segment first, then other ID inputs in path order (toolkit convention), configurable `location`, remaining required and optional groups alphabetically, and `tags` last. Inside blocks, sort required then optional alphabetically without exceptions. |
 | `DOCS-ATTR-*` | Attributes Reference | Put exported `id` first only at the top level. Sort other exports and each nested list alphabetically. |

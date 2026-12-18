@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-virtual-identity",
+  "runId": "sample-virtual-identity-001",
+  "timestampUtc": "2026-12-17T04:37:44Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["virtual-throughout", "comparison-and-suite"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: pair the parent ID and ResourceTypeForIdentityVirtual in GenerateIdentitySchema, ImporterValidatingIdentityThen with the custom check, SetIDAndIdentityWithTypeCallback and SetResourceIdentityData after setting the ID on success and independently in Read. Propagate errors. Use -parent-id parent_id for every comparison including subscription and parent_name, and -test-sequential -parent-resource parent for scheduling. Verify the generated helper and register its unexported test once in the parent suite.\nSkill used: resource-implementation"
+}

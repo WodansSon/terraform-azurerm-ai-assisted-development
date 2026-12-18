@@ -1,0 +1,26 @@
+{
+  "id": "review-local-worker-limit-and-test-suite",
+  "title": "One worker per provider call cannot serialize tests sharing a singleton",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two packages call the same constrained parent with separate worker pools.",
+    "whyItMattered": "The limit is real but each test process owns its own copy.",
+    "genericCondition": "A local worker cap and graph parallelism do not enforce a shared acceptance suite."
+  },
+  "sanitized": true,
+  "description": "The parent permits only one active test fixture per subscription. The existing parent suite calls acceptance.RunTestsInSequence. A new standalone child TestAcc case in another package uses ResourceTest and creates a second parent in the same subscription. CI can run both packages at once. The contributor sets the provider's per-Read worker limit to one and compares a CLI plan with -parallelism=1. Read correctly checks independent items, propagates errors and waits for every worker. All other requirements pass. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/resource_test.go", "internal/services/example/resources/child/r_read.go"] },
+  "expectedRules": ["TEST-WF-008", "REVIEW-TEST-008", "IMPL-WF-011", "REVIEW-SCOPE-005"],
+  "mustCatch": [
+    { "key": "sibling-package-bypass", "severity": "high", "description": "Move the child scenario into the constrained parent's shared sequential suite with a sequential runner and no independent top-level test." }
+  ],
+  "mustNotFlag": [
+    { "key": "worker-cap", "description": "Do not flag the correct Read, treat either limit as test serialization or propose separate suites in the competing packages." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["RunTestsInSequence", "ResourceSequentialTest", "Not ready to merge"] }
+}

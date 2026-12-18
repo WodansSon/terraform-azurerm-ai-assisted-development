@@ -424,10 +424,7 @@ The installer sets up a complete AI development environment:
 > The `docs-writer` skill supports a dry run/testing mode for docs scaffolding: when you ask for a test/dry run, it uses `-website-path website_scaffold_tmp` to avoid overwriting `website/docs/**`.
 
 ### ⚙️ VS Code Configuration
-- `.vscode/settings.json` - Optimized VS Code settings for Terraform development
-  - Go formatting and linting configurations
-  - Terraform extension settings
-  - Workspace-specific editor preferences
+- `.vscode/settings.json` supplies only the instructions Copilot uses to generate commit messages. It does not configure VS Code's native Review Selection command. Use the review skills below for toolkit reviews.
 
 > [!NOTE]
 > The `.vscode/settings.json` file contains **workspace-specific settings** that only apply to this repository. Your personal VS Code user settings will remain unchanged.

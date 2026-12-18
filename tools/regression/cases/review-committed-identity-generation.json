@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-identity-generation",
+  "title": "Detect stale identity generation without rejecting verified custom mappings",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "One declaration moved out of scope while a second has a complete fallback.",
+    "whyItMattered": "Checked-in test files can conceal a broken generation path.",
+    "genericCondition": "Inspect file-local inference and explicit fallback before deciding."
+  },
+  "sanitized": true,
+  "description": "A committed refactor moves the Item resource's only Identity method returning &example.ItemId{} to identity.go. The no-flags directive stays in resource.go. The generator scans only that file and errors without inference or mappings. The previous generated test is unchanged. Another untyped resource in the diff uses a non-inferable expression but complete supported -properties and -compare-values, with correct runtime keys, address, both imports and parent suite registration. Its modified Read now discards the error from SetResourceIdentityData before successful encoding. All other checks pass. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go", "internal/services/example/resources/item/identity.go", "internal/services/example/resources/child/resource.go", "internal/services/example/resources/child/r_read.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002C", "TEST-PATTERN-019"],
+  "mustCatch": [
+    { "key": "stale-test", "severity": "high", "description": "Return the Item declaration to the directive file to restore default inference. Existing output does not establish reproducibility." },
+    { "key": "ignored-setter", "severity": "high", "description": "Return the child identity setter failure rather than reporting success." }
+  ],
+  "mustNotFlag": [
+    { "key": "verified-fallback", "description": "Accept the child's explicit mappings and registered test. Do not run generation during review or request edits to generated source." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["resource.go", "SetResourceIdentityData", "Not ready to merge"] }
+}

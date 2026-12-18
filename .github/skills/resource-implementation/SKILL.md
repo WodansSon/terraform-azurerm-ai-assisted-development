@@ -25,7 +25,8 @@ Before editing code with this skill, complete this checklist:
 
 - [ ] I have read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
 - [ ] When selecting, adding or changing tests, I have read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verified `TESTING-CONTRACT-EOF`.
-- [ ] I have checked registration to distinguish a new Terraform type from maintenance or migration, selected the SDK and managed-resource layout under `IMPL-WF-001` through `IMPL-WF-001B`, then checked pattern applicability and any exception under `IMPL-EVID-002`.
+- [ ] I have checked registration to distinguish a new Terraform type from maintenance or migration, selected the SDK and package layout for each resource or data source under `IMPL-WF-001` through `IMPL-WF-001B`, then checked pattern applicability and any exception under `IMPL-EVID-002`.
+- [ ] For each affected surface I have identified its provider registration path under `IMPL-WF-001D` and, for Azure calls, checked the operation SDK and configured client under `IMPL-WF-006A`.
 - [ ] For new, changed or migrated mappings and plan checks, I have traced the callers and selected the existing or intended helper owner under `IMPL-WF-001C`.
 - [ ] For affected plan checks, I have identified the inputs each decision needs and, for migrations, the original outcomes to preserve under `IMPL-SCHEMA-013`.
 - [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`).
@@ -41,7 +42,9 @@ Select only the guides needed for the task from the contract's companion list, i
 - [API evolution guide](../../instructions/api-evolution-patterns.instructions.md#azure-api-version-management) for service API upgrades and preview exceptions (`IMPL-WF-006`)
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
-- `.github/instructions/error-patterns.instructions.md`
+- [Error patterns](../../instructions/error-patterns.instructions.md#operation-and-internal-errors) for changed diagnostics
+- [Troubleshooting](../../instructions/troubleshooting-decision-trees.instructions.md#which-provider-ran) for runtime diagnosis
+- [Performance](../../instructions/performance-optimization.instructions.md#parallel-processing-patterns) for concurrency and batching
 - `.github/instructions/provider-guidelines.instructions.md`
 - `.github/instructions/code-clarity-enforcement.instructions.md`
 
@@ -85,45 +88,33 @@ Rules:
 
 ## Default approach
 
-- For a new managed resource on current AzureRM, start with the [typed resource package](../../instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) and register it from the service. A flat typed sibling is not the new-resource template. Follow `IMPL-WF-001B` for older revisions and preserve the existing layout and SDK during maintenance unless migration is requested.
-- For each [implementation model](../../instructions/implementation-guide.instructions.md#implementation-model-identification), follow the concrete registration or intended interface to the relevant operation. Check for missing registration separately.
-
-## Quick implementation anchors
-
-Keep these compact patterns in working memory during implementation sessions:
-
-```go
-// Static error pattern
-return errors.New("unexpected empty response")
-
-// Wrapped error pattern
-return fmt.Errorf("creating %s: %+v", id, err)
-```
+- For each new ordinary resource or data source, apply `IMPL-WF-001` before choosing the [managed resource](../../instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) or [data source](../../instructions/implementation-guide.instructions.md#typed-data-source-placement) package under `IMPL-WF-001B`. For maintenance or migration, identify what to preserve under `IMPL-WF-001A`.
+- For each [implementation model](../../instructions/implementation-guide.instructions.md#implementation-model-identification), follow the concrete registration or intended interface to the relevant operation. Compare the [provider registration](../../instructions/implementation-guide.instructions.md#provider-registration) before and after the change, including generated entries and any mode gates.
 
 ## Workflow (recommended)
 
+- For a reported failure, establish the active build and failing phase under `IMPL-EVID-003` before changing behavior. Distinguish CLI selection from an acceptance runner's provider setup.
+
 - Find similar existing implementations:
-   - Resolve the target's SDK model (`IMPL-WF-001A`) and package layout (`IMPL-WF-001B`) before selecting a sibling. Use the [paired typed resource examples](../../instructions/implementation-guide.instructions.md#typed-resource-structure-pattern) for the model, schema, receiver, and file placement.
+   - Select a sibling only after resolving the target's SDK model and package layout.
    - Apply `IMPL-EVID-002` to each behavior being reused. Trace the target operation before adopting a sibling's assumptions. Explain any necessary exception in the mapping decisions and identify unresolved constraints before changing behavior.
    - Check [variant constraints](../../instructions/implementation-guide.instructions.md#cross-implementation-consistency-validation) under `IMPL-SCHEMA-001` before reusing a sibling's schema, validation or tests.
 
 - Confirm API model structure before mapping fields:
+   - Trace the [configured client](../../instructions/implementation-guide.instructions.md#client-management-pattern) from provider setup to the target method. Check the Azure plane, SDK eligibility and API version independently. Follow new helper dependencies to their imports.
    - Do not guess types or required properties.
    - When needed, inspect the Azure SDK model structs or the provider’s generated clients.
 
 - New managed-resource workflow expectations:
    - Plan identity, listing and documentation under `IMPL-WF-002` and `IMPL-WF-003`.
-   - If current resource-identity generator caveats or unsupported identity shapes mean Resource Identity genuinely cannot be implemented, explain that in the PR instead of silently omitting it.
    - If no list API exists, do not silently omit the list resource; call out the exception path and the need for maintainer-reviewed `allow-without-list` or `list-not-supported` labeling.
 
-- Existing-resource list-retrofit expectations:
-   - When the task is to add list support to an existing resource, plan Resource Identity, the parent's list implementation, service registration, list-query tests, and list-resource docs together.
-   - Do not treat registration, tests, or list-resource docs as optional follow-up work once the list-support retrofit is in scope.
+- New or changed Resource Identity:
+   - Trace [identity wiring](../../instructions/implementation-guide.instructions.md#resource-identity-wiring) through the schema, importer and identity type under `IMPL-WF-002D`. Distinguish unsupported runtime shapes from test inference failures. Check [generated comparisons and both imports](../../instructions/testing-guidelines.instructions.md#generated-resource-identity-tests) under `TEST-PATTERN-019`.
+   - Verify [callback and completion paths](../../instructions/implementation-guide.instructions.md#callback-based-create-pattern-for-resource-identity) under `IMPL-WF-002C` with early persistence enabled and disabled. Trace Read and any List flattener separately.
 
-- Provider-defined function workflow expectations:
-   - Implement the function under `internal/provider/function/<name>.go`.
-   - Expose its contract through `Definition(...)` and keep docs/tests aligned to that contract.
-   - Plan the companion docs under `website/docs/functions/` and unit coverage under `internal/provider/function/*_test.go`.
+- New and changed List queries:
+   - Apply `IMPL-WF-002A` for retrofits. For each List, compare the [query scope](../../instructions/implementation-guide.instructions.md#list-query-scope) with the supported operations under `IMPL-WF-002E`. Trace the selected parent or subscription and filters through the request, then one result through ID, identity and state encoding.
 
 - Schema design:
    - Apply `IMPL-SCHEMA-001` before choosing `Optional` + `Computed`. Establish why it is needed and compare omission on Create with [removal from an existing resource](../../instructions/schema-patterns.instructions.md#optionalcomputed-field-testing), including whether Update runs.
@@ -141,12 +132,15 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - For [optional blocks](../../instructions/schema-patterns.instructions.md#optional-blocks-and-capability-checks), apply `IMPL-SCHEMA-010` at each level. Check resulting combinations under `IMPL-SCHEMA-001` even when only a parent or tier changes.
    - For [next-major property renames](../../instructions/schema-patterns.instructions.md#sixpointoh-feature-flag-patterns), trace each supported name through schema, writes, and refreshed state in both modes under `IMPL-SCHEMA-019`. Select compatibility coverage under `TEST-PATTERN-014`.
    - For [sensitive fields](../../instructions/schema-patterns.instructions.md#sensitive-field-patterns), apply `IMPL-SCHEMA-017` to inputs and returned values separately. Check what is displayed, what persists, and whether a write-only alternative is applicable.
-   - Before choosing a validator or default, apply `IMPL-SCHEMA-008` and `IMPL-SCHEMA-004` to the field and the actual SDK values, even when no [default mapping](../../instructions/schema-patterns.instructions.md#the-none-value-pattern) exists. Trace omission, explicit choices, and removal through requests and refreshed state. Preserve existing inputs during maintenance and migration.
+   - Before adding a [write-only alternative](../../instructions/schema-patterns.instructions.md#write-only-value-sources), check whether each mode permits omitting both sources. Trace the selected value and trigger through Create, each supported switch, rotation and Read. Plan the applicable acceptance coverage under `TEST-PATTERN-017`.
+   - Compare [SDK values and configurable choices](../../instructions/schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality) under `IMPL-SCHEMA-004`, even without a default. Apply `IMPL-SCHEMA-008` to [default mappings](../../instructions/schema-patterns.instructions.md#the-none-value-pattern). Trace omission, explicit choices and removal through requests and refreshed state. Preserve existing inputs during maintenance and migration.
+   - Before choosing validation, `ForceNew` or Update, apply `IMPL-SCHEMA-020` to each affected managed argument. Compare Create with [both transition directions](../../instructions/implementation-guide.instructions.md#conditional-replacement) and select a callback that can inspect the required inputs.
    - For `CustomizeDiff`, diff suppression and their helpers, follow `IMPL-SCHEMA-013` from each caller to the [raw value](../../instructions/azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern) it reads. Verify the receiver, permitted access path, lookup diagnostics and guards, including after moving a check.
-   - Trace each ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers](../../instructions/implementation-guide.instructions.md#resource-id-management) separately, including scopes, before writing canonical state.
+   - Trace each ARM ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers](../../instructions/implementation-guide.instructions.md#resource-id-management) separately, including nested properties and scopes. Verify mixed static casing and malformed responses through the final state, identity or request.
 
 - Resource dependencies:
    - Apply `IMPL-WF-009` before [ordering operations](../../instructions/performance-optimization.instructions.md#resource-dependency-optimization). Trace references and `depends_on` for creation and destruction, then identify the owner and prerequisites of each API write. Compare the payloads of any writers sharing an endpoint.
+   - Before parallelizing or batching provider calls, apply `IMPL-WF-011`. Check independence, failure policy and what each limit bounds. Trace cancellation through queued work, the last batch and worker completion.
 
 - Lookup reuse:
    - Before adding or changing a [cache](../../instructions/performance-optimization.instructions.md#caching-strategies), trace its callers under `IMPL-WF-008`. Identify which can share a snapshot and which need a fresh observation, including calls made by the SDK wrapper.
@@ -159,10 +153,8 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - For a [PATCH exception](../../instructions/azure-patterns.instructions.md#patch-operation-pattern), document why PUT cannot work above the request. Check the serialized removal and unchanged cases under `IMPL-PATCH-001` and `IMPL-PATCH-002`.
 
 - Error handling:
-   - Use lowercase, descriptive error messages.
-   - Trace [diagnostic content](../../instructions/security-compliance.instructions.md#sensitive-data-handling) under `IMPL-ERR-001`, including wrapped errors and log fields. Wrap field names and important non-sensitive values in backticks.
-   - Use `errors.New(...)` for static errors that do not need formatting or wrapping.
-   - Use `fmt.Errorf(...)` when formatting values or wrapping an underlying error, and use `%+v` for the wrapped underlying error.
+   - Trace each failure through its callers. Apply `IMPL-ERR-001` to request, wait and internal diagnostics, including [sensitive content](../../instructions/security-compliance.instructions.md#sensitive-data-handling). Check any caller that still needs the underlying error.
+   - Verify the [actual parser and message](../../instructions/error-patterns.instructions.md#parsing-error-context) under `IMPL-ERR-002` before adding context.
 
 - Logging discipline:
    - Do not add generic lifecycle/provider logging such as `Import check`, `Creating`, `Reading`, `Updating`, or `Deleting` when it only duplicates Terraform core or provider-native logging.
@@ -174,6 +166,8 @@ return fmt.Errorf("creating %s: %+v", id, err)
    - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `custom-poller-migration` under `IMPL-WF-001A`.
 
 - Tests:
+   - For a state upgrader, identify the release and setup for each old state under `TEST-PATTERN-013`. Distinguish [rolling comparisons](../../instructions/testing-guidelines.instructions.md#rolling-release-comparisons) under `TEST-PATTERN-018` from migration coverage.
+   - For a verified shared Azure limit, locate the [suite owner](../../instructions/testing-guidelines.instructions.md#sequential-acceptance-suites) under `TEST-WF-008` before placing tests or generating identity coverage.
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage](../../instructions/testing-guidelines.instructions.md#go-testing-patterns). Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
    - For a changed replacement decision, identify the triggering transition and select [plan action coverage](../../instructions/testing-guidelines.instructions.md#replacement-checks) under `TEST-PATTERN-002`.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
@@ -189,16 +183,16 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
 - Ordinary resource or data source:
    - implementation target: the resource or data source in its owning package
    - registration target: service `registration.go` through `Resources()` or `DataSources()` for new typed surfaces; preserve an existing untyped `SupportedResources()` or `SupportedDataSources()` registration during maintenance
-   - client target: usually the service-local `client/client.go` plus `internal/clients/client.go` only when the Azure API dependency requires new client wiring
+   - client target: the service-local `client/client.go` when an operation client is missing; check aggregate wiring only when the service client itself changes
    - docs target: `website/docs/r/` or `website/docs/d/`
-   - test target: the resource or data source acceptance tests in that package's directory
+   - test target: the resource or data source acceptance tests in that package's directory, except for cases hosted by a shared sequential suite
 
 - List resource:
    - implementation target: the list companion in the parent's layout (see the paired examples)
    - registration target: service `registration.go` through `ListResources()`
-   - client target: normally reuse the parent service client and the parent resource's Azure client wiring; do not assume a new `internal/clients/client.go` entry is required unless the list implementation needs a new Azure client
+   - client target: the configured wrapper metadata and the parent's service client
    - docs target: `website/docs/list-resources/`
-   - test target: the list query tests in that directory
+   - test target: the list query tests in that directory unless they participate in the shared sequential suite
 
 - Ephemeral resource:
    - implementation target: the factory and `Open` receiver in the owning package under `IMPL-WF-004`
@@ -210,21 +204,16 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
 - Action:
    - registration target: the service's `Actions()` entry and the factory it returns
    - implementation target: the Action receiver's schema, configuration and `Invoke` method
+   - client target: follow [Framework configuration](../../instructions/implementation-guide.instructions.md#framework-client-usage) to the receiver used by `Invoke`
    - docs target: `website/docs/actions/`
    - test target: invocation tests in the Action directory
 
 - Provider-defined function:
-   - implementation target: `internal/provider/function/<name>.go`
-   - registration target: the provider-function surface, not service-package `registration.go`
+   - implementation target: `internal/provider/function/{{FUNCTION_NAME}}.go` under `IMPL-WF-005`
+   - registration target: verify the provider's `Functions()` factory, `Metadata` name, `Definition` signature and `Run` behavior together
    - client target: do not assume `internal/clients/client.go` or a service-local `client/client.go` applies; many provider-defined functions rely on provider-level helpers or parsers instead of service client wiring
    - docs target: `website/docs/functions/`
    - test target: `internal/provider/function/*_test.go`
-
-- Brand-new service package:
-   - implementation targets: service-local `registration.go`, service-local `client/client.go`, the relevant implementation files, and the provider-level service/client registration surfaces
-   - provider registration target: the relevant handwritten supported-service slices in `internal/provider/services.go`; do not invent a generic `SupportedFrameworkServices()` path
-   - client target: both the service-local client definition and the required import, struct-field, and build-path updates in `internal/clients/client.go`
-   - PR companion targets: include the generated labeler, TeamCity, and allowed-subcategory outputs when upstream workflow regenerates them from the handwritten metadata and registration changes
 
 ## Implementation checklist
 
@@ -233,23 +222,18 @@ Use this as the procedural implementation workflow:
 - Analyze request:
    - identify the Azure service and resource type
    - check which surfaces already exist and whether the request explicitly calls for an SDK or layout migration
-   - select the implementation model and, for managed resources, the package layout before choosing a template
+   - select the implementation model and, for managed resources and data sources, the package layout before choosing a template
 
 - Set up structure:
    - locate the service directory and nearby implementation pattern
    - identify required files such as resource, tests, utilities, docs, and registration changes
-   - verify whether client or service registration changes are required
-   - for a brand-new service, check the checkout's registration interfaces and wire the applicable entries in `registration.go`: `DataSources()`, `Resources()`, `SupportedDataSources()`, `SupportedResources()`, `FrameworkResources()`, `FrameworkDataSources()`, `Actions()`, `EphemeralResources()` and `ListResources()`
-   - if this work introduces a brand-new service package, also register the service in the correct handwritten provider-level slice or slices inside `internal/provider/services.go`, in practice `SupportedTypedServices()` and/or `SupportedUntypedServices()` based on the service registration interfaces in use
-   - if this work introduces a brand-new service package, define the service-local `client/client.go`, then update `internal/clients/client.go` in the correct places for that service: imports, the `Client` struct field, and the `Build(...)` registration path; do not treat `internal/clients/client.go` as a single insertion point
-   - if this work changes the supported service definitions for a brand-new service package, make sure the handwritten source metadata that drives generated outputs is correct: `AssociatedGitHubLabel()`, `Name()`, `WebsiteCategories()`, the relevant supported-service slices in `internal/provider/services.go`, and the service client wiring in `internal/clients/client.go`
-   - if this work introduces or changes a brand-new service package in the target provider repo, ensure the generated companion artifacts are also updated and included in the PR according to the upstream workflow; that can include `.github/labeler-issue-triage.yml`, `.github/labeler-pull-request-triage.yml`, `.teamcity/components/generated/services.kt`, and `website/allowed-subcategories`
-   - treat those generated files as required PR companions derived from the source metadata and service registration changes above, not as disconnected one-off edits
+   - check the matching collection in `internal/provider/services.go` even for an existing service adding its first Framework operation. Follow `SupportedFrameworkServices()` through the matching hook to the receiver. Keep any required typed and untyped registrations.
+   - for a new service, follow `IMPL-WF-001D` from the starter through the service metadata and client `Build` path. Compare the generated providers, labelers, TeamCity services and website categories with their inputs. Report any generation not performed.
 
 - Implement core logic:
    - define model or schema with the required Azure properties
    - implement the operations supported by the selected surface; do not add Update to an immutable resource
-   - trace [expand and flatten mappings](../../instructions/implementation-guide.instructions.md#expandflatten-function-patterns) from the caller through the SDK to the final state write under `IMPL-WF-001C`
+   - trace [expand and flatten mappings](../../instructions/implementation-guide.instructions.md#expandflatten-function-patterns) through the SDK under `IMPL-WF-001C`. For [mixed state writes](../../instructions/implementation-guide.instructions.md#mixed-state-writes), compare each setter with the active model tags and verify the final value
    - follow the [helper ownership examples](../../instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package); verify that equivalent callers share one implementation and that distinct omission, removal, and state behavior survives
    - for updates, verify the method, concurrent changes and removal behavior under `IMPL-PATCH-002` and `IMPL-PATCH-001`
    - check nil handling and ID handling against the target model and nearby patterns

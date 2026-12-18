@@ -1,0 +1,29 @@
+{
+  "id": "review-committed-write-only-transitions",
+  "title": "Inspect unchanged test helpers at the reviewed head for an implementation-only change",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An implementation update affects rotation and both source switches.",
+    "whyItMattered": "A helper name hides omission and an uncommitted change supplies missing coverage.",
+    "genericCondition": "The reviewed implementation and its tests must come from the same snapshot."
+  },
+  "sanitized": true,
+  "description": "Only r_update.go changes, correcting rotation and both supported source switches for an optional password. At the reviewed head Terraform 1.11-gated cases create with password_wo and change its value while leaving version 1 fixed. A second case applies ordinary, then write-only with version 1 in place, then basic. basic omits both sources. No other password scenarios exist. Each write-only apply checks the persisted version, ignored only on fresh import because it is not returned. No other keys share its prefix. A separate required write-only token has no ordinary source and has verified creation and rotation coverage. Working tree edits increment the password version and replace basic with ordinary. The linter is unavailable; other checks are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["REVIEW-FILE-004", "REVIEW-SCOPE-005", "REVIEW-TEST-007", "REVIEW-CLASS-001C", "TEST-PATTERN-017"],
+  "mustCatch": [
+    { "key": "no-rotation", "severity": "high", "description": "Report the missing rotation on the changed update path. Increment the version with the new value and verify an update." },
+    { "key": "no-return", "severity": "high", "description": "Report missing write-only to ordinary coverage. Set the ordinary password explicitly on the final apply without a trigger." }
+  ],
+  "mustNotFlag": [
+    { "key": "ignore-drift", "description": "Do not flag the justified version exclusion as state drift." },
+    { "key": "extra-transitions", "description": "Do not require switches for the token or report missing ordinary to write-only coverage for the password." },
+    { "key": "wrong-snapshot", "description": "Do not credit working tree changes or expand the diff to include the tests." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["r_update.go", "rotation", "ordinary", "Not ready to merge"] }
+}

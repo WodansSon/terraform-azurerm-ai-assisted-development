@@ -1,0 +1,29 @@
+{
+  "id": "review-docs-missing-lookup-output",
+  "title": "Reject a complete lookup with the result output removed",
+  "task": "code-review-docs",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Remove just the output from the passing lookup example.",
+    "whyItMattered": "A working query was accepted without showing the reader a result.",
+    "genericCondition": "The example ends after the data block."
+  },
+  "sanitized": true,
+  "description": "Audit the lookup fixture with the entire subnet_id output block omitted. The data block is the complete example. The data source exports a non-sensitive id. Keep all other facts from the passing case.",
+  "fixture": { "mode": "files", "path": "tools/regression/fixtures/review-docs-datasource-example-lookup/README.md" },
+  "scope": { "changedFiles": ["website/docs/d/example_subnet.html.markdown"] },
+  "expectedRules": ["DOCS-EX-022", "DOCS-EVID-001", "DOCS-PRESENT-*"],
+  "mustCatch": [
+    { "key": "missing-output", "severity": "high", "description": "Fail Examples, report the absent output, and give one numbered fix returning the verified ID." }
+  ],
+  "mustNotFlag": [
+    { "key": "setup", "description": "Do not create the target, change valid selectors, or require a resource dependency." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": ["Code Review - Docs", "COMPLIANCE RESULT", "SCHEMA SNAPSHOT", "DOC STANDARDS CHECK", "STRENGTHS", "OBSERVATIONS", "ISSUES", "MINIMAL FIXES (PATCH-READY)", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["DOCS-EX-022", "data.azurerm_example_subnet.example.id", "**Result:** Needs Changes", "Do you want me to apply a patch?"]
+  }
+}

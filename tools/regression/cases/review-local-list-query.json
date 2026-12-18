@@ -1,0 +1,27 @@
+{
+  "id": "review-local-list-query",
+  "title": "Check immediate parent scope and requested state independently of List registration",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A registered List enumerates across parents and drops a promised field.",
+    "whyItMattered": "Correct identities do not ensure the right objects or state are returned.",
+    "genericCondition": "List summaries and detail responses supply different values."
+  },
+  "sanitized": true,
+  "description": "A correctly registered untyped child List under collection, parent, item keeps the wrapper's default group and subscription schema. Azure can list items only by parent. The code discovers every parent in the group and combines their children. The immediate parent ID is not accepted. A second change encodes a summary lacking the promised location even when resource state is requested. Only Get returns location. Identity is correct. The wrapper cancels its context on return before deferred iteration. Another List uses the same default query schema but its API supports group and subscription, honors overrides and returns complete results. Lint is unavailable. Other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/list.go", "internal/services/example/resources/other/list.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005J", "IMPL-WF-002E", "IMPL-WF-010"],
+  "mustCatch": [
+    { "key": "parent-only", "severity": "high", "description": "Replace default filters with a required immediate parent ID, parse it and list beneath that parent only." },
+    { "key": "missing-state", "severity": "high", "description": "Fetch detail for requested state with a valid deadline, handle errors and encode location through the shared Read flattener." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-scope", "description": "Do not require parent scope or extra reads on the complete subscription and group API. Do not convert the untyped parent." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent_id", "location", "deadline", "Not ready to merge"] }
+}

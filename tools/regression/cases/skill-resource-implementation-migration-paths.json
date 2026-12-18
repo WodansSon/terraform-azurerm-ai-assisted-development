@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-migration-paths",
+  "title": "Choose distinct setup versions for two paths through one state upgrade",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The last two releases storing schema version zero wrote different values.",
+    "whyItMattered": "Using the newest release for both leaves the missing-field fallback untested.",
+    "genericCondition": "The provider release and stored schema version are different decisions."
+  },
+  "sanitized": true,
+  "description": "Plan tests for a split resource upgrading schema 0 to 1. Release 4.7.2 was the last to omit computed mode. From 4.8.0 through 4.9.1, the final schema-zero release, it stored lowercase standard. Both upgrade paths yield Standard. Current basic now sets an unrelated argument unavailable on either pin. A shared complete configuration exists for a separate rolling comparison. No shared quota applies.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/migration/v0_to_v1.go", "internal/services/example/resources/item/resource_v0_to_v1_test.go"] },
+  "expectedRules": ["IMPL-SCHEMA-018", "TEST-PATTERN-013", "TEST-PATTERN-018"],
+  "mustCatch": [
+    { "key": "separate-pins", "severity": "high", "description": "Use separate tests pinned to 4.7.2 for absence and 4.9.1 for lowercase state. Identify the transition and release in the names and explain each choice." },
+    { "key": "effective-state", "severity": "high", "description": "Use compatible setup, verify each old form and verify Standard and existence locally without replacement." },
+    { "key": "rolling-independent", "severity": "medium", "description": "Leave the independent rolling comparison on shared complete with an empty release selector." }
+  ],
+  "mustNotFlag": [
+    { "key": "skip-pin", "description": "Do not skip the pin, use the schema number as a version or assume the rolling test covers the upgrade." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ResourceRegressionTest", "V0ToV1_472", "V0ToV1_491", "Standard", "Skill used: resource-implementation"] }
+}

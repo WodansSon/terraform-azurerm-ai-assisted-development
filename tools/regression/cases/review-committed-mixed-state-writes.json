@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-mixed-state-writes",
+  "title": "Trace each state key through a typed conversion and a later Encode",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two checked direct writes precede one model encoding.",
+    "whyItMattered": "Only one key is overwritten by a zero value.",
+    "genericCondition": "The effective model tags determine which keys the encoder writes."
+  },
+  "sanitized": true,
+  "description": "A typed conversion writes two computed fields in Read. A checked metadata.ResourceData.Set writes a flattened details block or an empty list on absence. Another checked setter writes the returned endpoint string. Read returns metadata.Encode(&state). The active model tags cover name and endpoint, not details. Only name is assigned on the fresh model. The encoder sets every active string tag including empty strings. Azure returned endpoint = service.example and populated details. No later writer exists. Lint unavailable; other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_models.go", "internal/services/example/resources/item/r_read.go"] },
+  "expectedRules": ["IMPL-WF-001C", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "endpoint-overwrite", "severity": "high", "description": "Report the empty tagged string overwriting the returned endpoint. Populate the model field instead of setting that key directly." }
+  ],
+  "mustNotFlag": [
+    { "key": "independent-key", "description": "The checked details setter survives encoding. Do not require model conversion for that field." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["endpoint", "Encode", "Not ready to merge"] }
+}

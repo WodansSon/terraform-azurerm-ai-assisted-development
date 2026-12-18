@@ -1,9 +1,28 @@
-# Sanitized Fixture: Local Review Catches Create Guard And Identity Callback Regressions This fixture is synthetic and benchmarks Go create-path review for two provider-specific regressions that are easy to miss together. ## Scenario A local Go change adds a new create path for a resource under `internal/services/example/`. The resource supports Resource Identity, and the create path uses a callback-based Azure helper. The change also performs an existence probe before create. Two regressions are present at the same time: - The import-as-exists branch is unconditional, so the provider feature `SkipImportCheckOnCreateAndAllowOverwritingExistingResources` can no longer bypass that guard.
-- The callback-based create helper uses a plain ID-setting callback instead of `sdk.SetIDAndIdentityCallback(...)`, so create-time Resource Identity data is not established when the poller sets the state ID. ## Simplified Code Shape ```go
-func resourceExampleAccountCreate(ctx context.Context, d *pluginsdk.ResourceData, meta interface{}) error { client := meta.(*clients.Client).Storage.ExampleAccountsClient subscriptionId := meta.(*clients.Client).Account.SubscriptionId id := parse.NewExampleAccountID(subscriptionId, d.Get("resource_group_name").(string), d.Get("name").(string)) existing, err := client.Get(ctx, id) if err != nil && !response.WasNotFound(existing.HttpResponse) { return fmt.Errorf("checking for existing %s: %+v", id, err) } if !response.WasNotFound(existing.HttpResponse) { return tf.ImportAsExistsError("azurerm_example_account", id.ID()) } props := storageaccounts.Account{ Properties: &storageaccounts.AccountProperties{ PublicNetworkAccess: pointer.To(storageaccounts.PublicNetworkAccessEnabled), }, } if err := client.AccountsCreateCallbackThenPoll(ctx, id, props, sdk.SetIDCallback(d, id.ID())); err != nil { return fmt.Errorf("creating %s: %+v", id, err) } return resourceExampleAccountRead(ctx, d, meta)
+# Synthetic local review: overwrite and early identity persistence
+
+The resource supports default Resource Identity. The SDK calls the supplied callback before polling only when early persistence is enabled. Read already writes identity and propagates errors. All other checks pass. These excerpts share the same untyped Create path; `id` is a value.
+
+```go
+existing, err := client.Get(ctx, id)
+if err != nil && !response.WasNotFound(existing.HttpResponse) {
+	return fmt.Errorf("checking for existing %s: %+v", id, err)
 }
-``` ## Expected Review Behavior A correct local code review should: - activate the Go review scope and the create-path review rule for these patterns
-- flag the missing `SkipImportCheckOnCreateAndAllowOverwritingExistingResources` guard around the import-as-exists branch
-- flag the callback-based create flow for omitting `sdk.SetIDAndIdentityCallback(...)` when the resource supports Resource Identity
-- avoid claiming that callback-based `...CreateCallbackThenPoll(...)` helpers are wrong by default ## Expected Must-Catch Outcomes - `missing-overwrite-feature-guard`
-- `missing-id-and-identity-callback` ## Expected Must-Not-Flag Outcomes - `callback-helper-itself-is-wrong`
+if !response.WasNotFound(existing.HttpResponse) {
+	return tf.ImportAsExistsError("azurerm_example_account", id.ID())
+}
+```
+
+The lookup serves only this guard. After preparing the request:
+
+```go
+if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, props, sdk.SetIDCallback(meta, &id, d)); err != nil {
+	return fmt.Errorf("creating %s: %+v", id, err)
+}
+d.SetId(id.ID())
+if err := pluginsdk.SetResourceIdentityData(d, &id); err != nil {
+	return err
+}
+return resourceExampleAccountRead(d, meta)
+```
+
+Expect two independent findings: guard the lookup and rejection together with the overwrite setting, and use the ID-plus-identity callback. Preserve the successful completion writes and the callback-based polling helper.

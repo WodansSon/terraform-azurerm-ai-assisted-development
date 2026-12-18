@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-identity-declaration",
+  "runId": "sample-identity-declaration-001",
+  "timestampUtc": "2026-12-17T04:37:44Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["typed-anchor", "same-file"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: on Resource return &example.ItemId{} from Identity to match validation and file-local inference. Keep the typed wrapper's custom check after both import forms. Move the no-flags directive below imports in resource.go, regenerate narrowly and verify ItemResource, subscription, group, name and both imports. An independent child name is not a virtual identity.\nSkill used: resource-implementation"
+}

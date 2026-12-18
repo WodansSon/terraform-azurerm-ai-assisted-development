@@ -219,7 +219,7 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 
 - 🔧 **Installs AI instruction files** to your target repository's `.github/` directory
 - 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory (invocable via slash commands like `/docs-writer` and `/code-review-local-changes`)
-- 🔧 **Configures workspace settings** in `.vscode/settings.json` for AI assistance
+- 🔧 **Configures Copilot commit message generation** in `.vscode/settings.json`
 - 🔧 **Works per-repository** - each repo gets its own AI infrastructure
 - 🔧 **Non-invasive** - doesn't modify your personal VS Code settings
 
@@ -544,7 +544,7 @@ The repository-maintenance-only skills are available only when working directly 
 
 ### ⚙️ Configuration Templates
 
-- VS Code settings optimized for AI-assisted development
+- VS Code workspace instructions for Copilot-generated commit messages
 - Copilot configuration for context-aware code generation
 
 

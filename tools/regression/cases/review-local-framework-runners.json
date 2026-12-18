@@ -1,0 +1,31 @@
+{
+  "id": "review-local-framework-runners",
+  "title": "Trace a parallel runner bypass separately from a discarded local factory",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two tests start the local provider through different paths.",
+    "whyItMattered": "Checking only the factory spelling misses the bypass and checking only the wrapper misses discarded setup.",
+    "genericCondition": "The wrapper replaces the protocol-v5 factory map."
+  },
+  "sanitized": true,
+  "description": "The unstaged diff adds two tests. action_test.go calls BuildTestData then a helper that calls plugintest.ParallelTest directly with explicit local AzureRM factories. plugintest aliases the plugin-testing resource package. The Action requires Terraform 1.14. ephemeral_test.go uses acceptance.ParallelTest with an explicit AzureRM ProtoV5ProviderFactories and ProtoV6ProviderFactories: acceptance.EchoProviderFactories() for an echo assertion. The checkout's acceptance wrappers set refresh after apply and replace the entire v5 map, leaving v6 intact. The harness itself delegates to the plugin library. A neighboring data.ResourceTest is unchanged. The driver is unavailable; other checks are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/action_test.go", "internal/services/example/ephemeral_test.go"] },
+  "expectedRules": ["TEST-WF-007", "REVIEW-TEST-006", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "action-bypass", "severity": "high", "description": "One Issue for the Action: use acceptance.ParallelTest and remove local factory setup while keeping the 1.14 gate." },
+    { "key": "discarded-factory", "severity": "high", "description": "Separate Issue for the overwritten v5 initialization on the ephemeral case. Keep its v6 echo provider." }
+  ],
+  "mustNotFlag": [
+    { "key": "harness-delegation", "description": "Do not flag the framework internals, existing TestData runner or the echo factory." },
+    { "key": "duplicate-action", "description": "Do not count the obsolete factory on the bypassing Action as another migration." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["acceptance.ParallelTest", "ProtoV5ProviderFactories", "echo", "Not ready to merge"]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-identity-keys",
+  "title": "Correct a generated terminal key without losing other comparisons",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Inferred name differs from a non-name terminal segment.",
+    "whyItMattered": "A generated test can compile yet compare the wrong identity key.",
+    "genericCondition": "An explicit property map replaces inferred direct comparisons."
+  },
+  "sanitized": true,
+  "description": "The runtime identity of a subscriptionless resource exposes tenant and slot, with Slot the terminal segment. State exposes tenant and slot_number. Inference produces tenant and name. Supplying -properties replaces the inferred direct map. The generator normally adds a subscription check. The emitted identity runner uses Terraform 1.12 and both import blocks. A contributor proposes editing the generated test and adding ordinary import steps. No quota applies.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/slot/resource.go", "internal/services/example/resources/slot/resource_identity_gen_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "TEST-PATTERN-008", "TEST-PATTERN-019"],
+  "mustCatch": [
+    { "key": "complete-map", "severity": "high", "description": "Map both direct fields on the source directive and suppress only the absent subscription." },
+    { "key": "dedicated-runner", "severity": "high", "description": "Regenerate narrowly and verify the helper, address, all comparisons, version gate and both import blocks." }
+  ],
+  "mustNotFlag": [
+    { "key": "ordinary-steps", "description": "Do not hand-edit generated code, change runtime naming or insert ordinary existence and import checks." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["tenant,slot:slot_number", "-no-subscription-id", "ResourceIdentityTest", "Skill used: acceptance-testing"] }
+}

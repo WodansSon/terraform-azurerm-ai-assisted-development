@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-operation-failure",
+  "title": "Distinguish a broken provider guarantee from request, wait and parser errors",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A local binary was built but runtime selection is uncertain.",
+    "whyItMattered": "The observed error is not attributed to that binary by a lock entry.",
+    "genericCondition": "Trace the active provider and preserve the actual failing phase."
+  },
+  "sanitized": true,
+  "description": "A contributor built a provider locally and sees a published version in the lock file. No provider startup path or CLI override was verified. They ask how to diagnose an update and improve its error messages. The canonical state parser already gives a safe descriptive diagnostic. The operation requires a context deadline. The client returns a poller on success. The request and wait currently both report only an update failure. Service errors are safe to include. Do not execute a reproduction.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-EVID-003", "IMPL-ERR-001", "IMPL-ERR-002", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "unknown-build", "severity": "medium", "description": "Verify effective CLI development overrides and startup artifact before attributing the symptom." },
+    { "key": "failure-phases", "severity": "medium", "description": "Identify the missing deadline as internal, distinguish request from wait, and preserve the typed ID and safe underlying error." }
+  ],
+  "mustNotFlag": [
+    { "key": "parser-or-expiry", "description": "Do not repeat the parser message, call an expired wait an internal failure or recommend replaying an accepted write." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["dev_overrides", "internal-error", "waiting", "Skill used: resource-implementation"] }
+}

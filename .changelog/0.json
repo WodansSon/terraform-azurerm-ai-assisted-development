@@ -22,7 +22,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Start new managed resources in their own typed package and preserve existing layouts during maintenance."
+    "body": "Require the AzureRM Typed SDK and per-resource layout independently for new resources and data sources. A standalone data source gets its own package. Maintenance preserves both SDK and layout."
   },
   {
     "section": "Enhancements",
@@ -62,7 +62,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Correct Go formatting and SDK pointer and enum conversions. Use configured service clients for lookup diagnostics and avoid repeating ID parsing errors."
+    "body": "Correct Go formatting and SDK pointer and enum conversions. Validate enum choices against the target operation, even when the SDK lists more values. Use configured service clients for lookup diagnostics and avoid repeating ID parsing errors."
   },
   {
     "section": "Bug Fixes",
@@ -112,12 +112,12 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Show how to normalize resource IDs returned by Azure without weakening validation of configured or imported IDs."
+    "body": "Write and review case-insensitive parsing of resource IDs returned by Azure while preserving name casing and strict checks on Terraform inputs and canonical state."
   },
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use the registered Terraform operation instead of assuming managed resource CRUD for data sources, list queries, ephemeral resources and Actions."
+    "body": "Trace provider registration to the actual Terraform operation. Catch unreachable Actions, ephemeral resources and functions, and check that List queries return the right objects, identity and state."
   },
   {
     "section": "Bug Fixes",
@@ -162,7 +162,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Enable Terraform debug logging for one plan in Bash or PowerShell and trace replacement decisions without logging field values."
+    "body": "Verify which provider build Terraform ran, enable debug logging for one plan in Bash or PowerShell and trace replacement decisions without logging field values."
   },
   {
     "section": "Bug Fixes",
@@ -177,7 +177,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use `errors.New` for static diagnostics, report invalid values and preserve service errors. Verify the affected limit and scope before recommending a quota increase."
+    "body": "Distinguish internal provider errors from rejected inputs, failed requests and failed waits. Use `errors.New` for static diagnostics and verify the affected limit and scope before recommending a quota increase."
   },
   {
     "section": "Features",
@@ -187,7 +187,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Match expand and flatten helpers to typed model fields or direct Plugin SDK values, and reuse equivalent mappings across operations. Reviews distinguish placement preferences from duplication risks and proven defects."
+    "body": "Match expand and flatten helpers to typed model fields or direct Plugin SDK values, and reuse equivalent mappings across operations. Reviews flag values overwritten by model encoding, not direct state writes alone, and distinguish placement preferences from duplication risks."
   },
   {
     "section": "Enhancements",
@@ -248,5 +248,70 @@
     "section": "Bug Fixes",
     "tag": "Documentation",
     "body": "Replace deprecated field names throughout reference pages and document migrations in the target upgrade guide. Reviews check for missing entries even when only provider code changes."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Generate and review hand-built acceptance tests using the AzureRM framework runners, preserving parallelism, Terraform version checks and additional providers."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Preserve required and optional input choices when adding write-only alternatives. Generation and review check version triggers and which value is sent when switching sources."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Generate and review acceptance coverage for write-only creation, rotation and switching in both directions when an ordinary input is available."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Group acceptance tests that compete for the same Azure limit in one sequential suite, including dependent resources and generated identity tests."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Generate and review rolling release comparisons separately from pinned migration tests. Check which provider created the old state and when a temporary skip is valid."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Generate and review Resource Identity tests against the actual import fields. Check identity on refresh and after creation even when early ID persistence is disabled."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Upstream Drift",
+    "body": "Include rules with letter suffixes when matching upstream guidance to the requirements that cite it."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Choose the Azure SDK for the operation independently of the Terraform SDK. Check that requests use configured service clients and that shared helpers do not pull in every service."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Write and review resource examples with the dependencies needed for a basic plan. Data source examples now look up existing objects and show a returned value in a Terraform output."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Distinguish invalid configurations from valid changes that require replacement. Generated code and reviews account for one-way transitions without forcing replacement in the supported reverse direction."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Check that concurrent provider work respects cancellation, preserves errors and finishes before returning. Distinguish request limits from acceptance tests that must run one at a time."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Implementation",
+    "body": "Read the minimum Go version from `go.mod` and the development toolchain from `.go-version` when present in the target provider checkout."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Installer",
+    "body": "Limit VS Code workspace settings to Copilot commit message guidance so the toolkit no longer overrides chat compaction, native Review Selection, file associations or inline completions."
   }
 ]

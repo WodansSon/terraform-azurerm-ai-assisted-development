@@ -14,28 +14,6 @@ Use this guide for provider-standard error wording, error handling patterns, and
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
 
-## **CRITICAL: CONSOLE LINE WRAPPING DETECTION POLICY**
-
-**CONSOLE LINE WRAPPING WARNING**: When reviewing `git` diff output in terminal/console, be aware that long lines may wrap and appear malformed. Always verify actual file content for syntax validation, especially for `JSON`, `YAML`, or structured data files. Console wrapping can make valid syntax appear broken.
-
-**VERIFICATION PROTOCOL FOR SUSPECTED ISSUES**:
-
-**MANDATORY VERIFICATION STEPS:**
-- **STOP**: If text appears broken/fragmented, this is likely console wrapping.
-- **VERIFY**: Use `Get-Content filename` (PowerShell) or `cat filename` (bash) to check actual file content.
-- **VALIDATE**: For JSON/structured files, use `Get-Content file.json | ConvertFrom-Json` (PowerShell) or `jq "." file.json` (bash).
-
-### **Console Wrapping Red Flags:**
-- Text breaks mid-sentence or mid-word without logical reason
-- Missing closing quotes/brackets that don't make sense contextually
-- Fragmented lines that appear to continue elsewhere in the diff
-- Content looks syntactically invalid but conceptually correct
-- Long lines in git diff output that suddenly break
-
-### **GOLDEN RULE**: If actual file content is valid → acknowledge console wrapping → do NOT flag as corruption
-
----
-
 ## Error Message Standards
 
 ### Field Names and Values with Backticks
@@ -68,7 +46,7 @@ return fmt.Errorf("error updating resource: %s", err.Error())
 
 ### Verbose Error Formatting
 
-Use `%+v` for the underlying error under `IMPL-ERR-001`. This requests verbose formatting where supported; it does not preserve a Go error chain.
+Use `%+v` for the underlying error in a final diagnostic under `IMPL-ERR-001`. This requests verbose formatting where supported; it does not preserve a Go error chain. For example, replacing `%w` with `%+v` in a helper can break a caller's `errors.Is` check. Trace that caller before changing the format.
 
 ```go
 // GOOD - Verbose error formatting provides full context
@@ -102,6 +80,28 @@ return fmt.Errorf("`mode` must be `%s` or `%s`, got `%s`", firstMode, secondMode
 // BAD - Static error routed through fmt.Errorf without any formatting need
 return fmt.Errorf("field `name` cannot be empty")
 ```
+
+### Operation and internal errors
+
+For `IMPL-ERR-001`, suppose a caller supplies a safe typed `id`, a request returning an SDK poller, and a context that must have a deadline. The request does not already wait. These are three different failures:
+
+```go
+if _, ok := ctx.Deadline(); !ok {
+	return errors.New("internal-error: context had no deadline")
+}
+poller, err := update(ctx)
+if err != nil {
+	return fmt.Errorf("updating %s: %+v", id, err)
+}
+if err := poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("waiting for %s to finish updating: %+v", id, err)
+}
+return nil
+```
+
+Compare the [upstream examples](https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-errors.md). The missing deadline breaks a provider guarantee. An expired deadline during the wait does not. Do not add a deadline check to every operation or repeat the wait after a helper that already polls (`IMPL-WF-007`). A caller that already supplies the operation and ID needs only the missing phase from its helper.
+
+In a [Framework List](./performance-optimization.instructions.md#memory-efficient-data-processing), the diagnostic summary can carry `internal-error` while the detail explains the missing deadline. Do not repeat the prefix in the detail or replace a required diagnostic with a bare Go return.
 
 ### Clear Context and Actionable Information
 
@@ -175,50 +175,22 @@ if err != nil {
 
 ### Resource Not Found Messaging
 
-```go
-// Typed resource approach
-if response.WasNotFound(resp.HttpResponse) {
-    return metadata.MarkAsGone(id)
-}
-
-// UnTyped resource approach
-if response.WasNotFound(resp.HttpResponse) {
-    log.Printf("[DEBUG] Storage Account `%s` was not found - removing from state", id.StorageAccountName)
-    d.SetId("")
-    return nil
-}
-
-// Data source approach (should return error, not mark as gone)
-if response.WasNotFound(resp.HttpResponse) {
-    return fmt.Errorf("{{RESOURCE_LABEL}} `%s` was not found in Resource Group `%s`", profileName, resourceGroupName)
-}
-```
+Contrast the managed Reads above with a data source that must find one existing object. For a confirmed absence the lookup returns `fmt.Errorf("%s was not found", id)` using its safe typed ID, not success with an empty ID. A transient absence during an [accepted operation](#request-retries-and-polling) is a separate decision.
 
 ### Parsing Error Context
 
+For canonical state, verify the registered ID type and the parser exported by the pinned SDK or `commonids` (`IMPL-SCHEMA-006`). For example, this particular [shared ID parser](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/resource_group.go#L30) takes a string and returns a pointer and a descriptive error. Here `d` is the Plugin SDK resource data and `id` is used by the subsequent request.
+
 ```go
-// GOOD - Return parser errors directly when the parser already produces a comprehensive message
-id, err := parse.VirtualMachineID(d.Id())
+id, err := commonids.ParseResourceGroupID(d.Id())
 if err != nil {
-    return err
-}
-
-// Typed resource approach
-id, err := parse.ServiceNameID(metadata.ResourceData.Id())
-if err != nil {
-    return err
-}
-
-// Wrap only when you are adding material context the parser does not already provide
-scopeId, err := commonids.ParseCompositeResourceID(d.Id(), &service.ParentId{}, &service.ChildId{})
-if err != nil {
-    return fmt.Errorf("reading association payload for `%s`: %+v", d.Id(), err)
+	return err
 }
 ```
 
-- Prefer returning parser errors directly when the parser already explains the invalid ID shape fully.
-- Avoid redundant wrappers such as `parsing ...`, `flattening ...`, or field-name prefixes when they only repeat that an ID parse failed.
-- Add wrapping context only when it contributes genuinely new information about the higher-level operation.
+For the same type in a typed callback, the state source is `metadata.ResourceData.Id()`. For an ID returned by Azure use `commonids.ParseResourceGroupIDInsensitively` instead. Neither the callback style nor a sample parser name determines which package owns another ID.
+
+Under `IMPL-ERR-002`, wrapping that safe error with `parsing` and the same raw input repeats information. In contrast, when parsing several returned references, `fmt.Errorf("reading reference at index %d: %+v", i, err)` can identify a failing element the parser cannot name. Check the error itself for sensitive content before either return path.
 
 ---
 
@@ -398,7 +370,7 @@ The `internal/tf/validation` helpers express the example's name and priority con
 
 ### Distinguish an omitted block from an expansion error
 
-In this untyped Plugin SDK example, `optional_feature` is an optional `TypeList` with `MaxItems: 1` and a required boolean `enabled`. An empty list means no block was configured. A configured `false` is a value, not an omission.
+In this untyped Plugin SDK example, `optional_feature` is an optional `TypeList` with `MaxItems: 1` and a required boolean `enabled`. An empty list means no block was configured. A configured `false` is a value, not an omission. The caller passes validated, known data, so a broken shape here is an internal error. A schema validator rejecting user input would not use that prefix.
 
 ```go
 func expandFeatureEnabled(input []any) (*bool, error) {
@@ -406,16 +378,16 @@ func expandFeatureEnabled(input []any) (*bool, error) {
         return nil, nil
     }
     if len(input) != 1 {
-        return nil, errors.New("expected at most one `optional_feature` block")
+        return nil, errors.New("internal-error: expected at most one `optional_feature` block")
     }
 
     block, ok := input[0].(map[string]any)
     if !ok {
-        return nil, errors.New("expected an object for `optional_feature`")
+        return nil, errors.New("internal-error: expected an object for `optional_feature`")
     }
     enabled, ok := block["enabled"].(bool)
     if !ok {
-        return nil, errors.New("expected a boolean for `optional_feature.0.enabled`")
+        return nil, errors.New("internal-error: expected a boolean for `optional_feature.0.enabled`")
     }
     return &enabled, nil
 }

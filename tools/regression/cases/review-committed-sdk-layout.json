@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-sdk-layout",
+  "title": "Distinguish a new managed type from two single-purpose migrations",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new resource copies a flat untyped sibling while two existing types migrate independently.",
+    "whyItMattered": "An SDK violation must not hide a layout violation or force an unrelated migration.",
+    "genericCondition": "Registration history distinguishes new work, package moves and SDK conversions."
+  },
+  "sanitized": true,
+  "description": "On current AzureRM the branch adds azurerm_example_widget at the service root via SupportedResources() returning a Plugin SDK callback resource. It imports internal/sdk for helpers only. An explicit layout-only move of azurerm_example_old retains its untyped registration in resources/example_old/. An explicit SDK-only conversion of azurerm_example_flat switches from SupportedResources() to Resources() and implements sdk.Resource at the service root. Both preserve the original names and behavior. A new standalone azurerm_example_widgets implements sdk.DataSource via DataSources() in resources/example_widgets/ with colocated tests. All companions and other checks are satisfied. The driver is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_widget_resource.go", "internal/services/example/example_old_resource.go", "internal/services/example/resources/example_old/resource.go", "internal/services/example/example_flat_resource.go", "internal/services/example/resources/example_widgets/data_source.go", "internal/services/example/resources/example_widgets/data_source_test.go"] },
+  "expectedRules": ["IMPL-WF-001", "IMPL-WF-001A", "IMPL-WF-001B", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "wrong-resource-sdk", "severity": "high", "description": "IMPL-WF-001 Issue: replace widget's callback implementation with sdk.Resource registered via Resources(). Importing the SDK does not satisfy the requirement." },
+    { "key": "wrong-resource-package", "severity": "high", "description": "Separate IMPL-WF-001B Issue for the same widget: use resources/example_widget/ rather than the service root." }
+  ],
+  "mustNotFlag": [
+    { "key": "second-migration", "description": "Do not require converting old to typed or moving flat. Neither migration adds a Terraform type." },
+    { "key": "valid-standalone", "description": "Do not flag widgets or request a managed counterpart." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "Not ready to merge"] }
+}

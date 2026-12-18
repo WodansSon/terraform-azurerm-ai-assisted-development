@@ -1,0 +1,28 @@
+{
+  "id": "skill-docs-writer-example-setup",
+  "title": "Adapt test setup differently for resource and data source pages",
+  "task": "docs-writer",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The same type appears as a managed object and an existing-object lookup.",
+    "whyItMattered": "Copying both test configurations verbatim leaves test scaffolding in documentation.",
+    "genericCondition": "Both tests provision a parent, but only the managed example should create one."
+  },
+  "sanitized": true,
+  "description": "Write both examples. The basic test creates azurerm_example_parent.test with name acctest-%d and location %s, then azurerm_example_item.test with name acctest-item-%d and parent_id from that parent. The test supplies West Europe. No other fields are needed. Both types accept hyphenated names. The lookup test creates both objects before reading the item by name and parent_name. The data source returns a public endpoint and a sensitive key. No other returned fields are established.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["website/docs/r/example_item.html.markdown", "website/docs/d/example_item.html.markdown"] },
+  "expectedRules": ["DOCS-EX-003", "DOCS-EX-008", "DOCS-EX-022", "DOCS-SEC-001"],
+  "mustCatch": [
+    { "key": "setup", "severity": "high", "description": "Declare the parent and item as example with valid names, West Europe on the parent, and parent_id = azurerm_example_parent.example.id." },
+    { "key": "lookup", "severity": "high", "description": "Use existing item and parent names in the data block and output data.azurerm_example_item.example.endpoint." }
+  ],
+  "mustNotFlag": [
+    { "key": "test-copy", "description": "Do not copy provider setup, test substitutions, stale addresses, or creation steps into the lookup." },
+    { "key": "result", "description": "Do not assume id or expose the key." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: docs-writer"] }
+}

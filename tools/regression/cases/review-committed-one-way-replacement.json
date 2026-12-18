@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-one-way-replacement",
+  "title": "Reject an invalid combination but replace for a valid one-way transition",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A changed callback returns a validation error for a supported configuration.",
+    "whyItMattered": "The resource can reach that state through recreation.",
+    "genericCondition": "A different validation error is correct even on creation."
+  },
+  "sanitized": true,
+  "description": "The typed CustomizeDiff callback rejects enabled = true on the Basic tier, which cannot support it even on creation. On the Advanced tier either value is valid on Create. Enabling works in place and Update implements it. Disabling requires replacement. The new callback returns an error on an existing Advanced object changing from true to false, including removal that plans the false default. It already defers decisions requiring unknown inputs, checks actual changes and skips transition checks without state. No other path requests replacement. Lint unavailable; other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_customizediff.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-SCHEMA-013", "IMPL-SCHEMA-020", "REVIEW-SCOPE-005"],
+  "mustCatch": [
+    { "key": "disable-rejected", "severity": "high", "description": "Return the diff ForceNew result for enabled instead of rejecting the valid Advanced disable transition, including removal." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-guards", "description": "Preserve Basic validation and unknown handling. Do not require a shim or unconditional replacement that prevents enabling in place." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Advanced", "ForceNew", "enabled", "Not ready to merge"] }
+}

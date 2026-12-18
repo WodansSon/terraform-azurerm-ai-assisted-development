@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-write-only-sources",
+  "title": "Preserve the minimum number of inputs when adding a write-only option",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "One optional schema example is being reused for distinct source requirements.",
+    "whyItMattered": "Conflict checks alone let a required value disappear.",
+    "genericCondition": "The target operation determines whether neither input is valid."
+  },
+  "sanitized": true,
+  "description": "Show the schema relationships and update decisions for adding password_wo to an updatable sensitive password. Compare three designs: password was required, password may be generated, or password is mandatory on fresh creation but optional on restore. There are no other inputs for this value. Contrast a required write-only token with no ordinary counterpart. Explain how an older compatibility branch explicitly retaining its shipped zero-accepting version differs from a new trigger. Both source switches are supported for passwords.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-014", "IMPL-SCHEMA-017", "IMPL-SCHEMA-019"],
+  "mustCatch": [
+    { "key": "minimum", "severity": "high", "description": "For required alternatives make both optional with the same two-path ExactlyOneOf. Use mutual conflicts when omission is valid and enforce the conditional minimum only on fresh creation." },
+    { "key": "pair", "severity": "high", "description": "Pair the optional write-only input and positive version in both directions. Require both directly for the sole mandatory source." },
+    { "key": "switch", "severity": "high", "description": "Select the new input on both switches; a removed trigger cannot erase the ordinary value. Retain the version but not the write-only value on refresh." }
+  ],
+  "mustNotFlag": [
+    { "key": "extra-conflict", "description": "Do not mandate conflicts in addition to ExactlyOneOf or include the trigger in the source group." },
+    { "key": "retroactive-validation", "description": "Do not tighten the explicit compatibility branch, expand the provider suffixes or add a preference warning." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ExactlyOneOf", "ConflictsWith", "RequiredWith", "IntAtLeast(1)", "password_wo_version", "Skill used: resource-implementation"] }
+}

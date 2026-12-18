@@ -1,0 +1,28 @@
+{
+  "id": "skill-acceptance-testing-regression-skips",
+  "title": "Classify the failing phase before changing release comparison inputs",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Several unsupported-argument errors occur at different provider versions.",
+    "whyItMattered": "A blanket skip hides regressions and prevents a pinned case from ever running.",
+    "genericCondition": "The release selector and failing provider control skip eligibility."
+  },
+  "sanitized": true,
+  "description": "Diagnose four independent cases on the current regression harness. A rolling resource comparison uses complete with a new mode argument recognized only locally. Another uses mdoe, unknown to both builds. A third fails when the local step rejects a previously released argument. A pinned migration shares complete and its selected old release lacks mode. The old state can be reproduced without mode. Explain the steps and configuration for each without running tests.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go", "internal/services/example/resources/item/resource_v0_to_v1_test.go"] },
+  "expectedRules": ["TEST-PATTERN-013", "TEST-PATTERN-018", "TEST-RUN-001"],
+  "mustCatch": [
+    { "key": "rolling-only", "severity": "high", "description": "Keep one shared complete step and empty version for the new property. Explain both phases and the temporary skip." },
+    { "key": "real-errors", "severity": "high", "description": "Correct the typo and investigate the local rejection as a failure, not a skip." },
+    { "key": "fixed-release", "severity": "high", "description": "Keep the pin, supply compatible setup without mode and verify the migrated result locally." }
+  ],
+  "mustNotFlag": [
+    { "key": "masking", "description": "Do not add manual skips, weaken the rolling configuration or count a skip as a pass." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["version/VERSION", "complete", "mdoe", "Skill used: acceptance-testing"] }
+}

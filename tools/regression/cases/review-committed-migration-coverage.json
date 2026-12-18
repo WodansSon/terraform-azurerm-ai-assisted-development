@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-migration-coverage",
+  "title": "Inspect pinned setup for a new upgrade branch without a test diff",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A fallback is reachable only after an older import.",
+    "whyItMattered": "A current create never produces the fallback input.",
+    "genericCondition": "The reviewed revision must prove the old state on each supported migration path."
+  },
+  "sanitized": true,
+  "description": "Only migration/v0_to_v1.go changes at the reviewed head, adding a fallback for a noncanonical identifier that could only be stored by import through release 4.3.2. The existing pinned primary case creates a canonical identifier and verifies the migrated form correctly. Its setup never imports. The separate rolling comparison advances with the release. Only the working tree contains a fallback test. The current harness provides a parallel multi-step runner; no serialization constraint applies. All other checks are satisfied; lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/migration/v0_to_v1.go"] },
+  "expectedRules": ["REVIEW-FILE-004", "REVIEW-SCOPE-005", "REVIEW-TEST-009", "TEST-PATTERN-013", "TEST-PATTERN-018"],
+  "mustCatch": [
+    { "key": "uncovered-import", "severity": "high", "description": "Report the untested fallback on the changed upgrader. Pin 4.3.2 for creation and import, verify the stored old form, then check the migrated object locally without replacement." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-proof", "description": "Do not credit working tree changes, a rolling comparison or a create-only setup." },
+    { "key": "wrong-runner", "description": "Do not pass three steps to the standard two-phase helper or request replacing the valid primary test." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["v0_to_v1.go", "4.3.2", "ResourceRegressionAdditionalStepsTest", "Not ready to merge"] }
+}

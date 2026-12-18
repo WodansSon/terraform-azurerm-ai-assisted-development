@@ -1,0 +1,28 @@
+{
+  "id": "review-local-identity-persistence",
+  "title": "Trace successful creation and distinguish two ARM ID sources during refresh",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A valid early callback hides missing completion writes.",
+    "whyItMattered": "With the feature disabled the wrapper reads an empty ID.",
+    "genericCondition": "Storage of the managed identity and normalization of a linked ARM ID are independent."
+  },
+  "sanitized": true,
+  "description": "A typed resource with default Resource Identity now returns directly from CreateOrUpdateCallbackThenPoll using metadata.SetIDAndIdentityCallback(&id). This callback is nil with early persistence disabled. The wrapper invokes Read but writes neither value. Read strictly parses canonical state and on success passes that typed ID to a shared flattener that correctly sets identity, propagates errors and encodes state. A new nested linked ID from Azure is checked with ParseItemID, which rejects resourcegroups instead of resourceGroups; the code ignores the error and encodes the raw value anyway. ParseItemIDInsensitively accepts the variant, preserving the group MiXeD. This property may be absent. Identity generation and both imports are correct. Lint is unavailable. All other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_flatten.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005", "REVIEW-SCOPE-005G", "IMPL-WF-002C", "IMPL-SCHEMA-006"],
+  "mustCatch": [
+    { "key": "callback-only", "severity": "high", "description": "Retain early persistence and separately write ID then identity after polling, propagating failures before Read." },
+    { "key": "linked-id", "severity": "high", "description": "Parse a present response ID insensitively, return errors and persist the canonical typed ID string without changing MiXeD." }
+  ],
+  "mustNotFlag": [
+    { "key": "strict-state", "description": "Keep the strict state parser. Do not treat absence as a malformed property." },
+    { "key": "delegated-write", "description": "Do not require another identity setter in Read or derive the managed identity from the linked object." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["SetResourceIdentityData", "ParseItemIDInsensitively", ".ID()", "Not ready to merge"] }
+}

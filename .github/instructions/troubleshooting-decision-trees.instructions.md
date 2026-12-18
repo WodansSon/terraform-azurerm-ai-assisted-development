@@ -42,26 +42,21 @@ Under `IMPL-WF-007`, check whether the client already waited, returned a ready-t
 
 ### Authentication and Authorization Issues
 
-**Symptoms:**
-- HTTP 401/403 errors
-- "Principal does not have access" errors
-- Authentication timeouts
+Under `IMPL-EVID-003`, locate the failing call before interpreting its status. Compare non-sensitive metadata only. Do not print credentials, tokens, environment dumps or entire responses.
 
-**Decision Tree:**
-```text
-Evaluate in order and stop at the first matching condition.
-
-- If credentials may be wrong or incomplete -> Check environment variables, validate the service principal, confirm tenant and subscription IDs, and test credential expiration
-- Else if credentials are valid but access still fails -> Review Azure RBAC assignments, verify resource-level permissions, check API permissions for the service principal, and validate subscription access
-- Else -> Test authentication with Azure CLI validation, minimal-permission scenarios, network connectivity checks, and conditional access policy checks
-```
+| Observation | Next check |
+| --- | --- |
+| Authentication times out before the service request | Identify the authentication method and failing endpoint. No resource authorization decision has been observed. |
+| A request returns 401 | Compare the configured environment, client and intended audience with the service and its error code. Check whether the error came from token acquisition or the resource request. |
+| A request returns 403 | Check the service's reason, effective identity, operation and scope. A policy denial and a missing action need different remedies. Do not prescribe a broader role from the status alone. |
+| The CLI can read the parent, but the provider cannot update a child | Compare identity, target, plane and requested action. Even with the same identity, a successful parent read does not establish permission for a child write. |
 
 ## Debugging Workflows
 
 ### Step-by-Step Resource Debugging
 
 **1. Information Gathering**
-Read the resource block in the Terraform configuration. Then check which workspace and state entry you are comparing with Azure:
+Read the resource block and check [which provider ran](#which-provider-ran). Then check which workspace and state entry you are comparing with Azure. Inspect state locally; do not paste its contents into a report:
 
 ```bash
 terraform version
@@ -92,28 +87,18 @@ try {
 ```
 
 **3. API Level Debugging**
-```bash
-# Use Azure CLI to test API directly
-az rest --method GET --url "https://management.azure.com/subscriptions/{subscription-id}/resourceGroups/{rg}/providers/Microsoft.Service/resources/{name}?api-version=2023-01-01"
-```
+
+Trace the [configured client](#azure-api-integration-issues) to the method, endpoint, path and API version. For example, a successful ARM lookup says nothing about whether the next data-plane call succeeded. Compare the failing phase with an existing sanitized trace. Do not replay a write or substitute a guessed public endpoint or API version.
 
 **4. Escalate When Logs Are Not Enough**
-```text
-- Prefer logging parsed resource ID structs rather than raw ID strings when tracing provider behavior.
-- If TF_LOG output is insufficient, inspect traffic through an HTTPS debugging proxy.
-- If request-level inspection still is not enough, attach a debugger such as delve rather than adding long-lived ad-hoc debug code.
-```
+
+Prefer a safe parsed ID to a raw string (`IMPL-ERR-001`). If logs cannot distinguish the branches, inspect the relevant condition in a local debugger on the verified provider process instead of adding permanent logging. Treat any approved traffic capture as sensitive.
 
 ### Network and Connectivity Issues
 
-**Debugging Pattern:**
-```text
-Evaluate in order and stop at the first matching condition.
+Identify the host running the provider and the endpoint it actually used. A name resolution failure precedes the TLS handshake. A certificate failure does not establish a resource permission problem. An HTTP response may have come from an intermediary. Compare the failing phase and client configuration before suggesting a change.
 
-- If basic connectivity is not yet confirmed -> Check the internet connection, verify DNS resolution, test Azure endpoints, and check proxy or firewall settings
-- Else if basic connectivity works but Azure-specific access still fails -> Test the authentication endpoint, verify Azure API endpoints, check service-specific endpoints, and test from different networks
-- Else -> Enable Terraform logging as shown above, check HTTP response codes and review timeout settings. If failures coincide with concurrent requests, compare [plan parallelism](#performance-optimization).
-```
+For example, a local CLI lookup and a remote Terraform run can use different networks. Local success does not rule out a remote connectivity problem. Neither a timeout nor a failed handshake establishes a new [provider default](./security-compliance.instructions.md#encryption-and-data-protection) or justifies disabling certificate checks.
 
 ## Quick Fixes
 
@@ -134,12 +119,7 @@ terraform plan
 
 Check the state ID, provider subscription, and read permissions before treating a not-found response as a deletion. If the object is confirmed gone, `terraform plan -refresh-only` previews what Terraform would remove from state. To record that deletion without changing Azure, run `terraform apply -refresh-only` and confirm only after reviewing all proposed state changes. A subsequent normal plan can propose recreating the object if it is still configured.
 
-**Schema validation errors:**
-```hcl
-# Check for deprecated arguments
-# Review provider upgrade guides
-# Validate argument types and values
-```
+**Schema validation errors:** If a newly added argument is rejected, verify the [active build](#which-provider-ran) and the registered schema for that Terraform type and version before changing validation. An unsupported argument error before a request is not evidence of an Azure rejection.
 
 ### Performance Optimization
 
@@ -155,6 +135,8 @@ terraform plan -var-file='{{VARIABLE_FILE}}'
 terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
 ```
 
+This compares plans, not test scheduling. If acceptance tests must not run together, use the [shared sequential suite](./testing-guidelines.instructions.md#sequential-acceptance-suites) under `TEST-WF-008`, not this flag or a [provider worker limit](./performance-optimization.instructions.md#parallel-processing-patterns).
+
 **Exceptional recovery.** Reserve [resource targeting](https://developer.hashicorp.com/terraform/cli/commands/plan#resource-targeting) for recovery or a specific Terraform limitation, not routine performance tuning. Terraform includes the selected instances and their direct and indirect dependencies. It can omit unrelated changes and drift. Review a full plan with the same inputs after recovery.
 
 ```bash
@@ -163,9 +145,25 @@ terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
 
 ## Development Troubleshooting
 
+### Which provider ran
+
+For a local CLI reproduction under `IMPL-EVID-003`, check the Terraform process and its effective CLI configuration on the machine running it. Building the provider does not select it.
+
+- **Build:** Compare `go version` with the checkout's `.go-version` and module requirements. The [build target](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/GNUmakefile#L127) runs checks and generation before `go install`. Verify the actual output directory, executable, platform and build revision rather than assuming a successful install changed the binary in use.
+- **Selection:** Check `TF_CLI_CONFIG_FILE` or the [platform default](https://developer.hashicorp.com/terraform/cli/config/config-file#locations) in the running environment. In `provider_installation`, a `dev_overrides` entry maps the provider source to a **directory**, not the executable. The fragment below illustrates the mapping inside that block. Keep unrelated installation methods intact.
+
+```hcl
+dev_overrides {
+  "hashicorp/azurerm" = "{{PROVIDER_BIN_DIRECTORY}}"
+}
+```
+
+- **Execution:** Compare the provider startup path in an authorized local debug trace with the expected artifact. For a reattached debugger, verify the attached process instead. `terraform init` can select a published version for the lock file while a subsequent command uses the [development override](https://developer.hashicorp.com/terraform/cli/config/config-file#development-overrides-for-provider-developers). Neither the lock entry nor a matching filename proves which source revision ran.
+- **Counterexample:** A WSL build and a Windows Terraform process can use different CLI configuration files and incompatible executables. An override in WSL alone does not select a local Windows build. An acceptance runner starting the provider in-process is a separate path (`TEST-WF-007`); changing the CLI override does not select that factory.
+
 ### Provider Development Issues
 
-**Build failure.** Compare `go version` with the checkout's `go.mod` and inspect the first failing command. For a provider build, follow the checkout's `make build` target from the repository root in Bash. It can run checks, regenerate files and install the binary. It does not run acceptance tests. `go mod tidy` can change module files; it is not a routine diagnostic.
+**Build failure.** Inspect the first failed command in `make build` from the repository root in Bash. A failed check can leave an older binary in place. `go mod tidy` can change module files; it is not a routine diagnostic.
 
 **Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the acceptance-testing skill's [execution workflow](../skills/acceptance-testing/SKILL.md#execution-workflow) for permission, prerequisites and package selection.
 
@@ -209,6 +207,6 @@ The message describes one callback invocation, not the final plan. An unchanged 
 
 **Resource ID parsing.** Identify the ID's source and check [which package owns the parser](./implementation-guide.instructions.md#resource-id-parser-precedence) before changing it (`IMPL-SCHEMA-006`). A casing difference in an Azure response calls for the [case-insensitive response parser](./implementation-guide.instructions.md#resource-id-management), not a more permissive configuration validator. For a rejected import, check the registered importer.
 
-If the parser already describes the failure, return its error directly (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. After successful parsing, use the parsed ID for any necessary diagnostic.
+If the parser already describes the failure safely, [return its error directly](./error-patterns.instructions.md#parsing-error-context) (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation](./error-patterns.instructions.md#operation-and-internal-errors) under `IMPL-ERR-001`.
 
 <!-- TROUBLESHOOTING-DECISION-TREES-EOF -->

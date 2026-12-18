@@ -26,43 +26,45 @@ If connection reuse is in question, trace that client's construction and the tra
 
 ### Parallel Processing Patterns
 
+**Acceptance tests are a separate scheduling problem.** If tests cannot overlap because they compete for a singleton, quota, parent or rate limit, follow `TEST-WF-008` and the [sequential acceptance suite](./testing-guidelines.instructions.md#sequential-acceptance-suites). Run the competing cases one at a time through one `acceptance.RunTestsInSequence` entry point. Even one worker per provider call would let two tests run at once.
+
+**Inside one provider operation**, the following example is only for independent work. If requests themselves cannot overlap, issue them sequentially and check each result before proceeding.
+
+Under `IMPL-WF-011`, first check whether the work can overlap. Two independent lookups can differ from two writes to a [shared parent](#resource-dependency-optimization). Putting a semaphore **inside** one goroutine per input limits concurrent calls, not the number of waiting goroutines.
+
+For independent checks that stop at the first failure, suppose `check` is safe to call concurrently, observes the context and returns a contextual error. This Go 1.25+ example assigns disjoint input positions to a bounded number of workers. The caller supplies a verified positive limit, not an Azure-wide default.
+
 ```go
-func processResourcesInParallel(ctx context.Context, resources []Resource) error {
-    const maxWorkers = 10
-    semaphore := make(chan struct{}, maxWorkers)
+func checkItems(ctx context.Context, ids []string, limit int, check func(context.Context, string) error) error {
+	if limit < 1 {
+		return errors.New("internal-error: expected a positive worker limit")
+	}
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
 
-    var wg sync.WaitGroup
-    errorsChan := make(chan error, len(resources))
-
-    for _, resource := range resources {
-        wg.Add(1)
-        go func(r Resource) {
-            defer wg.Done()
-            semaphore <- struct{}{} // Acquire
-            defer func() { <-semaphore }() // Release
-
-            if err := processResource(ctx, r); err != nil {
-                errorsChan <- err
-            }
-        }(resource)
-    }
-
-    wg.Wait()
-    close(errorsChan)
-
-    // Collect errors
-    var errors []error
-    for err := range errorsChan {
-        errors = append(errors, err)
-    }
-
-    if len(errors) > 0 {
-        return fmt.Errorf("processing failed: %v", errors)
-    }
-
-    return nil
+	workers := min(limit, len(ids))
+	var wg sync.WaitGroup
+	for start := range workers {
+		wg.Go(func() {
+			for i := start; i < len(ids); i += workers {
+				if ctx.Err() != nil {
+					return
+				}
+				if err := check(ctx, ids[i]); err != nil {
+					cancel(err)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return context.Cause(ctx)
 }
 ```
+
+With five inputs and two workers, one checks positions 0, 2 and 4, the other 1 and 3. Completion order is unspecified. A failed check cancels its peers; cancellation cannot undo a request already sent. Waiting for the workers keeps them from accessing caller-owned data after return. This is not an all-errors collector: for an operation that must attempt every item and report each failure, preserve that behavior instead.
+
+For ordered results, write each result to its own position in a preallocated slice and consume it after the join. Concurrent `append` to a shared slice can lose results. A worker limit does not constrain SDK retries per second or workers started by other operations.
 
 ## Resource Management Optimization
 
@@ -92,26 +94,9 @@ func (r ServiceResource) Read() sdk.ResourceFunc {
 
 ### Memory Optimization
 
-```go
-// Use object pooling for frequently allocated objects
-var resourcePool = sync.Pool{
-    New: func() interface{} {
-        return &ResourceModel{}
-    },
-}
+Compare allocations and retained memory at the same input size (`IMPL-WF-010`). For example, when exactly one result is produced per input, `make([]Result, len(items))` pairs with indexed assignment. Appending to that slice instead leaves empty entries before the real results. For filtered output, `make([]Result, 0, len(items))` starts empty but still reserves space for every input.
 
-func processResource(data interface{}) error {
-    model := resourcePool.Get().(*ResourceModel)
-    defer func() {
-        // Reset and return to pool
-        *model = ResourceModel{}
-        resourcePool.Put(model)
-    }()
-
-    // Process using pooled object
-    return nil
-}
-```
+If a returned slice refers to a scratch buffer, returning the buffer to a pool lets the next caller overwrite the first result. Keep the result independently owned. A pool is not a cache or a substitute for measuring allocation costs.
 
 ### Caching Strategies
 
@@ -144,27 +129,7 @@ Continue with the existing `resp` and `err` handling, including the not-found br
 
 ### Metrics Collection
 
-```go
-// Custom metrics for performance tracking
-type PerformanceMetrics struct {
-    APICallDuration    time.Duration
-    StateUpdateTime    time.Duration
-    ResourceCount      int
-    ErrorRate          float64
-}
-
-func collectMetrics(operation string, duration time.Duration, success bool) {
-    // Integration with monitoring systems
-    labels := map[string]string{
-        "operation": operation,
-        "status":    map[bool]string{true: "success", false: "error"}[success],
-    }
-
-    // Record metrics (pseudocode - integrate with your monitoring system)
-    recordDuration("terraform_azure_operation_duration", duration, labels)
-    recordCounter("terraform_azure_operations_total", labels)
-}
-```
+For example, a lookup that succeeds after one retry is one successful lookup and two HTTP attempts, not two resource operations. Compare the same unit and scope before tuning. Use existing approved instrumentation when available; a timing question alone does not justify adding a telemetry destination or including identifiers in labels (`IMPL-CODE-002`, `IMPL-ERR-001`).
 
 ## Scalability Patterns
 
@@ -192,31 +157,35 @@ For an inline collection with a standalone alternative, compare a parent-only ta
 
 ### Large-Scale Resource Management
 
+Suppose the operation accepts at most `size` IDs per call and requires a minimum `gap` **from one successful completion to the next start**. These are verified internal settings. In this Go 1.23+ example, `send` consumes one batch synchronously, checks its entire result and returns a contextual error on failure. It does not retain or modify the input.
+
 ```go
-// Chunked processing for large resource sets
-func processLargeResourceSet(ctx context.Context, resources []Resource) error {
-    const chunkSize = 50
-
-    for i := 0; i < len(resources); i += chunkSize {
-        end := i + chunkSize
-        if end > len(resources) {
-            end = len(resources)
-        }
-
-        chunk := resources[i:end]
-
-        // Process chunk with error handling
-        if err := processChunk(ctx, chunk); err != nil {
-            return fmt.Errorf("processing chunk %d-%d: %+v", i, end, err)
-        }
-
-        // Rate limiting between chunks
-        time.Sleep(100 * time.Millisecond)
-    }
-
-    return nil
+func sendBatches(ctx context.Context, ids []string, size int, gap time.Duration, send func(context.Context, []string) error) error {
+	if size < 1 || gap < 0 {
+		return errors.New("internal-error: invalid batch size or delay")
+	}
+	first := true
+	for batch := range slices.Chunk(ids, size) {
+		if !first && gap > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(gap):
+			}
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := send(ctx, batch); err != nil {
+			return err
+		}
+		first = false
+	}
+	return nil
 }
 ```
+
+Five IDs at size two produce three calls and two waits for a positive gap. No call follows a failed batch. A final sleep would delay even a single batch and could outlive cancellation. With no spacing requirement, omit the delay. This is neither a global rate limiter nor a substitute for [client retry handling](./error-patterns.instructions.md#azure-api-rate-limiting).
 
 ### Memory-Efficient Data Processing
 

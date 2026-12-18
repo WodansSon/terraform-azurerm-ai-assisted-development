@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-conditional-replacement",
+  "title": "Choose a plan callback that can distinguish valid transitions from invalid configurations",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An enabling transition depends on planned capacity.",
+    "whyItMattered": "A predicate receiving only the changed values cannot see planned capacity.",
+    "genericCondition": "Validity on creation and support for a particular update are separate decisions."
+  },
+  "sanitized": true,
+  "description": "Extend a typed managed resource. Its immutable name identifies the object. Capacity is a required positive integer. Both values of the required enabled boolean are valid on Create at every positive capacity. Only false to true with planned capacity 1 requires recreation. All other valid changes to enabled and capacity work in place. The draft uses ForceNewIfChange on enabled and assumes its predicate receives the diff. Both inputs can be unknown at plan time.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-003", "IMPL-SCHEMA-013", "IMPL-SCHEMA-020"],
+  "mustCatch": [
+    { "key": "receiver", "severity": "high", "description": "Use the typed diff to check existing state and known planned values, not a value-only predicate or decoded zero." },
+    { "key": "conditional", "severity": "high", "description": "Force replacement on the changed enabled key only when enabling at planned capacity 1. Keep reverse, higher capacity and capacity-only changes in Update." }
+  ],
+  "mustNotFlag": [
+    { "key": "invalid-vs-replace", "description": "Do not replace validation of nonpositive capacity, reject a valid create, require a shim or change the immutable name." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["metadata.ResourceDiff", "ForceNew", "capacity", "Skill used: resource-implementation"] }
+}

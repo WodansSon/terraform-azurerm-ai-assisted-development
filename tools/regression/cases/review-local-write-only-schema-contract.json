@@ -32,7 +32,7 @@
       "key": "write-only-conflicts-with-version-trigger",
       "severity": "high",
       "file": "internal/services/example/example_service_resource.go",
-      "description": "The write-only field incorrectly conflicts with its required version trigger instead of the original sensitive field, making valid write-only configuration impossible and allowing both value sources together."
+      "description": "The write-only field conflicts with its required trigger, making write-only configuration impossible. Target the ordinary field instead. Its existing conflict already prevents configuring both sources."
     },
     {
       "key": "write-only-version-allows-zero",

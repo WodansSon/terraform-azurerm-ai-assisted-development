@@ -96,6 +96,8 @@ Suppose a check rejects an explicitly empty `name` inside an optional block. An 
 
 Trace each caller, including `DiffSuppressFunc` where applicable. A guard in the caller can protect a helper, but not a second caller that bypasses it. Compare what happens on each path, not the number or placement of guards.
 
+For [conditional replacement](./implementation-guide.instructions.md#conditional-replacement) under `IMPL-SCHEMA-020`, compare both directions. Converting a one-way replacement to static `ForceNew` changes the reverse plan even if the same final state is possible.
+
 ### Migration Validation Checklist
 
 These prompts are for a behavior-preserving conversion, not a release checklist for a change that intentionally alters state or configuration.
@@ -277,13 +279,8 @@ type GoodModel struct {
 Changing `tf.ImportAsExistsError(...)` to `metadata.ResourceRequiresImport(...)` converts the error, not the guard. Compare the [untyped](./implementation-guide.instructions.md#untyped-resource-structure-pattern) and [typed](./implementation-guide.instructions.md#typed-crud-operations-pattern) Create examples: both skip the import-only GET when overwrite is enabled.
 
 **3. State Management**
-```go
-// Problem: Trying to use d.Set() in typed resource
-d.Set("name", model.Name) // Wrong pattern
 
-// Solution: Use metadata.Encode()
-return metadata.Encode(&state) // Correct pattern
-```
+Trace the [last writer for each key](./implementation-guide.instructions.md#mixed-state-writes) under `IMPL-WF-001C`. Moving `d.Set("configuration", blocks)` to a checked `metadata.ResourceData.Set` can preserve a legacy mapping outside the typed model. Adding a matching model tag without populating that field lets `Encode` erase the block. Compare a populated block, one with zero-valued children and a missing block after refresh.
 
 ### Post-Migration Verification
 

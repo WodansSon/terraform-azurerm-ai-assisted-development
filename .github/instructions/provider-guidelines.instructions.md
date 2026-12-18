@@ -25,24 +25,26 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Implementation Approach Guidelines
 
-**Typed Resource Implementation (Preferred):**
+Use `IMPL-WF-001` for new ordinary resources and data sources. For maintenance and migrations, identify the [registered implementation](./implementation-guide.instructions.md#implementation-model-identification) separately from the package layout.
+
+**AzureRM Typed SDK:**
 - Use type-safe model structures with `tfschema` tags for Azure resource properties
 - Leverage `metadata.Client` for Azure SDK client access and structured logging
 - Implement proper resource ID validation with Azure-specific parsing utilities
-- Use `metadata.Decode()` and `metadata.Encode()` for state management
+- Use `metadata.Decode()` and `metadata.Encode()` for model fields. For [mixed state writes](./implementation-guide.instructions.md#mixed-state-writes), check the final value under `IMPL-WF-001C`.
 - See the [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) for import conflict detection; `metadata.MarkAsGone()` handles a missing managed object during Read
 
-**UnTyped Resource Implementation (Maintenance Only):**
+**Untyped Implementation (Maintenance Only):**
 - Use direct schema manipulation with proper Azure resource validation
-- Implement Azure API client initialization through `clients.Client`
+- Use the [configured service client](./implementation-guide.instructions.md#untyped-client-usage) under `IMPL-WF-006A`
 - Handle Azure resource state using `d.Set()` and `d.Get()` patterns
 - See the [untyped Create example](./implementation-guide.instructions.md#untyped-resource-structure-pattern) for the corresponding import check
 - Implement Azure resource cleanup with proper error handling
 
 **Common Azure Requirements (Both Approaches):**
-- Follow the standard CRUD lifecycle: Create, Read, Update, Delete
+- Follow the operations for the registered kind under `IMPL-WF-001A`: data sources implement Read; managed resources implement Create, Read, Delete and, when supported, Update
 - Implement proper state management and drift detection for Azure resources
-- Use `ForceNew` for Azure properties that require resource recreation
+- Distinguish [conditional replacement](./implementation-guide.instructions.md#conditional-replacement) from invalid combinations and in-place updates under `IMPL-SCHEMA-020`
 - Implement proper timeout configurations for Azure long-running operations
 - Use appropriate validation functions for Azure resource properties
 - Handle nested Azure resource configurations properly using `TypeSet`, `TypeList`, and `TypeMap`
@@ -100,42 +102,7 @@ Apply [IMPL-SCHEMA-011](./implementation-compliance-contract.instructions.md#imp
 - **Test Configuration**: Test configurations must use only valid Azure service values
 - **Error Messages**: Validation errors should reference only valid values for the specific service
 
-Example of proper Azure value validation:
-```go
-// PREFERRED - Use Azure SDK PossibleValues function when available
-"match_variable": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: validation.StringInSlice(
-        profiles.PossibleValuesForScrubbingRuleEntryMatchVariable(),
-        false,
-    ),
-},
-
-// ONLY when SDK doesn't expose PossibleValues function - Manual validation
-"custom_field": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: validation.StringInSlice([]string{
-        // Only include values from Azure SDK constants that work with this specific service
-        string(azureapi.CustomFieldValueOptionA),
-        string(azureapi.CustomFieldValueOptionB),
-    }, false),
-},
-```
-
-**AVOID - Including values from other services:**
-```go
-// Don't include SDK constants from unrelated Azure services
-"match_variable": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: validation.StringInSlice([]string{
-        string(profiles.ScrubbingRuleEntryMatchVariableQueryStringArgNames), // Correct for this service
-        string(compute.VirtualMachineEvictionPolicyDeallocate),              // Wrong - from different service
-    }, false),
-},
-```
+Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset](./schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality). An SDK constant from another service or discriminator branch is not evidence that this operation accepts it.
 
 ## Related Implementation Guidance (On-Demand)
 

@@ -168,7 +168,7 @@ Function specialization (mandatory):
 **Mandatory: internal example validation (no silent skip; compact output):**
 - Perform the full validation described above, but do not print a full per-field matrix.
 - Output rule (default/compact):
-  - Only surface validation failures as **Issues** (with schema/implementation evidence + a concrete fix step).
+  - Report proven input failures as **Issues** with schema/implementation evidence and a concrete fix step. Check example completeness separately, even in a standards-only audit.
   - Summarize example validity in the existing standards checks. Preserve naming Observations and evidence gaps without claiming a pass for unverified values.
 
 ### 3.5) Extract additional evidence (compact; contract-driven)
@@ -219,7 +219,10 @@ Internal multi-pass audit (mandatory):
     - Ephemeral-resource rule (mandatory): in ephemeral-resource docs, if an argument or attribute bullet contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the field is.
     - Function rule (mandatory): in function docs, if an argument item contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the parameter is.
     - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per `DOCS-NOTE-003`.
-- **Examples pass**: enforce `DOCS-EX-*` (fences, resource self-containedness, data source lookup behavior, list-resource query examples, ephemeral-resource examples, function call examples, required `depends_on` preservation, ValidateFunc-safe values, no secrets).
+- **Examples pass**: enforce `DOCS-EX-*` for the page type, including fences, required dependencies, valid values, and secrets.
+    - For [resources](../../instructions/documentation-guidelines.instructions.md#resource-examples), trace the basic setup and all referenced declarations under `DOCS-EX-003` and `DOCS-EX-020`.
+    - For [data sources](../../instructions/documentation-guidelines.instructions.md#data-source-examples), check the lookup and its result independently under `DOCS-EX-022`. Trace the output expression to the documented instance. A missing result fails `Examples` even without schema evidence. Give one fix naming the instance and a verified result when available; disclose unresolved field selection under `DOCS-EVID-001`.
+    - For List, ephemeral, and function pages, apply `DOCS-EX-023` through `DOCS-EX-025` respectively.
 - **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`. Check prose and enum lists throughout the page under `DOCS-WORD-005`, including in a standards-only audit.
 
 If you cannot confidently verify a section due to missing workspace evidence, do not guess; record an Observation and cite `DOCS-EVID-001`.

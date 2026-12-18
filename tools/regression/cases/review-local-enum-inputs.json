@@ -1,0 +1,27 @@
+{
+  "id": "review-local-enum-inputs",
+  "title": "Check both directions of enum validation without a default",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An SDK exposes one enum for fields with different write constraints.",
+    "whyItMattered": "Swapping the validators both admits an unsupported value and rejects a valid one.",
+    "genericCondition": "No omission or default mapping is involved."
+  },
+  "sanitized": true,
+  "description": "Three required string validators change with no defaults or conditional checks. The generated helper lists Local, Remote and Automatic. The source accepts all three but source_mode now lists only Local and Remote. The target accepts only Local and Remote but target_mode now uses the helper. The archive supports only Remote and Automatic and archive_mode lists those exact SDK constants. Verified operations and previously supported inputs agree. No other check changes the sets. Lint unavailable; other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "lost-input", "severity": "high", "description": "Restore Automatic to source_mode using the matching helper." },
+    { "key": "unsupported-input", "severity": "high", "description": "Restrict target_mode to Local and Remote instead of admitting Automatic." }
+  ],
+  "mustNotFlag": [
+    { "key": "supported-subset", "description": "Do not flag archive_mode or require the full SDK helper on every field." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["source_mode", "target_mode", "Automatic", "Not ready to merge"] }
+}

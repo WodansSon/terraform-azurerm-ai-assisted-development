@@ -19,7 +19,7 @@ If this guide conflicts with the testing contract, follow the testing contract a
 
 ### Import round trips and expected values
 
-Choose checks by the object under test, even when both blocks share a Terraform type and label. See `TEST-PATTERN-002` and `TEST-PATTERN-015` in the [testing contract](./testing-compliance-contract.instructions.md).
+For ordinary lifecycle tests, choose checks by the object under test, even when both blocks share a Terraform type and label. See `TEST-PATTERN-002` and `TEST-PATTERN-015` in the [testing contract](./testing-compliance-contract.instructions.md). [Release comparisons](#rolling-release-comparisons) use different steps.
 
 | Successful step | What the test checks |
 | --- | --- |
@@ -63,6 +63,137 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 - Package naming: `package servicename_test` (external test package)
 - Test CRUD operations, imports, and state management
 - Use acceptance testing framework
+
+### Hand-built acceptance tests
+
+Under `TEST-WF-007` in the [testing contract](./testing-compliance-contract.instructions.md), the deciding call is the one that runs the case. The [basic test](#import-round-trips-and-expected-values) already uses `data.ResourceTest`. The examples below instead build a `resource.TestCase` by hand. Each `steps` variable holds the scenario's existing `[]resource.TestStep`.
+
+**Parallel write-only test.** For [rotation and source switching](#write-only-rotation-and-source-switching), replace the direct `resource.ParallelTest` call and its explicit AzureRM `ProtoV5ProviderFactories` initializer together. Keep the Terraform 1.11 gate on each case:
+
+```go
+acceptance.ParallelTest(t, resource.TestCase{
+	TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+		tfversion.SkipBelow(version.Must(version.NewVersion("1.11.0"))),
+	},
+	Steps: steps,
+})
+```
+
+**Non-parallel list query.** A case previously run by `resource.Test` does not become parallel just because it uses the same provider. Here the steps include setup, queries and result checks:
+
+```go
+acceptance.Test(t, resource.TestCase{
+	TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+		tfversion.SkipBelow(tfversion.Version1_14_0),
+	},
+	Steps: steps,
+})
+```
+
+**Additional provider.** In an ephemeral test that reads the result through `echo`, keep `ProtoV6ProviderFactories: acceptance.EchoProviderFactories(),` inside the case alongside the Terraform 1.10 gate and state checks. The wrapper supplies AzureRM, not `echo`. Removing every factory would break the assertion.
+
+### Sequential acceptance suites
+
+Suppose provisioning two children at once would exceed a shared parent's quota. Under `TEST-WF-008` in the [testing contract](./testing-compliance-contract.instructions.md), extend the suite in the **parent's** test package. If only one resource is constrained, its own `resource_test.go` hosts the suite. This excerpt includes a generated child identity case and an ordinary parent case:
+
+```go
+func TestAccParent_sequential(t *testing.T) {
+	acceptance.RunTestsInSequence(t, map[string]map[string]func(t *testing.T){
+		"Parent": {
+			"basic": testAccParent_basic,
+		},
+		"Child": {
+			"basic":      testAccChild_basic,
+			"identity":   testAccChild_resourceIdentity,
+			"regression": testAccChild_regressionTest,
+		},
+		"ChildDataSource": {
+			"basic": testAccChildDataSource_basic,
+		},
+	})
+}
+
+func testAccChild_basic(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_child", "test")
+	r := ChildResource{}
+	data.ResourceSequentialTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.basic, r),
+		data.ImportStep(),
+	})
+}
+
+func testAccChild_regressionTest(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_child", "test")
+	r := ChildResource{}
+	data.ResourceSequentialRegressionTest(t, r, []acceptance.TestStep{
+		{Config: r.complete(data)},
+	}, "")
+}
+
+func testAccChildDataSource_basic(t *testing.T) {
+	data := acceptance.BuildTestData(t, "data.azurerm_child", "test")
+	r := ChildDataSource{}
+	data.DataSourceTestInSequence(t, []acceptance.TestStep{
+		{
+			Config: r.basic(data),
+			Check:  check.That(data.ResourceName).Key("mode").HasValue("Standard"),
+		},
+	})
+}
+```
+
+- The parent case also runs non-parallel. Each case supplies its own prerequisites: the maps do not promise that `Parent` runs first. An exported `TestAccChild_basic` would also run outside the suite.
+- For the child identity case, add `-test-sequential -parent-resource parent` to the child's existing generator directive. Check that the generated function is in the parent test package and registered above. The parent flag selects the host package, not a Terraform ID field.
+- The lookup creates a child with `mode = "Standard"` during setup. Its [assertion](#data-source-lookup-and-state) targets the data source. A separate release comparison for that lookup uses `data.DataSourceSequentialRegressionTest(t, steps, "")`.
+- Unlike `ResourceTest`, this checkout's `ResourceSequentialTest` passes through the supplied steps. When moving an update test, preserve its [plan protection](#replacement-checks), for example with `plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate)` in `ConfigPlanChecks.PreApply` on a known update.
+
+### Rolling release comparisons
+
+Under `TEST-PATTERN-018`, compare the same configuration across providers, not two configurations applied by the local build. For an unconstrained resource:
+
+```go
+func TestAccExample_regressionTest(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_example", "test")
+	r := ExampleResource{}
+	data.ResourceRegressionTest(t, r, []acceptance.TestStep{
+		{Config: r.complete(data)},
+	}, "")
+}
+```
+
+The runner applies the configuration with the release in `version/VERSION`, then repeats it locally without repeating `PreConfig`. It replaces the local step's `ConfigPlanChecks` with a no-replacement check. Supplying `data.ImportStep()` as step two would displace local configuration verification. When only `basic` exists, use `r.basic(data)`. For a data source regression, use `data.DataSourceRegressionTest(t, []acceptance.TestStep{{Config: r.basic(data)}}, "")` with the data source helper and address.
+
+Suppose `complete` now sets `mode`. If only the release lacks that new argument, the framework can skip until the release catches up. Keep the shared builder. If the configuration says `mdoe` and neither schema accepts it, correct the spelling. If the local provider rejects a released argument, investigate the compatibility failure. Neither case is fixed by a skip.
+
+### Pinned state migrations
+
+For `TEST-PATTERN-013`, suppose release `4.12.0` was the last to store a lowercase computed `mode` in schema version 0. The example's `basicV0` and `basic` configure the same object without setting `mode`. The old builder avoids an argument introduced later. In a split package the example lives in `resource_v0_to_v1_test.go`; the flat layout uses `example_resource_v0_to_v1_test.go`.
+
+```go
+// Version 4.12.0 was the last release to store lowercase mode.
+// Verify that upgrading the existing object normalizes it without replacement.
+func TestAccExample_V0ToV1_4120(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_example", "test")
+	r := ExampleResource{}
+	data.ResourceRegressionTest(t, r, []acceptance.TestStep{
+		{
+			Config: r.basicV0(data),
+			Check:  check.That(data.ResourceName).Key("mode").HasValue("standard"),
+		},
+		{
+			Config: r.basic(data),
+			Check: acceptance.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+				check.That(data.ResourceName).Key("mode").HasValue("Standard"),
+			),
+		},
+	}, "4.12.0")
+}
+```
+
+The pin is illustrative. If an earlier release omitted `mode` and the upgrader has a separate fallback, exercise that path in another test with a verified release and setup that leave the key absent. Two names calling the same setup with the same pin do not prove two paths.
+
+If only an import could write the old form, use `ResourceRegressionAdditionalStepsTest` for three steps: create and import with the pinned provider, then verify locally. Check the imported state before the local step. The final no-replacement check guards only `data.ResourceName`. This runner schedules the test in parallel with other tests, so it cannot be used inside the sequential suite above.
 
 ### Naming Conventions
 
@@ -131,6 +262,34 @@ resource "azurerm_example" "test" {
 ```
 
 - In the invalid example, `<TAB>` represents a literal tab character. That sample intentionally mixes tab-prefixed lines, space-indented lines, and tabs-plus-spaces within a single configuration line so formatting drift stays obvious even in editors that render tabs with a Terraform-sized tab width.
+
+### Generated Resource Identity tests
+
+Under `TEST-PATTERN-019`, compare the runtime keys with what the test generator can infer from the file containing the directive. For example, a split package with `SubscriptionId`, `ResourceGroupName` and `ExampleName` in its default ID can use this directive below the imports in `resource.go`:
+
+```go
+//go:generate go run ../../../../tools/generator-tests resourceidentity
+
+func (r Resource) Identity() resourceids.ResourceId {
+	return &example.ExampleId{}
+}
+```
+
+The current generator reads that file, not the entire resource package. It infers the subscription check and comparisons against `resource_group_name` and `name`. Returning `new(example.ExampleId)` gives Go a pointer but does not match the generator's syntax. For an untyped resource, the corresponding anchor is `pluginsdk.GenerateIdentitySchema(&example.ExampleId{})`.
+
+Choose the directive for the actual schema. These are alternatives, not extra generation passes:
+
+| Situation | Example arguments after `resourceidentity` |
+| --- | --- |
+| Identity `name` corresponds to resource attribute `item_name` | `-properties "resource_group_name,name:item_name"` (subscription checked by default) |
+| No subscription segment and all other keys inferred correctly | `-no-subscription-id` |
+| Identity contains a fixed `kind` of `standard`, with group and name coming directly from state | `-properties "resource_group_name,name" -known-values "kind:standard"` (subscription checked by default) |
+| Child has its own `name` but parent fields are contained in a resource ID | `-properties "name" -compare-values "subscription_id:parent_id,resource_group_name:parent_id,parent_name:parent_id"` |
+| Virtual identity inherited entirely from `parent_id`, with tests hosted by the parent | `-parent-id parent_id -test-sequential -parent-resource parent` |
+
+`-parent-id` identifies a schema attribute. `-parent-resource` selects a [suite package](#sequential-acceptance-suites). Neither implies the other. Check the generated keys against the actual identity schema. For example, a default ID ending in `Slot` can produce an inferred `name` where the runtime exposes `slot`. If `tenant` is the only other key and state stores the slot as `slot_number`, use `-no-subscription-id -properties "tenant,slot:slot_number"`. Supplying only the renamed field would drop the direct `tenant` check.
+
+For authoring in the example package, `go generate -run 'generator-tests resourceidentity' resource.go` targets the directive. Inspect both the source (the tool can rewrite flags) and generated test. Look for the canonical helper, the configuration it actually calls, checks for every identity value, `ImportBlockWithResourceIdentityStep` and `ImportBlockWithIDStep`. The current `ResourceIdentityTest` runner gates on Terraform 1.12. Its import steps do not replace ordinary lifecycle coverage or prove that Create wrote identity before Read.
 
 ### Helper Struct Naming
 
@@ -352,7 +511,7 @@ Use the helper variants this way:
 **Troubleshooting callback failures** (see `TEST-PATTERN-012` in the [testing contract](./testing-compliance-contract.instructions.md)):
 
 - **Missing deadline:** In the example above, `client.CreateOrUpdateThenPoll(ctx, id, payload)` would pass the unbounded callback context through if the provider did not supply a deadline. Passing `pollCtx` instead adds a deadline without losing parent cancellation or extending an earlier deadline.
-- **Subscription quota exhausted:** A longer timeout does not free capacity. If two packages in the same `go test` invocation contend for the quota, `-parallel=1` alone does not serialize them; `-p=1` limits package concurrency for that invocation. Independent jobs sharing the subscription need separate scheduling or isolation.
+- **Subscription quota exhausted:** A longer timeout does not free capacity. When tests compete for the same quota, use a [shared sequential suite](#sequential-acceptance-suites). `-parallel=1` affects one test binary and `-p=1` limits packages for one invocation. Neither changes suite ownership or coordinates independent jobs.
 
 Prefer this direct Azure setup pattern over creating two Terraform-managed resources that intentionally target the same remote ID. Keep the scenario narrow and usually prove the shared branch behavior with one focused test unless sibling resources differ materially.
 
@@ -454,6 +613,82 @@ func TestAccResource_update(t *testing.T) {
     })
 }
 ```
+
+### Write-only rotation and source switching
+
+Under `TEST-PATTERN-017` in the [testing contract](./testing-compliance-contract.instructions.md), compare the generated inputs for the [two-source schema](./schema-patterns.instructions.md#write-only-value-sources). Here `r.ordinary(data)` sets `password` only. `r.writeOnly(data, secret, version)` instead uses `acceptance.WriteOnlyKeyVaultSecretTemplate(data, secret)` with `azurerm_resource_group.test` supplied by the surrounding configuration. For version `1` its target resource contains these arguments:
+
+```hcl
+  password_wo         = ephemeral.azurerm_key_vault_secret.test.value
+  password_wo_version = 1
+```
+
+Only the synthetic secret and the version change during rotation. The reference, target address, name and other replacement inputs stay fixed.
+
+Use each of these `steps` slices in a separate [Terraform 1.11-gated case](#hand-built-acceptance-tests). In this example Azure cannot return the ordinary password on import and the version is local to Terraform. No other comparable attributes share the ignored prefixes. Adapt the [import exclusions](#import-round-trips-and-expected-values) to the actual resource.
+
+**Create and rotate.** Changing the ephemeral input without changing the version would not exercise the update.
+
+```go
+steps := []resource.TestStep{
+    {
+        Config: r.writeOnly(data, first, 1),
+        Check: acceptance.ComposeTestCheckFunc(
+            check.That(data.ResourceName).ExistsInAzure(r),
+            check.That(data.ResourceName).Key("password_wo_version").HasValue("1"),
+        ),
+    },
+    data.ImportStep("password_wo_version"),
+    {
+        Config:           r.writeOnly(data, second, 2),
+        ConfigPlanChecks: update,
+        Check: acceptance.ComposeTestCheckFunc(
+            check.That(data.ResourceName).ExistsInAzure(r),
+            check.That(data.ResourceName).Key("password_wo_version").HasValue("2"),
+        ),
+    },
+    data.ImportStep("password_wo_version"),
+}
+```
+
+**Switch both ways.** The last apply explicitly restores the ordinary input. A `basic` helper that omits an optional password would not test this path.
+
+```go
+steps := []resource.TestStep{
+    {
+        Config: r.ordinary(data),
+        Check:  check.That(data.ResourceName).ExistsInAzure(r),
+    },
+    data.ImportStep("password"),
+    {
+        Config:           r.writeOnly(data, second, 1),
+        ConfigPlanChecks: update,
+        Check: acceptance.ComposeTestCheckFunc(
+            check.That(data.ResourceName).ExistsInAzure(r),
+            check.That(data.ResourceName).Key("password_wo_version").HasValue("1"),
+        ),
+    },
+    data.ImportStep("password_wo_version"),
+    {
+        Config:           r.ordinary(data),
+        ConfigPlanChecks: update,
+        Check:            check.That(data.ResourceName).ExistsInAzure(r),
+    },
+    data.ImportStep("password"),
+}
+```
+
+Here `first` and `second` are distinct test values. The hand-built runner does not install the `ResourceTest` replacement guard. Define `update` before each slice to check the action on the resource under test, not the secret used for setup:
+
+```go
+update := resource.ConfigPlanChecks{
+    PreApply: []plancheck.PlanCheck{
+        plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate),
+    },
+}
+```
+
+An update plan and a saved trigger do not prove the service received the new value. For example, if the service exposes a revision that changes only on rotation, compare that revision rather than asserting a secret in state.
 
 ### Resource Requires Import Test
 ```go

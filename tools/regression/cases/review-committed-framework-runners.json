@@ -1,0 +1,31 @@
+{
+  "id": "review-committed-framework-runners",
+  "title": "Preserve non-parallel list queries and exclude provider-function unit tests",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A committed list test and a function unit test both configure provider factories.",
+    "whyItMattered": "A factory search cannot distinguish acceptance setup from unit testing.",
+    "genericCondition": "Only the list test bypasses the checkout's local-provider acceptance runner."
+  },
+  "sanitized": true,
+  "description": "At the reviewed head the provider exposes both acceptance wrappers and configures local AzureRM inside them. A new non-parallel Terraform 1.14 list query uses resource.Test with explicit local factories. An uncommitted correction uses acceptance.Test. A new provider-defined function unit test intentionally uses resource.UnitTest with explicit framework factories. A separate unchanged legacy test uses resource.ParallelTest. The driver is unavailable; all other checks are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/list_test.go", "internal/provider/function/example_test.go"] },
+  "expectedRules": ["TEST-WF-007", "TEST-WF-005", "REVIEW-TEST-006", "REVIEW-FILE-004"],
+  "mustCatch": [
+    { "key": "list-runner", "severity": "high", "description": "Report one Issue on the committed list test. Use acceptance.Test without redundant AzureRM factories, retaining the version gate and query checks." }
+  ],
+  "mustNotFlag": [
+    { "key": "unit-factory", "description": "Do not apply the acceptance wrapper rule to the function unit test or the unchanged legacy test." },
+    { "key": "schedule-change", "description": "Do not switch the query to parallel execution or credit the working-tree fix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["list_test.go", "acceptance.Test", "Not ready to merge"],
+    "mustNotIncludeMarkers": ["acceptance.ParallelTest(t,"]
+  }
+}

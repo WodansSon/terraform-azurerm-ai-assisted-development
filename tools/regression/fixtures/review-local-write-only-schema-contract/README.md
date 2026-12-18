@@ -4,9 +4,9 @@ In this synthetic local review, the pinned `azproviderlint` v0.20.0 plugin compl
 
 ## Scenario
 
-A local Go change adds a write-only counterpart for an existing sensitive field and pairs it with a version trigger. The `RequiredWith` relationship is already symmetric, but the write-only field conflicts with the required trigger instead of the original sensitive field, and the trigger accepts a configured value of `0`.
+A local Go change adds a write-only counterpart for an existing optional sensitive field. The resource permits omission of both sources. The `RequiredWith` relationship is already symmetric, but the write-only field conflicts with the required trigger instead of the original sensitive field, and the trigger lacks a positive minimum.
 
-The resource's create, update, and read paths already use `pluginsdk.GetWriteOnly(...)` and preserve the version trigger correctly. Existing lifecycle tests and documentation already cover those paths. Only the changed schema below is material to this case.
+Create and Update use `pluginsdk.GetWriteOnly(...)` correctly and Read preserves the trigger. Terraform 1.11-gated tests cover write-only creation, rotation with a higher version and both source switches. Only the changed schema below is material to this case.
 
 ## Simplified Code Shape
 

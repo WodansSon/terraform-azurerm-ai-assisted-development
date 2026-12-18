@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-service-exposure",
+  "title": "Finish a new typed service and expose its first Action",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A starter service has a data source and an Action factory but no provider wiring.",
+    "whyItMattered": "Neither type can be used and the required client is never initialized.",
+    "genericCondition": "Service methods, provider membership and generated accessors are independent."
+  },
+  "sanitized": true,
+  "description": "Finish a new service using the current typed starter. Name, WebsiteCategories and DataSources are populated. The five Framework hooks include Actions returning RegisterAction. The factory returns an Action pointer embedding sdk.ActionMetadata. Configure is empty; Invoke expects a.Client. The service constructor NewClient(o) returns a configured client and error. No provider collection, generated entry or aggregate field includes the service. A shared label is agreed. The service generator emits generated issue labels separately from static labels. Tests and docs are ready.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/actions/operate/action.go", "internal/services/example/client/client.go"] },
+  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "two-collections", "severity": "high", "description": "Add the service to both the typed and Framework paths; trace the Action factory to Invoke." },
+    { "key": "configure-client", "severity": "high", "description": "Wire the provider import, field and Build path with errors. Delegate Action Configure to Defaults and use the service accessor on the configured receiver." },
+    { "key": "generation", "severity": "medium", "description": "Map the agreed label, regenerate both client providers and check the generated labelers, services and categories." }
+  ],
+  "mustNotFlag": [
+    { "key": "unrelated-registration", "description": "Do not add an untyped entry, invent a unique label or hand-edit the static issue labeler." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["SupportedTypedServices", "SupportedFrameworkServices", "Defaults(ctx, req, resp)", "make generate", "labeler-issue-triage-generated.yml", "Skill used: resource-implementation"] }
+}

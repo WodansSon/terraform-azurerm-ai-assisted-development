@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-worker-failure",
+  "title": "A failed lookup must survive worker cancellation and the final join",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The new scheduler cancels its derived context and discards the initiating error.",
+    "whyItMattered": "The caller checks only the parent context and publishes incomplete state.",
+    "genericCondition": "Waiting for every worker is not sufficient to propagate a worker failure."
+  },
+  "sanitized": true,
+  "description": "A data source helper concurrently checks independent objects. Every result is required. A failed lookup calls the derived context's cancel function, discards the lookup error and returns from that worker. The helper waits for all workers, then returns only parent.Err(). With a live parent the caller sees success and encodes partial results. The concurrency bound, ordering, and successful path are correct. Lint unavailable; other requirements pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/helper.go"] },
+  "expectedRules": ["IMPL-WF-011", "IMPL-ERR-001", "REVIEW-SCOPE-005"],
+  "mustCatch": [
+    { "key": "lost-worker-failure", "severity": "high", "description": "Keep the initiating lookup error, join the workers and return the failure before encoding any partial result." }
+  ],
+  "mustNotFlag": [
+    { "key": "independent-work", "description": "Do not demand serial lookups, test serialization or an arbitrary delay." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent.Err()", "lookup", "Not ready to merge"] }
+}

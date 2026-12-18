@@ -1,0 +1,31 @@
+{
+  "id": "skill-acceptance-testing-framework-runners",
+  "title": "Select the local provider runner without changing test scheduling or dependencies",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A contributor copies hand-built cases from a revision that initialized AzureRM directly.",
+    "whyItMattered": "A runner migration can lose scheduling constraints or the additional provider used for state checks.",
+    "genericCondition": "The current harness configures the local provider for both parallel and non-parallel cases."
+  },
+  "sanitized": true,
+  "description": "Show the runner calls and factory fields for two hand-built resource.TestCase values against the local build. Both call BuildTestData. One parallel test rotates a write-only argument on Terraform 1.11. The other cannot run concurrently and checks an ephemeral result through echo on Terraform 1.10. The checkout exposes acceptance.Test and acceptance.ParallelTest, both assigning the AzureRM v5 factories, and acceptance.EchoProviderFactories for v6. A third ordinary test already uses data.ResourceTest. Contrast an older checkout confirmed to lack both wrappers.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resource_test.go", "internal/services/example/ephemeral_test.go"] },
+  "expectedRules": ["TEST-WF-007", "TEST-WF-004"],
+  "mustCatch": [
+    { "key": "parallel-rotation", "severity": "high", "description": "Use the parallel framework wrapper with the Terraform 1.11 check and rotation steps." },
+    { "key": "serial-echo", "severity": "high", "description": "Keep the non-parallel wrapper, Terraform 1.10 gate and v6 echo factory for the result assertion." },
+    { "key": "revision-boundary", "severity": "medium", "description": "Leave AzureRM factory initialization to the current wrappers but use the older revision's own harness where the wrappers are absent." }
+  ],
+  "mustNotFlag": [
+    { "key": "rewrite-testdata", "description": "Do not convert the ordinary ResourceTest scenario or assume BuildTestData runs the two hand-built cases." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["acceptance.ParallelTest(t,", "acceptance.Test(t,", "ProtoV6ProviderFactories: acceptance.EchoProviderFactories()", "1.11", "1.10", "Skill used: acceptance-testing"],
+    "mustNotIncludeMarkers": ["ProtoV5ProviderFactories: framework."]
+  }
+}

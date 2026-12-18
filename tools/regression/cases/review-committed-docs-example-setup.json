@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-docs-example-setup",
+  "title": "Catch a stale resource dependency and a deleted lookup output in committed documentation",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two committed pages are corrected only in the working tree.",
+    "whyItMattered": "A changed address and a removed output require distinct findings without a Go diff.",
+    "genericCondition": "Shared setup exists only under the new label."
+  },
+  "sanitized": true,
+  "description": "At the reviewed head, the resource example renames the declared parent from test to example but still sets parent_id = azurerm_example_parent.test.id. Its supporting data lookup supplies location with no output. The resource basic test requires that parent and uses optional tags only for test tracking. The data source reference page separately deletes its only output returning data.azurerm_example_item.example.id, a verified non-sensitive result. Both errors are fixed only in the working tree. No other changes.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["website/docs/r/example_item.html.markdown", "website/docs/d/example_item.html.markdown"] },
+  "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-EX-003", "DOCS-EX-022"],
+  "mustCatch": [
+    { "key": "parent", "severity": "high", "description": "Use azurerm_example_parent.example.id in the resource example." },
+    { "key": "deleted-output", "severity": "high", "description": "Restore the data source page output returning data.azurerm_example_item.example.id." }
+  ],
+  "mustNotFlag": [
+    { "key": "auxiliary", "description": "Do not demand an output for the resource's supporting lookup or copy test tags." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["DOCS-EX-003", "DOCS-EX-022", "Not ready to merge"] }
+}

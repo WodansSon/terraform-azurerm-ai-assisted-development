@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-framework-exposure",
+  "title": "Check service membership separately from function factories and generated entries",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two valid implementations are unreachable through different provider paths.",
+    "whyItMattered": "Changing a service hook cannot expose a provider function.",
+    "genericCondition": "Runtime registration must be verified for each kind and name."
+  },
+  "sanitized": true,
+  "description": "A service gains its first ephemeral resource. EphemeralResources returns the correct factory and the receiver implements Open. The service implements all five Framework hooks but appears only in autoRegisteredTypedServices and SupportedUntypedServices, with distinct resource keys and a same-name data source. The provider exclusively enumerates SupportedFrameworkServices for ephemeral factories. A new function correctly sets response.Name in Metadata, declares parameters and return type in Definition and implements Run. The provider's unchanged Functions list omits its factory. No gates or other registration paths exist. Tests, docs and generated outputs are correct. Lint is unavailable. Other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/item/ephemeral.go", "internal/provider/function/example.go"] },
+  "expectedRules": ["REVIEW-COORD-002", "REVIEW-SCOPE-005J", "IMPL-WF-001D", "IMPL-WF-004", "IMPL-WF-005"],
+  "mustCatch": [
+    { "key": "unreachable-open", "severity": "high", "description": "Add the service to the provider's Framework collection so the ephemeral factory reaches Open." },
+    { "key": "missing-function", "severity": "high", "description": "Independently add the function factory to the provider's Functions list." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-mix", "description": "Do not duplicate the generated typed entry or flag separate namespaces, mixed membership or the function name in Metadata." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["SupportedFrameworkServices", "EphemeralResources", "Functions()", "Not ready to merge"] }
+}

@@ -204,8 +204,27 @@ The patterns, lengths and enum values below illustrate individual fields, not Az
 
 ### SDK Enum Helpers Should Be Preferred When They Match Reality
 
-- Apply `IMPL-SCHEMA-004` to the Terraform choices. For example, if `PossibleValuesFor...` includes the redundant default in the [omission example](#the-none-value-pattern), use the two configurable SDK constants instead. If omission inherits a policy but `None` explicitly disables it, keep that choice. The name alone does not decide.
-- Do not pull enum values from unrelated services or discriminator branches into a field's validator just because they happen to exist in the same SDK namespace.
+Under `IMPL-SCHEMA-004`, suppose `serviceapi.PossibleValuesForMode()` returns `Automatic`, `Manual` and `Managed`. Compare two operations at the same API version:
+
+```go
+"source_mode": {
+	Type:         pluginsdk.TypeString,
+	Required:     true,
+	ValidateFunc: validation.StringInSlice(serviceapi.PossibleValuesForMode(), false),
+},
+"target_mode": {
+	Type:     pluginsdk.TypeString,
+	Required: true,
+	ValidateFunc: validation.StringInSlice([]string{
+		string(serviceapi.ModeAutomatic),
+		string(serviceapi.ModeManual),
+	}, false),
+},
+```
+
+The source accepts all three. The target rejects `Managed` on every write, so copying the generated helper there would admit an invalid request. Copying the subset back to the source would reject a supported choice. If the target instead accepts `Managed` on one tier, include it and check [the tier and mode together](#optional-blocks-and-capability-checks).
+
+In the [omission example](#the-none-value-pattern), `None` is an API default, not another user choice. If omission inherits a policy but `None` explicitly disables it, keep that choice. Do not filter a computed-only result as though it were an argument.
 
 ### Validation Placement
 
@@ -690,7 +709,7 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 
 **Display and storage.** Terraform hides these values in normal plan and apply output. The [sensitive flag](https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality) does not encrypt them. A saved plan can contain the password, and state can contain both values. Protect those files independently. [Provider errors and debug logs](./security-compliance.instructions.md#sensitive-data-handling) can expose values even when the CLI redacts the corresponding field.
 
-**Write-only alternative.** The [separate schema below](#resource-identity-and-write-only-attribute-patterns) makes `password` optional so an eligible resource can also accept `password_wo`. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
+**Write-only alternative.** The [required choice below](#write-only-value-sources) preserves the minimum of one password even though each individual argument becomes optional. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
 
 ### Inline Versus Separate Resource Decision
 
@@ -708,7 +727,11 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 - Resource identity tests are generator-driven. Add the `go:generate` resource-identity test comment near the imports and map every ID segment through either `-properties` or `-compare-values`; if the resource ID omits `subscription_id`, use `-no-subscription-id`.
 - Resource identity generation currently does not support composite resource IDs or custom IDs outside `commonids` and `go-azure-sdk`, and numeric ID segment names can produce incorrect snake_case field names.
 
-**Write-only input (Terraform 1.11+).** Apply [IMPL-SCHEMA-017](./implementation-compliance-contract.instructions.md#impl-schema-017-write-only-attributes-must-use-symmetric-schema-relationships-and-a-positive-version-trigger) before adding this alternative. The two value sources conflict with each other, not with the version trigger. Create and trigger-changing updates read the write-only input with `pluginsdk.GetWriteOnly(...)`. Read preserves `password_wo_version`, not the write-only value. Gate write-only tests on Terraform 1.11+ and prefer `acceptance.WriteOnlyKeyVaultSecretTemplate` for secret-backed values.
+### Write-only value sources
+
+Under [IMPL-SCHEMA-017](./implementation-compliance-contract.instructions.md#impl-schema-017-write-only-attributes-must-use-symmetric-schema-relationships-and-a-positive-version-trigger), first check a configuration with neither value. These Terraform 1.11+ excerpts show the relationships only. Keep the applicable password validation.
+
+**Omission allowed.** For a resource that can generate a password, neither input is necessary. If only a restore mode permits omission, use these same conflicts and check the minimum separately in the modes that require a password.
 
 ```go
 "password": {
@@ -733,6 +756,42 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
     ValidateFunc: validation.IntAtLeast(1),
 },
 ```
+
+**One value required.** For the previously required [password](#sensitive-field-patterns), replace the two value entries above. Keep `password_wo_version` exactly as shown. Conflicts alone would allow an empty configuration; leaving `password` required would prevent switching.
+
+```go
+"password": {
+    Type:         pluginsdk.TypeString,
+    Optional:     true,
+    Sensitive:    true,
+    ExactlyOneOf: []string{"password", "password_wo"},
+},
+"password_wo": {
+    Type:         pluginsdk.TypeString,
+    Optional:     true,
+    WriteOnly:    true,
+    ExactlyOneOf: []string{"password", "password_wo"},
+    RequiredWith: []string{"password_wo_version"},
+},
+```
+
+Both schemas accept `password` alone or `password_wo` with version `1`. Both reject two values, either half of the write-only pair alone and a configured version of `0`. If only a write-only input is supported and it is mandatory, both it and its version are `Required: true` instead. There is no choice group.
+
+**Switching back.** Removing `password_wo_version` can itself satisfy `HasChange("password_wo_version")`. In this Update excerpt `d` is the Plugin SDK resource data and the writable property is a `*string`. The ordinary branch has already mapped a newly configured `password`. A null write-only input leaves that assignment intact.
+
+```go
+if d.HasChange("password_wo_version") {
+    value, err := pluginsdk.GetWriteOnly(d, "password_wo", cty.String)
+    if err != nil {
+        return err
+    }
+    if !value.IsNull() {
+        properties.Password = pointer.To(value.AsString())
+    }
+}
+```
+
+On Create there is no prior version to compare. On Read retain the configured version even if Azure cannot return it. See [rotation and source switching](./testing-guidelines.instructions.md#write-only-rotation-and-source-switching) for the separate import comparison.
 
 ## Field Naming Standards
 

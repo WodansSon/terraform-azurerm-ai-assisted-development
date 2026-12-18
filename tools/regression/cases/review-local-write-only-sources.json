@@ -1,0 +1,28 @@
+{
+  "id": "review-local-write-only-sources",
+  "title": "Check both bounds and preserve the ordinary input when removing a trigger",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two required inputs gain alternatives with different constraints.",
+    "whyItMattered": "A missing minimum and a null overwrite are independent defects.",
+    "genericCondition": "A trigger can change when switching away from write-only mode."
+  },
+  "sanitized": true,
+  "description": "The working tree adds write-only alternatives to two formerly required sensitive inputs. Both are required in every mode. All four source declarations are now optional. Both key sources use ExactlyOneOf with both key paths. Both password sources use only mutual ConflictsWith; no other guard checks omission. Both optional version pairs have reciprocal RequiredWith and positive validation. In r_update.go, removing key_wo_version enters HasChange, and a null key_wo unconditionally replaces the newly assigned ordinary key with an empty string in the request. Terraform 1.11 tests cover creation, rotation and both switches with action checks, but the service does not return the key. The linter is unavailable. Other checks are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_update.go", "internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["IMPL-SCHEMA-017", "REVIEW-SCOPE-005", "REVIEW-TEST-007", "TEST-PATTERN-017"],
+  "mustCatch": [
+    { "key": "lost-minimum", "severity": "high", "description": "Report the missing password minimum and use the same two-source ExactlyOneOf on both entries." },
+    { "key": "null-overwrite", "severity": "high", "description": "Report the overwritten ordinary key and assign the write-only value only when non-null." }
+  ],
+  "mustNotFlag": [
+    { "key": "redundant-conflicts", "description": "Do not demand separate key conflicts, preference warnings or a trigger on ordinary inputs." },
+    { "key": "invent-coverage", "description": "Do not report missing source-switch scenarios or require persisting the write-only key." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["ExactlyOneOf", "key_wo_version", "Not ready to merge"] }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-virtual-identity",
+  "title": "Keep virtual identity comparisons separate from parent suite placement",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An untyped child inherits its entire identity and shares a constrained suite.",
+    "whyItMattered": "Test placement cannot correct default identity keys.",
+    "genericCondition": "Identity mode must reach all runtime writers and the generator."
+  },
+  "sanitized": true,
+  "description": "Add Resource Identity to an untyped settings resource. Its only ID is the complete parent ARM ID in parent_id, including a subscription and terminal ParentName. Default identity renames the last segment to name; virtual mode retains parent_name. Keep the custom importer. Create uses CallbackThenPoll with optional early persistence. The checkout supports virtual callbacks, schema and import. A shared limit requires all tests in the parent sequential suite in package parent_test. The generator can infer all parent segments.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/settings/resource.go", "internal/services/example/resources/parent/resource_test.go"] },
+  "expectedRules": ["IMPL-WF-002C", "IMPL-WF-002D", "TEST-PATTERN-019", "TEST-WF-008"],
+  "mustCatch": [
+    { "key": "virtual-throughout", "severity": "high", "description": "Use virtual mode for the parent schema, custom identity importer, early callback, successful completion and Read. Propagate errors." },
+    { "key": "comparison-and-suite", "severity": "high", "description": "Compare all parent keys against parent_id, select sequential parent placement separately and register the generated case." }
+  ],
+  "mustNotFlag": [
+    { "key": "missing-subscription", "description": "Do not omit the subscription comparison or create a child name." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ResourceTypeForIdentityVirtual", "ImporterValidatingIdentityThen", "-parent-id parent_id", "-test-sequential", "-parent-resource parent", "Skill used: resource-implementation"] }
+}

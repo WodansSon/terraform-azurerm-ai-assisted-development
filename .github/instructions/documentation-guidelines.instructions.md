@@ -262,7 +262,7 @@ After editing a docs page, re-check:
 - Top-level resource and data source argument order matches the ID used by the implementation (see [Field Ordering Standards](#field-ordering-standards)).
 - Top-level attribute ordering (`id` first when present, then alphabetical)
 - Notes use correct markers (`->`/`~>`/`!>`) and placement
-- Examples are fenced correctly in `Example*` sections (`hcl` for config, `shell`/`shell-session` for CLI) and contain no hard-coded secrets
+- Examples match the [page type](#example-configuration-guidelines), use the [appropriate fences](#formatting-standards), and contain no hard-coded secrets
 - Import example ID shape matches importer/parser evidence
 
 The docs contract defines the pass/fail criteria; run `/code-review-docs` to apply them.
@@ -347,7 +347,7 @@ When a deterministic audit is explicitly needed, use `.github/skills/code-review
 
 The contract remains the source of truth for what constitutes an Issue.
 
-Do not treat fence-language choices outside headings starting with `Example` as failures for this rule.
+For fences outside `Example*` sections, use `DOCS-FMT-003` and the applicable section rule, not `DOCS-EX-001` or `DOCS-EX-002`.
 
 ### Patch failure rule
 
@@ -618,9 +618,14 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ### Formatting Standards
 - **Arguments**: Always use backticks around argument names: `argument_name`
 - **Values**: Use backticks around specific values: `Standard`, `Premium`
-- **Code blocks**:
-  - Terraform configuration examples must use `hcl` fenced code blocks (for example: ```hcl)
-  - Terraform CLI command examples (for example `terraform import ...`) must use `shell` fenced code blocks (for example: ```shell)
+- **Code blocks**: The [resource template](#standard-resource-documentation-structure) wraps Markdown in four backticks so the inner `hcl` configuration and `shell` import command display intact (`DOCS-FMT-004`, `DOCS-IMP-002`). Publish the page without that outer wrapper.
+- **Commands versus transcripts** (`DOCS-EX-002`): A copyable `terraform plan` command uses `shell`. A transcript showing the prompt and output uses `shell-session`, as below. Neither replaces the example HCL.
+
+```shell-session
+$ terraform version
+Terraform v1.11.0
+on linux_amd64
+```
 
 ### Front Matter Requirements
 
@@ -643,29 +648,37 @@ A `configuration` block supports the following:
 
 ## Example Configuration Guidelines
 
-### General shared rules
-
-Rules:
-- Each resource/data source page should include an example HCL configuration block that shows the end user how to use the resource/data source correctly.
-- Generally the Terraform instance name should simply be `example`.
-- Avoid multiple examples unless a specific configuration is difficult to demonstrate briefly.
-- Do not include `terraform` or `provider` blocks in docs examples.
-- All example values must satisfy schema validation and naming restrictions proven by workspace evidence.
+Choose the example by page type (`DOCS-EX-000`). The templates above illustrate one `hcl` configuration each, without test provider setup. The same Terraform type name can appear on two pages with different purposes.
 
 ### Resource examples
 
-Rules:
-- Resource examples must be functional and self-contained.
-- If a user copies a resource example and runs `terraform plan`, it should not fail because of undeclared backing infrastructure.
-- Resource examples do not need to include every argument; the basic acceptance-test shape is usually enough, including any required dependencies.
+Compare the [resource template](#standard-resource-documentation-structure) with the actual basic configuration, including helpers (`DOCS-EX-003`). Suppose the test creates a group and uses its name and location. The template keeps that dependency but replaces the test's generated name and region with valid literals. It needs neither test tags nor a provider block.
+
+- **Broken adaptation:** Renaming the group declaration from `test` to `example` while leaving `azurerm_resource_group.test.location` in the consumer breaks the reference. The declaration in the test cannot supply it. A Go format string such as `"%s"` is not a region.
+- **Working adaptation:** Both references use `azurerm_resource_group.example` as shown in the template. If a helper also supplies a required parent, include the parent and its prerequisites in the copied setup, not just a plausible parent ID (`DOCS-EX-019` through `DOCS-EX-021`).
+- **Different scope:** A supporting `data` block used to configure the resource does not turn this into a data source page or require a separate lookup output.
 
 ### Data source examples
 
-Rules:
-- Data source examples should demonstrate an existing-object lookup scenario.
-- Data source examples may assume the looked-up object already exists and do not need to declare the backing resource in the same example.
-- Data source examples should include only the arguments needed to identify the looked-up object.
-- Do not add resource scaffolding solely to create the lookup target for a data source example.
+In the [data source template](#standard-data-source-documentation-structure), the object and its group already exist. The test may create both, but the page uses their names and returns the lookup ID (`DOCS-EX-022`). Removing the `output` leaves a valid query but an incomplete example.
+
+**Not a result:** Even with this output, the reader only sees a constant, not what Terraform retrieved:
+
+```hcl
+output "service_resource_location" {
+  value = "West Europe"
+}
+```
+
+**A result:** For the same lookup, suppose Read returns a non-sensitive `location`. This is a valid alternative to the template's ID output:
+
+```hcl
+output "service_resource_location" {
+  value = data.azurerm_service_resource.example.location
+}
+```
+
+An output referring to `data.azurerm_service_resource.test.location` would miss the declared `example` instance. An output using a local assigned from `data.azurerm_service_resource.example.location` would show the right result. Verify the returned field on the data source, not on its managed counterpart.
 
 ### Example naming conventions (provider style)
 
@@ -690,24 +703,7 @@ Use the documented surface's actual schema and Read behavior (`DOCS-ARG-005`, `D
 
 ### Example Configuration Strategy
 
-When adding new fields to existing resources, follow this guidance for documentation examples:
-
-**Do Not Update Existing Examples (Standard for Simple Fields):**
-- **Simple optional fields**: Do not add to existing basic/complete examples (e.g., `auto_scaling_enabled = true`, `timeout_seconds = 300`)
-- **Common configuration options**: Do not update existing examples for basic settings
-- **Straightforward additions**: Fields that don't require complex explanation or setup should not clutter existing examples
-
-**Create New Examples (Only for Complex Features):**
-- **Complex nested configurations**: Features requiring significant block structures or multiple related fields
-- **Advanced use cases**: Features that require specific prerequisites or detailed explanation
-- **Feature-specific scenarios**: When the field represents a distinct feature that warrants its own demonstration
-- **Conditional configurations**: When field usage depends on specific combinations of other settings
-
-**Example Decision Matrix:**
-- **Do not update existing**: `response_timeout_seconds = 120` (simple timeout field)
-- **Do not update existing**: `auto_scaling_enabled = false` (basic boolean toggle)
-- **New example needed**: Complex nested `security_policy` block with multiple sub-configurations
-- **New example needed**: Advanced `custom_domain` setup requiring certificates and DNS validation
+Under `DOCS-EX-006` and `DOCS-EX-014`, adding an optional toggle does not by itself call for another example. If the existing scenario now requires the toggle, update that example. Prefer the provider's `examples/` directory for large or unusual configurations.
 
 ---
 
@@ -859,6 +855,14 @@ In addition to the Arguments listed above - the following Attributes are exporte
 * `sku_name` - The SKU name of the Service Resource.
 
 * `tags` - A mapping of tags assigned to the resource.
+
+---
+
+A `configuration` block exports the following:
+
+* `endpoint` - The endpoint URL for this configuration.
+
+* `id` - The ID of this configuration.
 ```
 
 ---

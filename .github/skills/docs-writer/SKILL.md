@@ -83,7 +83,7 @@ After editing a docs page:
 - re-check prose and enum lists for Oxford commas under `DOCS-WORD-005`
 - compare the final argument sequence with the verified ID mapping under `DOCS-ARG-002` and `DOCS-ARG-010` ([worked examples](../../instructions/documentation-guidelines.instructions.md#field-ordering-standards)). Check top-level attributes and each block independently.
 - re-check note markers and placement
-- re-check examples for fences, secrets, self-contained references, and implementation-backed or acceptance-test-backed values and key casing
+- re-check the finished example against its page type, including the resource dependency chain or the data source output expression. Verify fences, secrets, values, and key casing against the applicable evidence.
 - re-check import ID shape from implementation evidence when the page has an import section
 
 Deterministic audit boundary:
@@ -162,11 +162,12 @@ When auditing or updating docs notes for conditional requirements:
 
 Use the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory) to identify the CLI input accepted by the registered importer (`DOCS-IMP-001`). If it cannot be proven from the checkout, identify the missing evidence instead of drafting a guessed command (`DOCS-EVID-001`).
 
-### Examples remediation (mandatory; no deletions)
-When fixing Example sections:
+### Writing and repairing examples
+
+For new and existing examples:
 - Check each block against its own schema. Trace references and Terraform meta-arguments separately under `DOCS-EX-017` and `DOCS-EX-021`.
-- If a resource Example is not self-contained, fix it by adding the missing `resource`/`data`/`module` declarations to the page (prefer adding shared objects to `## Example Usage`).
-- If a data source Example is intended to look up an existing object, do not add resource scaffolding solely to create the lookup target.
+- For [resource examples](../../instructions/documentation-guidelines.instructions.md#resource-examples), resolve the basic scenario through its helpers under `DOCS-EX-003`. Adapt the setup for readers and check every reference after replacing test values and labels.
+- For [data source examples](../../instructions/documentation-guidelines.instructions.md#data-source-examples), apply `DOCS-EX-022`. Identify the lookup inputs and a safe returned value, then trace the final `output` back to the declared instance. Preserve a valid result instead of replacing it with a preferred attribute.
 - Do not delete an `Example*` section or remove a fenced Terraform configuration block as a remediation (see `DOCS-EX-012`).
 - If an existing example contains `depends_on = [...]`, preserve it verbatim and add any missing referenced declarations rather than weakening/removing `depends_on` entries (see `DOCS-EX-004`).
 - Preserve any example-adjacent notes that describe sequencing/validation requirements; if the example changes, update the note to remain accurate and evidence-based rather than deleting it (see `DOCS-EX-018`).

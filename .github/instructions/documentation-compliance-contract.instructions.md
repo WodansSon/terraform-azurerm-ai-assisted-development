@@ -114,7 +114,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 ## Evidence & guardrails
 
 ### DOCS-EVID-001: Do not guess when evidence is required
-- **Rule**: For a wording or punctuation defect established by the page alone, cite the page location, offending text, and exact rule. No schema is needed for that finding. Verify any separate claim about accepted values, defaults, or behavior against the implementation.
+- **Rule**: For a wording, punctuation, or structural defect established by the page alone, cite the page location, offending text or omission, and exact rule. No schema is needed for that finding. Verify any separate claim about accepted values, defaults, or behavior against the implementation.
 - **Rule**: Do not guess whether an example value is valid, which ID an importer accepts, or when an argument is required.
 - **Writer behavior**: prefer removing/avoiding the unproven claim, or locate evidence.
 - **Auditor behavior**: In a standalone audit, record missing implementation evidence as an Observation under `DOCS-EVID-001`. Leave the affected checks unverified. Missing evidence alone is neither an Issue nor a pass.
@@ -265,10 +265,9 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-FMT-004: Outer fences must contain nested code fences safely
 - **Rule**: A code block containing a nested triple-backtick code block MUST use four backticks for its outer opening and closing fences.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Code Fences`
-  - That guidance requires four backticks around an outer code block that contains nested code blocks
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` and `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` illustrate four-backtick Markdown wrappers around documentation containing HCL. The exact outer length is toolkit policy, not a requirement on standalone HCL fences.
 
 ---
 
@@ -363,16 +362,14 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-EX-000: Examples must be functional
 - **Rule**: Examples MUST be functional for their intended scenario.
-- **Rule**: Resource examples must be functional and self-contained enough that a user can copy/paste them and run `terraform plan` without errors.
-- **Rule**: Data source examples must be functional for an existing-object lookup scenario and do not need to declare the looked-up object in the same example.
+- **Rule**: Apply `DOCS-EX-003` to resource setup and `DOCS-EX-022` to data source lookups and their results. Select by page type, not by an auxiliary block in the example.
 - **Rule**: List-resource examples must be functional for a list query scenario and use Terraform `list` blocks rather than `resource` or `data` blocks for the primary example.
 - **Rule**: Ephemeral-resource examples must be functional for an ephemeral read scenario and use Terraform `ephemeral` blocks rather than `resource` or `data` blocks for the primary documented object.
 - **Rule**: Function examples must be functional for a provider-defined function scenario and call the documented function through `provider::azurerm::<name>(...)`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples`
-  - That guidance says examples MUST be functional and should not error when a user runs `terraform plan`
-  - The `Resources` and `Data Sources` subsections distinguish self-contained resource examples from examples that look up an object that already exists.
+  - The `Resources` and `Data Sources` subsections distinguish a clean resource plan from an existing-object lookup. Other page types follow `DOCS-EX-023` through `DOCS-EX-025`.
 
 ### DOCS-EX-001: Example Terraform config fences must be `hcl`
 - **Scope**: fenced Terraform configuration blocks under headings that start with `Example` (e.g. `## Example Usage`, `## Example ...`).
@@ -389,20 +386,18 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-EX-003: Resource examples must be self-contained
 - **Scope**: resource docs under `website/docs/r/**`.
-- **Rule**: Every Terraform reference used in a resource Example configuration (`resource`, `data`, `module`, expressions like `azurerm_*.*`, `data.*.*`, `module.*`) MUST be declared somewhere on the same doc page.
-- **Allowed pattern**: define shared resources in `## Example Usage`, reference them from other examples on the same page.
-- **Remediation rule**: if an Example is not self-contained, fix it by adding the missing `resource`/`data`/`module` declarations to the page (typically in `## Example Usage`), not by deleting the Example section/block.
-- **Provenance**: Local safeguard.
+- **Rule**: `Example Usage` must plan cleanly as copied. Include the functional setup of the resource's basic acceptance scenario, including its dependencies. Follow the actual configuration and helpers, not just a test name. Keep required inputs and prerequisites, not test harness setup, template substitutions, or unrelated optional features (`DOCS-EX-006`, `DOCS-EX-008`).
+- **Rule**: Resolve every Terraform reference in that configuration. Additional examples may reuse explicitly shared setup from `Example Usage`, not declarations from unrelated alternatives or tests. Repair missing declarations transitively under `DOCS-EX-020` without deleting the example or inventing literals.
+- **Auditor behavior**: Identify the missing prerequisite or broken reference. Accept equivalent working setup; a different label, a missing test, or an optional argument appearing in a test alone does not prove a defect. Apply `DOCS-EVID-001` to unverified requirements.
+- **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Added to stop audits from resolving broken examples by deleting Example content or leaving undeclared references behind
-  - Reflected in this repository's docs review workflow for copy/pasteable examples
-  - Scoped to resource docs because the upstream clarification in `hashicorp/terraform-provider-azurerm` PR `#32299` distinguishes resource examples from data source lookup examples
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Resources` requires a clean plan, all references declared, and the basic test setup including dependencies. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` illustrates adapting the test configuration for publication.
 
 ### DOCS-EX-020: Example self-containedness must be transitive
 - **Scope**: resource Example Terraform configuration blocks (`## Example*`) in `website/docs/r/**`.
 - **Rule**: When you add missing `resource`/`data`/`module` declarations to satisfy `DOCS-EX-003`, you MUST ensure the resulting Example is fully runnable:
   - Newly added declarations MUST include all schema-required arguments/blocks for those objects (see `DOCS-EX-011`).
-  - Any Terraform references introduced by the newly added declarations MUST also be declared on the same doc page.
+  - Resolve references introduced by newly added declarations in the same example or its shared setup (`DOCS-EX-003`).
   - Repeat until there are no undeclared references (transitive closure).
 - **Rule**: Do not stop after fixing only the first-level missing reference if doing so leaves the Example non-functional.
 - **Guardrail**: if you cannot complete transitive self-containedness without guessing due to missing workspace evidence, record an Observation and cite `DOCS-EVID-001`.
@@ -518,15 +513,14 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: If many complex examples are needed, prefer using the repository `examples/` folder instead of expanding the docs page.
 - **Rule**: List-resource docs may use multiple examples when they are showing distinct query scopes such as subscription-wide and narrowed query configurations.
 
-### DOCS-EX-022: Data source examples should demonstrate existing-object lookups
+### DOCS-EX-022: Data source examples must show the lookup result
 - **Scope**: data source docs under `website/docs/d/**`.
-- **Rule**: Data source examples MUST demonstrate the intended lookup scenario for an existing object.
-- **Rule**: Data source examples may assume the looked-up object already exists and do not need to declare the backing resource in the same example.
-- **Rule**: Data source examples should include only the arguments needed to identify the looked-up object.
-- **Rule**: Do not add resource scaffolding solely to create the lookup target in a data source example.
+- **Rule**: Look up an existing object using only the inputs needed for the selected lookup. Do not create the target. Include a Terraform `output` whose `value` shows a result of that documented `data` instance.
+- **Rule**: Trace the expression, including any local values, to the lookup. A literal, an unrelated instance, or an output that only repeats a configured selector does not demonstrate a result. Accept any suitable returned value, not just `id`. Verify the field, collection access, and sensitivity under `DOCS-EVID-002`, `DOCS-SHAPE-001`, and `DOCS-SEC-001`.
+- **Auditor behavior**: Report a missing or demonstrably unrelated result as an Issue even if the lookup inputs are valid. The complete example alone can prove an absent output (`DOCS-EVID-001`). For a correction, use a verified non-sensitive result from the actual instance. If no such field can be established, identify the missing evidence rather than guessing an attribute or exposing a secret.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Data Sources` shows identifying arguments and an output for an existing object, without creating the lookup target.
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Data Sources` requires lookup arguments plus an output showing the result. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` creates the target for testing but uses an existing name and returns the ID in the reference example.
 
 ### DOCS-EX-023: List-resource examples must demonstrate list queries
 - **Scope**: list-resource docs under `website/docs/list-resources/**`.
@@ -622,7 +616,10 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: If a note states a requirement, the schema/implementation must support it; otherwise rewrite/remove the claim.
 
 ### DOCS-NOTE-007: Do not document breaking changes as notes
-- **Rule**: Do not preview a breaking change in a field note. Minor-version breaking changes belong in the provider changelog; major-version changes follow `DOCS-DEPR-003`. A page-level warning for an already deprecated resource or data source under `DOCS-DEPR-002` is not a field note.
+- **Rule**: Do not preview a breaking change in a field note. Minor-version breaking changes belong at the top of the provider changelog. On file-based revisions, follow the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md); the provider catalog controls placement, not a manual edit to release history. Major-version changes follow `DOCS-DEPR-003`. A page-level warning under `DOCS-DEPR-002` is not a field note.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Notes` specifies placement. `hashicorp/terraform-provider-azurerm/contributing/topics/maintainer-merging.md` specifies source-branch entries and the provider's `.changeloggy.hcl` orders release groups.
 
 ### DOCS-NOTE-008: De-duplicate equivalent notes
 - **Rule**: Do not document the same conditional requirement/conflict multiple times in separate notes.

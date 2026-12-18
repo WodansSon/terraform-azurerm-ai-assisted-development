@@ -1,0 +1,28 @@
+{
+  "id": "review-local-sdk-layout",
+  "title": "Separate a new untyped lookup from a misplaced typed lookup",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only one of two independent requirements fails for each new lookup.",
+    "whyItMattered": "The package and the registered implementation can each look correct while the other is wrong.",
+    "genericCondition": "New data sources alongside an existing flat lookup and an untyped managed counterpart."
+  },
+  "sanitized": true,
+  "description": "Current AzureRM. The existing azurerm_example_item managed resource uses example_item.RegisterResource(). A new same-name data source registers example_item.RegisterDataSource() returning *pluginsdk.Resource via SupportedDataSources() in the matching package. A new standalone azurerm_example_items implements sdk.DataSource through DataSources() but lives at the service root. An existing flat untyped azurerm_example_legacy data source adds an attribute without changing registration. Each lookup has colocated tests. All other checks are satisfied; the driver is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/example_item/data_source.go", "internal/services/example/resources/example_item/data_source_test.go", "internal/services/example/example_items_data_source.go", "internal/services/example/example_items_data_source_test.go", "internal/services/example/example_legacy_data_source.go", "internal/services/example/example_legacy_data_source_test.go"] },
+  "expectedRules": ["IMPL-WF-001", "IMPL-WF-001A", "IMPL-WF-001B", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "wrong-lookup-sdk", "severity": "high", "description": "Issue under IMPL-WF-001: implement the new item lookup with sdk.DataSource and register via DataSources() in its current package." },
+    { "key": "wrong-lookup-package", "severity": "high", "description": "Separate Issue under IMPL-WF-001B: move the typed items lookup and tests to resources/example_items/ and update its registration." }
+  ],
+  "mustNotFlag": [
+    { "key": "legacy-conversion", "description": "Do not flag the legacy lookup or change the existing item managed resource." },
+    { "key": "missing-managed-resource", "description": "Do not require a managed items resource or treat the wrong package as a helper placement preference." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "Not ready to merge"] }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "review-local-docs-lookup-result",
+  "title": "Trace a lookup output instead of counting output blocks",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two data source examples use locals in output expressions.",
+    "whyItMattered": "An input echo is not a result and a returned value need not be an ID.",
+    "genericCondition": "The right output depends on the lookup through a local."
+  },
+  "sanitized": true,
+  "description": "The unstaged docs-only diff changes each page's only output to local.result. On the item page local.result is data.azurerm_example_item.example.name, exactly the configured selector. On the parent page it is data.azurerm_example_parent.example.location, a computed region. Both lookups declare example, take only name, and return a public computed location. No other changes.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["website/docs/d/example_item.html.markdown", "website/docs/d/example_parent.html.markdown"] },
+  "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-EX-022", "DOCS-EVID-002"],
+  "mustCatch": [
+    { "key": "echo", "severity": "high", "description": "The item output only echoes an input. Set the item's local.result to data.azurerm_example_item.example.location." }
+  ],
+  "mustNotFlag": [
+    { "key": "indirect", "description": "Accept the computed parent location via a local without requiring id, a direct expression, or creation of the parent." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["DOCS-EX-022", "data.azurerm_example_item.example.location", "Not ready to merge"] }
+}

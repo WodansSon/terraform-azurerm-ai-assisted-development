@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-operation-sdk",
+  "title": "Separate Azure operation eligibility from the Terraform implementation model",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed resource uses the legacy Azure SDK for its requests.",
+    "whyItMattered": "A new field would extend a prohibited client even though the Terraform implementation is typed.",
+    "genericCondition": "A supported replacement already exists at the selected stable ARM version."
+  },
+  "sanitized": true,
+  "description": "Add a field to an existing typed resource using the older autorest-based Microsoft Azure SDK for its ARM operations. The same stable version in go-azure-sdk supports every operation and the new field. The service already initializes ItemsClient for this API through the provider's ClientOptions. A proposal converts the Terraform resource to Framework and builds a fresh ARM client in Create. An unrelated untyped sibling uses Giovanni for Azure Storage data plane calls.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-006", "IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "migrate-operation-sdk", "severity": "high", "description": "Move this resource off the legacy Azure SDK before adding the field, preserving the Terraform model." },
+    { "key": "reuse-service", "severity": "high", "description": "Use the configured ItemsClient through the generated service accessor rather than constructing a standalone client." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-layer", "description": "Do not require a Terraform SDK conversion, new aggregate field, version upgrade or migration of the unrelated data plane client." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["go-azure-sdk", "exampleclient.From(metadata.Client).ItemsClient", "Skill used: resource-implementation"] }
+}

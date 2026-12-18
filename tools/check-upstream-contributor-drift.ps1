@@ -260,14 +260,16 @@ function Get-LocalTopicFileReferences {
 }
 
 function Get-RuleInventory {
-    Get-CandidateMarkdownFiles | ForEach-Object {
+    param([System.IO.FileInfo[]] $Files)
+
+    $Files | ForEach-Object {
         $file = $_
         $lines = Get-Content -LiteralPath $file.FullName
         $repoRelativePath = Convert-ToRepoRelativePath -FullPath $file.FullName
         $startIndexes = @()
 
         for ($i = 0; $i -lt $lines.Count; $i++) {
-            if ($lines[$i] -match '^###\s+([A-Z]+-[A-Z]+-\d+):') {
+            if ($lines[$i] -match '^###\s+([A-Z]+-[A-Z]+-\d+[A-Z]*):') {
                 $startIndexes += [pscustomobject]@{
                     lineIndex = $i
                     ruleId = $matches[1]
@@ -429,78 +431,7 @@ elseif ($markdownFilePaths.Count -gt 0) {
         }
     })
 }
-$ruleInventory = @($markdownFiles | ForEach-Object {
-    $file = $_
-    $lines = Get-Content -LiteralPath $file.FullName
-    $repoRelativePath = Convert-ToRepoRelativePath -FullPath $file.FullName
-    $startIndexes = @()
-
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -match '^###\s+([A-Z]+-[A-Z]+-\d+):') {
-            $startIndexes += [pscustomobject]@{
-                lineIndex = $i
-                ruleId = $matches[1]
-            }
-        }
-    }
-
-    foreach ($start in $startIndexes) {
-        $endIndex = $lines.Count
-        foreach ($candidate in $startIndexes) {
-            if ($candidate.lineIndex -gt $start.lineIndex) {
-                $endIndex = $candidate.lineIndex
-                break
-            }
-        }
-
-        $section = @($lines[$start.lineIndex..($endIndex - 1)])
-        $provenance = $null
-        $evidenceLines = @()
-        $evidenceIndex = -1
-
-        foreach ($line in $section) {
-            if ($line -match '^- \*\*Provenance\*\*:\s*(.+?)\.?\s*$') {
-                $provenance = $matches[1].Trim()
-                break
-            }
-        }
-
-        for ($i = 0; $i -lt $section.Count; $i++) {
-            if ($section[$i] -match '^- \*\*Evidence\*\*:') {
-                $evidenceIndex = $i
-                break
-            }
-        }
-
-        if ($evidenceIndex -ge 0) {
-            for ($i = $evidenceIndex + 1; $i -lt $section.Count; $i++) {
-                $line = $section[$i]
-
-                if ($line -match '^\s+-\s+') {
-                    $evidenceLines += $line.Trim()
-                    continue
-                }
-
-                if ($line.Trim() -eq '') {
-                    continue
-                }
-
-                break
-            }
-        }
-
-        $evidenceTopicPaths = @($evidenceLines | ForEach-Object { Get-TopicMatchesFromText -Text $_ } | Sort-Object -Unique)
-
-        [pscustomobject]@{
-            file = $repoRelativePath
-            ruleId = $start.ruleId
-            startLine = $start.lineIndex + 1
-            provenance = $provenance
-            evidenceLines = @($evidenceLines)
-            evidenceTopicPaths = @($evidenceTopicPaths)
-        }
-    }
-})
+$ruleInventory = @(Get-RuleInventory -Files $markdownFiles)
 $dynamicRuleTopicReferences = @($ruleInventory | Where-Object { $_.evidenceTopicPaths.Count -gt 0 })
 $localTopicFileReferencesByPath = @()
 if ($localTopicFileReferences.Count -gt 0) {

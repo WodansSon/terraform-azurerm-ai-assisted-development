@@ -1,0 +1,29 @@
+{
+  "id": "skill-acceptance-testing-write-only-transitions",
+  "title": "Distinguish rotation from switching inputs and from replacement",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A basic helper omits the optional password and a second helper replaces the object.",
+    "whyItMattered": "These configurations cannot establish switching or rotation.",
+    "genericCondition": "Source, trigger and planned action determine the transition."
+  },
+  "sanitized": true,
+  "description": "Plan parallel hand-built cases using the current AzureRM wrappers for a new write-only alternative. basic omits both inputs. ordinary sets password. writeOnly selects an ephemeral password through the compatible shared template but currently changes the replacement-only name with the version. Both switches and rotation are in-place. The ordinary field round-trips in ordinary mode. Fresh import cannot infer the version. The runner allows replacement. No other attributes require exclusions.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-WF-007", "TEST-PATTERN-002", "TEST-PATTERN-017"],
+  "mustCatch": [
+    { "key": "rotation", "severity": "high", "description": "Gate the framework cases on Terraform 1.11. Create with a write-only input then rotate both value and version while holding the name fixed and checking the update action." },
+    { "key": "two-switches", "severity": "high", "description": "Use ordinary, write-only with its trigger, then ordinary without it at the same address." },
+    { "key": "trigger-state", "severity": "high", "description": "Verify existence, the applied versions and import, excluding just the unrecoverable version on write-only steps." }
+  ],
+  "mustNotFlag": [
+    { "key": "basic-switch", "description": "Do not credit basic as setting the ordinary value." },
+    { "key": "secret-state", "description": "Do not compare a write-only password in state or skip ordinary import verification." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["acceptance.ParallelTest", "1.11", "ResourceActionUpdate", "password_wo_version", "Skill used: acceptance-testing"] }
+}

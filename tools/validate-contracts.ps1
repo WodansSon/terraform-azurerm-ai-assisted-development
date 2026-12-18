@@ -42,6 +42,27 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/testing-compliance-contract.instructions.md' = @(
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/instructions/testing-guidelines.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('TEST-WF-008', 'TEST-PATTERN-013', 'TEST-PATTERN-018', 'TEST-PATTERN-019')
+            }
+        }
+        foreach ($path in @(
+            '.github/skills/acceptance-testing/SKILL.md'
+            '.github/instructions/testing-guidelines.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('TEST-WF-007', 'TEST-PATTERN-017')
+            }
+        }
+        foreach ($path in @(
+            '.github/skills/acceptance-testing/SKILL.md'
             '.github/instructions/security-compliance.instructions.md'
             '.github/instructions/code-review-compliance-contract.instructions.md'
         )) {
@@ -60,16 +81,35 @@ $consumerRuleReferenceRequirements = @{
                 ruleIds = @('TEST-PATTERN-002', 'TEST-PATTERN-014')
             }
         }
+        foreach ($path in @(
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/instructions/implementation-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('TEST-PATTERN-017')
+            }
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/implementation-compliance-contract.instructions.md'
+            ruleIds = @('TEST-PATTERN-019')
+        }
     )
     '.github/instructions/documentation-compliance-contract.instructions.md' = @(
         foreach ($skill in 'docs-writer', 'code-review-docs', 'review-reviewer') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
                 ruleIds = @(
-                    'DOCS-EVID-002', 'DOCS-SEC-001', 'DOCS-EX-017', 'DOCS-WORD-005'
+                    'DOCS-EVID-002', 'DOCS-SEC-001', 'DOCS-EX-003', 'DOCS-EX-017', 'DOCS-EX-022', 'DOCS-WORD-005'
                     'DOCS-ARG-002', 'DOCS-ARG-010', 'DOCS-SHAPE-006', 'DOCS-ATTR-005'
                     'DOCS-DEPR-001', 'DOCS-DEPR-002', 'DOCS-DEPR-003', 'DOCS-DEPR-004'
                 )
+            }
+        }
+        foreach ($file in 'documentation-guidelines', 'code-review-compliance-contract') {
+            [PSCustomObject]@{
+                path = ".github/instructions/$file.instructions.md"
+                ruleIds = @('DOCS-EX-003', 'DOCS-EX-022')
             }
         }
     )
@@ -82,9 +122,80 @@ $consumerRuleReferenceRequirements = @{
         }
     )
     '.github/instructions/implementation-compliance-contract.instructions.md' = @(
+        foreach ($path in @(
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/skills/review-reviewer/SKILL.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-EVID-003', 'IMPL-ERR-002', 'IMPL-WF-011')
+            }
+        }
+        foreach ($path in @(
+            '.github/instructions/error-patterns.instructions.md'
+            '.github/instructions/troubleshooting-decision-trees.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-ERR-001', 'IMPL-ERR-002')
+            }
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/troubleshooting-decision-trees.instructions.md'
+            ruleIds = @('IMPL-EVID-003')
+        }
+        [PSCustomObject]@{
+            path = '.github/skills/review-reviewer/SKILL.md'
+            ruleIds = @('IMPL-ERR-001')
+        }
+        foreach ($path in @(
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/skills/review-reviewer/SKILL.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/instructions/implementation-guide.instructions.md'
+            '.github/instructions/provider-guidelines.instructions.md'
+            '.github/instructions/azure-patterns.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-SCHEMA-004', 'IMPL-SCHEMA-020')
+            }
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/schema-patterns.instructions.md'
+            ruleIds = @('IMPL-SCHEMA-004')
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/migration-guide.instructions.md'
+            ruleIds = @('IMPL-SCHEMA-020')
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/implementation-guide.instructions.md'
+            ruleIds = @('IMPL-CODE-001')
+        }
+        foreach ($path in @(
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/instructions/implementation-guide.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-SCHEMA-006')
+            }
+        }
+        foreach ($path in @(
+            '.github/instructions/schema-patterns.instructions.md'
+            '.github/skills/review-reviewer/SKILL.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-SCHEMA-017')
+            }
+        }
         [PSCustomObject]@{
             path = '.github/instructions/performance-optimization.instructions.md'
-            ruleIds = @('IMPL-WF-001C', 'IMPL-WF-007', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010')
+            ruleIds = @('IMPL-WF-001C', 'IMPL-WF-007', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010', 'IMPL-WF-011')
         }
         [PSCustomObject]@{
             path = '.github/instructions/security-compliance.instructions.md'
@@ -96,7 +207,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-SCHEMA-013', 'IMPL-SCHEMA-014')
+                ruleIds = @('IMPL-SCHEMA-006', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014')
             }
         }
         foreach ($path in @(
@@ -122,6 +233,8 @@ $consumerRuleReferenceRequirements = @{
             '.github/instructions/implementation-guide.instructions.md'
             '.github/instructions/migration-guide.instructions.md'
             '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/instructions/provider-guidelines.instructions.md'
+            '.github/skills/review-reviewer/SKILL.md'
             '.github/skills/review-architect/SKILL.md'
         )) {
             [PSCustomObject]@{
@@ -133,19 +246,19 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005J')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005')
+            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
         }
     )
     '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(
@@ -734,6 +847,13 @@ function Get-ContractReport {
                 $errors.Add("Coverage matrix does not support $class.")
             }
         }
+        $operations = @{ 'list-resource' = 'list'; 'ephemeral-resource' = 'open'; 'action' = 'invoke'; 'provider-function' = 'run' }
+        foreach ($surface in $operations.Keys | Sort-Object) {
+            if ($matrix.'$defs'.row.properties.surfaceType.enum -cnotcontains $surface -or
+                $matrix.'$defs'.window.enum -cnotcontains $operations[$surface]) {
+                $errors.Add("Coverage matrix must support $surface and its '$($operations[$surface])' window.")
+            }
+        }
     }
 
     if ($consumerRuleReferenceRequirements.ContainsKey($relativePath)) {
@@ -749,7 +869,7 @@ function Get-ContractReport {
             $consumerRawContent = Get-Content -LiteralPath $consumerFullPath -Raw
 
             foreach ($ruleId in $requirement.ruleIds) {
-                if (-not $consumerRawContent.Contains($ruleId)) {
+                if ($consumerRawContent -cnotmatch "\b$([regex]::Escape($ruleId))\b") {
                     $errors.Add("Consumer does not reference required contract rule ID '$ruleId': $consumerPath")
                 }
             }

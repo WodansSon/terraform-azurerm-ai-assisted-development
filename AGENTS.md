@@ -17,6 +17,17 @@ Use these rules during ad hoc chat, diagnosis, and design discussion in this rep
 
 These rules govern maintainer collaboration behavior before any formal review workflow or code edit begins.
 
+## Toolkit Modernization and Behavioral Preservation
+
+**Modernize the toolkit to follow current AzureRM provider standards while preserving its original, opinionated behavior. Modernization is not authorization to redesign the toolkit.**
+
+- **Start from the original behavior.** Compare what the original guidance and examples told authors and reviewers to do with the proposed outcome for the same inputs. Preserve that decision unless the change has a specific justification. Distinguish HashiCorp requirements from toolkit choices and pre-existing problems from regressions.
+- **Prescribe the decision.** State the condition, the required action and any narrowly defined exception. The AI identifies which condition applies; it does not choose among implementations the toolkit has already decided between. If evidence is missing, identify what is unknown rather than inventing a requirement or workaround.
+- **Respect developer ownership.** Validate the submitted implementation against its intended scope and applicable requirements. Do not infer missing functionality from a broader SDK or a different implementation. A difference alone does not warrant an investigation or a blocking finding. Conversely, working code does not excuse a proven violation of a mandatory rule.
+- **Keep responsibilities separate.** Contracts own enforceable rules, companion guides demonstrate them, and skills perform their assigned tasks. Review skills share evidence without taking over one another's decisions. Remove conflicting guidance rather than adding another layer to reconcile it.
+- **Keep the scope bounded.** Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval.
+- **Verify behavior, not just mechanics.** Check what the toolkit generates and what it reports in review. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from expected outcomes. Passing mechanical checks alone does not establish correct behavior.
+
 ## Ad Hoc Triage Rules
 
 - Treat surfaced PR, resource, or service issues as evidence, not as the target fix, unless the user explicitly asks for a one-off fix.

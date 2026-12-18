@@ -80,6 +80,12 @@ make testacc TEST='./{{TEST_PACKAGE}}' TESTARGS='-run=^{{TEST_NAME}}$' TESTTIMEO
 
 For example, `^TestAccExample_basic$` selects `TestAccExample_basic` but not `TestAccExample_basic_withTags`. Use the actual declaration, not the configuration helper name.
 
+**One sequential subtest.** For the [shared suite example](../../instructions/testing-guidelines.instructions.md#sequential-acceptance-suites), use the parent package and both map keys, not the unexported child function. With the current GNU Make target, `$$` passes a literal `$` to Go. Check the expansion with `make -n` before an authorized run:
+
+```bash
+make testacc TEST='./{{PARENT_TEST_PACKAGE}}' TESTARGS='-run=^TestAccParent_sequential$$/^Child$$/^basic$$' TESTTIMEOUT='60m'
+```
+
 **Several packages in one service.** `acctests` searches the service recursively. Use this form only when every test with the given name prefix is in scope. Otherwise select the approved tests individually by package and exact name.
 
 ```bash
@@ -98,6 +104,14 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
    - `r := SomeResource{}`
 
 - Select the managed-resource lifecycle or data-source lookup coverage under `TEST-WF-002`. For specialized surfaces, follow the registered operation instead.
+
+- Before copying a runner, follow the test through any helpers to provider startup. For [hand-built cases](../../instructions/testing-guidelines.instructions.md#hand-built-acceptance-tests), apply `TEST-WF-007` against the checkout's `internal/acceptance` implementation. Compare scheduling, version gates, provider factories and checks before and after the change.
+
+- For contention, identify the shared limit and trace all competing callers under `TEST-WF-008`. Follow the suite registration through each runner, including generated cases. Check for independent top-level tests and other packages competing outside the suite.
+
+- Before adding ordinary assertions, distinguish [rolling comparisons](../../instructions/testing-guidelines.instructions.md#rolling-release-comparisons) under `TEST-PATTERN-018` from [pinned migrations](../../instructions/testing-guidelines.instructions.md#pinned-state-migrations) under `TEST-PATTERN-013`. Trace the selected release, generated configuration and checks at each step. For skips, identify which provider rejected which input.
+
+- For [write-only arguments](../../instructions/testing-guidelines.instructions.md#write-only-rotation-and-source-switching), apply `TEST-PATTERN-017`. Compare the configured source and version on consecutive applies, including what the last helper actually restores. Check refresh and import separately.
 
 - For next-major transitions, compare the ordinary and compatibility configurations in both modes under `TEST-PATTERN-014`. Distinguish a renamed property from removal of the resource itself.
 
@@ -123,7 +137,7 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - Trace the generated configuration for the [basic resource test](../../instructions/testing-guidelines.instructions.md#basic-resource-test) against the schema and verified service constraints under `TEST-PATTERN-001`. Separate optional coverage under `TEST-PATTERN-003` and `TEST-WF-002`. Check the [existence helper](../../instructions/testing-guidelines.instructions.md#resource-existence-checks) against the checkout's `types.TestResource` interface and the service's lookup method.
 
-- For managed resources, trace each apply and its following step under `TEST-PATTERN-002`:
+- For ordinary managed-resource lifecycle tests, trace each apply and its following step under `TEST-PATTERN-002`:
    - Inspect helpers before adding [existence and import checks](../../instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values). Distinguish a duplicate-create test from an import round trip.
    - For an [update and removal](../../instructions/testing-guidelines.instructions.md#resource-update-test), compare the generated configurations and trace removal alone through the plan, any write, and Read before selecting field assertions.
    - For [replacement checks](../../instructions/testing-guidelines.instructions.md#replacement-checks), compare the configurations and verify the runner preserves the intended action check at the tested address.
@@ -150,17 +164,9 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
    - When editing Terraform heredocs in `*_test.go` files, use two spaces for configuration indentation and never tabs.
    - When editing Terraform heredocs in `*_test.go` files, consult the `Embedded Terraform Formatting` examples in `.github/instructions/testing-guidelines.instructions.md` and match the recommended pattern.
 
-- For data source tests, select setup under `TEST-PATTERN-009`. Use `TEST-PATTERN-015` instead of the managed-resource check sequence. Trace the [lookup address and explicit assertions](../../instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) to the data source's schema and Read, not the setup helper.
+- For ordinary data source lookups, select setup under `TEST-PATTERN-009`. Use `TEST-PATTERN-015` instead of the managed-resource check sequence. Trace the [lookup address and explicit assertions](../../instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) to the data source's schema and Read, not the setup helper.
 
-- Keep helper struct names canonical across all acceptance test variants:
-   - In acceptance test files under `internal/services/**`, use one canonical helper struct name per Terraform resource or data source.
-   - If a surface already has an established canonical helper type, preserve and reuse that same type across all related acceptance tests and generated identity tests.
-   - For new surfaces without an established canonical helper type, prefer `ToCamel(x)Resource` for resources and `ToCamel(x)DataSource` for data sources.
-   - When a new resource includes generated identity tests, verify the generated helper-name casing early with a narrow `go generate` run and keep the canonical helper type aligned across the main resource tests, list tests, data source setup references, and generated identity tests.
-   - Keep that same helper type across all acceptance test variants for the same Terraform surface, including the main resource tests, list tests, identity-related tests, and any other helper-instantiating acceptance tests.
-   - Generated identity tests under `*_identity_gen_test.go` should instantiate that same helper type directly.
-   - Do not introduce separate `SomethingIdentityResource` helpers, alternate helper names, alias types, or wrapper structs just to satisfy a specific test variant.
-   - Keep the naming stable across all acceptance tests and generated identity tests so `go generate` produces no diff and Generation Check stays green.
+- Resolve the canonical helper across test variants under `TEST-PATTERN-008`. For [generated Resource Identity tests](../../instructions/testing-guidelines.instructions.md#generated-resource-identity-tests), compare the directive's inference and flags with each runtime key under `TEST-PATTERN-019`. Verify the emitted helper, setup, comparisons, both import paths and any sequential registration before claiming coverage.
 
 ## Troubleshooting workflow
 
@@ -173,6 +179,8 @@ When a test fails:
    - cleanup/destroy
 
 - Before proposing a rerun, report any cleanup uncertainty under `TEST-RUN-001`.
+
+- For a release comparison, check the failing phase and version selector under `TEST-PATTERN-018`. Distinguish a new input missing from the rolling baseline from an incompatible pinned setup or a failure in the local build.
 
 - If the failure is a state mismatch:
    - Check expand/flatten symmetry.
