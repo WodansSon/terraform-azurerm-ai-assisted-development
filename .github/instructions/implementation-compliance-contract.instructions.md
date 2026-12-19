@@ -193,11 +193,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-WF-001D: Verify provider registration for each exposed operation
 - Rule: For each added, moved or changed registration, trace the public kind and name through the checkout's [provider and service registrations](./implementation-guide.instructions.md#provider-registration) to the intended operation under `IMPL-WF-001A`. Check every supported mode affected by the change. Preserve existing entries unless intentionally removed. An interface assertion, factory or service method alone does not expose a type.
 - Rule: Check typed and untyped services independently, including generated entries. A service can contribute to both, but the same managed resource key or the same data source key cannot be registered twice in one mode. The two kinds have separate namespaces.
+- Rule: For a new ordinary managed resource or data source in an existing service, add the typed receiver to `Resources()` or `DataSources()` respectively. If `SupportedTypedServices()` does not already return the service, complete `sdk.TypedServiceRegistration` on its existing registration and add it to the typed service list. Reuse handwritten or generated membership. Keep the untyped service registration while any untyped resource or data source remains.
 - Rule: Check Framework service membership independently for List, ephemeral resources, Actions and any Framework wrappers. Verify the entry returned by the matching hook, not just that the hook exists. Follow provider-defined functions directly through the provider's `Functions()` instead (`IMPL-WF-005`).
-- Rule: For a new service, complete the typed starter, service name, website categories and configured client registration. Check the checkout's label interface and mapping separately; do not assume one label per service. Regenerate with `make generate` during authorized authoring and include affected client accessors and service outputs. Derive them from the actual generator inputs; do not hand-edit generated files or demand a diff for unchanged outputs.
+- Rule: When a feature or resource needs a new service API, onboard the API in a separate PR first. Complete the typed service registration and configured client wiring (`IMPL-WF-006A`) without exposing the new Terraform functionality. Start the feature PR after onboarding merges. For an existing service API version upgrade, apply `IMPL-WF-006`. Do not require an onboarding PR when the required API is already available.
+- Rule: For a new service, supply the service name and website categories. Check the checkout's label interface and mapping separately; do not assume one label per service. If the task is explicitly limited to [empty registration for TeamCity](./implementation-guide.instructions.md#new-service-registration-and-teamcity), leave the operation lists empty. Do not require an API client for registration alone or treat that step as completed API onboarding.
+- Rule: Regenerate with `make generate` during authorized authoring and include affected client accessors and service outputs. Derive them from the actual generator inputs; do not hand-edit generated files or demand a diff for unchanged outputs. Even for empty registration, verify the generated TeamCity package key and display name. Add a test configuration override under that key only when a verified service constraint requires different defaults.
 - **Provenance**: Local safeguard.
 - **Evidence**:
+  - [`guide-new-resource.md`][guide-new-resource] (Step 7) and [`guide-new-data-source.md`][guide-new-data-source] (Step 5) cover adding typed registration to an existing service and registering it with the provider.
   - [`guide-new-service-package.md`][guide-new-service-package] requires service and client registration and generation. Its empty methods are a starting point.
+  - [`guide-opening-a-pr.md`][guide-opening-a-pr] recommends separating SDK upgrades from features. The toolkit applies maintainer feedback to first-time API onboarding as well, so the dependency and the Terraform behavior can be reviewed separately.
+  - [Empty registration for CI][empty-service-registration] enabled testing before feature work merged. [TeamCity][teamcity-project] iterates the generated services and falls back to defaults. Its [configuration test][teamcity-configuration-test] rejects unknown override keys.
   - The [service lists][service-lists] feed the [Plugin SDK provider][plugin-sdk-provider] and [Framework provider][framework-provider] separately. The [label interfaces][label-interfaces] are optional; the [service generator][service-generator] determines the outputs.
 
 <a name="impl-wf-002"></a>
@@ -765,6 +771,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [diagnostic-helper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/framework_resource.go#L171
 [diff-callback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L136
 [diff-predicates]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/customize_diff.go#L19
+[empty-service-registration]: https://github.com/hashicorp/terraform-provider-azurerm/pull/33849
 [encryption-key-change]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_update.go#L125
 [encryption-layer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L667
 [ephemeral-factory]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral.go
@@ -792,6 +799,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [guide-new-resource-vs-inline]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource-vs-inline.md
 [guide-new-service-package]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-service-package.md
 [guide-new-write-only-attribute]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md
+[guide-opening-a-pr]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md
 [guide-resource-identity]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md
 [guide-resource-ids]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-ids.md
 [guide-state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
@@ -855,6 +863,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [single-tls-version]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L274
 [split-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/list.go
 [state-id-upgrade]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group_template_deployment/migration/resource_group_template_deployment_v0_to_v1.go
+[teamcity-configuration-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/0c50f4d4a0b4231c782750824dd031a4905a6361/.teamcity/tests/services.kt#L14-L20
+[teamcity-project]: https://github.com/hashicorp/terraform-provider-azurerm/blob/0c50f4d4a0b4231c782750824dd031a4905a6361/.teamcity/components/project.kt#L58-L91
 [terraform-graph]: https://developer.hashicorp.com/terraform/internals/graph
 [typed-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management_workspace_api_version_set/r_schema.go#L78
 [typed-importer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/imports.go#L62

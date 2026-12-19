@@ -182,7 +182,7 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
 
 - Ordinary resource or data source:
    - implementation target: the resource or data source in its owning package
-   - registration target: service `registration.go` through `Resources()` or `DataSources()` for new typed surfaces; preserve an existing untyped `SupportedResources()` or `SupportedDataSources()` registration during maintenance
+   - registration target: for a new type, check [existing service membership](../../instructions/implementation-guide.instructions.md#ordinary-resources-and-data-sources-in-an-existing-service) before wiring `Resources()` or `DataSources()` in `registration.go`; preserve an existing untyped `SupportedResources()` or `SupportedDataSources()` registration during maintenance
    - client target: the service-local `client/client.go` when an operation client is missing; check aggregate wiring only when the service client itself changes
    - docs target: `website/docs/r/` or `website/docs/d/`
    - test target: the resource or data source acceptance tests in that package's directory, except for cases hosted by a shared sequential suite
@@ -222,13 +222,14 @@ Use this as the procedural implementation workflow:
 - Analyze request:
    - identify the Azure service and resource type
    - check which surfaces already exist and whether the request explicitly calls for an SDK or layout migration
+   - check the required API before starting feature work. If onboarding or an upgrade is outstanding, plan the separate prerequisite PR under `IMPL-WF-001D` or `IMPL-WF-006`. Work only on the authorized prerequisite and stop before implementing the feature.
    - select the implementation model and, for managed resources and data sources, the package layout before choosing a template
 
 - Set up structure:
    - locate the service directory and nearby implementation pattern
    - identify required files such as resource, tests, utilities, docs, and registration changes
    - check the matching collection in `internal/provider/services.go` even for an existing service adding its first Framework operation. Follow `SupportedFrameworkServices()` through the matching hook to the receiver. Keep any required typed and untyped registrations.
-   - for a new service, follow `IMPL-WF-001D` from the starter through the service metadata and client `Build` path. Compare the generated providers, labelers, TeamCity services and website categories with their inputs. Report any generation not performed.
+   - follow the [new service and TeamCity example](../../instructions/implementation-guide.instructions.md#new-service-registration-and-teamcity). For registration-only work, stop after checking the service outputs and any required test overrides. For API onboarding, also trace the client through `Build` and verify both generated accessors. Report any generation or configuration checks not performed.
 
 - Implement core logic:
    - define model or schema with the required Azure properties

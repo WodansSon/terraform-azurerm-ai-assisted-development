@@ -254,9 +254,11 @@ A proven policy violation is an Issue even without a live failure. A specific ri
 
 Local and committed reviews check three paths independently:
 
-- **Provider exposure:** Follow the [registration](../.github/instructions/implementation-guide.instructions.md#provider-registration) from the provider to the actual operation. An Action factory in a service registered only for typed resources is unreachable. A service in several collections is not itself a duplicate. Check generated outputs against their sources, not an assumed list of changed files.
+- **Provider exposure:** Follow the [registration](../.github/instructions/implementation-guide.instructions.md#provider-registration) from the provider to the actual operation. A [first typed lookup](../.github/instructions/implementation-guide.instructions.md#ordinary-resources-and-data-sources-in-an-existing-service) is unreachable if only the untyped service list returns its service. Generated typed membership counts. An Action factory in a service registered only for typed resources is unreachable. A service in several collections is not itself a duplicate. Check generated outputs against their sources, not an assumed list of changed files.
 - **Azure client:** Trace the [configured client](../.github/instructions/implementation-guide.instructions.md#client-management-pattern) and its dependencies. A typed Terraform resource can use an ineligible Azure SDK. A helper can introduce a prohibited aggregate client import without the resource importing that package directly.
 - **List behavior:** Compare [query scope](../.github/instructions/implementation-guide.instructions.md#list-query-scope) with the enumeration API, including parent-only queries. A valid registration does not prove correct filtering, identity or state.
+
+For [new services](../.github/instructions/implementation-guide.instructions.md#new-service-registration-and-teamcity), distinguish registration for CI, API onboarding and the subsequent feature PR. An empty registration can enable TeamCity without exposing an operation. Check the generated service mapping even then; a handwritten override is only needed when the defaults do not fit.
 
 `companion-completeness` tracks registration and client checks. `identity-list-docs-tests` tracks query behavior. Neither check replaces the other uses of those classes.
 

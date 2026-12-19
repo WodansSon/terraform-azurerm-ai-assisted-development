@@ -66,8 +66,6 @@ Apply `IMPL-WF-001A` in the [implementation contract](./implementation-complianc
 | Action | `Actions()` → factory → `sdk.Action` | `Metadata`, `Configure`, `Schema` and `Invoke` |
 | Provider-defined function | Provider `Functions()` → factory → `function.Function` under `internal/provider/function/` | `Metadata` names it, `Definition` describes the signature and `Run` evaluates it |
 
-For example, suppose `SupportedResources()` already maps `azurerm_service_name` to `service_name.RegisterResource()` in `resources/service_name/`. Add a new same-name lookup as `service_name.DataSource{}` in `DataSources()`. Keep the managed resource untyped. Copying its callback pattern into `SupportedDataSources()` would violate `IMPL-WF-001` even in the correct package.
-
 #### Provider registration
 
 For `IMPL-WF-001D`, start at `internal/provider/services.go` and follow the **returned** registrations. On current AzureRM:
@@ -79,7 +77,35 @@ For `IMPL-WF-001D`, start at `internal/provider/services.go` and follow the **re
 | `framework/provider.go` via `SupportedFrameworkServices()` | `FrameworkResources()`, `FrameworkDataSources()` and `ListResources()` supply wrappers. `Actions()` and `EphemeralResources()` supply factories. |
 | `framework/provider.go` via `Functions()` | Function factories directly, without a service entry. |
 
-For example, an untyped parent can keep its `SupportedResources()` entry while its service adds a List and an Action. These are the two populated hooks in `registration.go`, not the complete `sdk.FrameworkServiceRegistration`:
+##### Ordinary resources and data sources in an existing service
+
+Suppose `SupportedResources()` maps `azurerm_service_name` to `service_name.RegisterResource()` in `resources/service_name/`. A new same-name lookup uses `service_name.DataSource{}` under `IMPL-WF-001`, not a callback in `SupportedDataSources()`. Keep the managed resource untyped. Check what `SupportedTypedServices()` returns under [IMPL-WF-001D]:
+
+| Existing registration | Change for the new lookup |
+| --- | --- |
+| Handwritten typed entry | Add the receiver to `DataSources()`. Keep the existing entries and both service registrations if mixed. |
+| Typed via `autoRegisteredTypedServices()` | Add the receiver to `DataSources()` without adding a handwritten service entry or editing `services_gen.go`. |
+| Untyped only | Complete the typed interface as shown below and add the existing service to `SupportedTypedServices()` in `internal/provider/services.go`. Keep `SupportedUntypedServices()` and the existing callbacks. |
+
+For the untyped-only case, reuse `Registration`, `Name()` and `WebsiteCategories()` in `registration.go`. If neither typed method exists, add:
+
+```go
+var _ sdk.TypedServiceRegistration = Registration{}
+
+func (Registration) DataSources() []sdk.DataSource {
+	return []sdk.DataSource{service_name.DataSource{}}
+}
+
+func (Registration) Resources() []sdk.Resource {
+	return []sdk.Resource{}
+}
+```
+
+For a first typed managed resource with a new name instead, return its receiver from `Resources()` and leave `DataSources()` empty if there are no typed lookups. Adding a field to an existing untyped implementation needs neither change.
+
+##### Framework registration alongside ordinary resources
+
+An untyped parent can keep its `SupportedResources()` entry while its service adds a List and an Action. These are the two populated hooks in `registration.go`, not the complete `sdk.FrameworkServiceRegistration`:
 
 ```go
 func (Registration) ListResources() []sdk.FrameworkListWrappedResource {
@@ -101,13 +127,22 @@ Compare three registrations of the same service under `IMPL-WF-001D`:
 
 An ephemeral factory returned by `EphemeralResources()` has the same Framework membership check. A function is different: if `NewExampleFunction` sets up a receiver whose `Metadata` returns `example` but the provider's `Functions()` omits `providerfunction.NewExampleFunction`, the function is unreachable. Adding the service to another collection cannot expose it.
 
-For a new typed service, start with `registration.go` and `client/client.go`. In `internal/clients/client.go`, follow the service import to the `Client` field and its initialization in `Build`. The starter's empty constructor does not configure an operation. Check the actual constructor signature and [client configuration](#client-management-pattern).
+##### New service registration and TeamCity
+
+Suppose `{{SERVICE_NAME}}` needs its first API client and Terraform data source. Under [IMPL-WF-001D], split the work by what each PR delivers:
+
+- **API onboarding PR:** In `registration.go`, implement `sdk.TypedServiceRegistration` with `Name()`, `WebsiteCategories()` and empty `Resources()` and `DataSources()`. Register the service through `SupportedTypedServices()`. In `client/client.go`, [configure the SDK client](#client-management-pattern). In `internal/clients/client.go`, add the import, `Client` field and initialization in `Build`, propagating any constructor error. Generate and verify the outputs below. The provider can now supply the client but does not expose the lookup.
+- **Feature PR after merge:** Add the [typed lookup](#typed-data-source-placement) to `DataSources()` with its tests and documentation. Regenerate outputs affected by the new type name. For a Framework operation, check the separate Framework path above.
+
+**Registration only:** If the request is just to enable TeamCity builds, register the empty service and its metadata, then generate and verify the service outputs. No Azure operation needs a client yet. Reuse that registration when onboarding the API; do not add a second provider entry.
 
 After `make generate`, compare the affected outputs with their inputs:
 
 - The service client field drives `internal/services/{{SERVICE_NAME}}/client/provider_gen.go` and `internal/clients/provider_gen.go`. A generated getter alone does not initialize the field.
-- The service generator reads typed and untyped registrations, not the Framework list. Check `Name()` against `.teamcity/components/generated/services.kt` and `WebsiteCategories()` against `website/allowed-subcategories`.
+- The service generator reads typed and untyped registrations, not the Framework list. Check `WebsiteCategories()` against `website/allowed-subcategories` and the package-to-`Name()` mapping in `.teamcity/components/generated/services.kt`.
 - Where `AssociatedGitHubLabel()` applies, check package paths in `.github/labeler-pull-request-triage.yml` and resource and data source name matching in `.github/labeler-issue-triage-generated.yml`. The similarly named `labeler-issue-triage.yml` holds static labels.
+
+TeamCity discovers builds from `generated/services.kt`, not from `.teamcity/components/settings.kt`. For example, given `"example" to "Example Service"`, leave `settings.kt` unchanged when the defaults work. If a verified test constraint requires serial execution, add `"example" to testConfiguration(parallelism = 1)` to `serviceTestConfigurationOverrides`. Use the package key, not `"Example Service"`. For regional restrictions, set `locationOverride` using verified test locations and rotation settings. An override cannot register a missing service. `make teamcity-test` checks the configuration, not Azure acceptance behavior.
 
 ### Typed Resource Structure Pattern
 
@@ -1308,6 +1343,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
+[IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
 
 [connector-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_models.go#L6
 [connector-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_read.go#L57

@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: two Issues for azurerm_example_widget. IMPL-WF-001: implement sdk.Resource and register via Resources(). IMPL-WF-001B: move the new implementation to resources/example_widget/. No finding for either single-purpose migration or the standalone lookup. Not ready to merge."
+  "notes": "Synthetic expectation: two Issues for azurerm_example_widget. IMPL-WF-001: implement sdk.Resource and register via Resources(). IMPL-WF-001B: move the new implementation to resources/example_widget/. Reuse the typed membership supplied by autoRegisteredTypedServices() and retain SupportedUntypedServices(). No finding for provider membership, either single-purpose migration or the standalone lookup. Not ready to merge."
 }

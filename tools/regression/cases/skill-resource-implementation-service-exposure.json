@@ -1,6 +1,6 @@
 {
   "id": "skill-resource-implementation-service-exposure",
-  "title": "Finish a new typed service and expose its first Action",
+  "title": "Plan service onboarding separately from the first data source and Action",
   "task": "resource-implementation",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -8,21 +8,24 @@
     "originKind": "synthetic-design",
     "originSummary": "A starter service has a data source and an Action factory but no provider wiring.",
     "whyItMattered": "Neither type can be used and the required client is never initialized.",
-    "genericCondition": "Service methods, provider membership and generated accessors are independent."
+    "genericCondition": "Empty CI registration, configured API access and Terraform exposure are distinct milestones."
   },
   "sanitized": true,
-  "description": "Finish a new service using the current typed starter. Name, WebsiteCategories and DataSources are populated. The five Framework hooks include Actions returning RegisterAction. The factory returns an Action pointer embedding sdk.ActionMetadata. Configure is empty; Invoke expects a.Client. The service constructor NewClient(o) returns a configured client and error. No provider collection, generated entry or aggregate field includes the service. A shared label is agreed. The service generator emits generated issue labels separately from static labels. Tests and docs are ready.",
+  "description": "Plan how to split a proposed single PR. It brings in a new service API, a data source and an Action. The typed starter in package example returns Name \"Example Service\", WebsiteCategories and the data source. The five Framework hooks include Actions returning RegisterAction. The factory returns an Action pointer embedding sdk.ActionMetadata. Configure is empty; Invoke expects a.Client. NewClient(o) returns a configured client and error. No provider collection, generated entry or aggregate field includes the service. A shared label is agreed. Generated issue labels are separate from static labels. TeamCity defaults work. Also explain what would change if the maintainer requested only empty CI registration and confirmed this service needs parallelism 1. Do not implement either plan.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/actions/operate/action.go", "internal/services/example/client/client.go"] },
   "expectedRules": ["IMPL-WF-001D", "IMPL-WF-006A"],
   "mustCatch": [
+    { "key": "onboard-first", "severity": "high", "description": "Separate the API and client onboarding PR with empty Terraform hooks from the feature PR after merge." },
+    { "key": "teamcity-registration", "severity": "high", "description": "Verify the generated example to Example Service mapping even for registration alone. In the constrained CI-only scenario use the package key example for the parallelism override in settings.kt." },
     { "key": "two-collections", "severity": "high", "description": "Add the service to both the typed and Framework paths; trace the Action factory to Invoke." },
     { "key": "configure-client", "severity": "high", "description": "Wire the provider import, field and Build path with errors. Delegate Action Configure to Defaults and use the service accessor on the configured receiver." },
     { "key": "generation", "severity": "medium", "description": "Map the agreed label, regenerate both client providers and check the generated labelers, services and categories." }
   ],
   "mustNotFlag": [
+    { "key": "unnecessary-setup", "description": "Do not require a settings override when defaults work, a client for empty CI registration alone or a separate empty-registration PR for every onboarding." },
     { "key": "unrelated-registration", "description": "Do not add an untyped entry, invent a unique label or hand-edit the static issue labeler." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["SupportedTypedServices", "SupportedFrameworkServices", "Defaults(ctx, req, resp)", "make generate", "labeler-issue-triage-generated.yml", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["onboarding PR", "feature PR", "SupportedTypedServices", "SupportedFrameworkServices", "Defaults(ctx, req, resp)", "make generate", "generated/services.kt", "settings.kt", "serviceTestConfigurationOverrides", "labeler-issue-triage-generated.yml", "Skill used: resource-implementation"] }
 }

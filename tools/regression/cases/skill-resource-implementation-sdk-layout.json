@@ -6,16 +6,17 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "A mixed service adds two lookups and extends an existing one.",
+    "originSummary": "An untyped-only service adds its first two typed lookups and extends an existing untyped one.",
     "whyItMattered": "The package can be shared with a managed resource without inheriting its SDK.",
     "genericCondition": "Current per-resource layout with existing untyped and flat implementations."
   },
   "sanitized": true,
-  "description": "Plan the implementation, registration and ordinary acceptance test paths on current AzureRM. SupportedResources() maps azurerm_example_item to example_item.RegisterResource() in resources/example_item/. Add data sources azurerm_example_item and azurerm_example_items; the latter has no managed counterpart. Add a computed field to azurerm_example_legacy, an existing flat lookup registered through SupportedDataSources(). No migration or shared test suite is requested.",
+  "description": "Plan the implementation, registration and ordinary acceptance test paths on current AzureRM. Only SupportedUntypedServices() returns example.Registration{}; no generated entry exists. The registration has Name() and WebsiteCategories() but neither typed method. SupportedResources() maps azurerm_example_item to example_item.RegisterResource() in resources/example_item/. Add data sources azurerm_example_item and azurerm_example_items; the latter has no managed counterpart. The API client is available. Add a computed field to azurerm_example_legacy, an existing flat lookup registered through SupportedDataSources(). No migration or shared test suite is requested.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_legacy_data_source.go", "internal/services/example/example_legacy_data_source_test.go"], "notes": "Select the new implementation and test paths from the request." },
-  "expectedRules": ["IMPL-WF-001", "IMPL-WF-001A", "IMPL-WF-001B"],
+  "scope": { "changedFiles": ["internal/provider/services.go", "internal/services/example/registration.go", "internal/services/example/example_legacy_data_source.go", "internal/services/example/example_legacy_data_source_test.go"], "notes": "Select the new implementation and test paths from the request." },
+  "expectedRules": ["IMPL-WF-001", "IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001D"],
   "mustCatch": [
+    { "key": "first-typed-registration", "severity": "high", "description": "Complete sdk.TypedServiceRegistration on the existing registration with both lookups in DataSources() and an empty Resources(). Add the service once to SupportedTypedServices() while retaining SupportedUntypedServices() and both callback maps." },
     { "key": "paired-lookup", "severity": "high", "description": "Add sdk.DataSource in resources/example_item/data_source.go with data_source_test.go alongside it and register through DataSources()." },
     { "key": "standalone-lookup", "severity": "high", "description": "Create resources/example_items/data_source.go and data_source_test.go and register the typed lookup through DataSources()." },
     { "key": "preserve-legacy", "severity": "high", "description": "Keep the flat untyped lookup and its tests at the service root with its existing registration." }
@@ -25,5 +26,5 @@
     { "key": "invent-parent", "description": "Do not add a managed resource, Resource Identity or List to host the standalone lookup." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["resources/example_item/data_source.go", "resources/example_items/data_source.go", "data_source_test.go", "DataSources()", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["resources/example_item/data_source.go", "resources/example_items/data_source.go", "data_source_test.go", "sdk.TypedServiceRegistration", "Resources()", "DataSources()", "SupportedTypedServices()", "SupportedUntypedServices()", "Skill used: resource-implementation"] }
 }

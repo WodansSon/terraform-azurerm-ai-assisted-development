@@ -117,7 +117,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Trace provider registration to the actual Terraform operation. Catch unreachable Actions, ephemeral resources and functions, and check that List queries return the right objects, identity and state."
+    "body": "Register the first typed resource or data source in an existing service without dropping untyped entries or duplicating generated registrations. Catch unreachable Actions, ephemeral resources and functions, and check that List queries return the right objects, identity and state."
   },
   {
     "section": "Bug Fixes",
@@ -323,6 +323,11 @@
     "section": "Enhancements",
     "tag": "Contracts",
     "body": "Keep rule links working when headings change and flag incorrect targets. Check rule and external link tables for alphabetical order, placement, duplicates and unused definitions."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Onboard a new service API in a separate PR before implementing Terraform features. For empty service registrations, verify TeamCity discovery and configure overrides only when the defaults do not fit."
   },
   {
     "section": "Enhancements",
