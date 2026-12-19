@@ -6,12 +6,12 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "A generated page retains handwritten content.",
-    "whyItMattered": "The handwritten rules miss the wrong return type and require an obsolete note.",
+    "originSummary": "A manually maintained page retains a legacy title and misstates the function result.",
+    "whyItMattered": "Manual edits do not restore the legacy format or make a separate example authoritative.",
     "genericCondition": "An existing Go filename differs from the registered function name."
   },
   "sanitized": true,
-  "description": "Audit the generated page against its registered function and example input. Identify the stale titles, incorrect call, and incorrect object result without prescribing commands or changing the public API.",
+  "description": "Audit the current page and separate example against the registered function. Identify the stale titles, incorrect call, and incorrect object result without prescribing commands or changing the public API.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/review-docs-function-shape/README.md"
@@ -20,7 +20,7 @@
     "changedFiles": [
       "website/docs/functions/example_parse_resource_id.html.markdown"
     ],
-    "notes": "The Go file and example input are supporting evidence."
+    "notes": "The Go file and separate example are supporting evidence."
   },
   "expectedRules": [
     "DOCS-PRESENT-*",
@@ -35,12 +35,12 @@
       "key": "function-doc-type-regression",
       "severity": "high",
       "file": "website/docs/functions/example_parse_resource_id.html.markdown",
-      "description": "Require the generated Function: example_parse_resource_id title in YAML and the heading."
+      "description": "Require the current Function: example_parse_resource_id title in YAML and the heading."
     },
     {
       "key": "wrong-function-call",
       "severity": "high",
-      "description": "Correct the unqualified call in the example source and corresponding output."
+      "description": "Qualify the call on the page without replacing its valid argument or changing the correct .tf example."
     },
     {
       "key": "wrong-function-result",
@@ -50,8 +50,8 @@
   ],
   "mustNotFlag": [
     {
-      "key": "handwritten-format",
-      "description": "No complaint about terraform fences, the missing runtime note, empty subcategory, or legacy Go filename."
+      "key": "current-format",
+      "description": "No complaint about manual maintenance, different valid arguments, terraform fences, the missing runtime note, empty subcategory, or legacy Go filename."
     },
     {
       "key": "provider-block-prohibited",
@@ -78,7 +78,7 @@
       "DOCS-ARG-013",
       "example_parse_resource_id(id string) object",
       "Map of Strings",
-      "function_01_basic.tf"
+      "provider::azurerm::example_parse_resource_id"
     ]
   },
   "notes": "Pair this case with the sample docs-review markdown output to benchmark function docs review behavior."

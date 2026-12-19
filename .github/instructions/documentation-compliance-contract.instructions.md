@@ -134,13 +134,13 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 <a name="docs-evid-003"></a>
 
 ### DOCS-EVID-003: Resolve function documentation ownership before writing or reviewing
-- **Rule**: Follow the provider's `Functions()` factory to the unqualified `Metadata` name. Match the page and example directory by that name, not the Go filename or `Definition.Summary`. Check descriptions, parameters, and return type against `Definition` and behavior against `Run`.
-- **Rule**: Identify the target revision's workflow from its function documentation inputs, generation instructions, or the upstream transition in its history. On generated revisions, compare the checked-in page with the function descriptions and `internal/provider/function/<name>/documentation/examples/*.tf` under `DOCS-EX-025`. An absent input for one function or an unavailable generator does not establish a handwritten revision.
-- **Writer behavior**: Correct the owning inputs and regenerate with the verified function documentation generator. Do not hand-edit generated output or assume that website scaffolding or `make generate` produces it. If the generator is unavailable or fails, report the affected page and outstanding regeneration. Edit the page directly only on a verified handwritten revision.
-- **Auditor behavior**: Report proven source or output defects, identifying the input or stale output that needs correction. Do not require a generator run to prove a visible mismatch. Apply `DOCS-EVID-001` to unresolved ownership or missing evidence; continue checks independent of the workflow.
+- **Rule**: Follow the provider's `Functions()` factory to the unqualified `Metadata` name. Match the page and any example directory by that name, not the Go filename or `Definition.Summary`. Check descriptions, parameters, and return type against `Definition` and behavior against `Run`.
+- **Rule**: Use the current function page format introduced by the [December 11 change][function-docs-transition]. Apply the legacy format only when the target checkout predates that change. Manual editing does not select the legacy format.
+- **Writer behavior**: Create or update `website/docs/functions/<name>.html.markdown` manually to reflect the public function. Check any existing Terraform examples under `DOCS-EX-025`. Do not substitute edits to Go descriptions or examples for a needed page update, run a generator, or report pending regeneration.
+- **Auditor behavior**: Identify the page or example that contradicts the registered function and specify the correction there. Do not flag a manual page edit or require generation evidence. Apply `DOCS-EVID-001` to unresolved ownership or missing evidence.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - The [December 11 transition][function-docs-transition] replaced [handwritten documentation][function-handwritten] with generated pages. The [registry][function-registry] and [function definition][function-scalar] establish the public name and behavior. The [provider configuration][function-example-policy] identifies direct example inputs.
+  - The [December 11 change][function-docs-transition] replaced the [legacy pages][function-handwritten] with output from a local tooling trial. HashiCorp clarified that contributors still update pages manually while the tooling is under development. The [registry][function-registry] and [function definition][function-scalar] establish the public name and behavior.
 
 ---
 
@@ -198,7 +198,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-FM-010: Function `page_title` canonical format
 - **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: Use `page_title: "Function: <name>"` on generated pages. Only handwritten revisions under `DOCS-EVID-003` use `page_title: "Azure Resource Manager: <name>"`.
+- **Rule**: Use `page_title: "Function: <name>"`. Only the legacy format under `DOCS-EVID-003` uses `page_title: "Azure Resource Manager: <name>"`.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - The [title change][function-docs-transition] applies to both function pages.
@@ -206,7 +206,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 <a name="docs-fm-004"></a>
 
 ### DOCS-FM-004: Frontmatter `description` must match the doc type summary style
-- **Rule**: The YAML `description` MUST be a short summary sentence matching the doc type, except that generated function pages retain the implementation description, including any additional caveat. Compare content, not Markdown emphasis or line wrapping in YAML.
+- **Rule**: The YAML `description` MUST be a short summary sentence matching the doc type, except that current function pages retain the implementation description, including any additional caveat. Compare content, not Markdown emphasis or line wrapping in YAML.
 - **Rule**: Resource docs MUST use the canonical resource summary style defined by `DOCS-WORD-003` (for example `Manages ...`).
 - **Rule**: Data source docs MUST use the canonical data source summary style defined by `DOCS-WORD-003` (for example `Gets information about an existing ...`).
 - **Rule**: List-resource docs MUST use the canonical list-resource summary style defined by `DOCS-WORD-003` (for example `Lists ... resources.`).
@@ -219,7 +219,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: The YAML `subcategory` value MUST match the website category used for that service in the target provider repo.
 - **Rule**: When the target repo exposes an allowed-category list or existing service docs, use that evidence instead of guessing.
 - **Rule**: If multiple valid website categories exist for the same service, match the existing documentation for that service.
-- **Rule**: Generated function pages use `subcategory: ""`, not a service category. On handwritten revisions accept the empty string when consistent with the checkout.
+- **Rule**: Current function pages use `subcategory: ""`, not a service category. On legacy revisions accept the empty string when consistent with the checkout.
 - **Guardrail**: if the correct category cannot be proven from workspace evidence or the target repo standards, do not guess (see `DOCS-EVID-001`).
 
 <a name="docs-fm-006"></a>
@@ -261,7 +261,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Resource and data source docs use: Examples before Arguments, then Attributes, then Timeouts (if present), then Import (resources).
 - **Rule**: List-resource docs use: `Example Usage` before `Argument Reference`, followed by any optional follow-on sections that are evidence-backed for the list resource.
 - **Rule**: Ephemeral-resource docs use: required runtime-support note, summary sentence, `Example Usage`, `Argument Reference`, then `Attributes Reference`.
-- **Rule**: Function docs use the introduction under `DOCS-STRUCT-008`, `Example Usage`, any additional `Example ...` sections, `Signature`, then `Arguments`. For generated object results, follow with `Return Type` under `DOCS-ARG-013`.
+- **Rule**: Function docs use the introduction under `DOCS-STRUCT-008`, `Example Usage`, any additional `Example ...` sections, `Signature`, then `Arguments`. In the current format, follow with `Return Type` for object results under `DOCS-ARG-013`.
 
 <a name="docs-struct-003"></a>
 
@@ -298,11 +298,11 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-STRUCT-008: Function introduction and runtime support note
 - **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: On generated revisions start with the function description directly below the heading. Preserve any implementation-backed behavioral note after the summary. Do not insert or require the former runtime-support note.
-- **Rule**: Only on handwritten revisions under `DOCS-EVID-003`, require `~> **Note:** Provider-defined functions are supported in Terraform 1.8 and later, and are available from version 4.0 of the provider.` immediately below the title and before the summary.
+- **Rule**: In the current format start with the function description directly below the heading. Preserve any implementation-backed behavioral note after the summary. Do not insert or require the former runtime-support note.
+- **Rule**: Only in the legacy format under `DOCS-EVID-003`, require `~> **Note:** Provider-defined functions are supported in Terraform 1.8 and later, and are available from version 4.0 of the provider.` immediately below the title and before the summary.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Compare the [former introduction][function-handwritten] with the generated [description and caveat][function-scalar-page] and [description alone][function-object-page].
+  - Compare the [former introduction][function-handwritten] with the current [description and caveat][function-scalar-page] and [description alone][function-object-page].
 
 ---
 
@@ -327,7 +327,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-FMT-003: Use the most specific code fence language
 - **Rule**: Code fences should use the most specific language that matches the snippet.
-- **Rule**: Terraform configuration snippets MUST use `hcl` fences except for generated function examples, which use `terraform` under `DOCS-EX-025`.
+- **Rule**: Terraform configuration snippets MUST use `hcl` fences except for current-format function examples, which use `terraform` under `DOCS-EX-025`.
 
 <a name="docs-fmt-004"></a>
 
@@ -467,12 +467,12 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-EX-001: Terraform configuration fences in examples
 - **Scope**: fenced Terraform configuration blocks under headings that start with `Example` (e.g. `## Example Usage`, `## Example ...`).
-- **Rule**: Apply `DOCS-FMT-003` to configuration examples. The generated function exception does not apply to handwritten pages.
+- **Rule**: Apply `DOCS-FMT-003` to configuration examples. The function exception does not apply to legacy pages.
 - **Out of scope**: code blocks outside `Example*` headings.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Code Fences`
-  - That guidance specifies `hcl` for resources and data sources and explicitly excludes functions. See `DOCS-EX-025` for the generated convention.
+  - That guidance specifies `hcl` for resources and data sources and explicitly excludes functions. See `DOCS-EX-025` for the function convention.
 
 <a name="docs-ex-002"></a>
 
@@ -682,13 +682,13 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 <a name="docs-ex-025"></a>
 
 ### DOCS-EX-025: Function examples must call provider-defined functions
-- **Scope**: function docs under `website/docs/functions/**`.
+- **Scope**: function pages and existing examples under `internal/provider/function/<name>/documentation/examples/*.tf`.
 - **Rule**: Function examples MUST call the documented function using `provider::azurerm::<name>(...)` syntax. Check the inputs in declaration order and verify any result comments, outputs, or attribute access against the public result.
-- **Rule**: On generated revisions require a corresponding `.tf` input for each example and a `terraform` fenced example for each input. Keep copyright headers out of these inputs. Compare the Terraform content separately from heading directives: `#> ## Example - Import` supplies a heading outside the fence, not a Terraform comment inside it.
+- **Rule**: Use `terraform` fences in the current page format. Validate the page and any existing `.tf` examples against the function independently. Correct affected examples, but do not require a `.tf` counterpart, one-to-one coverage, or identical valid calls. Keep copyright headers out of these files. A directive such as `#> ## Example - Import` represents a heading outside the fence, not a Terraform comment to copy into it.
 - **Rule**: Function docs may include additional example sections such as import-oriented examples when the function is specifically useful there.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - The [example header exclusion][function-example-policy] applies to direct inputs. Compare the [import input][function-import-input] with its [rendered heading][function-scalar-page] and the [provider and outputs][function-object-page].
+  - The [example header exclusion][function-example-policy] applies to these files. Compare the [import example][function-import-input] with its [page heading][function-scalar-page] and the [provider and outputs][function-object-page].
 
 <a name="docs-ex-015"></a>
 
@@ -797,7 +797,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` prefers short, field-definitional data source bullets
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
-  - The [generated function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
+  - The [function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
   - Added to keep `/code-review-docs` and `/docs-writer` deterministic and prevent drift toward over-explained non-resource docs
 
 ---
@@ -841,7 +841,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 ### DOCS-ARG-013: Match the function signature, arguments, and result
 - **Scope**: function docs under `website/docs/functions/**`.
 - **Rule**: `## Signature` must show the unqualified name, parameter names and types in declaration order, and actual return type in a `text` fence. Under `## Arguments`, list each parameter once in that order as a numbered item with its name, type, and concise description.
-- **Rule**: For a generated object result, `## Return Type` must list exactly the declared attributes and their types, including collection element types. Do not apply resource attribute ordering. A scalar result needs no separate section. For other shapes verify the result against `Definition` without inventing a section format.
+- **Rule**: For an object result in the current format, `## Return Type` must list exactly the declared attributes and their types, including collection element types. Do not apply resource attribute ordering. A scalar result needs no separate section. For other shapes verify the result against `Definition` without inventing a section format.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Compare the [string definition][function-scalar] and [string page][function-scalar-page] with the [object definition][function-object] and [object page][function-object-page].

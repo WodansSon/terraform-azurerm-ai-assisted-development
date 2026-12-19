@@ -5,7 +5,7 @@ description: Route documentation work to the docs-writer Agent Skill and require
 
 # AI skill routing (documentation)
 
-When editing `website/docs/**/*.html.markdown` or function documentation inputs under `internal/provider/function/*/documentation/examples/*.tf`, you must consult and follow the docs-writer skill definition in:
+When editing `website/docs/**/*.html.markdown` or function examples under `internal/provider/function/*/documentation/examples/*.tf`, you must consult and follow the docs-writer skill definition in:
 
 - `.github/skills/docs-writer/SKILL.md`
 

@@ -254,7 +254,7 @@ For a new [Action][impl-actions], both review modes check the invocation tests, 
 
 For a new [provider-defined function][impl-functions], [IMPL-WF-005] distinguishes the implementation filename from the public name. A filename mismatch alone gets a non-blocking Observation only for new functions. Missing documentation or Terraform unit coverage blocks review even if the factory is also missing.
 
-For [generated function documentation][docs-functions], compare the registered function, Terraform example inputs, and checked-in page even if only one changed. A stale signature or incorrect object member type blocks review. A `terraform` example fence, a scalar result without `Return Type`, and the absence of the old runtime note are not defects. Apply the handwritten format only on revisions that use it.
+Contributors update [function documentation][docs-functions] manually. Compare the page and any existing `.tf` examples independently with the registered function, even if only one changed. A stale signature or incorrect object member type blocks review. A missing `.tf` counterpart or different valid example does not. Current pages retain `terraform` fences, omit the old runtime note and need no `Return Type` for a scalar.
 
 ### `REVIEW-SCOPE-005C`
 

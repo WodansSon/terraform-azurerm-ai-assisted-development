@@ -213,7 +213,7 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
    - implementation target: apply `IMPL-WF-005` in `internal/provider/function/`, distinguishing new files from maintenance
    - registration target: follow the [provider's `Functions()` factory][impl-functions] to the unqualified `Metadata` name and check uniqueness
    - evaluation target: compare `Definition` with argument order, result shape and `function.FuncError` handling in `Run`. Trace helpers for purity instead of wiring a service client.
-   - docs and test targets: follow [docs-writer](../docs-writer/SKILL.md) for function documentation inputs and the page under `website/docs/functions/`. Match the signature and call in the `TEST-WF-005` unit tests.
+   - docs and test targets: follow [docs-writer](../docs-writer/SKILL.md) to write the page under `website/docs/functions/` manually and check any existing Terraform examples. Match the signature and call in the `TEST-WF-005` unit tests.
 
 ## Implementation checklist
 

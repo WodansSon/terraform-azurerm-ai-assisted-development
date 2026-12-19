@@ -7,11 +7,11 @@
   "pass": true,
   "overallScore": 100,
   "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
-  "findings": { "caught": ["correct-source", "regeneration-outstanding", "legacy-only"], "missed": [], "falsePositives": [] },
+  "findings": { "caught": ["correct-source", "manual-page", "legacy-only"], "missed": [], "falsePositives": [] },
   "severityChecks": { "matched": 3, "total": 3 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: remove the copyright header from function_01_output.tf and use provider::azurerm::example_label(\"item\", \"blue\") for item:blue. DOCS-EVID-003: website/docs/functions/example_label.html.markdown still needs regeneration; no verified generator is available. Preserve the behavioral caveat, terraform fence and scalar signature. Only the older handwritten checkout uses Azure Resource Manager: example_label, the Terraform 1.8/provider 4.0 runtime note and hcl fence.\nPreflight complete: yes\nSkill used: docs-writer"
+  "notes": "Synthetic expectation: manually update website/docs/functions/example_label.html.markdown and function_01_output.tf to call provider::azurerm::example_label(\"item\", \"blue\") for item:blue. Remove the copyright header from the .tf file. Preserve the behavioral caveat, terraform fence and scalar signature. Only the pre-transition checkout uses Azure Resource Manager: example_label, the Terraform 1.8/provider 4.0 runtime note and hcl fence.\nPreflight complete: yes\nSkill used: docs-writer"
 }

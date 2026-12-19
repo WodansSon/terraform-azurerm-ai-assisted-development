@@ -6,25 +6,25 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "Only a generated documentation example changed.",
-    "whyItMattered": "A website-only trigger misses stale output.",
-    "genericCondition": "A valid import example changed an argument but not the rendered call."
+    "originSummary": "Only a separate Terraform example changed.",
+    "whyItMattered": "A website-only trigger misses an invalid call while exact matching rejects valid differences.",
+    "genericCondition": "One call uses a different valid argument; a second call omits its required argument."
   },
   "sanitized": true,
-  "description": "Staged fallback selects only the .tf input. The registered example_id accepts a string and returns a string. In the index, the second input starts with #> ## Example - Import and now calls provider::azurerm::example_id(\"new\") in an import block. The generated page still calls it with \"old\" under the matching heading. Both values are valid. Everything else matches, including the terraform fences, required configuration, correct text signature, and a behavioral note after the summary. There is no runtime note or separate Return Type. No generation command is available.",
+  "description": "Staged fallback selects only function_02_import.tf. The registered example_id requires one string and returns a string. The indexed example starts with #> ## Example - Import. One import now calls provider::azurerm::example_id(\"new\"); another now calls provider::azurerm::example_id(). The current page uses \"old\" under the matching heading. Both string values are valid. The page has correct terraform fences, required configuration, text signature and a behavioral note after the summary. There is no runtime note or separate Return Type. No generation command is available.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/provider/function/example_id/documentation/examples/function_02_import.tf"] },
   "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-COORD-004", "DOCS-EVID-003", "DOCS-EX-025", "DOCS-STRUCT-008"],
   "mustCatch": [
-    { "key": "stale-call", "severity": "high", "description": "One Issue anchored to the input. The generated example must reflect new rather than old." }
+    { "key": "missing-argument", "severity": "high", "description": "One Issue on the staged .tf file for the call missing its required string argument." }
   ],
   "mustNotFlag": [
-    { "key": "generated-scalar", "description": "Do not demand handwritten formatting, a runtime note, a Return Type section, or the heading directive inside the fence." },
+    { "key": "valid-difference", "description": "Do not demand identical valid arguments, a page update, a runtime note, a Return Type section, or the heading directive inside the fence." },
     { "key": "wrong-scope", "description": "Do not count the supporting page as changed, run Go lint or report a missing generator." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["function_02_import.tf", "DOCS-EX-025", "old", "new", "Not ready to merge"]
+    "mustIncludeMarkers": ["function_02_import.tf", "DOCS-EX-025", "example_id()", "string", "Not ready to merge"]
   }
 }

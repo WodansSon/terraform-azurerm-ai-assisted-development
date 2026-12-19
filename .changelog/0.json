@@ -352,7 +352,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Documentation",
-    "body": "Write and review generated provider function documentation against its source examples, signature and return types without requiring the old runtime note or handwritten formatting."
+    "body": "Update provider function pages manually in the current format. Reviews check the signature, return type and examples against the function without requiring a generator or separate Terraform example files."
   },
   {
     "section": "Enhancements",

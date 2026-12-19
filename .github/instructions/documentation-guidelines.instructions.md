@@ -116,17 +116,9 @@ Companion guidance:
 
 ## Function Documentation Guidance
 
-Under `DOCS-EVID-003`, follow `Functions()` through its factory to `Metadata`. Suppose the [label function][impl-functions] is registered as `example_resource_label`. Even if an older Go file is named `labels.go`, the public name identifies both the example directory and the page.
+Under `DOCS-EVID-003`, follow `Functions()` through its factory to `Metadata`. Suppose the [label function][impl-functions] is registered as `example_resource_label`. Even if an older Go file is named `labels.go`, the public name identifies the page and any existing example directory.
 
-**String result.** On a generated revision, put this input in `internal/provider/function/example_resource_label/documentation/examples/function_01_output.tf` without a license header (`DOCS-EX-025`):
-
-```hcl
-output "label" {
-  value = provider::azurerm::example_resource_label("item", "blue")
-}
-```
-
-Compare `website/docs/functions/example_resource_label.html.markdown` with the input and the descriptions in `Definition`. This illustrates the expected output, not a template to paste over the generated page:
+**String result.** Write `website/docs/functions/example_resource_label.html.markdown` directly, using the descriptions in `Definition` and the behavior of `Run`. This is the current page format even when there is no separate Terraform example file:
 
 ````markdown
 ---
@@ -161,9 +153,11 @@ example_resource_label(kind string, name string) string
 2. `name` (String) Resource name.
 ````
 
-The result is `item:blue`. Reversing two strings still gives a valid call but changes the result. A behavioral caveat in `MarkdownDescription` follows the summary, not the parameter list. The generated YAML can retain the caveat without bold text (`DOCS-FM-004`, `DOCS-STRUCT-008`).
+The result is `item:blue`. Reversing two strings still gives a valid call but changes the result. A behavioral caveat in `MarkdownDescription` follows the summary, not the parameter list. The YAML can retain the caveat without bold text (`DOCS-FM-004`, `DOCS-STRUCT-008`).
 
-**Object result.** Suppose a different function returns `name` as a string and `labels` as a map of strings. Its generated reference ends as follows (`DOCS-ARG-013`):
+If `internal/provider/function/example_resource_label/documentation/examples/function_01_output.tf` exists, check its call and result too (`DOCS-EX-025`). A call with `"item", "green"` returning `item:green` is valid alongside the page above. A comment claiming `item:blue` for that call needs correcting in the `.tf` file, not a change to the page.
+
+**Object result.** Suppose a different function returns `name` as a string and `labels` as a map of strings. Its reference ends as follows (`DOCS-ARG-013`):
 
 ````markdown
 ## Signature
@@ -186,7 +180,7 @@ The function returns an object with the following attributes:
 
 An output can read `local.parsed.name` from this object. The same expression would be incorrect for the string result above. For a separate import scenario, a leading `#> ## Example - Import` in `function_02_import.tf` becomes a heading before its Terraform block, not a resource `Import` section.
 
-On a verified handwritten revision, edit the page in place using `DOCS-FM-010`, `DOCS-STRUCT-008`, and `DOCS-EX-001`. An unavailable generator on a generated revision is not a reason to switch formats.
+For a checkout predating the format change, use the legacy title, runtime note, and fences under `DOCS-FM-010`, `DOCS-STRUCT-008`, and `DOCS-EX-001`. Both formats are edited manually.
 
 ### Mandatory HashiCorp docs style enforcement
 

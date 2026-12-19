@@ -124,7 +124,7 @@ Also record the **doc type** from the path:
 - Open the relevant registration/implementation files until you find the Terraform schema definition.
 - For list-resource docs, follow the service's list registration to the implementation and its base resource. Verify the list query config schema there rather than assuming a service-root filename.
 - For ephemeral-resource docs, follow the service's `EphemeralResources()` entry through its factory to the implementing receiver, including receivers in resource subpackages. Locate its `Schema` and `Open` methods.
-- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under `DOCS-EVID-003`. Locate the receiver and tests independently of the filename. Identify the revision's documentation workflow and any example inputs.
+- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under `DOCS-EVID-003`. Locate the receiver and tests independently of the filename. Identify the revision's page format and any existing Terraform examples.
 - Record the schema file path(s) used.
 
 If you cannot find the schema, say so explicitly and continue with a docs-only standards review.
@@ -146,8 +146,8 @@ Ephemeral-resource specialization (mandatory):
 - For ephemeral-resource docs, validate the `ephemeral "azurerm_<name>" ...` examples against the ephemeral resource schema and any implementation-backed behavior proven by `Open(...)`.
 
 Function specialization (mandatory):
-- Compare the [function page and inputs][docs-functions] statically. Check the title and introduction under `DOCS-FM-010` and `DOCS-STRUCT-008`. Compare the signature, numbered arguments, and object attributes with `Definition` under `DOCS-ARG-013`, not resource ordering rules.
-- Under `DOCS-EX-025`, check every example against the registered call and `Run`. For generated pages compare source headings and Terraform content with the rendered examples. Direct fixes to the erroneous source or identify the stale output if the input is already correct. Do not prescribe tool commands.
+- Check the [function page and examples][docs-functions] statically. Check the title and introduction under `DOCS-FM-010` and `DOCS-STRUCT-008`. Compare the signature, numbered arguments, and object attributes with `Definition` under `DOCS-ARG-013`, not resource ordering rules.
+- Under `DOCS-EX-025`, check the page examples and any existing `.tf` examples independently against the registered call and `Run`. Direct fixes to the inaccurate content, not a generator.
 
 **Mandatory: validate every example input (not just `name`)**
 - Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under `DOCS-EX-004`, `DOCS-EX-017`, and `DOCS-EX-021`, not against provider schema keys.

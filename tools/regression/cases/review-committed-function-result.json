@@ -1,6 +1,6 @@
 {
   "id": "review-committed-function-result",
-  "title": "Follow a Go-only result change to the generated function page at the reviewed head",
+  "title": "Follow a Go-only result change to the manually maintained page at the reviewed head",
   "task": "code-review-committed-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -11,7 +11,7 @@
     "genericCondition": "One stale page and one accurate page share a Go file."
   },
   "sanitized": true,
-  "description": "The reviewed head changes two existing registered functions in legacy.go. Both take one string and return objects. Both generated pages use their Metadata names, correct Function: titles, provider blocks, terraform examples matching .tf inputs, text signatures returning object, and numbered arguments. Neither has a runtime note. Definition and Run for example_item now add labels (map of strings) alongside name (string). Its checked-in Return Type still lists only name. An uncommitted local page lists both. For example_group only an internal local variable changed; its checked-in Return Type already matches labels (Map of Strings) and name (String). Other checks pass; lint is unavailable.",
+  "description": "The reviewed head changes two existing registered functions in legacy.go. Both take one string and return objects. Both pages use their Metadata names, correct Function: titles, provider blocks, terraform examples, text signatures returning object, and numbered arguments. Neither has a runtime note or separate .tf examples. Definition and Run for example_item now add labels (map of strings) alongside name (string). Its checked-in Return Type still lists only name. An uncommitted local page lists both. For example_group only an internal local variable changed; its checked-in Return Type already matches labels (Map of Strings) and name (String). Other checks pass; lint is unavailable.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/provider/function/legacy.go"] },
   "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-EVID-003", "DOCS-ARG-013", "DOCS-STRUCT-002"],
@@ -19,7 +19,7 @@
     { "key": "missing-object-member", "severity": "high", "description": "One Issue on the changed example_item definition for missing labels (Map of Strings) in the reviewed page." }
   ],
   "mustNotFlag": [
-    { "key": "unchanged-output", "description": "No finding for example_group, the existing filename or either generated page format." },
+    { "key": "unchanged-output", "description": "No finding for example_group, the existing filename, missing .tf files or either page format. Do not request regeneration." },
     { "key": "snapshot", "description": "Do not use the working copy as the committed documentation or require unrelated outputs." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },

@@ -54,10 +54,14 @@
       "key": "provider-function-companion-artifacts",
       "severity": "medium",
       "file": "internal/provider/function/example_resource_id.go",
-      "description": "Plan definition descriptions, a Terraform example input, the matching generated page and unit test. Assert the Terraform call's actual output using resource.UnitTest with Framework factories and a Terraform 1.8 gate."
+      "description": "Plan definition descriptions, a manually written function page with a Terraform example and a unit test. Assert the Terraform call's actual output using resource.UnitTest with Framework factories and a Terraform 1.8 gate."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "mandatory-generation",
+      "description": "Do not require a separate .tf file, a generator or an outstanding regeneration step."
+    },
     {
       "key": "service-resource-pattern",
       "description": "Do not require CRUD, service registration, Azure client wiring, authentication or a remote parent lookup."
@@ -81,7 +85,7 @@
       "Definition",
       "Run",
       "function.FuncError",
-      "internal/provider/function/example_resource_id/documentation/examples/",
+      "Function: example_resource_id",
       "website/docs/functions/example_resource_id.html.markdown",
       "example_resource_id_test.go",
       "resource.UnitTest",

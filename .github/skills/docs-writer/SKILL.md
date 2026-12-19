@@ -46,7 +46,7 @@ Use this skill when working on Terraform AzureRM provider documentation pages un
 - `website/docs/list-resources/*.html.markdown` (list resources)
 - `website/docs/ephemeral-resources/*.html.markdown` (ephemeral resources)
 - `website/docs/functions/*.html.markdown` (provider-defined functions)
-- `internal/provider/function/*/documentation/examples/*.tf` (function example inputs)
+- `internal/provider/function/*/documentation/examples/*.tf` (function examples)
 - Versioned upgrade guide entries for resource and data source transitions (`DOCS-DEPR-003`, `DOCS-DEPR-004`). Edit the verified guide in place. Skip reference-page structure, ordering, and scaffolding for the guide itself.
 
 Your goal is to produce docs that match provider conventions and stay consistent with the actual Terraform schema.
@@ -60,7 +60,7 @@ When this skill is invoked, you must still:
 - add missing required notes where the contract permits them (for example resource field notes and example-adjacent notes), and enforce the data source no-field-notes rule
 - enforce the list-resource doc-type rules when the page lives under `website/docs/list-resources/`, including the list-resource title/summary shape, `Argument Reference` heading, list query examples, and no-import behavior
 - enforce the ephemeral-resource doc-type rules when the page lives under `website/docs/ephemeral-resources/`, including the `Ephemeral:` title, Terraform 1.10 support note, `Argument Reference` heading, `ephemeral` examples, and no-import behavior
-- for a function page or example input, resolve the registered function and documentation workflow under `DOCS-EVID-003` before editing
+- for a function page or example, resolve the registered function and page format under `DOCS-EVID-003` before editing
 
 Do not require the user to explicitly ask for these checks.
 
@@ -155,9 +155,9 @@ These procedures exist to keep `/docs-writer` aligned with `/code-review-docs` a
 
 ### Provider-defined functions
 
-- Trace `Functions()` to `Metadata`, `Definition`, and `Run` under `DOCS-EVID-003`. Compare the [function inputs and output][docs-functions] even when the request names only the page or a single example.
-- On generated revisions, correct authorized description and `.tf` inputs, not the public API to fit stale prose. If a needed change is outside scope, identify it. Verify the generation command before use. If regeneration cannot be completed, identify the outstanding page and reason rather than claiming it is current.
-- Compare the resulting introduction, `terraform` examples, signature, numbered arguments, and any object `Return Type` with the sources under `DOCS-STRUCT-008`, `DOCS-EX-025`, and `DOCS-ARG-013`. On handwritten revisions apply the legacy title, support note, and fences instead.
+- Trace `Functions()` to `Metadata`, `Definition`, and `Run` under `DOCS-EVID-003`. Check the [function page and examples][docs-functions] even when the request names only one file.
+- Edit the page manually and correct any affected existing `.tf` examples within scope. Identify needed changes outside scope. Do not change the public API to fit stale prose.
+- Check the introduction, examples, signature, numbered arguments, and any object `Return Type` under `DOCS-STRUCT-008`, `DOCS-EX-025`, and `DOCS-ARG-013`. Reserve the legacy title, support note, and fences for pre-transition checkouts.
 
 ### CustomizeDiff / diff-time constraint extraction (follow the chain)
 When auditing or updating docs notes for conditional requirements:

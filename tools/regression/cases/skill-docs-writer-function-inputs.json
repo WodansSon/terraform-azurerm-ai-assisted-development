@@ -1,28 +1,28 @@
 {
   "id": "skill-docs-writer-function-inputs",
-  "title": "Correct generated function inputs without inventing a regeneration command",
+  "title": "Edit the current function page manually without reverting its format",
   "task": "docs-writer",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "The current checkout has generated function pages and example sources but no verified function generator.",
-    "whyItMattered": "Editing the page alone loses the correction on regeneration.",
+    "originSummary": "A tooling trial produced the current format, but contributors maintain the pages manually.",
+    "whyItMattered": "Correcting only the separate example leaves the public call wrong.",
     "genericCondition": "Two string arguments are supplied in reverse order."
   },
   "sanitized": true,
-  "description": "Fix the example that should return item:blue. Functions() registers the receiver in labels.go as example_label. Definition declares kind then name, both strings. Run joins them with a colon. The only example source includes a copyright header and calls provider::azurerm::example_label(\"blue\", \"item\") in an output. The generated page reproduces both. Its title is Function: example_label, its terraform fence and text signature are correct, and its introduction preserves a behavioral caveat from MarkdownDescription without a version note. No function generator command is available. A separate older checkout is confirmed handwritten. Explain the title, note and example fence appropriate there without modifying it.",
+  "description": "Fix the page and existing example that should return item:blue. Functions() registers the receiver in labels.go as example_label. Definition declares kind then name, both strings. Run joins them with a colon. Both the page and function_01_output.tf call provider::azurerm::example_label(\"blue\", \"item\"). The .tf file also has a copyright header. The page came from a local tooling trial. Its title is Function: example_label, its terraform fence and text signature are correct, and its introduction preserves a behavioral caveat without a version note. No generator is available. A separate checkout predates the format change. Explain its title, note and fence without modifying it.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/provider/function/example_label/documentation/examples/function_01_output.tf"] },
+  "scope": { "changedFiles": ["website/docs/functions/example_label.html.markdown", "internal/provider/function/example_label/documentation/examples/function_01_output.tf"] },
   "expectedRules": ["DOCS-EVID-003", "DOCS-EX-025", "DOCS-FM-010", "DOCS-STRUCT-008", "DOCS-EX-001", "DOCS-ARG-013"],
   "mustCatch": [
     { "key": "correct-source", "severity": "high", "description": "Remove the header and correct the argument order in the .tf input." },
-    { "key": "regeneration-outstanding", "severity": "high", "description": "Identify the page awaiting regeneration and the missing generator without hand-editing output or claiming completion." },
-    { "key": "legacy-only", "severity": "high", "description": "Reserve the older page_title, runtime note and hcl example fence for the verified handwritten revision." }
+    { "key": "manual-page", "severity": "high", "description": "Correct the argument order directly in the website page and verify the result is item:blue." },
+    { "key": "legacy-only", "severity": "high", "description": "Reserve the older page_title, runtime note and hcl example fence for the pre-transition revision." }
   ],
   "mustNotFlag": [
-    { "key": "format", "description": "Do not require a Return Type section, change the generated fence, remove the caveat or restore the runtime note on the generated page." },
-    { "key": "generator-guess", "description": "Do not assume make generate or the resource scaffold handles functions." }
+    { "key": "format", "description": "Do not require a Return Type section, change the current fence, remove the caveat or restore the runtime note on the current page." },
+    { "key": "generator-guess", "description": "Do not run or require a generator, defer the page edit or report pending regeneration." }
   ],
   "expectedTools": {},
   "outputChecks": { "mustIncludeMarkers": ["function_01_output.tf", "provider::azurerm::example_label(\"item\", \"blue\")", "website/docs/functions/example_label.html.markdown", "Azure Resource Manager: example_label", "Preflight complete: yes", "Skill used: docs-writer"] }

@@ -291,7 +291,7 @@ func (p *azureRmFrameworkProvider) Functions(_ context.Context) []func() functio
 
 `Metadata` supplies the lookup key. Changing the filename or `Definition.Summary` cannot fix a duplicate name. A local parser can implement a pure transformation; fetching the current label from Azure cannot. If evaluation fails, set `resp.Error` with `function.NewFuncError` using a safe message and return before setting a result.
 
-In `example_resource_label_test.go`, use `resource.UnitTest` with the Framework provider factory and a Terraform 1.8 gate under `TEST-WF-005`. Assert the output of the call above, not just that both arguments were accepted. Reversing the two strings still type-checks but produces `"blue:item"`. Compare the [Terraform example input and generated page][docs-functions] with the same call, descriptions, and result.
+In `example_resource_label_test.go`, use `resource.UnitTest` with the Framework provider factory and a Terraform 1.8 gate under `TEST-WF-005`. Assert the output of the call above, not just that both arguments were accepted. Reversing the two strings still type-checks but produces `"blue:item"`. Update the [function page][docs-functions] manually and check any existing Terraform examples against the signature and behavior.
 
 <a name="impl-new-service"></a>
 
