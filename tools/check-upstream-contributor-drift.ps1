@@ -218,21 +218,10 @@ function Get-TrackedTopicMetadata {
         }
 }
 
-function Get-CandidateMarkdownFiles {
-    $files = @()
-
-    foreach ($root in $markdownRoots) {
-        if (Test-Path -LiteralPath $root) {
-            $files += Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.md
-        }
-    }
-
-    $files | Sort-Object FullName -Unique
-}
-
 function Get-TopicMatchesFromText {
     param(
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string] $Text
     )
 
@@ -240,32 +229,41 @@ function Get-TopicMatchesFromText {
 
     [regex]::Matches($Text, $pattern) |
         ForEach-Object { Convert-ToCanonicalUpstreamTopicUrl -Reference $_.Value } |
-        Where-Object { $null -ne $_ } |
-        Sort-Object -Unique
+        Where-Object { $null -ne $_ }
 }
 
-function Get-LocalTopicFileReferences {
-    Get-CandidateMarkdownFiles | ForEach-Object {
-        $file = $_
-        $text = Get-Content -LiteralPath $file.FullName -Raw
-        $repoRelativePath = Convert-ToRepoRelativePath -FullPath $file.FullName
+function Get-CitationText {
+    param([string] $Content)
 
-        Get-TopicMatchesFromText -Text $text | ForEach-Object {
-            [pscustomobject]@{
-                file = $repoRelativePath
-                topicPath = $_
+    if (-not $Content.Contains(']:')) {
+        return $Content
+    }
+
+    # Count destinations at their Markdown uses, never at the definition table.
+    # Preserve line numbers for reporting, including multi-line definitions.
+    $document = (ConvertFrom-Markdown -InputObject $Content).Tokens
+    $lines = $Content -split '\r?\n'
+    foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        if ($node -is [Markdig.Syntax.LinkReferenceDefinition] -and $node.Label) {
+            $definition = $Content.Substring($node.Span.Start, $node.Span.Length)
+            $last = $node.Line + [regex]::Matches($definition, '\n').Count
+            for ($i = $node.Line; $i -le $last; $i++) {
+                $lines[$i] = ''
             }
         }
+        elseif ($node -is [Markdig.Syntax.Inlines.LinkInline] -and $node.Reference) {
+            $lines[$node.Line] += " ($($node.Url))"
+        }
     }
+    return $lines -join "`n"
 }
 
 function Get-RuleInventory {
-    param([System.IO.FileInfo[]] $Files)
+    param([object[]] $Files)
 
     $Files | ForEach-Object {
-        $file = $_
-        $lines = Get-Content -LiteralPath $file.FullName
-        $repoRelativePath = Convert-ToRepoRelativePath -FullPath $file.FullName
+        $lines = $_.text -split '\r?\n'
+        $repoRelativePath = $_.file
         $startIndexes = @()
 
         for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -309,7 +307,7 @@ function Get-RuleInventory {
                 for ($i = $evidenceIndex + 1; $i -lt $section.Count; $i++) {
                     $line = $section[$i]
 
-                    if ($line -match '^\s+-\s+') {
+                    if ($line -match '^\s+-\s+' -or ($evidenceLines.Count -gt 0 -and $line -match '^\s{4,}\S')) {
                         $evidenceLines += $line.Trim()
                         continue
                     }
@@ -394,43 +392,21 @@ $markdownFiles = @(& {
             Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.md
         }
     }
-} | Sort-Object FullName -Unique)
-$markdownFilePaths = @($markdownFiles | Where-Object { $null -ne $_ -and $null -ne $_.FullName } | ForEach-Object { $_.FullName })
-$localTopicFileReferences = @()
-if ($markdownFilePaths.Count -gt 0 -and (Get-Command rg -ErrorAction SilentlyContinue)) {
-    Push-Location $repoRoot
-    try {
-        $pattern = 'https://github\.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/[^)\s]+\.md|https://raw\.githubusercontent\.com/hashicorp/terraform-provider-azurerm/main/contributing/topics/[^)\s]+\.md|hashicorp/terraform-provider-azurerm/contributing/topics/[^)\s]+\.md|contributing/topics/[^)\s]+\.md|topics/[^)\s]+\.md'
-        $localTopicFileReferences = @(& {
-            & rg --no-heading -n -o $pattern .github docs
-        } | ForEach-Object {
-            if ($_ -match '^(?<file>[^:]+):(?<line>\d+):(?<topic>.+)$') {
-                $topicPath = Convert-ToCanonicalUpstreamTopicUrl -Reference $matches.topic
-                if ($null -ne $topicPath) {
-                    [pscustomobject]@{
-                        file = ($matches.file -replace '\\', '/')
-                        topicPath = $topicPath
-                    }
-                }
-            }
-        })
+} | Sort-Object FullName -Unique | ForEach-Object {
+    [pscustomobject]@{
+        file = Convert-ToRepoRelativePath -FullPath $_.FullName
+        text = Get-CitationText -Content (Get-Content -LiteralPath $_.FullName -Raw)
     }
-    finally {
-        Pop-Location
-    }
-}
-elseif ($markdownFilePaths.Count -gt 0) {
-    $pattern = 'https://github\.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/[^)\s]+\.md|https://raw\.githubusercontent\.com/hashicorp/terraform-provider-azurerm/main/contributing/topics/[^)\s]+\.md|hashicorp/terraform-provider-azurerm/contributing/topics/[^)\s]+\.md|contributing/topics/[^)\s]+\.md|topics/[^)\s]+\.md'
-    $localTopicFileReferences = @(Select-String -Path $markdownFilePaths -Pattern $pattern -AllMatches | ForEach-Object {
-        $repoRelativePath = Convert-ToRepoRelativePath -FullPath $_.Path
-        foreach ($topicPath in @($_.Matches | ForEach-Object { Convert-ToCanonicalUpstreamTopicUrl -Reference $_.Value } | Where-Object { $null -ne $_ } | Sort-Object -Unique)) {
-            [pscustomobject]@{
-                file = $repoRelativePath
-                topicPath = $topicPath
-            }
+})
+$localTopicFileReferences = @($markdownFiles | ForEach-Object {
+    $file = $_.file
+    foreach ($topicPath in Get-TopicMatchesFromText -Text $_.text) {
+        [pscustomobject]@{
+            file = $file
+            topicPath = $topicPath
         }
-    })
-}
+    }
+})
 $ruleInventory = @(Get-RuleInventory -Files $markdownFiles)
 $dynamicRuleTopicReferences = @($ruleInventory | Where-Object { $_.evidenceTopicPaths.Count -gt 0 })
 $localTopicFileReferencesByPath = @()
@@ -542,9 +518,9 @@ $sourceResults = Get-SourceDriftResults -Sources @($manifest.sources) | ForEach-
     elseif (-not [string]::IsNullOrWhiteSpace($source.referenceUrl)) {
         $referenceUrls = @($source.referenceUrl, $source.rawUrl) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique
         $referencedFiles = @($markdownFiles | Where-Object {
-            $text = Get-Content -LiteralPath $_.FullName -Raw
+            $text = $_.text
             @($referenceUrls | Where-Object { $text.Contains($_) }).Count -gt 0
-        } | ForEach-Object { Convert-ToRepoRelativePath -FullPath $_.FullName } | Sort-Object -Unique)
+        } | ForEach-Object { $_.file } | Sort-Object -Unique)
         $referencedRules = @($ruleInventory | Where-Object {
             $evidenceText = $_.evidenceLines -join "`n"
             @($referenceUrls | Where-Object { $evidenceText.Contains($_) }).Count -gt 0
@@ -603,7 +579,7 @@ if ($OutputFormat -eq "Json") {
         semanticReviewGuidance = 'This script uses pure logic only: upstream topic discovery, tracked-source hash comparison, explicit local reference discovery, and rule evidence validation. It canonicalizes contributor-topic references against the remote contributor-doc root and maps non-catalog sources through exact manifest-declared reference URLs. It does not use heuristics or AI to infer semantic mappings inside the detector. Exact-reference aggregation only proves links that are already explicitly present in repo content. If `changedCount`, `sourceReferenceIssueCount`, `catalogIssueCount`, `ruleIssueCount`, `trackedTopicPathsWithoutExplicitLocalReferences`, or `dynamicallyMappedUntrackedTopicPaths` is non-zero, follow up with an AI-assisted semantic maintainer review to decide whether uncovered or changed upstream sources should change local guidance, whether new tracked sources are needed, and whether provenance or evidence updates are required.'
         diagnostics = [pscustomobject]@{
             markdownFileCount = $markdownFiles.Count
-            markdownFilePathCount = $markdownFilePaths.Count
+            markdownFilePathCount = $markdownFiles.Count
             localTopicReferenceCount = $localTopicFileReferences.Count
             localTopicReferenceGroupCount = $localTopicFileReferencesByPath.Count
             ruleInventoryCount = $ruleInventory.Count

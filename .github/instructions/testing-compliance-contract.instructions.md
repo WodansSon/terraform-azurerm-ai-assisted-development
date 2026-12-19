@@ -127,8 +127,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: A new data source needs a `basic` lookup test, with additional scenarios as warranted by its behavior. Do not apply the managed-resource matrix to data sources, list queries, ephemeral resources, Actions or provider-defined functions.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Which Tests are Required?`
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` Step 8 and Step 9 examples
+  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Which Tests are Required?`
+  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] Step 8 and Step 9 examples
 
 <a name="test-wf-002a"></a>
 
@@ -139,7 +139,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Leave global authentication and location checks to the framework's `acceptance.PreCheck`. Do not repeat them in resource-specific helpers or turn a missing global requirement into a skip. See `TEST-RUN-001` for execution prerequisites.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `PreCheck Helpers`
+  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `PreCheck Helpers`
   - That guidance recommends receiver-based `preCheck(t *testing.T)` helpers, skipping when optional prerequisites are absent, and keeping the helper close to the tests that call it
 
 <a name="test-wf-003"></a>
@@ -150,7 +150,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Only omit list-resource acceptance coverage when the list resource itself is legitimately omitted under the maintainer-reviewed exception path.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` under `Add Acceptance Tests for this List Resource`
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] under `Add Acceptance Tests for this List Resource`
   - Upstream contributor guidance there shows Terraform 1.14 query-based tests as the expected validation path for list resources added alongside new resources
 
 <a name="test-wf-004"></a>
@@ -161,7 +161,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: When the test needs to assert the ephemeral result payload, prefer the `echo` provider pattern with config-state checks rather than inventing a custom assertion mechanism.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - The provider's [secret tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go) and [certificate tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_certificate/ephemeral_test.go) both use `ephemeral_test.go` in their respective resource directories.
+  - The provider's [secret tests][secret-tests] and [certificate tests][certificate-tests] both use `ephemeral_test.go` in their respective resource directories.
 
 <a name="test-wf-005"></a>
 
@@ -181,7 +181,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: For each new unit test, include a comment in the unit test file explaining why that coverage is needed. Name the provider behavior or regression, not just what the test calls. A descriptive test name or a PR explanation alone does not satisfy this requirement.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - The provider's [AGENTS.md, Tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/AGENTS.md#tests) requires the rationale and identifies rejected tests. `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` illustrates Terraform scenarios for resources and data sources.
+  - The provider's [AGENTS.md, Tests][provider-test-guidance] requires the rationale and identifies rejected tests. [`reference-acceptance-testing.md`][reference-acceptance-testing] illustrates Terraform scenarios for resources and data sources.
 
 <a name="test-wf-007"></a>
 
@@ -192,8 +192,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: For a revision without the wrappers, follow its own harness. If the runner, provider under test or factory behavior cannot be established, state what is missing. Do not infer support from a sibling test or apply this rule to the framework's own delegation calls.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-write-only-attribute.md` under `Adding Tests` uses the parallel wrapper. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` uses the non-parallel wrapper. [The framework change](https://github.com/hashicorp/terraform-provider-azurerm/commit/4177a364b96bde2766b05d02f21cfe6b4d83317d) updated both examples and the corresponding tests.
-  - [The wrappers](https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/acceptance/testing.go#L100) configure refresh after apply, recorder cleanup when enabled, and test-specific local factories. [An ephemeral test](https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go#L25) also needs `echo`.
+  - [`guide-new-write-only-attribute.md`][guide-new-write-only-attribute] under `Adding Tests` uses the parallel wrapper. [`guide-list-resource.md`][guide-list-resource] uses the non-parallel wrapper. [The framework change][framework-change] updated both examples and the corresponding tests.
+  - [The wrappers][framework-wrappers] configure refresh after apply, recorder cleanup when enabled, and test-specific local factories. [An ephemeral test][ephemeral-test] also needs `echo`.
 
 <a name="test-wf-008"></a>
 
@@ -204,7 +204,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: For generated Resource Identity coverage in a sequence, use `-test-sequential` and, for a child hosted in a parent resource package, `-parent-resource {{PARENT_RESOURCE_SLUG}}`. Verify the emitted package, helper and registration in the suite under `TEST-PATTERN-008`. Generation alone does not invoke an unexported test.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Sequential / Serialized Tests` and `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-identity.md` under `Resource Identity Tests` describe suite ownership and generation. Compare the [shared suite](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/network_watcher/resource_test.go#L22) and [nested subtests](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L578).
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Sequential / Serialized Tests` and [`guide-resource-identity.md`][guide-resource-identity] under `Resource Identity Tests` describe suite ownership and generation. Compare the [shared suite][shared-suite] and [nested subtests][nested-subtests].
 
 ## Execution safety
 
@@ -219,9 +219,9 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: On a dangling-resource warning, identify whether state retrieval, Terraform destroy or post-destroy verification failed. Report the underlying error and any unresolved objects before a rerun. The warning alone proves neither a leak nor successful cleanup. Apply `TEST-PATTERN-016` before proposing a change.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/running-the-tests.md` lists the required environment variables. The [global pre-check](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22) checks for empty values and identifies the missing variable by name. This is not a general provider authentication policy.
-  - The provider's [test instructions](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/AGENTS.md#tests) require permission and narrow execution. The [deferred teardown](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L68) reports state retrieval failures separately but uses the same post-test warning for destroy and verification errors.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/running-the-tests.md` and the [provider make targets](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/GNUmakefile) distinguish package selection from service discovery. Exact matching for one requested test is a toolkit safeguard. `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` notes that test configurations can contain passwords.
+  - [`running-the-tests.md`][running-the-tests] lists the required environment variables. The [global pre-check][global-precheck] checks for empty values and identifies the missing variable by name. This is not a general provider authentication policy.
+  - The provider's [test instructions][provider-test-guidance] require permission and narrow execution. The [deferred teardown][deferred-teardown] reports state retrieval failures separately but uses the same post-test warning for destroy and verification errors.
+  - [`running-the-tests.md`][running-the-tests] and the [provider make targets][make-targets] distinguish package selection from service discovery. Exact matching for one requested test is a toolkit safeguard. [`reference-acceptance-testing.md`][reference-acceptance-testing] notes that test configurations can contain passwords.
 
 ## Test patterns
 
@@ -235,8 +235,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Parse the Terraform state ID for the resource under test and use the supplied context and service client accessor for the lookup. Return a non-nil boolean pointer on success. Only report absence when the lookup confirms it; propagate parsing errors and other lookup failures.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` specifies the minimum possible configuration under `Example - Resource - Basic` and shows `ExistsInAzure(r)`. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` shows the helper implementation.
-  - The [test interface](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/types/resource.go#L13) and [existence check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/exists.go) apply to both [typed](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/resource_test.go) and [untyped](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/resource_test.go) examples in the same [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/registration.go).
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] specifies the minimum possible configuration under `Example - Resource - Basic` and shows `ExistsInAzure(r)`. [`guide-new-resource.md`][guide-new-resource] shows the helper implementation.
+  - The [test interface][test-interface] and [existence check][existence-check] apply to both [typed][typed-test] and [untyped][untyped-test] examples in the same [service registration][network-registration].
 
 <a name="test-pattern-002"></a>
 
@@ -253,10 +253,10 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: To prove removal alone works, start from a distinguishable non-default value. Compare the generated configurations at the same address, keep prerequisites valid, and isolate removal from other changes that could trigger the write or mask the result. Check whether the plan actually reaches Update before crediting reset coverage.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` demonstrates the basic, update and requires-import sequences. [ApplyStep](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L20) explains why it checks only existence. Requiring evidence for deviations is a toolkit safeguard.
-  - The [runners](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L77) differ in whether they overwrite plan checks. The [vendored apply sequence](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L135) checks the saved plan before apply and [plan emptiness after refresh](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L392). A [conditional replacement test](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/recoveryservices/resources/recovery_services_vault/resource_test.go#L41) checks one direction; a [release-dependent test](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/public_ip_prefix/resource_test.go#L291) distinguishes omission from addition.
-  - The [reset test](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L266) checks the restored value in addition to import verification. For the applicable tier, [CustomizeDiff](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource.go#L95) plans the default and [Update](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_update.go#L72) sends it. The schema flags do not supply that behavior.
-  - [ImportStepFor](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L136) enables verification and rejects data source addresses. The [vendored comparison](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L356) skips zero collection counts, removes ignored key prefixes and timeout attributes from both sides, then compares the remaining attributes.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] demonstrates the basic, update and requires-import sequences. [ApplyStep][apply-step] explains why it checks only existence. Requiring evidence for deviations is a toolkit safeguard.
+  - The [runners][acceptance-runners] differ in whether they overwrite plan checks. The [vendored apply sequence][apply-sequence] checks the saved plan before apply and [plan emptiness after refresh][refresh-plan]. A [conditional replacement test][replacement-test] checks one direction; a [release-dependent test][release-test] distinguishes omission from addition.
+  - The [reset test][reset-test] checks the restored value in addition to import verification. For the applicable tier, [CustomizeDiff][customize-diff] plans the default and [Update][update] sends it. The schema flags do not supply that behavior.
+  - [ImportStepFor][import-step] enables verification and rejects data source addresses. The [vendored comparison][import-comparison] skips zero collection counts, removes ignored key prefixes and timeout attributes from both sides, then compares the remaining attributes.
 
 <a name="test-pattern-003"></a>
 
@@ -265,7 +265,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Omit a distinct `complete` scenario only when the resource shape demonstrably does not warrant one, for example when `basic` already covers every configurable input.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` describes the maximum configuration possible under `Example - Resource - Complete`. The evidence threshold for omitting a redundant scenario is a toolkit safeguard.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] describes the maximum configuration possible under `Example - Resource - Complete`. The evidence threshold for omitting a redundant scenario is a toolkit safeguard.
 
 <a name="test-pattern-004"></a>
 
@@ -274,8 +274,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Only omit `requiresImport` coverage when there is concrete evidence that the resource pattern makes it not applicable.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Which Tests are Required?`
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Example - Resource - Requires Import`
+  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Which Tests are Required?`
+  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Example - Resource - Requires Import`
 
 <a name="test-pattern-005"></a>
 
@@ -286,9 +286,9 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Choose unit assertions only after establishing the need for the test. Follow nearby unit tests and verify dependencies in the checkout. Neither mandate nor prohibit Testify by name; do not add an assertion dependency just to follow an example.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - [Maintainer feedback on duplicate coverage](https://github.com/hashicorp/terraform-provider-azurerm/pull/31957#discussion_r3116940446) concerned an already tested validator, not a requirement to unit test every property.
-  - [Review of an unnecessary custom validator and test](https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650) and the [merged change](https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97) distinguish inline composition from acceptance coverage of the corrected behavior.
-  - The provider's [range validator](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges.go) and [unit cases](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges_test.go) distinguish numeric ordering from format checks.
+  - [Maintainer feedback on duplicate coverage][duplicate-coverage-review] concerned an already tested validator, not a requirement to unit test every property.
+  - [Review of an unnecessary custom validator and test][validator-review] and the [merged change][validator-merge] distinguish inline composition from acceptance coverage of the corrected behavior.
+  - The provider's [range validator][range-validator] and [unit cases][range-tests] distinguish numeric ordering from format checks.
 
 <a name="test-pattern-006"></a>
 
@@ -342,7 +342,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Use `basic(data)` or a scenario-specific helper when `complete(data)` is unavailable, the test is intentionally narrow, or the fuller setup introduces unrelated dependencies. Keep the fuller setup when the assertions depend on it.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` recommends `complete` under `Example - Data Source - Basic`. The [provider's lookup tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go) also demonstrate scenario-specific setup.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] recommends `complete` under `Example - Data Source - Basic`. The [provider's lookup tests][lookup-tests] also demonstrate scenario-specific setup.
 
 <a name="test-pattern-010"></a>
 
@@ -387,7 +387,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Under `TEST-PATTERN-018`, supply setup valid for the pin and check the distinguishing old state. Use a dedicated setup builder if the shared configuration no longer works on that release. Verify the same object's expected migrated state and Azure existence with the local build, without replacement. A rolling comparison, a fresh create or a manual check cannot substitute for this test.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-state-migrations.md` under `Testing` shows naming, rationale, setup and result checks. The [split-package tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_queue/resource_v1_to_v2_test.go#L14) use different releases and configurations for distinct paths through the same schema transition.
+  - [`guide-state-migrations.md`][guide-state-migrations] under `Testing` shows naming, rationale, setup and result checks. The [split-package tests][migration-tests] use different releases and configurations for distinct paths through the same schema transition.
 
 <a name="test-pattern-014"></a>
 
@@ -396,7 +396,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: For a resource or data source scheduled for removal, retain applicable tests outside next-major mode while the Azure API still supports provisioning. If the API can no longer provision the test object, remove the obsolete tests rather than keeping permanently skipped coverage.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` describes test handling under `Breaking Schema Changes and Deprecations` and `Removing Resources or Data Sources`.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] describes test handling under `Breaking Schema Changes and Deprecations` and `Removing Resources or Data Sources`.
 
 <a name="test-pattern-015"></a>
 
@@ -406,8 +406,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Derive expected values from the configuration and the data source's schema and Read behavior. Check returned values directly, including normalization and flattened keys. Use a positional assertion only for a predictable list position, never for set membership.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` shows the prefixed address and explicit checks under `Example - Data Source - Basic`. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` checks the returned location and tags. [BuildTestData](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/data.go) joins the supplied type and label literally.
-  - The [data source](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source.go) normalizes location and exposes lists. Its [basic test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go) checks the normalized location and single-element lists. The [vendored set checks](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_sets.go) match members without assuming an index.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] shows the prefixed address and explicit checks under `Example - Data Source - Basic`. [`guide-new-data-source.md`][guide-new-data-source] checks the returned location and tags. [BuildTestData][build-test-data] joins the supplied type and label literally.
+  - The [data source][network-lookup] normalizes location and exposes lists. Its [basic test][lookup-tests] checks the normalized location and single-element lists. The [vendored set checks][set-checks] match members without assuming an index.
 
 <a name="test-pattern-016"></a>
 
@@ -418,9 +418,9 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Before overriding a feature, verify its effective default, test configuration, the affected Delete path and service constraints. Omission does not mean disabled. Use overrides only for a demonstrated scenario or cleanup requirement. Never recommend force deletion, purge, disabling protection or skipping verification simply to silence a failure.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` describes destruction in `Example - Resource - Basic` without a destroy step. Compare the [runners](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/testcase.go#L27), [post-test destroy](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L27) and [address-specific check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/check_destroyed.go#L17).
-  - The [nested-object test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/resource_test.go#L110) exercises refusal and parent deletion. The [policy test](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/resource_test.go#L38) skips the absence check because [Delete leaves the policy in place](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/r_delete.go#L13).
-  - [Feature expansion](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/provider/features.go#L524) starts with [provider defaults](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/defaults.go). A [service Delete path](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/r_delete.go) can still disallow purge.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] describes destruction in `Example - Resource - Basic` without a destroy step. Compare the [runners][test-runners], [post-test destroy][post-test-destroy] and [address-specific check][address-check].
+  - The [nested-object test][nested-object-test] exercises refusal and parent deletion. The [policy test][policy-test] skips the absence check because [Delete leaves the policy in place][policy-delete].
+  - [Feature expansion][feature-expansion] starts with [provider defaults][provider-defaults]. A [service Delete path][secret-delete] can still disallow purge.
 
 <a name="test-pattern-017"></a>
 
@@ -430,7 +430,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Apply `TEST-PATTERN-002` to the actual runner and each step. If a fresh import cannot recover the trigger, check its expected value after apply. Limit import exclusions to verified differences. A version assertion alone does not prove the remote value changed. Use a non-secret effect where available; never require the write-only value in state.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-write-only-attribute.md` under `Adding Tests` describes four paths and illustrates the Terraform gate, two cases, import exclusions and shared template. [Provider tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L51) also check the trigger and ordinary state. Apply the paths to supported inputs, not to a nonexistent alternative.
+  - [`guide-new-write-only-attribute.md`][guide-new-write-only-attribute] under `Adding Tests` describes four paths and illustrates the Terraform gate, two cases, import exclusions and shared template. [Provider tests][provider-tests] also check the trigger and ordinary state. Apply the paths to supported inputs, not to a nonexistent alternative.
 
 <a name="test-pattern-018"></a>
 
@@ -441,7 +441,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Only treat a release-side failure as a temporary compatibility skip when the unpinned runner recognizes a newly added resource, data source or property unavailable in that release. Check the actual diagnostic and local schema. A typo, removed property, unrelated failure or local-step error is not a valid reason to skip. A pinned test does not get this automatic skip. Do not add manual skips or report skipped coverage as passing.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-acceptance-testing.md` under `Example - Resource - Regression` describes the shared configuration, empty version and skip boundary. The [version resolver](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/data.go#L197), [runner implementations](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L172) and [skip handler](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L470) establish the revision-specific details.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Example - Resource - Regression` describes the shared configuration, empty version and skip boundary. The [version resolver][version-resolver], [runner implementations][version-runners] and [skip handler][skip-handler] establish the revision-specific details.
 
 <a name="test-pattern-019"></a>
 
@@ -451,6 +451,70 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: For new or changed identities, verify the helper, tested address, setup, every identity field check and imports by identity and ID. Match each value to the corresponding state field, a containing ID or a verified known value. Check suite registration when sequential. In authoring, inspect both directive and output after narrow generation under `TEST-PATTERN-008`. In review inspect the selected snapshot without generating. Do not edit generated tests by hand or count a version skip as a pass.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-identity.md` under `Resource Identity Tests` covers directives, inference and exceptions. Compare the [file parser](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/ast_parser.go#L46), [mapping fallback](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/resource_identity.go#L246), [generated checks](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/templates/identity_test.gotpl) and [runner](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L52) for this revision.
+  - [`guide-resource-identity.md`][guide-resource-identity] under `Resource Identity Tests` covers directives, inference and exceptions. Compare the [file parser][file-parser], [mapping fallback][identity-fallback], [generated checks][generated-checks] and [runner][identity-runner] for this revision.
+
+[acceptance-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L77
+[address-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/check_destroyed.go#L17
+[apply-sequence]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L135
+[apply-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L20
+[build-test-data]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/data.go
+[certificate-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_certificate/ephemeral_test.go
+[customize-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource.go#L95
+[deferred-teardown]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L68
+[duplicate-coverage-review]: https://github.com/hashicorp/terraform-provider-azurerm/pull/31957#discussion_r3116940446
+[ephemeral-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go#L25
+[existence-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/exists.go
+[feature-expansion]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/provider/features.go#L524
+[file-parser]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/ast_parser.go#L46
+[framework-change]: https://github.com/hashicorp/terraform-provider-azurerm/commit/4177a364b96bde2766b05d02f21cfe6b4d83317d
+[framework-wrappers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/acceptance/testing.go#L100
+[generated-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/templates/identity_test.gotpl
+[global-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22
+[guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
+[guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
+[guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md
+[guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
+[guide-new-write-only-attribute]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md
+[guide-resource-identity]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md
+[guide-state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
+[identity-fallback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/resource_identity.go#L246
+[identity-runner]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L52
+[import-comparison]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L356
+[import-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L136
+[lookup-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go
+[make-targets]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/GNUmakefile
+[migration-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_queue/resource_v1_to_v2_test.go#L14
+[nested-object-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/resource_test.go#L110
+[nested-subtests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L578
+[network-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source.go
+[network-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/registration.go
+[policy-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/r_delete.go#L13
+[policy-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/resource_test.go#L38
+[post-test-destroy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L27
+[provider-defaults]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/defaults.go
+[provider-test-guidance]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/AGENTS.md#tests
+[provider-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L51
+[range-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges_test.go
+[range-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges.go
+[reference-acceptance-testing]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-acceptance-testing.md
+[refresh-plan]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L392
+[release-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/public_ip_prefix/resource_test.go#L291
+[replacement-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/recoveryservices/resources/recovery_services_vault/resource_test.go#L41
+[reset-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L266
+[running-the-tests]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/running-the-tests.md
+[secret-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/r_delete.go
+[secret-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go
+[set-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_sets.go
+[shared-suite]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/network_watcher/resource_test.go#L22
+[skip-handler]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L470
+[test-interface]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/types/resource.go#L13
+[test-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/testcase.go#L27
+[typed-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/resource_test.go
+[untyped-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/resource_test.go
+[update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_update.go#L72
+[validator-merge]: https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97
+[validator-review]: https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650
+[version-resolver]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/data.go#L197
+[version-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L172
 
 <!-- TESTING-CONTRACT-EOF -->

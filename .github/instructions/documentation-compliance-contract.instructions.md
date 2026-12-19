@@ -129,7 +129,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Auditor behavior**: Cite the page claim and the evidence that contradicts it. A provider design preference or defect is not itself a documentation Issue. If behavior cannot be established, apply `DOCS-EVID-001`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` distinguishes configurable arguments from returned attributes and applies ordering to both implementation styles. Tracing the public result is a toolkit safeguard.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] distinguishes configurable arguments from returned attributes and applies ordering to both implementation styles. Tracing the public result is a toolkit safeguard.
 
 ---
 
@@ -317,7 +317,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: A code block containing a nested triple-backtick code block MUST use four backticks for its outer opening and closing fences.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` and `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` illustrate four-backtick Markdown wrappers around documentation containing HCL. The exact outer length is toolkit policy, not a requirement on standalone HCL fences.
+  - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] illustrate four-backtick Markdown wrappers around documentation containing HCL. The exact outer length is toolkit policy, not a requirement on standalone HCL fences.
 
 ---
 
@@ -403,7 +403,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Any note blocks that apply to a nested field MUST remain directly attached to that field when reordering.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Block Arguments` specifies two alphabetical groups.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Block Arguments` specifies two alphabetical groups.
 
 <a name="docs-shape-007"></a>
 
@@ -442,7 +442,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Function examples must be functional for a provider-defined function scenario and call the documented function through `provider::azurerm::<name>(...)`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples`
   - The `Resources` and `Data Sources` subsections distinguish a clean resource plan from an existing-object lookup. Other page types follow `DOCS-EX-023` through `DOCS-EX-025`.
 
 <a name="docs-ex-001"></a>
@@ -453,7 +453,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Out of scope**: code blocks outside `Example*` headings.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Code Fences`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Code Fences`
   - That guidance says Terraform configuration should use `hcl` code fences and not `terraform`
 
 <a name="docs-ex-002"></a>
@@ -471,7 +471,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Auditor behavior**: Identify the missing prerequisite or broken reference. Accept equivalent working setup; a different label, a missing test, or an optional argument appearing in a test alone does not prove a defect. Apply `DOCS-EVID-001` to unverified requirements.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Resources` requires a clean plan, all references declared, and the basic test setup including dependencies. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` illustrates adapting the test configuration for publication.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples` → `Resources` requires a clean plan, all references declared, and the basic test setup including dependencies. [`guide-new-resource.md`][guide-new-resource] illustrates adapting the test configuration for publication.
 
 <a name="docs-ex-020"></a>
 
@@ -568,7 +568,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Auditor behavior**: A valid literal differing only in prefix or type-derived suffix is an Observation, not an Issue or a failed validity check. Suggest the preferred value only if valid for that field and scenario. If the literal violates an actual constraint, report the violation under `DOCS-EX-016` instead, without a second naming nit. Apply `DOCS-EVID-001` to uncertain values.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Resources` and `Data Sources` uses the same prefix for created and looked-up objects. The nit severity and deterministic suffix are local review policy.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples` → `Resources` and `Data Sources` uses the same prefix for created and looked-up objects. The nit severity and deterministic suffix are local review policy.
 
 <a name="docs-ex-008"></a>
 
@@ -578,7 +578,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Function docs under `website/docs/functions/**` may include a `provider "azurerm"` block when needed to make the provider-defined function example runnable.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples`
   - That guidance says resource and data source examples should not define a `terraform` or `provider` block
 
 <a name="docs-ex-009"></a>
@@ -634,7 +634,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Auditor behavior**: Report a missing or demonstrably unrelated result as an Issue even if the lookup inputs are valid. The complete example alone can prove an absent output (`DOCS-EVID-001`). For a correction, use a verified non-sensitive result from the actual instance. If no such field can be established, identify the missing evidence rather than guessing an attribute or exposing a secret.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Examples` → `Data Sources` requires lookup arguments plus an output showing the result. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` creates the target for testing but uses an existing name and returns the ID in the reference example.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples` → `Data Sources` requires lookup arguments plus an output showing the result. [`guide-new-data-source.md`][guide-new-data-source] creates the target for testing but uses an existing name and returns the ID in the reference example.
 
 <a name="docs-ex-023"></a>
 
@@ -645,7 +645,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Do not model the primary example as a `resource` or `data` block when the page is documenting a list resource.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` under `Add documentation for this List Resource`
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] under `Add documentation for this List Resource`
   - The upstream example there uses `list "azurerm_network_profile" "example"` blocks and shows multiple query-scope examples for the list resource
 
 <a name="docs-ex-024"></a>
@@ -742,7 +742,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Notes must use the exact format: `(->|~>|!>) **Note:** <text>`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Notes`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Notes`
   - That guidance says note blocks should follow the exact format `(->|~>|!>) **Note:**`
 
 <a name="docs-note-004"></a>
@@ -757,7 +757,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Do not preview a breaking change in a field note. Minor-version breaking changes belong at the top of the provider changelog. On file-based revisions, follow the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md); the provider catalog controls placement, not a manual edit to release history. Major-version changes follow `DOCS-DEPR-003`. A page-level warning under `DOCS-DEPR-002` is not a field note.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Notes` specifies placement. `hashicorp/terraform-provider-azurerm/contributing/topics/maintainer-merging.md` specifies source-branch entries and the provider's `.changeloggy.hcl` orders release groups.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Notes` specifies placement. [`maintainer-merging.md`][maintainer-merging] specifies source-branch entries and the provider's `.changeloggy.hcl` orders release groups.
 
 <a name="docs-note-008"></a>
 
@@ -777,7 +777,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` prefers short, field-definitional data source bullets
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shows concise query-argument bullets for list-resource docs
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/functions/*.html.markdown` show concise argument lists plus only the top-level runtime-support note
   - Added to keep `/code-review-docs` and `/docs-writer` deterministic and prevent drift toward over-explained non-resource docs
@@ -804,7 +804,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: When `tags` is an argument, list it last in the Arguments Reference.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` -> `Ordering`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Ordering`
   - That guidance defines ID-segment ordering, `location`, required arguments, then optional arguments with `tags` last
 
 <a name="docs-arg-012"></a>
@@ -815,7 +815,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: If the list-resource config schema marks an argument as required, keep required arguments first and then order within required and optional groups alphabetically.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shows `resource_group_name` before `subscription_id` in the list-resource `Argument Reference`
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows `resource_group_name` before `subscription_id` in the list-resource `Argument Reference`
   - List-resource query config documents filters rather than resource identity fields, so the resource/data-source ID ordering pattern does not apply directly
 
 <a name="docs-arg-013"></a>
@@ -846,7 +846,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Auditor behavior**: For an incorrect order, cite the implementation mapping and give the exact corrected sequence. If the mapping is unresolved, identify the evidence gap under `DOCS-EVID-001`, not an ordering Issue.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` specifies the last user-supplied segment first. Ordering the remaining arguments by ID path is the toolkit tie-break, not an additional upstream requirement.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] specifies the last user-supplied segment first. Ordering the remaining arguments by ID path is the toolkit tie-break, not an additional upstream requirement.
 
 <a name="docs-arg-008"></a>
 
@@ -879,7 +879,7 @@ Example (rewrite long bullet to bullet + note):
   - `-> **Note:** If you are using a managed DNS service, you may need to delegate your DNS zone; otherwise validate by creating the required DNS records manually.`
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` -> `Descriptions` requires concise descriptions and directs additional detail into notes
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Descriptions` requires concise descriptions and directs additional detail into notes
   - That same guidance requires standard sentences for constrained possible values, defaults, and ForceNew behavior, and its examples show multiple required semantic sentences remaining in argument bullets
   - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` keeps core semantics in the bullet and moves only supplemental caveats into notes
 
@@ -910,7 +910,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: Check removal separately from initial omission. For a reset, retention, or clearing claim, trace the plan with prior state when only that input is removed, then any resulting update and Read. `Optional` + `Computed` alone proves none of these outcomes. Do not substitute an explicit empty collection or an unrelated update for removal.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Descriptions` specifies default wording. `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Setting Properties to Optional + Computed` distinguishes API defaults and explicit clearing. The isolated removal check is a local safeguard.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Descriptions` specifies default wording. [`best-practices.md`][best-practices] under `Setting Properties to Optional + Computed` distinguishes API defaults and explicit clearing. The isolated removal check is a local safeguard.
 
 <a name="docs-arg-005"></a>
 
@@ -919,7 +919,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: List the supported subset, not every SDK constant. Include `None` if selectable, not when it only represents omission in the API or a computed result. Apply `DOCS-ATTR-003` to outputs.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Descriptions` distinguishes lists, single values, and ranges and shows units with the validated input.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Descriptions` distinguishes lists, single values, and ranges and shows units with the validated input.
 
 <a name="docs-sec-001"></a>
 
@@ -929,7 +929,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: Document the actual update trigger and how to change it. Apply `DOCS-ARG-005` to its allowed values and `DOCS-NOTE-002` to pairing and conflicts. Check examples under `DOCS-EX-005` and `DOCS-EX-010` without reproducing secrets.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-write-only-attribute.md` shows the label, version requirement, trigger, and update behavior. Distinguishing display from storage in documentation claims is a local safeguard.
+  - [`guide-new-write-only-attribute.md`][guide-new-write-only-attribute] shows the label, version requirement, trigger, and update behavior. Distinguishing display from storage in documentation claims is a local safeguard.
 
 ---
 
@@ -965,7 +965,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: Any note blocks that apply to a nested attribute MUST remain directly attached to that attribute when reordering.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Block Attributes` orders each subsection independently of the top-level list.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Block Attributes` orders each subsection independently of the top-level list.
 
 ---
 
@@ -998,7 +998,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: The ForceNew sentence MUST be exactly: `Changing this forces a new resource to be created.`
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` -> `Descriptions`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Descriptions`
   - That guidance says ForceNew argument descriptions must end with `Changing this forces a new resource to be created.`
 
 <a name="docs-word-002"></a>
@@ -1013,7 +1013,7 @@ Example (rewrite long bullet to bullet + note):
   - Replace `Possible values include` with `Possible values are`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` -> `Descriptions`
+  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Descriptions`
   - That guidance defines the canonical wording for enums, single-value constraints, and numeric ranges
 
 <a name="docs-word-005"></a>
@@ -1023,7 +1023,7 @@ Example (rewrite long bullet to bullet + note):
 - **Auditor behavior**: Report a missing Oxford comma as an Issue under `DOCS-EVID-001`. Identify where to insert it without changing the list's values or meaning.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-documentation-standards.md` under `Arguments` shows the serial comma in the required three-value wording. This toolkit applies it to prose lists throughout the page.
+  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` shows the serial comma in the required three-value wording. This toolkit applies it to prose lists throughout the page.
 
 <a name="docs-word-006"></a>
 
@@ -1114,7 +1114,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: Keep migration instructions in the upgrade guide. Do not publish a future-only field, default, or behavior as current or preview it in a note. A future-only replacement does not make a still-required current input obsolete today.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` contrasts the replacement name with a future default in the same example.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] contrasts the replacement name with a future default in the same example.
 
 <a name="docs-depr-002"></a>
 
@@ -1123,7 +1123,7 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: For deprecation of an entire resource or data source, retain its current page while supported. Add a page-level `~> **Note:**` identifying the deprecation, verified reason, removal version, and replacement if any. Do not strip its fields as though each were a deprecated alias.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` distinguishes removing whole objects from soft property deprecations.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] distinguishes removing whole objects from soft property deprecations.
 
 <a name="docs-depr-003"></a>
 
@@ -1132,8 +1132,8 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: Check the actual public transition, not just a feature flag or a file name. An SDK-only rename, compatible addition, refactor, or post-release cleanup with no new transition does not require a new entry. After release, align the reference with effective behavior. Evaluate provider changelog eligibility separately; a deprecation-only exemption does not waive the guide.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` describes breaking schema changes, object removals, and post-release cleanup.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/maintainer-merging.md` requires an upgrade guide entry instead of a changelog entry for deprecations.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] describes breaking schema changes, object removals, and post-release cleanup.
+  - [`maintainer-merging.md`][maintainer-merging] requires an upgrade guide entry instead of a changelog entry for deprecations.
 
 <a name="docs-depr-004"></a>
 
@@ -1145,6 +1145,15 @@ Example (rewrite long bullet to bullet + note):
 - **Rule**: Cover each distinct change once in the guide's format. Identify the affected field path and old and new names for a rename, removal with or without replacement, or the new constraint, default, or behavior and any required user action. An existing accurate entry suffices. Do not duplicate it or require unrelated reordering.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
+
+[best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
+[guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
+[guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
+[guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md
+[guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
+[guide-new-write-only-attribute]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md
+[maintainer-merging]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md
+[reference-documentation-standards]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-documentation-standards.md
 
 <!-- DOCS-CONTRACT-EOF -->

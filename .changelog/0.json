@@ -323,5 +323,10 @@
     "section": "Enhancements",
     "tag": "Contracts",
     "body": "Keep rule links working when headings change and flag incorrect targets. Check rule and external link tables for alphabetical order, placement, duplicates and unused definitions."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Upstream Drift",
+    "body": "Resolve Markdown reference links where rules cite them, so shared evidence stays traceable without long URLs in the prose."
   }
 ]

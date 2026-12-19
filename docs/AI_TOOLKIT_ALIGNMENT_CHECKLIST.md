@@ -348,7 +348,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 Standard authoring pattern for AI-toolkit files:
 
 - Follow the [plain-text guidance standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#current-architectural-direction). Check links to renamed headings and preserve exact review output and pirate messages.
-- Follow the [Markdown link style](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#choosing-a-markdown-link-style). Run [contract validation](../tools/validate-contracts.ps1) to check reference labels, alphabetical order within each group, separation and placement. Compare rendered destinations and keep machine-readable evidence and copied examples self-contained.
+- Follow the [Markdown link style](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#choosing-a-markdown-link-style), including evidence bullets. Run [contract validation](../tools/validate-contracts.ps1) to check reference labels, alphabetical order within each group, separation and placement. Compare rendered destinations and verify that the [drift report](../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering

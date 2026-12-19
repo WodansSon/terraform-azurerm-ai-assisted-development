@@ -76,10 +76,11 @@ HashiCorp's contributing guides and provider configuration are sources for Azure
 Keep the raw Markdown easy to read. In `the [vendored SDK transport][sdk-transport] uses a numeric delay`, the reader can follow the sentence without skipping over a commit hash and a vendor path.
 
 - Use [stable rule links](#stable-rule-links) for contract rules. Use reference-style links for GitHub source files, commit-pinned examples, long external URLs and repeated external destinations. Reuse one definition even when the visible link text differs.
-- Keep section links, short relative paths and short one-off URLs inline. Leave provenance and evidence URLs on the lines where they are cited: the upstream drift checker uses those lines to associate sources with rules.
+- Apply the same link style to evidence. Cite the source in each rule's evidence bullet, for example `[TeamCity][teamcity-project]`. The [upstream drift checker](../tools/check-upstream-contributor-drift.ps1) resolves references in that file and credits each citing rule, not the definition table.
+- Keep section links, short relative paths and short one-off URLs inline.
 - Keep examples and [Markdown copied outside its source file](../CONTRIBUTING.md#links-copied-outside-their-source-file) self-contained. A reference definition at the bottom of a guide does not travel with a copied excerpt.
 
-Use descriptive lowercase labels with hyphens for external links. At the end of each file, put uppercase rule definitions first and external definitions second, separated by a blank line. Sort each group alphabetically by label and keep the EOF marker last. When converting a link, preserve its visible text and entire destination, including the commit and any line or section fragment.
+Use descriptive lowercase labels with hyphens for external links. For contributor topics, use the filename without `.md` as the label. At the end of each file, put uppercase rule definitions first and external definitions second, separated by a blank line. Sort each group alphabetically by label and keep the EOF marker last. When converting a link, preserve its visible text and entire destination, including the commit and any line or section fragment.
 
 The [contract validator](../tools/validate-contracts.ps1) checks both groups in source order, including files with only external references. It reports misplaced, duplicate or unused definitions and repeated external destinations without rewriting the file. Examples in code blocks and inline code do not define or use references.
 

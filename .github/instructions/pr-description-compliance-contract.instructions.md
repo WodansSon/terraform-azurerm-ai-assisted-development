@@ -206,9 +206,9 @@ Conflict resolution:
 - Ignore generated and vendored paths for title dominance unless the PR primarily updates SDK, API, dependency, or generated code.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md`
+  - [New resource guide][guide-new-resource]
+  - [Resource Identity guide][guide-resource-identity]
+  - [List resource guide][guide-list-resource]
 
 <a name="prdesc-scope-004"></a>
 
@@ -246,7 +246,7 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The provider asks contributors to run relevant tests; the evidence threshold for reporting a pass in a draft belongs to the toolkit.
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - [Opening a PR][guide-opening-a-pr]
 
 <a name="prdesc-evid-003"></a>
 
@@ -282,7 +282,7 @@ Conflict resolution:
 - Do not add `List Resource` to a new Resource title when it is a required companion.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - [Opening a PR][guide-opening-a-pr]
 
 <a name="prdesc-title-003"></a>
 
@@ -293,7 +293,7 @@ Conflict resolution:
 - Do not use bracketed prefixes unless repository guidance requires them.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - [Opening a PR][guide-opening-a-pr]
 
 <a name="prdesc-title-004"></a>
 
@@ -302,7 +302,7 @@ Conflict resolution:
 - Reject titles equivalent to `fix bug`, `fixes #1234`, `new resource`, or `upgrade sdk`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - [Opening a PR][guide-opening-a-pr]
 
 ## Body rules
 
@@ -318,7 +318,7 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The checked-out template is the body the developer will submit against
-  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
+  - [Provider PR template][provider-pr-template]
 
 <a name="prdesc-body-002"></a>
 
@@ -367,8 +367,8 @@ Conflict resolution:
 - When AI assisted the contribution, the contributor must disclose the extent of that assistance, including whether AI was or will be used to generate PR responses.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/ai-usage.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
+  - [AI usage][ai-usage]
+  - [Provider PR template][provider-pr-template]
 
 ## Checklist rules
 
@@ -391,7 +391,7 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The provider asks contributors to tick applicable boxes. The toolkit's evidence threshold does not authorize it to attest for the author.
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - [Opening a PR][guide-opening-a-pr]
 
 <a name="prdesc-check-003"></a>
 
@@ -401,7 +401,7 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The provider asks contributors to run relevant acceptance tests. The toolkit uses separate evidence for test authorship and test results when annotating its draft.
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+  - [Opening a PR][guide-opening-a-pr]
 
 <a name="prdesc-check-004"></a>
 
@@ -428,9 +428,9 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The contributor's file obligation comes from the provider. Reporting only the observed status in a helper comment is the toolkit's read-only drafting policy.
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
+  - [Opening a PR][guide-opening-a-pr]
+  - [Maintainer merging guide][maintainer-merging]
+  - [Provider PR template][provider-pr-template]
 
 <a name="prdesc-changelog-002"></a>
 
@@ -443,7 +443,7 @@ Conflict resolution:
 - Keep polling, serialization, and client refactors subordinate when compact evidence does not prove a corrected user-facing failure mode.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+  - [Maintainer merging guide][maintainer-merging]
 
 <a name="prdesc-changelog-003"></a>
 
@@ -459,7 +459,7 @@ Conflict resolution:
 - Derive each existing-surface changelog line only from atomic claims owned by that surface. Name the exact lifecycle paths and behavior kinds supported by those records; never transfer a retry, wait, validation, guard, clear, normalization, or outcome from a related surface or operation into the line.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+  - [Maintainer merging guide][maintainer-merging]
 
 <a name="prdesc-changelog-004"></a>
 
@@ -468,7 +468,7 @@ Conflict resolution:
 - For an explicitly confirmed breaking change, apply the same file-status rule as for other user-facing changes. Do not shift the contributor's file obligation to a maintainer. Only in a legacy body-entry template, keep the advisory `Breaking change; maintainer-managed changelog entry required.` rather than inventing a legacy automation keyword.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+  - [Maintainer merging guide][maintainer-merging]
 
 <a name="prdesc-changelog-005"></a>
 
@@ -574,5 +574,13 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Validation prevents a malformed handoff from being presented to the contributor
+
+[ai-usage]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/ai-usage.md
+[guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
+[guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
+[guide-opening-a-pr]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md
+[guide-resource-identity]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md
+[maintainer-merging]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md
+[provider-pr-template]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md
 
 <!-- PRDESC-CONTRACT-EOF -->

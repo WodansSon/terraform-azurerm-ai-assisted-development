@@ -119,8 +119,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Apply an exception only within the owning rule's scope. Identify the verified constraint, why the default cannot work and the alternative that satisfies the requirement. Change only the affected behavior. If the evidence is insufficient, state what is unknown rather than copying an assumption or inventing an exception. A difference from an example alone is not a review finding.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` recommends looking for validators on similar resources. The target's accepted inputs determine whether the validator fits (`IMPL-SCHEMA-004`).
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` bases a PATCH exception on what the API supports (`IMPL-PATCH-002`), not on a sibling's choice of method.
+  - [`schema-design-considerations.md`][schema-design-considerations] recommends looking for validators on similar resources. The target's accepted inputs determine whether the validator fits (`IMPL-SCHEMA-004`).
+  - [`best-practices.md`][best-practices] bases a PATCH exception on what the API supports (`IMPL-PATCH-002`), not on a sibling's choice of method.
 
 <a name="impl-evid-003"></a>
 
@@ -130,7 +130,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Use only necessary, non-sensitive evidence (`IMPL-ERR-001`, `IMPL-CODE-002`). A troubleshooting example does not authorize running tests, changing state or making requests. Static review does not require a live reproduction.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/building-the-provider.md` separates compilation from the CLI override. `hashicorp/terraform-provider-azurerm/contributing/topics/debugging-the-provider.md` illustrates logging and debugger use. Terraform documents [development overrides](https://developer.hashicorp.com/terraform/cli/config/config-file#development-overrides-for-provider-developers) separately from installation.
+  - [`building-the-provider.md`][building-the-provider] separates compilation from the CLI override. [`debugging-the-provider.md`][debugging-the-provider] illustrates logging and debugger use. Terraform documents [development overrides][development-overrides] separately from installation.
 
 ## Workflow
 
@@ -141,7 +141,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Identify the Terraform kind and whether it is new under `IMPL-WF-001A`. Check package layout independently under `IMPL-WF-001B`. A per-resource package does not establish Typed SDK use, and a typed receiver does not establish correct placement.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Typed vs. Untyped Resources` asks for all new resources and data sources to use the Typed SDK and allows enhancements to existing untyped implementations without conversion.
+  - [`best-practices.md`][best-practices] under `Typed vs. Untyped Resources` asks for all new resources and data sources to use the Typed SDK and allows enhancements to existing untyped implementations without conversion.
 
 <a name="impl-wf-001a"></a>
 
@@ -153,10 +153,10 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `custom-poller-migration` skill rather than inventing an ad hoc polling model.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - The [typed interfaces](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/resource.go) and [framework registration hooks](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/framework_service_registration.go) distinguish surfaces. The [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/registration.go) returns a factory for an [Action implementing Invoke](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action.go).
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Typed vs. Untyped Resources`
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` says list resources use the framework list-resource pattern rather than the ordinary managed resource pattern
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` says `pluginsdk.StateChangeConf` has been deprecated in favor of custom pollers for the relevant LRO scenarios
+  - The [typed interfaces][typed-interfaces] and [framework registration hooks][framework-hooks] distinguish surfaces. The [service registration][action-registration] returns a factory for an [Action implementing Invoke][action-invoke].
+  - Upstream contributor guidance in [`best-practices.md`][best-practices] under `Typed vs. Untyped Resources`
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] says list resources use the framework list-resource pattern rather than the ordinary managed resource pattern
+  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] says `pluginsdk.StateChangeConf` has been deprecated in favor of custom pollers for the relevant LRO scenarios
 
 <a name="impl-wf-001b"></a>
 
@@ -169,9 +169,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For a [flat-to-package move](./migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move), compare the old and new registrations and behavior for the same Terraform type. Assess any behavioral change separately from the move. A package move alone is neither an SDK conversion nor a reason to require a state upgrader.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/high-level-overview.md` distinguishes the service-root layout from per-resource packages and describes the responsibilities of the files in each resource package.
-  - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` scaffolds a new resource in its own package, starts in `resource.go`, and splits files as it grows.
-  - Upstream `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` shows both package choices in Step 4 and colocated acceptance tests in Step 6.
+  - Upstream [`high-level-overview.md`][high-level-overview] distinguishes the service-root layout from per-resource packages and describes the responsibilities of the files in each resource package.
+  - Upstream [`guide-new-resource.md`][guide-new-resource] scaffolds a new resource in its own package, starts in `resource.go`, and splits files as it grows.
+  - Upstream [`guide-new-data-source.md`][guide-new-data-source] shows both package choices in Step 4 and colocated acceptance tests in Step 6.
 
 <a name="impl-wf-001c"></a>
 
@@ -184,9 +184,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: A small scaffold may stay in `resource.go`. During maintenance, preserve established placement and reuse the existing owner rather than copying it or moving unrelated code. These are authoring defaults, not merge requirements. For review, assess the behavior and risk under `REVIEW-SCOPE-005`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shares the resource Read flattener with List. The layout guides cited in `IMPL-WF-001B` do not prescribe all helper filenames.
-  - The [decoder](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L231) and [encoder](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_encode.go#L103) convert nested collections. [ResourceMetaData](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource.go#L207) also exposes `ResourceData` for operations the model cannot cover.
-  - The provider uses both a [dedicated expander file](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management/r_expand.go#L169) and a [Create-local declaration](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_create.go#L75) [called by Update](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_update.go#L59). A [typed diff method](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management_workspace_api_version_set/r_schema.go#L78) lives with the schema. `r_customizediff.go` is a toolkit choice, not a published upstream requirement.
+  - [`guide-list-resource.md`][guide-list-resource] shares the resource Read flattener with List. The layout guides cited in `IMPL-WF-001B` do not prescribe all helper filenames.
+  - The [decoder][model-decoder] and [encoder][model-encoder] convert nested collections. [ResourceMetaData][resource-metadata] also exposes `ResourceData` for operations the model cannot cover.
+  - The provider uses both a [dedicated expander file][shared-expander] and a [Create-local declaration][create-expander] [called by Update][update-expander]. A [typed diff method][typed-diff] lives with the schema. `r_customizediff.go` is a toolkit choice, not a published upstream requirement.
 
 <a name="impl-wf-001d"></a>
 
@@ -197,8 +197,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For a new service, complete the typed starter, service name, website categories and configured client registration. Check the checkout's label interface and mapping separately; do not assume one label per service. Regenerate with `make generate` during authorized authoring and include affected client accessors and service outputs. Derive them from the actual generator inputs; do not hand-edit generated files or demand a diff for unchanged outputs.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-service-package.md` requires service and client registration and generation. Its empty methods are a starting point.
-  - The [service lists](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/services.go#L147) feed the [Plugin SDK provider](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/provider.go#L60) and [Framework provider](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/framework/provider.go#L577) separately. The [label interfaces](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/sdk/service_registration.go#L44) are optional; the [service generator](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/tools/generator-services/main.go) determines the outputs.
+  - [`guide-new-service-package.md`][guide-new-service-package] requires service and client registration and generation. Its empty methods are a starting point.
+  - The [service lists][service-lists] feed the [Plugin SDK provider][plugin-sdk-provider] and [Framework provider][framework-provider] separately. The [label interfaces][label-interfaces] are optional; the [service generator][service-generator] determines the outputs.
 
 <a name="impl-wf-002"></a>
 
@@ -208,8 +208,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Treat the upstream `allow-without-list` and `list-not-supported` labels as exception handling, not as the default workflow.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` Step 5 and Step 6 says Resource Identity and List Resource implementations are mandatory for all new resources
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` describes the `list-not-supported` exception. The [filename check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/scripts/checks/enforce-list-for-new-resources.sh) targets `*_resource.go` and `*_resource_list.go`; it does not establish coverage of a [split list implementation](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/list.go).
+  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] Step 5 and Step 6 says Resource Identity and List Resource implementations are mandatory for all new resources
+  - [`guide-list-resource.md`][guide-list-resource] describes the `list-not-supported` exception. The [filename check][list-filename-check] targets `*_resource.go` and `*_resource_list.go`; it does not establish coverage of a [split list implementation][split-list].
 
 <a name="impl-wf-002a"></a>
 
@@ -218,7 +218,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Do not treat list registration, list tests, or list-resource docs as optional follow-up work when the change is explicitly adding list support to an existing resource.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` describes the full list-resource workflow: identity prerequisite, implementation, tests, and docs
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] describes the full list-resource workflow: identity prerequisite, implementation, tests, and docs
   - Upstream provider PR `hashicorp/terraform-provider-azurerm#32192` (`List and identity implementation - azurerm_web_pubsub_custom_certificate`) is a concrete example of retrofitting an existing resource with Resource Identity, list implementation, list tests, and list-resource docs together
 
 <a name="impl-wf-002b"></a>
@@ -228,8 +228,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: With overwrite disabled, continue Create on a not-found response, return any other lookup failure, and report a found object as requiring import. Use the feature accessor supported by the provider checkout.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` guards the typed existence lookup and `metadata.ResourceRequiresImport(...)` together with the overwrite flag.
-  - The provider's [untyped Resource Group Create](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go#L33) guards its lookup and `tf.ImportAsExistsError(...)` the same way.
+  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] guards the typed existence lookup and `metadata.ResourceRequiresImport(...)` together with the overwrite flag.
+  - The provider's [untyped Resource Group Create][untyped-group-create] guards its lookup and `tf.ImportAsExistsError(...)` the same way.
 
 <a name="impl-wf-002c"></a>
 
@@ -239,7 +239,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: On Read of an existing object, including refresh after import, populate identity from the matching typed ID. Trace any shared flattener through the final state write and List result encoding where applicable. Propagate identity errors. Do not populate identity for a not-found object removed from state.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-identity.md` shows both writes in Create and a separate Read write for typed and untyped resources. Compare the [conditional callback](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_id_callback.go#L20), [Create completion](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_create.go#L49) and [shared flattener](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_flatten.go#L58).
+  - [`guide-resource-identity.md`][guide-resource-identity] shows both writes in Create and a separate Read write for typed and untyped resources. Compare the [conditional callback][identity-callback], [Create completion][create-completion] and [shared flattener][shared-flattener].
 
 <a name="impl-wf-002d"></a>
 
@@ -250,7 +250,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Compare the effective identity schema with [generated identity coverage](./testing-guidelines.instructions.md#generated-resource-identity-tests) under `TEST-PATTERN-019` in the [testing contract](./testing-compliance-contract.instructions.md). Test generator flags do not change the runtime schema or satisfy `IMPL-WF-002C`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-identity.md` describes both implementations, generator limitations and virtual identities. The [typed wrapper](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L180) and [importer](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/imports.go#L62) show both import paths. Compare the [runtime segment mapping](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/resource_identity.go#L56) with a [virtual identity override](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account_static_website/resource.go#L34).
+  - [`guide-resource-identity.md`][guide-resource-identity] describes both implementations, generator limitations and virtual identities. The [typed wrapper][identity-wrapper] and [importer][typed-importer] show both import paths. Compare the [runtime segment mapping][identity-segments] with a [virtual identity override][virtual-identity].
 
 <a name="impl-wf-002e"></a>
 
@@ -260,7 +260,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Trace each result through ID parsing (`IMPL-SCHEMA-006`), shared Read mapping (`IMPL-WF-001C`), identity and encoding. Return the correct identity and the resource state promised by the query. If a summary omits needed values, obtain them before encoding. Apply `IMPL-WF-010` to pagination, deferred requests, diagnostics and early termination.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shows typed and untyped wrappers, scope selection, shared flattening and encoding. `Handling List for Sub-resources` covers parent-only queries. The [wrapper](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/sdk/list_resource.go#L39) supplies the default query schema and extracts both parent schemas.
+  - [`guide-list-resource.md`][guide-list-resource] shows typed and untyped wrappers, scope selection, shared flattening and encoding. `Handling List for Sub-resources` covers parent-only queries. The [wrapper][list-schema] supplies the default query schema and extracts both parent schemas.
 
 <a name="impl-wf-003"></a>
 
@@ -270,8 +270,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: If a new resource is using the maintainer-reviewed exception path that omits the list resource, explicitly document that exception in the PR rather than silently skipping the list-resource docs.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` Step 10 says new resources must add documentation for the resource
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` Step 7 says list resources require manual documentation under `website/docs/list-resources/`
+  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] Step 10 says new resources must add documentation for the resource
+  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] Step 7 says list resources require manual documentation under `website/docs/list-resources/`
   - The same upstream workflow now makes list resources mandatory for all new resources unless a maintainer applies the documented exception path
 
 <a name="impl-wf-004"></a>
@@ -284,7 +284,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/sdk/ephemeral_resource.go`
-  - The [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/registration.go) references the [factory in the resource package](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral.go).
+  - The [service registration][ephemeral-registration] references the [factory in the resource package][ephemeral-factory].
   - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/key_vault_secret.html.markdown`
 
 <a name="impl-wf-005"></a>
@@ -308,7 +308,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Record an approved exception in `internal/tools/preview-api-version-linter/exceptions.yml`, sorted by `module`, `service`, then `version`. Run `go run internal/tools/preview-api-version-linter/main.go` after adding an exception or removing a flagged preview dependency.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-api-version.md` under `Avoid preview versions`, `Obtaining exception to use preview API`, and `Avoid mixing API versions within the same service`.
+  - [`guide-api-version.md`][guide-api-version] under `Avoid preview versions`, `Obtaining exception to use preview API`, and `Avoid mixing API versions within the same service`.
 
 <a name="impl-wf-006a"></a>
 
@@ -319,8 +319,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Keep `internal/sdk`, `internal/preflight` and service implementations free of direct and transitive imports of the aggregate `internal/clients` package. Use the generated service accessor and narrow account, feature and timeout helpers. Check the revision's dependency and concrete-type restrictions separately, including test scope and explicit exceptions. A subpackage is not the aggregate package.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/high-level-overview.md` distinguishes Terraform implementations from `Interaction with Azure`. `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` covers `Client & Package Dependencies`; see [AZG014 and AZG015](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/.golangci.yml#L154).
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` and `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` show client configuration and access. Use the checkout's [client options](https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/common/client_options.go#L36) for exact field names.
+  - [`high-level-overview.md`][high-level-overview] distinguishes Terraform implementations from `Interaction with Azure`. [`best-practices.md`][best-practices] covers `Client & Package Dependencies`; see [AZG014 and AZG015][client-lint].
+  - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] show client configuration and access. Use the checkout's [client options][client-options] for exact field names.
 
 <a name="impl-wf-007"></a>
 
@@ -331,9 +331,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Establish the service's pending, successful, failed and cancelled outcomes before mapping them. A terminal failure or cancellation must surface as an error, not as pending or success. For a migration, preserve the initial delay, subsequent intervals, timeout budget, completion criteria and error behavior. If parity is unclear or requires a behavior change, identify the gap and obtain approval before changing it.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` points to a [custom status check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/custompollers/maps_account_poller.go). Its [caller](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/resources/maps_account/r_create.go) sets the initial delay separately from the interval returned by `Poll`.
-  - The vendored [interface](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/interface.go) and [polling loop](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/poller.go) define the result, terminal errors and deadline check. A [generated client](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/network/2025-07-01/virtualnetworks/method_createorupdate.go) exposes both a response poller and helpers that wait internally.
-  - A [pre-delete check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/custompollers/resource_group_prevent_delete_poller.go) returns an in-progress result with an error while children are visible. Its [caller](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_delete.go) explicitly enables retries for that check, not for the subsequent delete. This illustrates the error policy, not a template for choosing the parent context.
+  - [`guide-new-resource.md`][guide-new-resource] points to a [custom status check][custom-status-check]. Its [caller][poller-create] sets the initial delay separately from the interval returned by `Poll`.
+  - The vendored [interface][poller-interface] and [polling loop][polling-loop] define the result, terminal errors and deadline check. A [generated client][generated-polling-client] exposes both a response poller and helpers that wait internally.
+  - A [pre-delete check][pre-delete-check] returns an in-progress result with an error while children are visible. Its [caller][poller-delete] explicitly enables retries for that check, not for the subsequent delete. This illustrates the error policy, not a template for choosing the parent context.
 
 <a name="impl-wf-008"></a>
 
@@ -342,9 +342,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Before [caching across calls](./performance-optimization.instructions.md#caching-strategies), identify which callers can share the result, what can change it, and how each caller obtains sufficiently current data. Account for the configured client, request scope, and concurrent or external changes where relevant. If freshness or isolation cannot be established, use the authoritative lookup.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` and `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` distinguish managed Read from a data source lookup on not-found. `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` starts a PUT update from the existing remote object.
-  - The [typed wrapper](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L121) calls Read after a successful Update. A [readiness poller](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/custompollers/resource_group_create_poller.go#L52) needs consecutive observations.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shares the Read flattener with List and allows supplementary lookups. This [List implementation](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/resources/resource_group/list.go#L91) can flatten the returned items directly.
+  - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] distinguish managed Read from a data source lookup on not-found. [`best-practices.md`][best-practices] starts a PUT update from the existing remote object.
+  - The [typed wrapper][read-after-update] calls Read after a successful Update. A [readiness poller][readiness-poller] needs consecutive observations.
+  - [`guide-list-resource.md`][guide-list-resource] shares the Read flattener with List and allows supplementary lookups. This [List implementation][group-list] can flatten the returned items directly.
 
 <a name="impl-wf-009"></a>
 
@@ -355,8 +355,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Where inline and standalone management are both supported, preserve externally managed settings when the inline configuration is absent. Check explicit removal separately against the target schema and plan. For writers sharing a remote object, verify that each changes only what it owns, including on detach. Account for overlapping reads and writes under `IMPL-WF-008` and `IMPL-PATCH-002`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource-vs-inline.md` gives design heuristics and explicitly protects externally created properties under `Both inline and separate`. An [acceptance scenario](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/network_security_group/resource_test.go#L67) distinguishes omission from an explicit empty collection.
-  - Terraform [builds and walks the graph](https://developer.hashicorp.com/terraform/internals/graph) using references and [explicit dependencies](https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on). Compare a [provider-owned follow-up after Create](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account/r_create.go#L215) with an [association that reads again after locking](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet_network_security_group_association/r_create.go#L88).
+  - [`guide-new-resource-vs-inline.md`][guide-new-resource-vs-inline] gives design heuristics and explicitly protects externally created properties under `Both inline and separate`. An [acceptance scenario][inline-ownership-test] distinguishes omission from an explicit empty collection.
+  - Terraform [builds and walks the graph][terraform-graph] using references and [explicit dependencies][depends-on]. Compare a [provider-owned follow-up after Create][create-follow-up] with an [association that reads again after locking][association-lock].
 
 <a name="impl-wf-010"></a>
 
@@ -366,8 +366,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Before recommending a memory optimization, distinguish what the client buffers from what Terraform needs to retain. Base tuning such as forced garbage collection on measurements of the affected workload, not a fixed item count.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` shows result delivery and the `Cancelled Context` exception. Compare the [List wrapper](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/list_resource.go#L68) with a [deferred lookup](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/servicebus/resources/servicebus_queue/list.go#L80).
-  - A [generated List](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/resources/2023-07-01/resourcegroups/method_list.go#L70) calls [ExecutePaged](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/client.go#L664) before returning. Another [data source](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_keys/data_source.go#L179) checks for errors as it advances. Go specifies separate contracts for [iterators](https://pkg.go.dev/iter#Seq), [byte readers](https://pkg.go.dev/io#Reader), and [blocking garbage collection](https://pkg.go.dev/runtime#GC).
+  - [`guide-list-resource.md`][guide-list-resource] shows result delivery and the `Cancelled Context` exception. Compare the [List wrapper][list-wrapper] with a [deferred lookup][deferred-lookup].
+  - A [generated List][generated-list] calls [ExecutePaged][execute-paged] before returning. Another [data source][paged-lookup] checks for errors as it advances. Go specifies separate contracts for [iterators][go-iterators], [byte readers][go-readers], and [blocking garbage collection][go-gc].
 
 <a name="impl-wf-011"></a>
 
@@ -378,7 +378,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Distinguish worker count, simultaneous requests, request rate and Terraform graph parallelism. Verify what a limit actually bounds. Base limits and delays on the target operation, not sample constants. A delay required only between batches must not extend the final batch.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - The provider's [registration loop](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/resourceproviders/registration.go#L57) waits and collects failures. That is not a universal scheduling policy. Compare [Go cancellation](https://pkg.go.dev/context#WithCancelCause), [worker completion](https://pkg.go.dev/sync#WaitGroup) and [Terraform graph traversal](https://developer.hashicorp.com/terraform/internals/graph#walking-the-graph).
+  - The provider's [registration loop][registration-loop] waits and collects failures. That is not a universal scheduling policy. Compare [Go cancellation][go-cancellation], [worker completion][go-wait-group] and [Terraform graph traversal][graph-traversal].
 
 ## Schema and mapping
 
@@ -398,14 +398,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: When a verified capability or parent setting excludes a requested combination, validate the combination rather than silently dropping the request or substituting `false`. Check the resulting configuration even when only the tier or parent changes. Apply `IMPL-SCHEMA-013` to unresolved inputs and `IMPL-SCHEMA-008` to omission and removal.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` covers adding a property with a default. The provider preserves an [additional encryption layer](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L667) during a [key change](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_update.go#L125). Compare [default key selection](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_expand.go#L48) with a [required key source](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_encryption_scope/r_schema.go#L33).
-  - The [single-choice TLS validator](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L274) and [multi-choice TLS validator](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/servicebus/resources/servicebus_namespace/r_schema.go#L101) default to the same protocol version.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` calls for matching IP, port, and URI validators. Compare [two URI roles in one block](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/monitor/resources/monitor_action_group/r_schema.go#L184), a [single port](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/loadbalancer/resources/lb_probe/r_schema.go#L38), and a [deny rule with wildcard addresses and ports](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/network_security_rule/resource_test.go#L261).
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` explains location normalization on Read. [Location validation](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18) is best effort. Compare [explicit replication locations](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cosmos/resources/cosmosdb_account/r_create.go#L59) and [backup redundancy](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cosmos/resources/cosmosdb_account/r_expand.go#L170) with [computed location outputs](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L739).
-  - Compare an [optional retention policy](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L462), [profile prerequisites](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_workspace/resource.go#L98), and a [computed assignment status](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/policy/resources/policy_virtual_machine_configuration_assignment/data_source.go#L63). Each describes a different operation, not a general regulatory check.
-  - The [provider schema](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/resource.go#L33) and [Create path](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/r_create.go#L93) distinguish a remote directory from a local source file. Go documents the difference between [lexical checks](https://pkg.go.dev/path/filepath#IsLocal) and [rooted file access](https://pkg.go.dev/os#Root).
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Setting Properties to Optional + Computed` describes alternatives, justified uses, the explanatory comment, and the difference between omission and explicit clearing. Tracing the plan separately is a toolkit safeguard.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` ties validation to accepted API inputs. The [Linux](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/linux_virtual_machine/r_schema.go) and [Windows](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/windows_virtual_machine/r_schema.go) schemas use different `computer_name` validators and different `admin_password` constraints.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] covers adding a property with a default. The provider preserves an [additional encryption layer][encryption-layer] during a [key change][encryption-key-change]. Compare [default key selection][default-key] with a [required key source][required-key].
+  - The [single-choice TLS validator][single-tls-version] and [multi-choice TLS validator][multiple-tls-versions] default to the same protocol version.
+  - [`schema-design-considerations.md`][schema-design-considerations] calls for matching IP, port, and URI validators. Compare [two URI roles in one block][uri-roles], a [single port][single-port], and a [deny rule with wildcard addresses and ports][wildcard-rule].
+  - [`guide-new-resource.md`][guide-new-resource] explains location normalization on Read. [Location validation][location-validation] is best effort. Compare [explicit replication locations][replication-locations] and [backup redundancy][backup-redundancy] with [computed location outputs][computed-locations].
+  - Compare an [optional retention policy][retention-policy], [profile prerequisites][profile-prerequisites], and a [computed assignment status][assignment-status]. Each describes a different operation, not a general regulatory check.
+  - The [provider schema][file-schema] and [Create path][file-create] distinguish a remote directory from a local source file. Go documents the difference between [lexical checks][lexical-paths] and [rooted file access][rooted-access].
+  - [`best-practices.md`][best-practices] under `Setting Properties to Optional + Computed` describes alternatives, justified uses, the explanatory comment, and the difference between omission and explicit clearing. Tracing the plan separately is a toolkit safeguard.
+  - [`schema-design-considerations.md`][schema-design-considerations] ties validation to accepted API inputs. The [Linux][linux-schema] and [Windows][windows-schema] schemas use different `computer_name` validators and different `admin_password` constraints.
 
 <a name="impl-schema-002"></a>
 
@@ -417,8 +417,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: This is declaration order, not Go map iteration order. When adding a field to an existing schema, place the addition without reordering unrelated fields.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` gives the ID, location, required, optional, and computed sequence for typed and untyped resources
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-data-source.md` describes the corresponding sequence and the `tags` exception for data sources
+  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] gives the ID, location, required, optional, and computed sequence for typed and untyped resources
+  - Upstream contributor guidance in [`guide-new-data-source.md`][guide-new-data-source] describes the corresponding sequence and the `tags` exception for data sources
 
 <a name="impl-schema-003"></a>
 
@@ -428,8 +428,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Check constraints in the units Terraform accepts, accounting for any conversion to and from the API. Do not infer bounds from a numeric SDK type or a similarly named field. Apply `IMPL-SCHEMA-019` before tightening existing validation.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` distinguishes fixed sets, bounded numbers, minimum-only numbers, and free text. Its examples contrast bounded storage size with minimum-only parallelism.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-fields-to-resource.md` describes minimum string validation. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` lists more restrictive validation under `Breaking Schema Changes and Deprecations`.
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Validation` distinguishes fixed sets, bounded numbers, minimum-only numbers, and free text. Its examples contrast bounded storage size with minimum-only parallelism.
+  - [`guide-new-fields-to-resource.md`][guide-new-fields-to-resource] describes minimum string validation. [`guide-breaking-changes.md`][guide-breaking-changes] lists more restrictive validation under `Breaking Schema Changes and Deprecations`.
 
 <a name="impl-schema-004"></a>
 
@@ -439,8 +439,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Do not mix enum values from unrelated services or discriminator types into a field's validation list simply because they appear in the same SDK or provider tree.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` and `The None value or similar` shows why a configurable subset can exclude an API default.
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-fields-to-resource.md` says appropriate validation should be added for new properties and stronger patterns should be used when they can be determined
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Validation` and `The None value or similar` shows why a configurable subset can exclude an API default.
+  - Upstream contributor guidance in [`guide-new-fields-to-resource.md`][guide-new-fields-to-resource] says appropriate validation should be added for new properties and stronger patterns should be used when they can be determined
 
 <a name="impl-schema-005"></a>
 
@@ -454,9 +454,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Existing legacy validator placement or legacy inline validation outside the changed scope is not, by itself, a migration issue that requires churn-only refactoring.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` identifies existing validator sources. A [localized date check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/r_schema.go#L52) illustrates the inline form, not a reason to bypass a matching helper.
-  - Accepted maintainer review precedent in `https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650` requested replacing a custom validator and its unit test with inline `validation.All(...)` and `validation.Any(...)` composition
-  - Merged upstream implementation in `https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97` applies that inline composition after maintainer approval
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Validation` identifies existing validator sources. A [localized date check][date-validation] illustrates the inline form, not a reason to bypass a matching helper.
+  - [Maintainer feedback][validator-review] requested replacing a custom validator and its unit test with inline `validation.All(...)` and `validation.Any(...)` composition.
+  - The [merged implementation][validator-merge] applies that inline composition after maintainer approval.
   - Current workspace regression fixtures retain service-local validator files with matching unit tests for genuinely complex bespoke logic while protecting readable inline helper composition
 
 <a name="impl-schema-006"></a>
@@ -467,8 +467,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Propagate parse failures. Write the typed helper's canonical `.ID()` to state. For outbound requests, pass the constructed or parsed typed ID to the client, or its `.ID()` when a string is required. Do not compare, store or forward raw Azure ID strings in place of parsing, or lowercase user-supplied names to normalize static segments.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-ids.md` requires typed normalization of Azure properties and scopes. Its example parser spelling alone does not prove casing tolerance. Compare [Read from state](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_read.go#L22) with [List from Azure](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/list.go#L75) for the same ID type.
-  - The [vendored ID helpers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go) use strict parsing for validation and expose a separate insensitive parser for API responses. The [identity importer](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/tf/pluginsdk/imports.go) parses a supplied ID with `false`; a [legacy state upgrade](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group_template_deployment/migration/resource_group_template_deployment_v0_to_v1.go) explicitly repairs historical casing.
+  - [`guide-resource-ids.md`][guide-resource-ids] requires typed normalization of Azure properties and scopes. Its example parser spelling alone does not prove casing tolerance. Compare [Read from state][read-state-id] with [List from Azure][list-azure-id] for the same ID type.
+  - The [vendored ID helpers][id-helpers] use strict parsing for validation and expose a separate insensitive parser for API responses. The [identity importer][identity-importer] parses a supplied ID with `false`; a [legacy state upgrade][state-id-upgrade] explicitly repairs historical casing.
 
 <a name="impl-schema-007"></a>
 
@@ -476,7 +476,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Do not expose preview-only Azure fields in provider schema until they reach General Availability unless there is explicit, evidence-backed approval to do otherwise.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Preview Fields`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Preview Fields`
   - That guidance says preview fields should not be supported until they reach GA status
 
 <a name="impl-schema-008"></a>
@@ -487,7 +487,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Verify how Create expresses omission and how Read represents the result, including on import. Check removal separately under `IMPL-PATCH-001` and `IMPL-PATCH-002`; neither a nil pointer nor a normalized state value proves that the previous setting was cleared.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `The None value or similar`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `The None value or similar`
   - The `shutdown_on_idle` example converts one configurable default. The following note explicitly preserves computed-only values. The `SKU fields` section explains that SKU implementations vary.
 
 <a name="impl-schema-009"></a>
@@ -496,7 +496,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: When API constraints define list cardinality, set `MinItems` and `MaxItems` in the Terraform schema instead of leaving cardinality implicit.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Array fields with MinItems and MaxItems`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Array fields with MinItems and MaxItems`
   - That guidance says array fields should use `MinItems` and `MaxItems` to provide clear validation feedback
 
 <a name="impl-schema-010"></a>
@@ -506,8 +506,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Use `AtLeastOneOf` on the participating optional fields when they may coexist, or `ExactlyOneOf` for a verified exclusive choice. Validate presence, not truthiness. Use [singleton paths](./schema-patterns.instructions.md#optional-blocks-and-capability-checks) only where supported. For repeated elements, enforce the constraint per element rather than checking only index zero.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation for TypeList fields with no Required fields`
-  - The example places the same `AtLeastOneOf` paths on both children. The [SDK path check](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1210) limits traversal to singleton lists.
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Validation for TypeList fields with no Required fields`
+  - The example places the same `AtLeastOneOf` paths on both children. The [SDK path check][sdk-path-check] limits traversal to singleton lists.
 
 <a name="impl-schema-011"></a>
 
@@ -517,7 +517,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: When deliberately preserving that single-property wrapper, add a short inline comment at the schema site explaining why the block remains unflattened.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Flattening nested properties`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Flattening nested properties`
   - That guidance says single-property `MaxItems: 1` wrappers should usually be flattened unless the service team has confirmed more nested properties are imminent
 
 <a name="impl-schema-012"></a>
@@ -528,7 +528,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Do not treat portal-required markers as infallible API proof, but do not ignore them without evidence-backed justification.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Required fields in Azure Portal vs API documentation`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Required fields in Azure Portal vs API documentation`
   - That guidance says fields marked as required in the Azure Portal should be `Required` in Terraform unless the API accepts omission and still functions
 
 <a name="impl-schema-013"></a>
@@ -544,9 +544,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Do not use `pointer.FromEnum(...)` or `pointer.ToEnum[...]` with `diff.Get(...)`, `GetRawConfig()`, decoded schema maps, or other Terraform values inside `CustomizeDiff`; reserve those helpers for the SDK or API enum-pointer boundary.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Consider the use of GetRawConfig() in CustomizeDiff to handle known-after-apply values` establishes `GetRawConfig()` as the baseline pattern when `d.Get()` or decoded values would make unknowns look unset
-  - The [metadata wrappers](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/sdk/raw_config.go) document contributor restrictions. The [Plugin SDK diff](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L491) uses [cty traversal](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/walk.go#L30), which stops at null or unknown parents.
-  - [AZR013](https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR013_raw_config_unknown_value/README.md) checks selected plan-time reads for `IsKnown()`. It does not establish [null safety](https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/value.go#L83) or cover every helper. The wider checks are toolkit safeguards.
+  - Upstream contributor guidance in [`best-practices.md`][best-practices] under `Consider the use of GetRawConfig() in CustomizeDiff to handle known-after-apply values` establishes `GetRawConfig()` as the baseline pattern when `d.Get()` or decoded values would make unknowns look unset
+  - The [metadata wrappers][raw-config-wrappers] document contributor restrictions. The [Plugin SDK diff][plugin-sdk-diff] uses [cty traversal][cty-traversal], which stops at null or unknown parents.
+  - [AZR013][azr013] checks selected plan-time reads for `IsKnown()`. It does not establish [null safety][cty-null] or cover every helper. The wider checks are toolkit safeguards.
 
 <a name="impl-schema-014"></a>
 
@@ -558,9 +558,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For new numeric durations and sizes, use `_in_` followed by the Terraform unit, plural for time and singular for size. Omit the unit suffix for strings that carry their own units, including ISO 8601 durations.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-naming.md` recommends `virtual_machine` over `vm` and `resource_group_name` over `rg_name`. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` identifies property renames as breaking changes. Enforcing full words on new keys without retroactive renames is the toolkit's application of both guides.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-naming.md` under `General Property Naming Conventions` contrasts `timeout_in_seconds` and `data_storage_size_in_gb` with `duration = "12h"` and `time_to_live = "P1D"`.
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Prefer Azure Portal terminology when it differs significantly from the REST API`
+  - [`reference-naming.md`][reference-naming] recommends `virtual_machine` over `vm` and `resource_group_name` over `rg_name`. [`guide-breaking-changes.md`][guide-breaking-changes] identifies property renames as breaking changes. Enforcing full words on new keys without retroactive renames is the toolkit's application of both guides.
+  - [`reference-naming.md`][reference-naming] under `General Property Naming Conventions` contrasts `timeout_in_seconds` and `data_storage_size_in_gb` with `duration = "12h"` and `time_to_live = "P1D"`.
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Prefer Azure Portal terminology when it differs significantly from the REST API`
   - That guidance says users should be able to correlate Terraform configuration with the portal experience and should align with Azure CLI instead when the portal is not the primary experience
 
 <a name="impl-schema-015"></a>
@@ -570,7 +570,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Do not preserve a fully flat schema by default when grouping the related settings would make the Terraform surface clearer without hiding real API semantics.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Group semantically related arguments`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Group semantically related arguments`
   - That guidance says portal or CLI sectioning can justify grouping related Terraform settings to reduce cognitive load even though arguments are otherwise commonly ordered alphabetically
 
 <a name="impl-schema-016"></a>
@@ -581,9 +581,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Use plural names for lists of primitive values and for computed-only collections that return multiple values rather than a single configured object.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Eliminate ambiguity in collection-typed arguments`
+  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Eliminate ambiguity in collection-typed arguments`
   - That guidance says ambiguous collection-based shapes should be redesigned so the Terraform schema does not permit multiple conflicting values for the same conceptual slot
-  - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/reference-naming.md` under `Singular and Plural Block Property Naming Conventions`
+  - Upstream contributor guidance in [`reference-naming.md`][reference-naming] under `Singular and Plural Block Property Naming Conventions`
   - That guidance says configured blocks should generally use singular names, while primitive lists and computed multi-value collections should generally use plural names
 
 <a name="impl-schema-017"></a>
@@ -597,9 +597,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: On Create and when the trigger changes on Update, retrieve the write-only input with `pluginsdk.GetWriteOnly(...)`, handle errors and check for null before conversion. Send the selected source on each switch. Removing the trigger when switching back must not overwrite the ordinary value with an empty write-only value. Do not resend a write-only input on unrelated updates. On Read preserve the configured trigger, not the write-only value, including through the ordinary field.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/schema-design-considerations.md` under `Validation` covers passwords. HashiCorp distinguishes [sensitive display](https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality) from [omitting values](https://developer.hashicorp.com/terraform/language/manage-sensitive-data#omit-values-from-state-and-plan-files). The [SDK schema](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L390) defines the flags separately.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-write-only-attribute.md` shows optional alternatives, trigger pairing, validation and lifecycle handling. The note under `Adding Validation` recommends against adding the warning shown below it.
-  - The choice of minimum follows the target, not a universal requirement for conflicts. Compare [required alternatives](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/keyvault/resources/key_vault_secret/r_schema.go#L26), [optional alternatives](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_schema.go#L41) with a [mode-specific requirement](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L75), and a [required write-only input](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/search/resources/search_service_datasource_blob/r_schema.go#L44). These are provider examples, not additional published requirements.
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Validation` covers passwords. HashiCorp distinguishes [sensitive display][sensitive-display] from [omitting values][omit-values]. The [SDK schema][sdk-schema] defines the flags separately.
+  - [`guide-new-write-only-attribute.md`][guide-new-write-only-attribute] shows optional alternatives, trigger pairing, validation and lifecycle handling. The note under `Adding Validation` recommends against adding the warning shown below it.
+  - The choice of minimum follows the target, not a universal requirement for conflicts. Compare [required alternatives][required-alternatives], [optional alternatives][optional-alternatives] with a [mode-specific requirement][mode-specific-input], and a [required write-only input][required-write-only]. These are provider examples, not additional published requirements.
 
 <a name="impl-schema-018"></a>
 
@@ -608,7 +608,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For a typed resource, implement `sdk.ResourceWithStateMigration`. In `sdk.StateUpgradeData`, set `SchemaVersion` to the destination and key each `Upgraders` entry by its source version. The upgrade function transforms persisted attributes; it does not set the schema version in the raw attribute map.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-state-migrations.md` describes the historical `Schema()`, `UpgradeFunc()`, and typed `StateUpgraders()` registration in the walkthrough.
+  - [`guide-state-migrations.md`][guide-state-migrations] describes the historical `Schema()`, `UpgradeFunc()`, and typed `StateUpgraders()` registration in the walkthrough.
 
 <a name="impl-schema-019"></a>
 
@@ -619,7 +619,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: When removing a resource or data source, deprecate it and gate its registration rather than removing it in a minor release.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-breaking-changes.md` distinguishes schema transitions, changes to defaults, and resource removal. Under `Breaking Schema Changes and Deprecations`, the schema comments require both computed flags and both conflicts. The Create example starts with the replacement and checks whether the legacy input was configured.
+  - [`guide-breaking-changes.md`][guide-breaking-changes] distinguishes schema transitions, changes to defaults, and resource removal. Under `Breaking Schema Changes and Deprecations`, the schema comments require both computed flags and both conflicts. The Create example starts with the replacement and checks whether the legacy input was configured.
 
 <a name="impl-schema-020"></a>
 
@@ -629,8 +629,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Use a callback that receives the evidence the decision needs. Apply `IMPL-SCHEMA-013` to unknowns and configuration presence. Distinguish an existing object from a plan without prior state, including the second diff after replacement. Request replacement on a changed key and propagate errors from direct `ForceNew` calls.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` requires replacement or Update coverage and illustrates a valid one-way, capacity-dependent transition with `metadata.ResourceDiff.ForceNew`. `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` explains why unresolved inputs cannot be judged by decoded zero values.
-  - The [typed callback](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L136), [predicate signatures](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/customize_diff.go#L19) and [Plugin SDK replacement behavior](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L336) explain the receiver and changed-key checks.
+  - [`guide-new-resource.md`][guide-new-resource] requires replacement or Update coverage and illustrates a valid one-way, capacity-dependent transition with `metadata.ResourceDiff.ForceNew`. [`best-practices.md`][best-practices] explains why unresolved inputs cannot be judged by decoded zero values.
+  - The [typed callback][diff-callback], [predicate signatures][diff-predicates] and [Plugin SDK replacement behavior][sdk-replacement] explain the receiver and changed-key checks.
 
 ## PATCH and residual state
 
@@ -649,7 +649,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Above each PATCH request, include a comment explaining why PUT cannot be used. This documents an API constraint under `IMPL-CODE-001`; naming the HTTP method alone is not an explanation.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/best-practices.md` under `Updates should default to the PUT method` describes the read-modify-write pattern, both exceptions, clearing support and the required comment.
+  - [`best-practices.md`][best-practices] under `Updates should default to the PUT method` describes the read-modify-write pattern, both exceptions, clearing support and the required comment.
 
 ## Error handling
 
@@ -664,9 +664,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Use `errors.New(...)` for static errors that do not wrap an underlying error and do not require formatting.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-errors.md` shows `err`, typed IDs, separate request and wait messages, `internal-error`, `%+v` and `errors.New(...)`. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-list-resource.md` uses a separate summary and detail for a missing deadline. Compare the [diagnostic helper](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/framework_resource.go#L171).
-  - HashiCorp's [log filtering guidance](https://developer.hashicorp.com/terraform/plugin/log/filtering) treats messages and structured fields separately. Schema sensitivity is not a log filter.
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/guide-new-resource.md` explicitly names arguments, `model` and `properties`. The [provider's numeric diagnostic](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/postgres/resources/postgresql_flexible_server/resource.go#L271) illustrates the value convention, not a general size limit.
+  - [`reference-errors.md`][reference-errors] shows `err`, typed IDs, separate request and wait messages, `internal-error`, `%+v` and `errors.New(...)`. [`guide-list-resource.md`][guide-list-resource] uses a separate summary and detail for a missing deadline. Compare the [diagnostic helper][diagnostic-helper].
+  - HashiCorp's [log filtering guidance][log-filtering] treats messages and structured fields separately. Schema sensitivity is not a log filter.
+  - [`guide-new-resource.md`][guide-new-resource] explicitly names arguments, `model` and `properties`. The [provider's numeric diagnostic][numeric-diagnostic] illustrates the value convention, not a general size limit.
 
 <a name="impl-err-002"></a>
 
@@ -675,7 +675,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Add wrapping context only when it contributes materially new information that the parser error does not already provide.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - `hashicorp/terraform-provider-azurerm/contributing/topics/reference-errors.md` explicitly illustrates returning an existing ID parser error directly. `hashicorp/terraform-provider-azurerm/contributing/topics/guide-resource-ids.md` shows how to locate the parser. Extending the same reasoning to equivalent validator messages is a maintainer convention.
+  - [`reference-errors.md`][reference-errors] explicitly illustrates returning an existing ID parser error directly. [`guide-resource-ids.md`][guide-resource-ids] shows how to locate the parser. Extending the same reasoning to equivalent validator messages is a maintainer convention.
   - Maintainer review guidance in `hashicorp/terraform-provider-azurerm` PR `#31957` comment `discussion_r3137015087`: `since the id parser gives us a comprehensive error message, we don't need any other message with this`
   - The suggested maintainer change there replaces a redundant wrapped parser error with `return results, err`
 
@@ -734,9 +734,138 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Reviewer behavior: If the provider revision predates `.licenserc.yaml`, use that revision's copyright tooling and guidance. Do not borrow another revision's template or infer a required year without evidence.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md` directs contributors to add missing headers and retain the year on existing headers.
-  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.licenserc.yaml` distinguishes the template used for missing headers from the pattern accepted by the provider's copyright check.
+  - [Best practices][best-practices] directs contributors to add missing headers and retain the year on existing headers.
+  - [The provider license configuration][license-config] distinguishes the template used for missing headers from the pattern accepted by the provider's copyright check.
 
 [TEST-WF-008]: ./testing-compliance-contract.instructions.md#test-wf-008
+
+[action-invoke]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action.go
+[action-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/registration.go
+[assignment-status]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/policy/resources/policy_virtual_machine_configuration_assignment/data_source.go#L63
+[association-lock]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet_network_security_group_association/r_create.go#L88
+[azr013]: https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR013_raw_config_unknown_value/README.md
+[backup-redundancy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cosmos/resources/cosmosdb_account/r_expand.go#L170
+[best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
+[building-the-provider]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/building-the-provider.md
+[client-lint]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/.golangci.yml#L154
+[client-options]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/common/client_options.go#L36
+[computed-locations]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L739
+[create-completion]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_create.go#L49
+[create-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_create.go#L75
+[create-follow-up]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account/r_create.go#L215
+[cty-null]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/value.go#L83
+[cty-traversal]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/walk.go#L30
+[custom-status-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/custompollers/maps_account_poller.go
+[date-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/r_schema.go#L52
+[debugging-the-provider]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/debugging-the-provider.md
+[default-key]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_expand.go#L48
+[deferred-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/servicebus/resources/servicebus_queue/list.go#L80
+[depends-on]: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+[development-overrides]: https://developer.hashicorp.com/terraform/cli/config/config-file#development-overrides-for-provider-developers
+[diagnostic-helper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/framework_resource.go#L171
+[diff-callback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L136
+[diff-predicates]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/customize_diff.go#L19
+[encryption-key-change]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_update.go#L125
+[encryption-layer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L667
+[ephemeral-factory]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral.go
+[ephemeral-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/registration.go
+[execute-paged]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/client.go#L664
+[file-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/r_create.go#L93
+[file-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/resource.go#L33
+[framework-hooks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/framework_service_registration.go
+[framework-provider]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/framework/provider.go#L577
+[generated-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/resources/2023-07-01/resourcegroups/method_list.go#L70
+[generated-polling-client]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/network/2025-07-01/virtualnetworks/method_createorupdate.go
+[go-cancellation]: https://pkg.go.dev/context#WithCancelCause
+[go-gc]: https://pkg.go.dev/runtime#GC
+[go-iterators]: https://pkg.go.dev/iter#Seq
+[go-readers]: https://pkg.go.dev/io#Reader
+[go-wait-group]: https://pkg.go.dev/sync#WaitGroup
+[graph-traversal]: https://developer.hashicorp.com/terraform/internals/graph#walking-the-graph
+[group-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/resources/resource_group/list.go#L91
+[guide-api-version]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-api-version.md
+[guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
+[guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
+[guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md
+[guide-new-fields-to-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-fields-to-resource.md
+[guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
+[guide-new-resource-vs-inline]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource-vs-inline.md
+[guide-new-service-package]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-service-package.md
+[guide-new-write-only-attribute]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md
+[guide-resource-identity]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md
+[guide-resource-ids]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-ids.md
+[guide-state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
+[high-level-overview]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/high-level-overview.md
+[id-helpers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go
+[identity-callback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_id_callback.go#L20
+[identity-importer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/tf/pluginsdk/imports.go
+[identity-segments]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/resource_identity.go#L56
+[identity-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L180
+[inline-ownership-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/network_security_group/resource_test.go#L67
+[label-interfaces]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/sdk/service_registration.go#L44
+[lexical-paths]: https://pkg.go.dev/path/filepath#IsLocal
+[license-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.licenserc.yaml
+[linux-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/linux_virtual_machine/r_schema.go
+[list-azure-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/list.go#L75
+[list-filename-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/scripts/checks/enforce-list-for-new-resources.sh
+[list-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/sdk/list_resource.go#L39
+[list-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/list_resource.go#L68
+[location-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18
+[log-filtering]: https://developer.hashicorp.com/terraform/plugin/log/filtering
+[mode-specific-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L75
+[model-decoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L231
+[model-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_encode.go#L103
+[multiple-tls-versions]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/servicebus/resources/servicebus_namespace/r_schema.go#L101
+[numeric-diagnostic]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/postgres/resources/postgresql_flexible_server/resource.go#L271
+[omit-values]: https://developer.hashicorp.com/terraform/language/manage-sensitive-data#omit-values-from-state-and-plan-files
+[optional-alternatives]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_schema.go#L41
+[paged-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_keys/data_source.go#L179
+[plugin-sdk-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L491
+[plugin-sdk-provider]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/provider.go#L60
+[poller-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/resources/maps_account/r_create.go
+[poller-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_delete.go
+[poller-interface]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/interface.go
+[polling-loop]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/poller.go
+[pre-delete-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/custompollers/resource_group_prevent_delete_poller.go
+[profile-prerequisites]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_workspace/resource.go#L98
+[raw-config-wrappers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/sdk/raw_config.go
+[read-after-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L121
+[read-state-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_read.go#L22
+[readiness-poller]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/custompollers/resource_group_create_poller.go#L52
+[reference-errors]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-errors.md
+[reference-naming]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-naming.md
+[registration-loop]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/resourceproviders/registration.go#L57
+[replication-locations]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cosmos/resources/cosmosdb_account/r_create.go#L59
+[required-alternatives]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/keyvault/resources/key_vault_secret/r_schema.go#L26
+[required-key]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_encryption_scope/r_schema.go#L33
+[required-write-only]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/search/resources/search_service_datasource_blob/r_schema.go#L44
+[resource-metadata]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource.go#L207
+[retention-policy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L462
+[rooted-access]: https://pkg.go.dev/os#Root
+[schema-design-considerations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/schema-design-considerations.md
+[sdk-path-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1210
+[sdk-replacement]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L336
+[sdk-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L390
+[sensitive-display]: https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality
+[service-generator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/tools/generator-services/main.go
+[service-lists]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/services.go#L147
+[shared-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management/r_expand.go#L169
+[shared-flattener]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_flatten.go#L58
+[single-port]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/loadbalancer/resources/lb_probe/r_schema.go#L38
+[single-tls-version]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L274
+[split-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/list.go
+[state-id-upgrade]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group_template_deployment/migration/resource_group_template_deployment_v0_to_v1.go
+[terraform-graph]: https://developer.hashicorp.com/terraform/internals/graph
+[typed-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management_workspace_api_version_set/r_schema.go#L78
+[typed-importer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/imports.go#L62
+[typed-interfaces]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/resource.go
+[untyped-group-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go#L33
+[update-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_update.go#L59
+[uri-roles]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/monitor/resources/monitor_action_group/r_schema.go#L184
+[validator-merge]: https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97
+[validator-review]: https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650
+[virtual-identity]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account_static_website/resource.go#L34
+[wildcard-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/network_security_rule/resource_test.go#L261
+[windows-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/windows_virtual_machine/r_schema.go
 
 <!-- IMPLEMENTATION-CONTRACT-EOF -->

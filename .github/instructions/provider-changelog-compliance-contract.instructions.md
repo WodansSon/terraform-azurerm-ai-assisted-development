@@ -55,8 +55,8 @@ Read each selected companion to EOF and verify its final marker before use. A fi
 - Before a PR is opened, `.changelog/0.hcl` is a valid placeholder. Rename it once the PR number is known. An issue number or branch name does not establish the PR number.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+  - [Opening a PR][guide-opening-a-pr]
+  - [Maintainer merging guide][maintainer-merging]
 
 <a name="changelog-entry-001"></a>
 
@@ -67,7 +67,11 @@ Read each selected companion to EOF and verify its final marker before use. A fi
 - For each block, match its decoded `body` against its type's decoded `regex` when defined. A type without a `regex` does not impose a pattern. Do not copy a fixed list of types into the toolkit or substitute the latest upstream configuration for the reviewed revision.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
-  - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl`
+  - [Maintainer merging guide][maintainer-merging]
+  - [Provider changelog configuration][changelog-types]
+
+[changelog-types]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl
+[guide-opening-a-pr]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md
+[maintainer-merging]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md
 
 <!-- CHANGELOG-CONTRACT-EOF -->
