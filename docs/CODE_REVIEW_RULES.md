@@ -76,7 +76,7 @@ The local and committed review entry-point skills route the final frozen review 
 
 Only Issues block merge readiness. The overall assessment counts distinct visible Concerns after moderation, even alongside Issues. An empty Concerns section says `- None` without an investigation request.
 
-For example, keeping a shared helper in one operation's file in a new split package may merit an Observation. If Create and Update independently normalize the same field, a change to just one copy could produce different requests. A Concern should identify both paths and ask whether their normalization must match. If the difference is intentional and supported, do not request consolidation. If the difference demonstrably causes drift, report the defect once as an Issue. See [REVIEW-CLASS-002C](../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c-concerns-require-a-specific-investigation).
+For example, keeping a shared helper in one operation's file in a new split package may merit an Observation. If Create and Update independently normalize the same field, a change to just one copy could produce different requests. A Concern should identify both paths and ask whether their normalization must match. If the difference is intentional and supported, do not request consolidation. If the difference demonstrably causes drift, report the defect once as an Issue. See [REVIEW-CLASS-002C].
 
 ## How review coverage works
 
@@ -165,7 +165,7 @@ It usually signals that the reviewer checked determinism, precedence, and alignm
 
 ### `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
 
-Local and committed reviews check reference pages and migration guidance separately. A Go-only change can require both. Reviewers use [DOCS-DEPR-004](../.github/instructions/documentation-compliance-contract.instructions.md#docs-depr-004-verify-the-version-section-and-migration) to locate the guide for the affected major in the reviewed snapshot, not just the newest or changed guide. An accurate existing entry needs no duplicate. A deprecation-only change can require an upgrade entry without requiring a provider changelog entry.
+Local and committed reviews check reference pages and migration guidance separately. A Go-only change can require both. Reviewers use [DOCS-DEPR-004] to locate the guide for the affected major in the reviewed snapshot, not just the newest or changed guide. An accurate existing entry needs no duplicate. A deprecation-only change can require an upgrade entry without requiring a provider changelog entry.
 
 ### `REVIEW-FILE-004`
 
@@ -194,7 +194,7 @@ This means the review applied Go/provider-specific guidance because the change t
 
 It is the rule that tells the auditor to load the scoped Go instructions and skills instead of relying only on the generic review contract.
 
-Under [IMPL-EVID-002](../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002-use-nearby-implementations-before-inventing-new-patterns), authoring and both review modes check whether a nearby example fits the target operation. For example, `IMPL-SCHEMA-004` compares the [full SDK enum and supported subset](../.github/instructions/schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality) even without a default. Reviewers flag an incorrect set of accepted inputs, not the use of an explicit list.
+Under [IMPL-EVID-002], authoring and both review modes check whether a nearby example fits the target operation. For example, `IMPL-SCHEMA-004` compares the [full SDK enum and supported subset](../.github/instructions/schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality) even without a default. Reviewers flag an incorrect set of accepted inputs, not the use of an explicit list.
 
 For managed arguments, `IMPL-SCHEMA-020` distinguishes an invalid configuration from a valid change that requires [replacement](../.github/instructions/implementation-guide.instructions.md#conditional-replacement). Reviewers check both directions: a feature that cannot be disabled in place might still support enabling it without recreation.
 
@@ -202,7 +202,7 @@ For [public field names](../.github/instructions/schema-patterns.instructions.md
 
 For [durations and sizes](../.github/instructions/schema-patterns.instructions.md#consistency-across-resources), `IMPL-SCHEMA-014` guides new names, not retroactive renames. Under `IMPL-SCHEMA-003`, reviewers compare the validator with the target operation's accepted values in Terraform units. Two fields measured in seconds can have different limits. An undocumented maximum does not prove that every larger value is valid.
 
-Under [IMPL-SCHEMA-008](../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-008-represent-azure-none-style-defaults-as-omissionnull-in-schema-design), authoring and both review modes check for missing conversions even when only an SDK enum validator changes. Exposing an omission-equivalent `None` on a new argument is an Issue. Preserve a distinct choice, a supported legacy input, or a computed-only result. The [worked examples](../.github/instructions/schema-patterns.instructions.md#enhanced-none-value-conversion-pattern) show when disabling a feature preserves its other settings.
+Under [IMPL-SCHEMA-008], authoring and both review modes check for missing conversions even when only an SDK enum validator changes. Exposing an omission-equivalent `None` on a new argument is an Issue. Preserve a distinct choice, a supported legacy input, or a computed-only result. The [worked examples](../.github/instructions/schema-patterns.instructions.md#enhanced-none-value-conversion-pattern) show when disabling a feature preserves its other settings.
 
 For [optional nested blocks](../.github/instructions/schema-patterns.instructions.md#optional-blocks-and-capability-checks), `IMPL-SCHEMA-010` distinguishes an omitted block, an empty block, and a configured `false`. A required parent field does not validate a child block. Reviewers also check whether a change to the parent or tier alone could silently discard a requested setting.
 
@@ -222,7 +222,7 @@ On current AzureRM, reviews check two independent requirements for each new ordi
 
 When a PR **moves the resource itself**, the [before-and-after review walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
-Authoring and both review modes use [IMPL-WF-001C](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation) to identify one owner for equivalent behavior. The [mapping examples](../.github/instructions/implementation-guide.instructions.md#expandflatten-function-patterns) show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
+Authoring and both review modes use [IMPL-WF-001C] to identify one owner for equivalent behavior. The [mapping examples](../.github/instructions/implementation-guide.instructions.md#expandflatten-function-patterns) show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
 
 The [helper filenames](../.github/instructions/implementation-guide.instructions.md#helper-ownership-in-a-split-package) are toolkit conventions for new split packages and explicit layout migrations, not upstream merge requirements or a reason to rearrange existing files during maintenance.
 
@@ -230,7 +230,7 @@ For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explici
 
 For a [renamed argument](../.github/instructions/schema-patterns.instructions.md#sixpointoh-feature-flag-patterns) available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
-For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007](../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007-preserve-operation-deadlines-and-polling-behavior). Both review modes trace the deadline and failure handling through the caller and SDK. A helper that already waits for completion does not need a second wait for the same condition.
+For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes trace the deadline and failure handling through the caller and SDK. A helper that already waits for completion does not need a second wait for the same condition.
 
 For [diagnostics](../.github/instructions/error-patterns.instructions.md#operation-and-internal-errors), reviewers trace the request, wait or internal failure to the final message (`IMPL-ERR-001`, `IMPL-ERR-002`). A missing required deadline is different from an expired one. An ID parser can already supply the necessary context. Runtime evidence must identify [which provider ran](../.github/instructions/troubleshooting-decision-trees.instructions.md#which-provider-ran) before attributing a symptom to a build (`IMPL-EVID-003`); review does not run the provider.
 
@@ -242,11 +242,11 @@ For [resource dependencies](../.github/instructions/performance-optimization.ins
 
 For [pagination and streaming](../.github/instructions/performance-optimization.instructions.md#memory-efficient-data-processing), `IMPL-WF-010` checks for lost results, hidden errors on later pages, and requests made with an already cancelled context. A Terraform List can deliver items one at a time even when the Azure client has already fetched every page.
 
-Both review modes track [raw configuration and plan reads](../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values) as `raw-config-safety`, even when only a helper changed or `AZR013` reports nothing. A known list can establish that a block exists without making a nested string safe to extract. The provider team's restriction on experimental metadata helpers does not apply to direct Plugin SDK diff methods.
+Both review modes track [raw configuration and plan reads][IMPL-SCHEMA-013] as `raw-config-safety`, even when only a helper changed or `AZR013` reports nothing. A known list can establish that a block exists without making a nested string safe to extract. The provider team's restriction on experimental metadata helpers does not apply to direct Plugin SDK diff methods.
 
 ### `REVIEW-SCOPE-005I`
 
-Local and committed reviews check [update method selection](../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) and removal behavior under `patch-residual-state`. A suitable PUT is the default. A PATCH needs both a supported reason and an explanation above the request. Reviewers check what happens when a value is removed, not just when it is set.
+Local and committed reviews check [update method selection][IMPL-PATCH-002] and removal behavior under `patch-residual-state`. A suitable PUT is the default. A PATCH needs both a supported reason and an explanation above the request. Reviewers check what happens when a value is removed, not just when it is set.
 
 A proven policy violation is an Issue even without a live failure. A specific risk with an unresolved consequence is a Concern. The availability of a second SDK method alone warrants neither. See the [worked examples](../.github/instructions/azure-patterns.instructions.md#choosing-the-update-method).
 
@@ -457,7 +457,7 @@ In practice, `REVIEW-PRESENT-*` rules explain things such as:
 - why local and committed review share one final output template
 - which section order and heading text are fixed by the presentation layer
 - why the renderer must not add, remove, or reinterpret findings
-- why structured findings have separate `Impact` and `Evidence` fields and each Concern requires a [Recommended Investigation](../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc-concerns-explicitly-request-investigation) rather than a suggested fix
+- why structured findings have separate `Impact` and `Evidence` fields and each Concern requires a [Recommended Investigation][REVIEW-PRESENT-004BC] rather than a suggested fix
 - how footer lines such as `Preflight complete: yes` and `Skill used: ...` are rendered deterministically
 
 ## `PRDESC-*` Rule Areas
@@ -501,7 +501,7 @@ These IDs come from `.github/instructions/documentation-compliance-contract.inst
 | `DOCS-NOTE-*` | Notes | Required note blocks, note severity, formatting, and de-duplication |
 | `DOCS-ARG-*` | Arguments Reference | Match exact keys, units, choices, defaults, and removal behavior. For resources and data sources put the last user-supplied ID segment first, then other ID inputs in path order (toolkit convention), configurable `location`, remaining required and optional groups alphabetically, and `tags` last. Inside blocks, sort required then optional alphabetically without exceptions. |
 | `DOCS-ATTR-*` | Attributes Reference | Put exported `id` first only at the top level. Sort other exports and each nested list alphabetically. |
-| `DOCS-WORD-*` | Wording | ForceNew and enum phrasing. For [Oxford commas](../.github/instructions/documentation-compliance-contract.instructions.md#docs-word-005-oxford-comma-for-lists) in prose lists of three or more items, the page text is sufficient evidence, even without a schema. |
+| `DOCS-WORD-*` | Wording | ForceNew and enum phrasing. For [Oxford commas][DOCS-WORD-005] in prose lists of three or more items, the page text is sufficient evidence, even without a schema. |
 | `DOCS-TIMEOUT-*` | Timeouts | Use whole hours when exact, starting at `1 hour`. Keep `90 minutes` in minutes. |
 | `DOCS-LINK-*` | Links | Link correctness and hygiene |
 | `DOCS-SEC-*` | Sensitive and write-only values | Distinguish display redaction from storage and check the write-only label and update trigger. |
@@ -561,3 +561,14 @@ This reference is most useful when:
 - The stable authority for those IDs lives in the contract files, not in companion guides.
 - The area code tells you what kind of rule is being cited.
 - The IDs are there to make reviews traceable, not cryptic.
+
+[DOCS-DEPR-004]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-depr-004
+[DOCS-WORD-005]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-word-005
+[IMPL-EVID-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002
+[IMPL-PATCH-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-SCHEMA-008]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-008
+[IMPL-SCHEMA-013]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-013
+[IMPL-WF-001C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c
+[IMPL-WF-007]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007
+[REVIEW-CLASS-002C]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c
+[REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc

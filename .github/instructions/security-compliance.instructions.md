@@ -46,11 +46,11 @@ Read from that handle. Check [os.Root platform limitations](https://pkg.go.dev/o
 
 ### Secure Environment Variable Handling
 
-For an authorized acceptance run, follow the [execution workflow](../skills/acceptance-testing/SKILL.md#execution-workflow) under `TEST-RUN-001`. The [global pre-check](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22) checks four authentication and subscription settings **and** three test locations. For example, an empty `ARM_TEST_LOCATION_ALT2` fails this check even when the other six settings are present. Report the missing variable name, not its value.
+For an authorized acceptance run, follow the [execution workflow](../skills/acceptance-testing/SKILL.md#execution-workflow) under `TEST-RUN-001`. The [global pre-check][global-precheck] checks four authentication and subscription settings **and** three test locations. For example, an empty `ARM_TEST_LOCATION_ALT2` fails this check even when the other six settings are present. Report the missing variable name, not its value.
 
 Nonempty settings do not prove that sign-in will succeed. Neither a lowercase-only identifier pattern nor a secret length test belongs in this presence check. Do not apply the acceptance environment to ordinary provider authentication.
 
-By contrast, suppose one test needs an existing fixture that not every contributor has. Only that test calls the [receiver's `preCheck`](https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/contributing/topics/reference-acceptance-testing.md#resource-specific-pre-check) before provisioning. It skips when the extra setting is absent (`TEST-WF-002A`). A skip is not a pass.
+By contrast, suppose one test needs an existing fixture that not every contributor has. Only that test calls the [receiver's `preCheck`][resource-precheck] before provisioning. It skips when the extra setting is absent (`TEST-WF-002A`). A skip is not a pass.
 
 ### Sensitive Data Handling
 
@@ -72,7 +72,7 @@ Keep security checks in the [actual Create path](./implementation-guide.instruct
 
 - Before the write, verify the target's requirements and existing-object check (`IMPL-EVID-002`, `IMPL-WF-002B`). Do not log the decoded model.
 - Send the request and handle the operation result, including any required wait (`IMPL-WF-007`). A failed write must reach the caller without disclosing submitted secrets.
-- Set the ID and any required Resource Identity at the point appropriate to the operation (`IMPL-WF-002C`). The [typed wrapper](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L60) invokes Read after successful Create. Check the registered callback for an untyped resource.
+- Set the ID and any required Resource Identity at the point appropriate to the operation (`IMPL-WF-002C`). The [typed wrapper][typed-resource-wrapper] invokes Read after successful Create. Check the registered callback for an untyped resource.
 
 ### Encryption and Data Protection
 
@@ -111,7 +111,7 @@ If an existing audit facility requires a result, use its approved fields and des
 
 `location.Normalize("West Europe")` and `location.Normalize("WestEurope")` both yield `westeurope`. That comparison resolves a spelling difference. It does not determine the Azure environment, where copies of the data are stored, or which policy applies (`IMPL-SCHEMA-001`).
 
-For example, in the [referenced helper revision](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18), `location.EnhancedValidate` checks only for a nonempty string when no location list is cached. Even a match in the list does not confirm that a particular service is available there.
+For example, in the [referenced helper revision][location-validator], `location.EnhancedValidate` checks only for a nonempty string when no location list is cached. Even a match in the list does not confirm that a particular service is available there.
 
 Suppose a resource has a fixed deployment location, configurable replication regions, and a separate backup redundancy setting:
 
@@ -133,5 +133,10 @@ Under `IMPL-SCHEMA-001`, identify what the operation configures or reports. Thes
 For example, reporting that a profile includes `HIPAA` describes a configured setting. It does not certify the workload. Likewise, an omitted optional retention block alone does not establish a GDPR violation.
 
 ---
+
+[global-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22
+[location-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18
+[resource-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/contributing/topics/reference-acceptance-testing.md#resource-specific-pre-check
+[typed-resource-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L60
 
 <!-- SECURITY-COMPLIANCE-EOF -->

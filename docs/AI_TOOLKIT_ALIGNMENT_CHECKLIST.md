@@ -47,7 +47,7 @@ When local AI guidance is meant to align with the upstream HashiCorp contributor
 
 - `tools/config/upstream-contributor.json`
 
-That file tracks upstream contributor guidance, the PR template used by PR-description maintenance, and the [changelog type configuration](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl) used by review maintenance. These baselines detect upstream changes; each runtime workflow uses the files from the checkout being evaluated.
+That file tracks upstream contributor guidance, the PR template used by PR-description maintenance, and the [changelog type configuration][changelog-types] used by review maintenance. These baselines detect upstream changes; each runtime workflow uses the files from the checkout being evaluated.
 
 Tracked-source baselines live in that file, but local topic-to-file and topic-to-rule relationships should be derived dynamically by the drift checker from exact upstream topic references already present in repo files and rule evidence blocks.
 
@@ -87,11 +87,13 @@ For each changed or new `*-contract.instructions.md` file, confirm it still has:
 - `## Canonical sources of truth (precedence)`
 - `Conflict resolution:`
 - `## Rule IDs`
+- A [stable rule anchor](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#stable-rule-links) for each rule heading. Check that links use local definitions pointing to the owning contract and exact lowercase ID, including suffixes.
 - `## Evidence hierarchy`
 - Exactly one file-specific EOF marker comment on the last non-empty line, preserving existing marker IDs
 
 ### 1A. Guidance loading is complete and scoped
 
+- Check `applyTo` on every shipped instruction. Keep provider file globs for file-specific guidance. When adding a workflow contract or changing its consumers, [match its scope to the declared skill paths](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#scope-workflow-contracts-to-their-consumers) and keep the skills' explicit reads.
 - Apply the [complete-read standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#complete-reads-of-selected-guidance). A marker confirms the expected ending, not that every intervening line was read.
 - In the toolkit source root only, require [AGENTS.md](../AGENTS.md) and its `AGENTS-EOF` marker. Keep it and both maintainer skills out of all installer sections, including retired files. Never impose this check on a provider's own `AGENTS.md`.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
@@ -346,6 +348,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 Standard authoring pattern for AI-toolkit files:
 
 - Follow the [plain-text guidance standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#current-architectural-direction). Check links to renamed headings and preserve exact review output and pirate messages.
+- Follow the [Markdown link style](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#choosing-a-markdown-link-style). Run [contract validation](../tools/validate-contracts.ps1) to check reference labels, alphabetical order within each group, separation and placement. Compare rendered destinations and keep machine-readable evidence and copied examples self-contained.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering
@@ -390,3 +393,5 @@ When asked whether the AI toolkit is up to date, check these in order:
 - No new contract, skill, prompt, or companion file was added without corresponding alignment updates.
 
 If all six are true, the toolkit is usually aligned enough to answer “yes” with confidence.
+
+[changelog-types]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl

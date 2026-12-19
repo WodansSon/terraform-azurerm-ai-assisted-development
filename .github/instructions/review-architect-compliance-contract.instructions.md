@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/review-architect/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
 description: "Architect direction pass compliance contract (single source of truth) used by the review-architect skill as a workflow-governed intermediate pass to evaluate design fit and structural direction before review output is frozen."
 ---
 
@@ -75,11 +76,15 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 
 ## Architect direction-pass evaluation
 
+<a name="review-arch-001"></a>
+
 ### REVIEW-ARCH-001: Architect evaluates direction, not line-level defects
 - Rule: The architect pass evaluates structural fit, design direction, and maintainability across the change-set, not line-level correctness defects already owned by earlier audit passes.
 - Rule: The architect pass is governed workflow machinery, not an independent review stage with its own frozen output behavior.
 - Rule: The architect pass runs before the review output is frozen, never after.
 - Rule: If the change-set is empty or out of scope under the shared contract, the architect pass does not run and changes nothing.
+
+<a name="review-arch-002"></a>
 
 ### REVIEW-ARCH-002: Observation is the default classification
 - Rule: Default design preferences to Observations. For a specific engineering risk meeting `REVIEW-CLASS-002C`, emit a Concern with its recommended investigation instead.
@@ -87,26 +92,36 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 - Rule: The architect escalates a concern to an Issue only when a current workspace contributor document, instruction file, skill, or contract makes that design rule mandatory for the reviewed change.
 - Rule: When escalating to an Issue, the architect must cite the exact governing rule or guidance source.
 
+<a name="review-arch-003"></a>
+
 ### REVIEW-ARCH-003: Direction coverage is explicit
 - Rule: The architect must consider, where in scope, these direction areas: schema shape and field naming, argument grouping and singular-versus-plural naming, resource decomposition and singleton modeling, typed-versus-untyped implementation approach, cross-resource and cross-platform consistency, required companion artifacts such as Resource Identity, list resources, and ephemeral resources, and overall maintainability and diff readability.
 - Rule: For provider Go changes under `internal/**`, apply the workspace-scoped guidance loaded per `REVIEW-SCOPE-005` rather than restating provider design rules from memory.
 - Rule: The architect must not invent design policy that no contributor document, instruction file, skill, or contract supports, per `REVIEW-EVID-003`.
+
+<a name="review-arch-004"></a>
 
 ### REVIEW-ARCH-004: Mandatory-source requirement for architectural Issues
 - Rule: An architectural Issue is valid only when it cites a mandatory source that the reviewed change violates.
 - Rule: A design preference, stylistic improvement, or "a different shape might be better" concern without a mandatory source stays an Observation, per `REVIEW-OBS-001` and `REVIEW-OBS-002`.
 - Rule: Do not use invented policy language such as "must" or "required" when the source only supports a preference.
 
+<a name="review-arch-005"></a>
+
 ### REVIEW-ARCH-005: Respect change-set scope boundaries
 - Rule: The architect must not demand broad refactors that extend beyond the reviewed change-set.
 - Rule: Larger structural direction that is out of scope for the current change is recorded as a follow-up Observation, not an Issue.
 - Rule: The architect does not block a self-consistent, evidence-acceptable change merely because another architecture might be preferable, per `REVIEW-CLASS-002`.
+
+<a name="review-arch-006"></a>
 
 ### REVIEW-ARCH-006: Architect does not finalize outcomes
 - Rule: The architect does not freeze visibility or wording. Every architect finding is subject to moderation.
 - Rule: A concern that is uncertain in severity follows `REVIEW-CLASS-004` and resolves to exactly one classification.
 
 ## Output integration
+
+<a name="review-arch-007"></a>
 
 ### REVIEW-ARCH-007: The architect pass produces no separate output section
 - Rule: The architect pass is invisible machinery; it must not emit its own heading or section in the review body.

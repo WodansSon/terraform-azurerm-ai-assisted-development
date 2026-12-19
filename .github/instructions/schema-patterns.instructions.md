@@ -509,9 +509,9 @@ For an unresolved tier or switch, follow the [plan-time checks](./azure-patterns
 
 **One setting, two Terraform names.** Start with the [optional boolean schema](./api-evolution-patterns.instructions.md#worked-example-rename-an-optional-boolean) under `IMPL-SCHEMA-019`. The same entries belong in typed `Arguments()` or an existing untyped resource's `Schema`. In 5.x both names are `Optional` and `Computed`, with reciprocal conflicts. In 6.0 only `scaling_enabled` remains, defaulting to `false`. This is a name-only change, not two Azure properties.
 
-In this example omission on Create means `false` in both modes. During a 5.x update, omission of both names retains the existing setting. Verify those assumptions for the target. Use the checkout's [release flag](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/features/six_point_oh.go) only with disposable test state. `ARM_SIXPOINTZERO_BETA=true` can irreversibly change state; never enable it in production.
+In this example omission on Create means `false` in both modes. During a 5.x update, omission of both names retains the existing setting. Verify those assumptions for the target. Use the checkout's [release flag][major-release-flag] only with disposable test state. `ARM_SIXPOINTZERO_BETA=true` can irreversibly change state; never enable it in production.
 
-**Write the configured value.** In Create and Update, the [configuration check](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/explicitly_null_config.go) distinguishes a configured legacy `false` from an omitted argument. An alias populated by Read is not evidence of configuration. These are apply-time fragments for known inputs, not plan checks or complete callbacks.
+**Write the configured value.** In Create and Update, the [configuration check][explicitly-null-config] distinguishes a configured legacy `false` from an omitted argument. An alias populated by Read is not evidence of configuration. These are apply-time fragments for known inputs, not plan checks or complete callbacks.
 
 For an existing untyped implementation, use the registered callback's `d`:
 
@@ -573,9 +573,9 @@ if !features.SixPointOh() {
 }
 ```
 
-The [encoder](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L64) skips the tagged field in 6.0. The tag neither selects the write value nor [upgrades stored state](./migration-guide.instructions.md#state-migration-patterns). If the new argument also changes type or supports additional choices, verify the conversion in each direction rather than copying this boolean mapping.
+The [encoder][resource-encoder] skips the tagged field in 6.0. The tag neither selects the write value nor [upgrades stored state](./migration-guide.instructions.md#state-migration-patterns). If the new argument also changes type or supports additional choices, verify the conversion in each direction rather than copying this boolean mapping.
 
-**Keep the test running.** Under [TEST-PATTERN-014](./testing-compliance-contract.instructions.md#test-pattern-014-keep-coverage-for-the-supported-side-of-a-next-major-transition), ordinary configurations use `scaling_enabled` in both modes. Here the existing `complete` builder is the one compatibility configuration. The fictional resource requires only `name` and has one optional setting.
+**Keep the test running.** Under [TEST-PATTERN-014], ordinary configurations use `scaling_enabled` in both modes. Here the existing `complete` builder is the one compatibility configuration. The fictional resource requires only `name` and has one optional setting.
 
 ```go
 func (r ExampleItemResource) complete(data acceptance.TestData) string {
@@ -707,7 +707,7 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 },
 ```
 
-**Display and storage.** Terraform hides these values in normal plan and apply output. The [sensitive flag](https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality) does not encrypt them. A saved plan can contain the password, and state can contain both values. Protect those files independently. [Provider errors and debug logs](./security-compliance.instructions.md#sensitive-data-handling) can expose values even when the CLI redacts the corresponding field.
+**Display and storage.** Terraform hides these values in normal plan and apply output. The [sensitive flag][sensitive-flag] does not encrypt them. A saved plan can contain the password, and state can contain both values. Protect those files independently. [Provider errors and debug logs](./security-compliance.instructions.md#sensitive-data-handling) can expose values even when the CLI redacts the corresponding field.
 
 **Write-only alternative.** The [required choice below](#write-only-value-sources) preserves the minimum of one password even though each individual argument becomes optional. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
 
@@ -729,7 +729,7 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 
 ### Write-only value sources
 
-Under [IMPL-SCHEMA-017](./implementation-compliance-contract.instructions.md#impl-schema-017-write-only-attributes-must-use-symmetric-schema-relationships-and-a-positive-version-trigger), first check a configuration with neither value. These Terraform 1.11+ excerpts show the relationships only. Keep the applicable password validation.
+Under [IMPL-SCHEMA-017], first check a configuration with neither value. These Terraform 1.11+ excerpts show the relationships only. Keep the applicable password validation.
 
 **Omission allowed.** For a resource that can generate a password, neither input is necessary. If only a restore mode permits omission, use these same conflicts and check the minimum separately in the modes that require a password.
 
@@ -952,7 +952,7 @@ func TestAccResource_advancedConfiguration(t *testing.T) {
 
 Suppose this importable resource requires only `name`. Its optional `irreversible_feature_enabled` defaults to `false`, and `CustomizeDiff` forces replacement on a change from `true` to `false`. The [two configurations](#advanced-pattern-helpers) change only that argument, from `true` to omitted. Verify that omission really produces this transition for the target resource.
 
-Under [TEST-PATTERN-002](./testing-compliance-contract.instructions.md#test-pattern-002-select-checks-by-terraform-surface-and-test-step), check the action before applying the second configuration. Here `resource` and `plancheck` are `github.com/hashicorp/terraform-plugin-testing/helper/resource` and `github.com/hashicorp/terraform-plugin-testing/plancheck`.
+Under [TEST-PATTERN-002], check the action before applying the second configuration. Here `resource` and `plancheck` are `github.com/hashicorp/terraform-plugin-testing/helper/resource` and `github.com/hashicorp/terraform-plugin-testing/plancheck`.
 
 ```go
 func TestAccResource_irreversibleFeature_removalForcesReplacement(t *testing.T) {
@@ -1085,5 +1085,14 @@ resource "azurerm_resource" "test" {
 ### **Documentation & Standards**
 - **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
 - **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
+
+[IMPL-SCHEMA-017]: ./implementation-compliance-contract.instructions.md#impl-schema-017
+[TEST-PATTERN-002]: ./testing-compliance-contract.instructions.md#test-pattern-002
+[TEST-PATTERN-014]: ./testing-compliance-contract.instructions.md#test-pattern-014
+
+[explicitly-null-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/explicitly_null_config.go
+[major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/features/six_point_oh.go
+[resource-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L64
+[sensitive-flag]: https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality
 
 <!-- SCHEMA-PATTERNS-EOF -->

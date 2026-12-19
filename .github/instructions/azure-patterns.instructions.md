@@ -18,7 +18,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Choosing the update method
 
-Apply [IMPL-PATCH-002](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) to the operation and properties in the target API version. The [typed PUT example](./implementation-guide.instructions.md#typed-crud-operations-pattern) changes the retrieved object rather than constructing a replacement from configuration alone.
+Apply [IMPL-PATCH-002] to the operation and properties in the target API version. The [typed PUT example](./implementation-guide.instructions.md#typed-crud-operations-pattern) changes the retrieved object rather than constructing a replacement from configuration alone.
 
 | Illustrative API behavior | Update decision |
 | --- | --- |
@@ -28,7 +28,7 @@ Apply [IMPL-PATCH-002](./implementation-compliance-contract.instructions.md#impl
 
 ### PATCH Operation Pattern
 
-Suppose an endpoint offers only PATCH for updates, retains an omitted policy and accepts `enabled: false` without a mode to disable it ([IMPL-PATCH-001](./implementation-compliance-contract.instructions.md#impl-patch-001-explicitly-disable-features-in-patch-flows)). This untyped Update fragment assumes an optional `TypeList` block with `MaxItems: 1` and a required string `mode`. The illustrative SDK uses optional pointers with `omitempty`.
+Suppose an endpoint offers only PATCH for updates, retains an omitted policy and accepts `enabled: false` without a mode to disable it ([IMPL-PATCH-001]). This untyped Update fragment assumes an optional `TypeList` block with `MaxItems: 1` and a required string `mode`. The illustrative SDK uses optional pointers with `omitempty`.
 
 ```go
 // This endpoint has no PUT for updates and retains an omitted policy.
@@ -71,7 +71,7 @@ For a fixed set of SKU values, use schema validation. If a feature is only avail
 
 ### Unknown `cty.Value` Traversal Pattern
 
-Under [IMPL-SCHEMA-013](./implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values), retrieving a `cty.Value` is different from reading its contents. An unknown list is not null, so `IsNull()` alone does not protect `LengthInt()`.
+Under [IMPL-SCHEMA-013], retrieving a `cty.Value` is different from reading its contents. An unknown list is not null, so `IsNull()` alone does not protect `LengthInt()`.
 
 For a schema with a `conditions` list of objects, this is unsafe even if the root config object is known and non-null:
 
@@ -172,9 +172,9 @@ For an existing schema, first assess [configuration and state compatibility](./m
 
 In a separate, real provider example, trace `log_scrubbing_rule` through the following steps:
 
-- **Schema:** The [rule set](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_schema.go) has `MaxItems: 3` and validates `match_variable` against an SDK enum. Neither the limit nor the enum follows from flattening (`IMPL-SCHEMA-004`, `IMPL-SCHEMA-009`).
-- **Update:** The [change check](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_update.go) converts the changed `*pluginsdk.Set` with `.List()`. For an empty set, the [expander](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_create.go) builds a wrapper with `State` set to `Disabled`, not a boolean or an omitted wrapper.
-- **Read:** The [flatten helper](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_read.go) returns no rules for a missing or disabled wrapper and includes only enabled entries otherwise. Verify that this mapping preserves the target service's user-configurable values before reusing it.
+- **Schema:** The [rule set][log-scrubbing-schema] has `MaxItems: 3` and validates `match_variable` against an SDK enum. Neither the limit nor the enum follows from flattening (`IMPL-SCHEMA-004`, `IMPL-SCHEMA-009`).
+- **Update:** The [change check][log-scrubbing-update] converts the changed `*pluginsdk.Set` with `.List()`. For an empty set, the [expander][log-scrubbing-expander] builds a wrapper with `State` set to `Disabled`, not a boolean or an omitted wrapper.
+- **Read:** The [flatten helper][log-scrubbing-flattener] returns no rules for a missing or disabled wrapper and includes only enabled entries otherwise. Verify that this mapping preserves the target service's user-configurable values before reusing it.
 
 ---
 
@@ -267,7 +267,7 @@ For acceptance tests, distinguish [global settings from optional test prerequisi
 
 ### Input Validation and Sanitization
 
-Use the service's existing validator when it matches the argument ([IMPL-SCHEMA-003](./implementation-compliance-contract.instructions.md#impl-schema-003-generic-fallback-validators-are-last-resort-not-the-target-state) and `IMPL-SCHEMA-005`). For example, the [storage account name validator](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name.go) accepts 3 to 24 lowercase ASCII letters or digits. Its [boundary tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name_test.go) accept `abc` and reject `ab` and `ABC`.
+Use the service's existing validator when it matches the argument ([IMPL-SCHEMA-003] and `IMPL-SCHEMA-005`). For example, the [storage account name validator][storage-name-validator] accepts 3 to 24 lowercase ASCII letters or digits. Its [boundary tests][storage-name-tests] accept `abc` and reject `ab` and `ABC`.
 
 In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This checks syntax, not name availability. Do not generalize the limits to other services or invent a reserved-name list.
 
@@ -277,7 +277,7 @@ In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This 
 
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
-Use `d.Get()` for the effective value. When configuration presence matters during CRUD, `d` is the untyped handler's `*pluginsdk.ResourceData` or the typed callback's `metadata.ResourceData`. The [experimental metadata wrappers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/raw_config.go) are not for general contributor use. For plan-time checks in either model, use the [diff callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) instead.
+Use `d.Get()` for the effective value. When configuration presence matters during CRUD, `d` is the untyped handler's `*pluginsdk.ResourceData` or the typed callback's `metadata.ResourceData`. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) instead.
 
 **Example: configuring a value at Create**
 
@@ -365,5 +365,18 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 - **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Azure API evolution patterns
 
 ---
+
+[IMPL-PATCH-001]: ./implementation-compliance-contract.instructions.md#impl-patch-001
+[IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
+[IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
+
+[log-scrubbing-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_create.go
+[log-scrubbing-flattener]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_read.go
+[log-scrubbing-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_schema.go
+[log-scrubbing-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_update.go
+[raw-config-wrappers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/raw_config.go
+[storage-name-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name_test.go
+[storage-name-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name.go
 
 <!-- AZURE-PATTERNS-EOF -->

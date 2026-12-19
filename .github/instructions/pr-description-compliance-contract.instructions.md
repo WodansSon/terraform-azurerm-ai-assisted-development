@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/draft-pr-description/SKILL.md,.github/skills/pr-description/SKILL.md"
 description: "Shared PR description drafting contract for the draft-pr-description entry-point skill and the routed pr-description skill."
 ---
 
@@ -56,6 +57,8 @@ Conflict resolution:
 
 ## Preflight rules
 
+<a name="prdesc-pre-001"></a>
+
 ### PRDESC-PRE-001: Start from current evidence
 
 - Treat each invocation as a fresh run.
@@ -64,6 +67,8 @@ Conflict resolution:
 - **Evidence**:
   - A fresh local snapshot avoids stale drafts without requiring a repository audit
 
+<a name="prdesc-pre-002"></a>
+
 ### PRDESC-PRE-002: Restrict drafting to AzureRM
 
 - Require `terraform-provider-azurerm` or a fork with the same repository name, remotes, and expected provider structure.
@@ -71,6 +76,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The title, template, checklist, and changelog rules are AzureRM-specific
+
+<a name="prdesc-pre-003"></a>
 
 ### PRDESC-PRE-003: Trust direct Git branch evidence
 
@@ -81,6 +88,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Editor metadata can lag behind an actual branch switch
+
+<a name="prdesc-pre-004"></a>
 
 ### PRDESC-PRE-004: Preserve repository state and minimize rounds
 
@@ -100,6 +109,8 @@ Conflict resolution:
 - **Evidence**:
   - Drafting is a developer shortcut and should not reproduce maintainer audit work
 
+<a name="prdesc-pre-005"></a>
+
 ### PRDESC-PRE-005: Use a cheap stability guard
 
 - Capture full `HEAD` and `git status --porcelain=v1 --untracked-files=all` during initial evidence collection.
@@ -112,6 +123,8 @@ Conflict resolution:
 
 ## Comparison-base rules
 
+<a name="prdesc-base-001"></a>
+
 ### PRDESC-BASE-001: Use an existing local base
 
 - Select the first usable local ref in this order: `upstream/main`, `origin/main`, local `main`.
@@ -121,6 +134,8 @@ Conflict resolution:
 - **Evidence**:
   - A local base is sufficient for a useful draft and avoids network latency or repository metadata changes
 
+<a name="prdesc-base-002"></a>
+
 ### PRDESC-BASE-002: Diff from the merge base
 
 - Resolve the common ancestor between the selected local base and `HEAD`.
@@ -128,6 +143,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Merge-base scope isolates the current branch change-set
+
+<a name="prdesc-base-003"></a>
 
 ### PRDESC-BASE-003: Recover a stale named base from local branch history
 
@@ -148,6 +165,8 @@ Conflict resolution:
 
 ## Scope rules
 
+<a name="prdesc-scope-001"></a>
+
 ### PRDESC-SCOPE-001: Collect the complete local change-set once
 
 - Combine the selected-base-to-`HEAD` name/status inventory with the `HEAD`-to-working-tree name/status inventory.
@@ -157,6 +176,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The draft must include committed and local in-progress changes
+
+<a name="prdesc-scope-002"></a>
 
 ### PRDESC-SCOPE-002: Read only material evidence
 
@@ -176,6 +197,8 @@ Conflict resolution:
 - **Evidence**:
   - Targeted reads preserve drafting quality without turning the run into code review
 
+<a name="prdesc-scope-003"></a>
+
 ### PRDESC-SCOPE-003: Keep companions subordinate
 
 - Treat tests, documentation, registration, Resource Identity, required List Resource support, generated code, and vendored SDK changes as companions when they support one primary change.
@@ -186,6 +209,8 @@ Conflict resolution:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md`
+
+<a name="prdesc-scope-004"></a>
 
 ### PRDESC-SCOPE-004: Stop on unrelated primary changes
 
@@ -201,6 +226,8 @@ Conflict resolution:
 
 ## Evidence rules
 
+<a name="prdesc-evid-001"></a>
+
 ### PRDESC-EVID-001: Make only supported claims
 
 - Support claims with changed paths, compact diffs, commit subjects, explicit developer input, current-run command output, or the current template.
@@ -208,6 +235,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Conservative drafting prevents unsupported contributor claims
+
+<a name="prdesc-evid-002"></a>
 
 ### PRDESC-EVID-002: Separate test existence from execution
 
@@ -219,6 +248,8 @@ Conflict resolution:
   - The provider asks contributors to run relevant tests; the evidence threshold for reporting a pass in a draft belongs to the toolkit.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
+<a name="prdesc-evid-003"></a>
+
 ### PRDESC-EVID-003: Keep absent validation visible but non-blocking
 
 - When no test result is available, leave execution-dependent checklist items unchecked.
@@ -229,6 +260,8 @@ Conflict resolution:
 
 ## Title rules
 
+<a name="prdesc-title-001"></a>
+
 ### PRDESC-TITLE-001: Select one title by fixed precedence
 
 - Apply this order: new Resource plus same-name Data Source, new Resource, new standalone Data Source, new List Resource, new Action or provider feature, bug fix, enhancement, SDK/API/dependency update, contributor guidance, documentation, CI or maintenance.
@@ -236,6 +269,8 @@ Conflict resolution:
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Stable precedence makes the title repeatable
+
+<a name="prdesc-title-002"></a>
 
 ### PRDESC-TITLE-002: Use exact new-surface shapes
 
@@ -249,6 +284,8 @@ Conflict resolution:
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
+<a name="prdesc-title-003"></a>
+
 ### PRDESC-TITLE-003: Make existing-surface titles concrete
 
 - Name the affected Terraform surface and use concrete wording such as `add support for`, `improve validation for`, or `correctly populate`.
@@ -258,6 +295,8 @@ Conflict resolution:
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
+<a name="prdesc-title-004"></a>
+
 ### PRDESC-TITLE-004: Reject vague titles
 
 - Reject titles equivalent to `fix bug`, `fixes #1234`, `new resource`, or `upgrade sdk`.
@@ -266,6 +305,8 @@ Conflict resolution:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
 ## Body rules
+
+<a name="prdesc-body-001"></a>
 
 ### PRDESC-BODY-001: Preserve the current template
 
@@ -278,6 +319,8 @@ Conflict resolution:
 - **Evidence**:
   - The checked-out template is the body the developer will submit against
   - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
+
+<a name="prdesc-body-002"></a>
 
 ### PRDESC-BODY-002: Supply facts for a human-crafted description
 
@@ -296,6 +339,8 @@ Conflict resolution:
 - **Evidence**:
   - Helper comments supply verifiable facts without writing the contributor's explanation required by `PRDESC-BODY-005`.
 
+<a name="prdesc-body-003"></a>
+
 ### PRDESC-BODY-003: Fill standard sections conservatively
 
 - Preserve the Community Note and rollback plan.
@@ -304,6 +349,8 @@ Conflict resolution:
 - **Evidence**:
   - Section-specific facts give the contributor a starting point without inventing claims
 
+<a name="prdesc-body-004"></a>
+
 ### PRDESC-BODY-004: Identify known assistance; leave disclosure to the contributor
 
 - Check the existing `AI Assisted` option. In a helper comment identify the known assistance: this helper suggested a title and annotated the template with branch evidence.
@@ -311,6 +358,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The helper can identify its own work, but only the contributor can complete the disclosure required by `PRDESC-BODY-005`.
+
+<a name="prdesc-body-005"></a>
 
 ### PRDESC-BODY-005: The contributor owns the submitted description and AI disclosure
 
@@ -323,6 +372,8 @@ Conflict resolution:
 
 ## Checklist rules
 
+<a name="prdesc-check-001"></a>
+
 ### PRDESC-CHECK-001: Leave developer acknowledgements unchecked
 
 - Leave personal attestations unchecked, including the author's explanation, guideline acknowledgement, title choice, duplicate and issue reviews, documentation quality, and any claimed personal test execution or manual verification. Evidence beside an item does not attest on the contributor's behalf.
@@ -330,6 +381,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Repository evidence cannot prove personal review or acknowledgement
+
+<a name="prdesc-check-002"></a>
 
 ### PRDESC-CHECK-002: Distinguish documentation evidence from author explanation
 
@@ -340,6 +393,8 @@ Conflict resolution:
   - The provider asks contributors to tick applicable boxes. The toolkit's evidence threshold does not authorize it to attest for the author.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
 
+<a name="prdesc-check-003"></a>
+
 ### PRDESC-CHECK-003: Check authored tests separately from passing tests
 
 - For objective, non-personal items, matching changed tests prove authored coverage, not execution; a combined item requires evidence for every part. Only mark a passing result under `PRDESC-EVID-002`. For personal items leave the box unchecked and put the evidence in Testing.
@@ -347,6 +402,8 @@ Conflict resolution:
 - **Evidence**:
   - The provider asks contributors to run relevant acceptance tests. The toolkit uses separate evidence for test authorship and test results when annotating its draft.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
+
+<a name="prdesc-check-004"></a>
 
 ### PRDESC-CHECK-004: Set pull request type from classified behavior
 
@@ -358,6 +415,8 @@ Conflict resolution:
   - Type follows classified behavior while breaking impact requires explicit evidence
 
 ## Changelog rules
+
+<a name="prdesc-changelog-001"></a>
 
 ### PRDESC-CHANGELOG-001: Report the provider's source-branch changelog evidence
 
@@ -373,6 +432,8 @@ Conflict resolution:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
 
+<a name="prdesc-changelog-002"></a>
+
 ### PRDESC-CHANGELOG-002: Apply user-facing categories
 
 - Classify new Resources, Data Sources, Actions, and List Resources as `FEATURES`.
@@ -383,6 +444,8 @@ Conflict resolution:
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+
+<a name="prdesc-changelog-003"></a>
 
 ### PRDESC-CHANGELOG-003: Format suggestions only for legacy body-entry templates
 
@@ -398,12 +461,16 @@ Conflict resolution:
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
 
+<a name="prdesc-changelog-004"></a>
+
 ### PRDESC-CHANGELOG-004: Do not waive the file requirement for breaking changes
 
 - For an explicitly confirmed breaking change, apply the same file-status rule as for other user-facing changes. Do not shift the contributor's file obligation to a maintainer. Only in a legacy body-entry template, keep the advisory `Breaking change; maintainer-managed changelog entry required.` rather than inventing a legacy automation keyword.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+
+<a name="prdesc-changelog-005"></a>
 
 ### PRDESC-CHANGELOG-005: Keep companion implementation subordinate
 
@@ -416,6 +483,8 @@ Conflict resolution:
 
 ## Issue rules
 
+<a name="prdesc-issue-001"></a>
+
 ### PRDESC-ISSUE-001: Include only confirmed references
 
 - Include related issues only from explicit developer input or `#{{ISSUE_NUMBER}}` or full GitHub issue URLs in current-branch commit messages.
@@ -427,6 +496,8 @@ Conflict resolution:
 
 ## Output rules
 
+<a name="prdesc-out-001"></a>
+
 ### PRDESC-OUT-001: Emit one lean payload
 
 - Emit one object conforming to `.github/instructions/pr-description-draft.schema.json`.
@@ -434,6 +505,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - A small payload preserves deterministic presentation without carrying audit-only state
+
+<a name="prdesc-out-002"></a>
 
 ### PRDESC-OUT-002: Render the title and annotated template
 
@@ -443,6 +516,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The output stays focused on content the developer can use
+
+<a name="prdesc-out-003"></a>
 
 ### PRDESC-OUT-003: End with the verification footer
 
@@ -454,12 +529,16 @@ Conflict resolution:
 
 ## Failure rules
 
+<a name="prdesc-fail-001"></a>
+
 ### PRDESC-FAIL-001: Stop on ineligible repository state
 
 - Hard-stop for the wrong repository, missing AzureRM structure, `main`, or an empty change-set.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - These states cannot produce an eligible branch draft
+
+<a name="prdesc-fail-002"></a>
 
 ### PRDESC-FAIL-002: Stop when no local comparison base exists
 
@@ -468,12 +547,16 @@ Conflict resolution:
 - **Evidence**:
   - Scope cannot be classified without a local comparison origin
 
+<a name="prdesc-fail-003"></a>
+
 ### PRDESC-FAIL-003: Stop on unrelated primary changes
 
 - Apply `PRDESC-SCOPE-004` before drafting.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The workflow must not hide branch-splitting ambiguity
+
+<a name="prdesc-fail-004"></a>
 
 ### PRDESC-FAIL-004: Stop on repository changes during drafting
 
@@ -482,6 +565,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - A changed local snapshot should be retried by the developer rather than doubling workflow time
+
+<a name="prdesc-fail-005"></a>
 
 ### PRDESC-FAIL-005: Stop on invalid handoff
 

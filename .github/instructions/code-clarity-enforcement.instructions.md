@@ -25,7 +25,7 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 ## Comment Discipline Heuristics
 
-For the authoritative comment policy, see [IMPL-CODE-001](./implementation-compliance-contract.instructions.md#impl-code-001-avoid-unnecessary-comments). The [PATCH justification](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) is a required explanation of an API constraint, not redundant narration of the call.
+For the authoritative comment policy, see [IMPL-CODE-001]. The [PATCH justification][IMPL-PATCH-002] is a required explanation of an API constraint, not redundant narration of the call.
 
 Check for required explanations first. The [unit-test example](./testing-guidelines.instructions.md#go-testing-patterns) explains why the provider needs a boundary test (`TEST-WF-006`). Renaming the test does not replace that rationale.
 
@@ -278,5 +278,8 @@ For a single argument, first check whether the schema can express the constraint
 - **Low Intensity**: Documentation updates, minor configuration changes
 
 ---
+
+[IMPL-CODE-001]: ./implementation-compliance-contract.instructions.md#impl-code-001
+[IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 
 <!-- CODE-CLARITY-ENFORCEMENT-EOF -->

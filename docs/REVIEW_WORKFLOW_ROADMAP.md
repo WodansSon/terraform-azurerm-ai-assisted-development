@@ -468,7 +468,7 @@ For **Review Selection**, the preferred design is to show progress, then display
 
 ### Experiment 1: Dispatch through VS Code Chat
 
-A temporary extension registered an [editor context menu command](https://code.visualstudio.com/api/ux-guidelines/context-menus) in VS Code 1.150.0 with Copilot Chat 0.78.0. The test invoked the registered command programmatically, not by clicking the menu. Its handler:
+A temporary extension registered an [editor context menu command][context-menus] in VS Code 1.150.0 with Copilot Chat 0.78.0. The test invoked the registered command programmatically, not by clicking the menu. Its handler:
 
 - Captured `document.getText(selection)` before moving focus.
 - Opened a fresh chat with `workbench.action.chat.newChat`.
@@ -476,24 +476,35 @@ A temporary extension registered an [editor context menu command](https://code.v
 
 | Live check | Observed result |
 | --- | --- |
-| Two similarly named [manual-only skills](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) | All four fresh Copilot SDK chats recorded the requested skill and returned its distinct marker. |
+| Two similarly named [manual-only skills][agent-skills] | All four fresh Copilot SDK chats recorded the requested skill and returned its distinct marker. |
 | Selected text included in the query | Both primary-skill trials returned the edited value, path and exact columns, not the adjacent expression on the same line. With chat saving disabled, the on-disk value stayed different. |
 | File and range attached without selected text | The skill received the location but returned `UNKNOWN` for the unsaved value. The test did not allow file reads. |
 | Empty selection or missing skill file | The extension stopped before submitting a request. |
 
 ### Experiment 2: Invoke the skill in a background session
 
-The first approach exposed the slash command and JSON in Chat. Piping that same text to Copilot CLI did not explicitly invoke the manual-only skill. The model tried to call it and was refused. The successful test followed [VS Code's own dispatch sequence](https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/platform/agentHost/node/copilot/copilotAgentSession.ts#L8075): resolve the exact skill name, call `session.rpc.commands.invoke`, then send the returned agent prompt with a separate [display label](https://github.com/microsoft/copilot-sdk/blob/9e7b826d3109440bde562bdb1301daacb793c897/nodejs/src/types.ts#L3708).
+The first approach exposed the slash command and JSON in Chat. Piping that same text to Copilot CLI did not explicitly invoke the manual-only skill. The model tried to call it and was refused. The successful test followed [VS Code's own dispatch sequence][vscode-skill-dispatch]: resolve the exact skill name, call `session.rpc.commands.invoke`, then send the returned agent prompt with a separate [display label][sdk-display-label].
 
 All four standalone trials with `@microsoft/copilot-sdk` `2.0.12-preview.5` activated the intended skill, returned its unique marker and reproduced the supplied in-memory expression, file and range without opening VS Code Chat or changing the test file. Two trials used the bundled runtime. Two used an existing Copilot CLI `1.0.124` installation with the bundled runtime removed. The latter is the preferred approach to explore for a lightweight extension.
 
 The session displayed `Review selection in pair.go (line 3)` instead of the raw request. **A friendly label does not prevent storage:** the underlying selection was present in the isolated session history.
 
-Relevant precedents include [Copilot CLI Chat's SDK sessions](https://github.com/darthmolen/vscode-extension-copilot-cli/blob/4f692dda37307cd81156f2120e7bc5ffbe6c5fdd/src/sdkSessionManager.ts#L2777), [GitHub Copilot Code Reviewer's background command](https://github.com/jakubkozera/vsc-copilot-code-review/blob/31fc822afb2cfbb4d37d598e670121aeb33323d3/src/vscode/reviewChangesCommand.ts#L39) and [Microsoft's inline annotation tutorial](https://code.visualstudio.com/api/extension-guides/ai/language-model-tutorial). Each illustrates part of the design, not the complete integration.
+Relevant precedents include [Copilot CLI Chat's SDK sessions][cli-sdk-sessions], [GitHub Copilot Code Reviewer's background command][background-review] and [Microsoft's inline annotation tutorial][inline-annotations]. Each illustrates part of the design, not the complete integration.
 
 ### Limits before rollout
 
 - **Test the complete interaction.** Connect the actual menu to the background SDK and editor results in a trusted workspace. Verify CLI availability, preview SDK compatibility, authentication, model selection and session retention. Confirm that an existing chat and its draft are undisturbed.
-- **Protect unsaved work.** The first request saved the test file despite editor Auto Save being off. VS Code's [chat send path](https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/browser/widget/chatWidget.ts#L207) saves all modified editors except untitled ones by default. The repeat used `chat.saveBeforeSend: false` and disabled implicit panel context in the test workspace only. Account for this behavior without silently changing contributor settings.
-- **Verify compatibility.** [Command execution](https://code.visualstudio.com/api/extension-guides/command) is a public API. The [chat command options](https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/browser/actions/chatActions.ts#L215) are build-specific, not a dedicated public skill invocation API. Recheck skill activation and selection fidelity on supported versions. Command completion alone proves neither.
+- **Protect unsaved work.** The first request saved the test file despite editor Auto Save being off. VS Code's [chat send path][vscode-chat-send] saves all modified editors except untitled ones by default. The repeat used `chat.saveBeforeSend: false` and disabled implicit panel context in the test workspace only. Account for this behavior without silently changing contributor settings.
+- **Verify compatibility.** [Command execution][vscode-commands] is a public API. The [chat command options][vscode-chat-options] are build-specific, not a dedicated public skill invocation API. Recheck skill activation and selection fidelity on supported versions. Command completion alone proves neither.
 - **Test review quality separately.** The experiments verified routing and context, not AzureRM findings. Before shipping, test the actual menu with compliant code, a violation and a similar but exempt case. Keep findings scoped to the selection, not the entire PR.
+
+[agent-skills]: https://code.visualstudio.com/docs/agents/reference/agent-skills-reference
+[background-review]: https://github.com/jakubkozera/vsc-copilot-code-review/blob/31fc822afb2cfbb4d37d598e670121aeb33323d3/src/vscode/reviewChangesCommand.ts#L39
+[cli-sdk-sessions]: https://github.com/darthmolen/vscode-extension-copilot-cli/blob/4f692dda37307cd81156f2120e7bc5ffbe6c5fdd/src/sdkSessionManager.ts#L2777
+[context-menus]: https://code.visualstudio.com/api/ux-guidelines/context-menus
+[inline-annotations]: https://code.visualstudio.com/api/extension-guides/ai/language-model-tutorial
+[sdk-display-label]: https://github.com/microsoft/copilot-sdk/blob/9e7b826d3109440bde562bdb1301daacb793c897/nodejs/src/types.ts#L3708
+[vscode-chat-options]: https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/browser/actions/chatActions.ts#L215
+[vscode-chat-send]: https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/browser/widget/chatWidget.ts#L207
+[vscode-commands]: https://code.visualstudio.com/api/extension-guides/command
+[vscode-skill-dispatch]: https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/platform/agentHost/node/copilot/copilotAgentSession.ts#L8075

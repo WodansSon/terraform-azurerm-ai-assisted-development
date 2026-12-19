@@ -13,7 +13,7 @@ When selected, read this guide to EOF and verify `API-EVOLUTION-PATTERNS-EOF` as
 
 ### Worked example: a field needs a newer service API
 
-Suppose the generated request model used by `{{SERVICE_NAME}}` lacks `{{FIELD_NAME}}`. Trace the service's client imports to the vendored SDK, then compare the request and response models with the proposed version (`IMPL-EVID-001`). Apply [IMPL-WF-006](./implementation-compliance-contract.instructions.md#impl-wf-006-select-a-stable-arm-api-version-for-the-service) before writing the field mapping.
+Suppose the generated request model used by `{{SERVICE_NAME}}` lacks `{{FIELD_NAME}}`. Trace the service's client imports to the vendored SDK, then compare the request and response models with the proposed version (`IMPL-EVID-001`). Apply [IMPL-WF-006] before writing the field mapping.
 
 | What the SDK shows | How to proceed |
 | --- | --- |
@@ -32,9 +32,9 @@ For example, if the newer model renames a property, map the existing Terraform a
 
 ### Worked example: rename an optional boolean
 
-Suppose `enable_scaling` is being renamed to `scaling_enabled` in Terraform, not just in the Azure SDK. The replacement is available now, but the old name is supported until the next major release. Under [IMPL-SCHEMA-019](./implementation-compliance-contract.instructions.md#impl-schema-019-preserve-current-behavior-when-preparing-a-next-major-breaking-change), the provider's release mode determines which schema applies. Running the same binary in the same mode tomorrow does not change which arguments are valid.
+Suppose `enable_scaling` is being renamed to `scaling_enabled` in Terraform, not just in the Azure SDK. The replacement is available now, but the old name is supported until the next major release. Under [IMPL-SCHEMA-019], the provider's release mode determines which schema applies. Running the same binary in the same mode tomorrow does not change which arguments are valid.
 
-This excerpt from a typed resource's `Arguments()` illustrates the [5.x to 6.0 transition](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/guide-breaking-changes.md#breaking-schema-changes-and-deprecations). Check the target checkout for its [major-release flag](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/six_point_oh.go) and intended default.
+This excerpt from a typed resource's `Arguments()` illustrates the [5.x to 6.0 transition][breaking-schema-changes]. Check the target checkout for its [major-release flag][major-release-flag] and intended default.
 
 ```go
 args := map[string]*pluginsdk.Schema{
@@ -90,7 +90,7 @@ For the rename above, a practitioner can switch to the replacement while both na
 
 Independently, inspect state written by the previous provider. Can the new schema read that state and preserve the value even when no remote Update runs? Changing a decoded model inside Update does not upgrade saved state or rewrite the user's configuration.
 
-If the stored representation needs transforming, follow the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns) under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command](https://developer.hashicorp.com/terraform/cli/commands/state/replace-provider) changes which provider manages resources in state; it does not rename arguments.
+If the stored representation needs transforming, follow the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns) under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command][replace-provider] changes which provider manages resources in state; it does not rename arguments.
 
 ## Deprecation Management
 
@@ -98,8 +98,16 @@ If the stored representation needs transforming, follow the [state upgrader regi
 
 - **Schema:** `Deprecated` on `enable_scaling` tells practitioners which name to use and which release removes the old name. A provider log message is not a Terraform deprecation diagnostic.
 - **Reference page:** Describe `scaling_enabled` and its current behavior. A future change to the default does not describe what the current release does.
-- **Upgrade guide:** Explain how to change existing configuration in the [guide for the target version](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/website/docs/6.0-upgrade-guide.html.markdown). For this example: “Replace `enable_scaling` with `scaling_enabled`, keeping the same boolean value.” See [Breaking Change Communication](./migration-guide.instructions.md#breaking-change-communication) for the before-and-after format.
+- **Upgrade guide:** Explain how to change existing configuration in the [guide for the target version][upgrade-guide]. For this example: “Replace `enable_scaling` with `scaling_enabled`, keeping the same boolean value.” See [Breaking Change Communication](./migration-guide.instructions.md#breaking-change-communication) for the before-and-after format.
 
 ---
+
+[IMPL-SCHEMA-019]: ./implementation-compliance-contract.instructions.md#impl-schema-019
+[IMPL-WF-006]: ./implementation-compliance-contract.instructions.md#impl-wf-006
+
+[breaking-schema-changes]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/guide-breaking-changes.md#breaking-schema-changes-and-deprecations
+[major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/six_point_oh.go
+[replace-provider]: https://developer.hashicorp.com/terraform/cli/commands/state/replace-provider
+[upgrade-guide]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/website/docs/6.0-upgrade-guide.html.markdown
 
 <!-- API-EVOLUTION-PATTERNS-EOF -->

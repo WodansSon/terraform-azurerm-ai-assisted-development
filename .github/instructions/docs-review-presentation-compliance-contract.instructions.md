@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/code-review-docs/SKILL.md,.github/skills/docs-review-presentation/SKILL.md"
 description: "Successful output for the standalone AzureRM documentation audit, rendered by docs-review-presentation."
 ---
 
@@ -32,11 +33,15 @@ Use only the validated audit payload for content. Use the following rules for la
 
 ## Rendering
 
+<a name="docs-present-001"></a>
+
 ### DOCS-PRESENT-001: Validate before rendering
 
 - The auditor supplies one complete payload, including a status for each standards check, notes coverage, ordered Issues with their fixes and the assessment. Keep unavailable schema evidence explicit, not a fabricated pass.
 - Require `Valid` and `Pass` for zero Issues, `Invalid` and `Needs Changes` otherwise. Each Issue needs specific supporting documentation rule IDs, evidence and one deterministic fix. Check the assessment against the Issues and fixes before freezing. Do not expose the payload.
 - Render once, in order, as Markdown without an outer fence, task lists, patch snippets, process notes or extra sections. Use each of the nine headings below exactly once. Only Issue and fix subheadings may repeat. Never restart or append a correction.
+
+<a name="docs-present-002"></a>
 
 ### DOCS-PRESENT-002: Render the nine sections
 
@@ -80,6 +85,8 @@ ${assessment}
 - Checks: `Frontmatter`, `Section Order`, `Argument Ordering`, `Argument Bullet Conciseness`, `Nested Block Field Ordering`, `Schema Shape`, `Attributes Coverage`, `ForceNew Wording`, `Conditional Notes`, `Note Notation`, `Note Accuracy`, `Timeouts Readability`, `Import Text`, `Import Example`, `Link Locales`, `Examples`, `Example Invariants`, `Example name Values`. Render `name` in the last label as inline code. Preserve the supplied Pass/Fail details, applicability and evidence limits.
 - Render strengths and observations as bullets. Use `- None` for empty strengths or Issues. Omit empty observation bullets, not the notes or coverage lines.
 
+<a name="docs-present-003"></a>
+
 ### DOCS-PRESENT-003: Pair each Issue with one fix
 
 Use the same one-based position `N` in both sections. In Issues, map `priority` to the heading icon only: `🔥` Critical, `🔴` High, `🟡` Medium or `🔵` Low. Render each card as follows:
@@ -95,6 +102,8 @@ Use the same one-based position `N` in both sections. In Issues, map `priority` 
 - Join the rule IDs as comma-separated inline code. Keep the suggestion to one sentence on one line and the inline `(Fix ${N})` reference plain.
 - In Minimal Fixes, render each supplied `fix` under `### 🔧 Fix ${N}: ${fixTitle}`.
 - With no Issues, render exactly `- No changes required.` there.
+
+<a name="docs-present-004"></a>
 
 ### DOCS-PRESENT-004: End at the assessment or patch handoff
 

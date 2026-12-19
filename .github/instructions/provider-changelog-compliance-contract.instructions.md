@@ -46,6 +46,8 @@ Read each selected companion to EOF and verify its final marker before use. A fi
 
 ## Source-branch entry rules
 
+<a name="changelog-file-001"></a>
+
 ### CHANGELOG-FILE-001: Decide whether a source-branch entry is required
 
 - For a user-facing provider change, commit `.changelog/{{PR_NUMBER}}.hcl` to the PR source branch. Companion tests or documentation do not exempt a user-facing change.
@@ -55,6 +57,8 @@ Read each selected companion to EOF and verify its final marker before use. A fi
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+
+<a name="changelog-entry-001"></a>
 
 ### CHANGELOG-ENTRY-001: Write and validate each change block independently
 

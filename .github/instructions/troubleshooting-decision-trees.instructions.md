@@ -16,7 +16,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Azure API Rate Limiting
 
-Identify the method, endpoint and operation phase before changing timing. A slow Create alone does not establish throttling. A [429 response](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/request-limits-and-throttling#error-code) can also indicate a temporary conflict with another operation.
+Identify the method, endpoint and operation phase before changing timing. A slow Create alone does not establish throttling. A [429 response][azure-throttling] can also indicate a temporary conflict with another operation.
 
 - **Repeated HTTP attempts:** Compare the service error code, `Retry-After` and remaining-request headers with the [client's retry behavior](./error-patterns.instructions.md#azure-api-rate-limiting). One provider call can make several attempts. Check whether the final attempt succeeded before adding any retry logic.
 - **Sustained request volume:** Identify the affected limit and scope. Reduce redundant calls if the trace shows them. Recommend a quota increase only for a confirmed, adjustable quota, not for an isolated 429 or a resource lock.
@@ -66,7 +66,7 @@ terraform state show '{{RESOURCE_ADDRESS}}'
 
 **2. Enable Terraform logging for one plan**
 
-Use [Terraform debug logging](https://developer.hashicorp.com/terraform/internals/debugging) to inspect the plan and provider messages on standard error. Check whether `TF_LOG_PATH` is already set: Terraform can also append logs to that file. Treat logs as sensitive and redact them before sharing. Verify any additional SDK logging setting against the client in use.
+Use [Terraform debug logging][terraform-debugging] to inspect the plan and provider messages on standard error. Check whether `TF_LOG_PATH` is already set: Terraform can also append logs to that file. Treat logs as sensitive and redact them before sharing. Verify any additional SDK logging setting against the client in use.
 
 In Bash, scope the assignment to the command:
 
@@ -123,13 +123,13 @@ Check the state ID, provider subscription, and read permissions before treating 
 
 ### Performance Optimization
 
-**Slow plan.** Start with a normal plan in the intended workspace. Keep the configuration and inputs the same when comparing runs. If the scenario uses a [variable file](https://developer.hashicorp.com/terraform/cli/commands/plan#var-file-filename), `-var-file` supplies root module input values. It does not select part of the configuration.
+**Slow plan.** Start with a normal plan in the intended workspace. Keep the configuration and inputs the same when comparing runs. If the scenario uses a [variable file][variable-file], `-var-file` supplies root module input values. It does not select part of the configuration.
 
 ```bash
 terraform plan -var-file='{{VARIABLE_FILE}}'
 ```
 
-**Concurrent requests.** If logs suggest [throttling](#azure-api-rate-limiting) or contention, compare the same plan with one [graph operation](https://developer.hashicorp.com/terraform/internals/graph#walking-the-graph) at a time. Compare retries and elapsed time. Lower parallelism can reduce contention but can also slow independent work. It does not set an Azure request rate or disable SDK retries.
+**Concurrent requests.** If logs suggest [throttling](#azure-api-rate-limiting) or contention, compare the same plan with one [graph operation][graph-walk] at a time. Compare retries and elapsed time. Lower parallelism can reduce contention but can also slow independent work. It does not set an Azure request rate or disable SDK retries.
 
 ```bash
 terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
@@ -137,7 +137,7 @@ terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
 
 This compares plans, not test scheduling. If acceptance tests must not run together, use the [shared sequential suite](./testing-guidelines.instructions.md#sequential-acceptance-suites) under `TEST-WF-008`, not this flag or a [provider worker limit](./performance-optimization.instructions.md#parallel-processing-patterns).
 
-**Exceptional recovery.** Reserve [resource targeting](https://developer.hashicorp.com/terraform/cli/commands/plan#resource-targeting) for recovery or a specific Terraform limitation, not routine performance tuning. Terraform includes the selected instances and their direct and indirect dependencies. It can omit unrelated changes and drift. Review a full plan with the same inputs after recovery.
+**Exceptional recovery.** Reserve [resource targeting][resource-targeting] for recovery or a specific Terraform limitation, not routine performance tuning. Terraform includes the selected instances and their direct and indirect dependencies. It can omit unrelated changes and drift. Review a full plan with the same inputs after recovery.
 
 ```bash
 terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
@@ -149,8 +149,8 @@ terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
 
 For a local CLI reproduction under `IMPL-EVID-003`, check the Terraform process and its effective CLI configuration on the machine running it. Building the provider does not select it.
 
-- **Build:** Compare `go version` with the checkout's `.go-version` and module requirements. The [build target](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/GNUmakefile#L127) runs checks and generation before `go install`. Verify the actual output directory, executable, platform and build revision rather than assuming a successful install changed the binary in use.
-- **Selection:** Check `TF_CLI_CONFIG_FILE` or the [platform default](https://developer.hashicorp.com/terraform/cli/config/config-file#locations) in the running environment. In `provider_installation`, a `dev_overrides` entry maps the provider source to a **directory**, not the executable. The fragment below illustrates the mapping inside that block. Keep unrelated installation methods intact.
+- **Build:** Compare `go version` with the checkout's `.go-version` and module requirements. The [build target][provider-build] runs checks and generation before `go install`. Verify the actual output directory, executable, platform and build revision rather than assuming a successful install changed the binary in use.
+- **Selection:** Check `TF_CLI_CONFIG_FILE` or the [platform default][cli-config-locations] in the running environment. In `provider_installation`, a `dev_overrides` entry maps the provider source to a **directory**, not the executable. The fragment below illustrates the mapping inside that block. Keep unrelated installation methods intact.
 
 ```hcl
 dev_overrides {
@@ -158,7 +158,7 @@ dev_overrides {
 }
 ```
 
-- **Execution:** Compare the provider startup path in an authorized local debug trace with the expected artifact. For a reattached debugger, verify the attached process instead. `terraform init` can select a published version for the lock file while a subsequent command uses the [development override](https://developer.hashicorp.com/terraform/cli/config/config-file#development-overrides-for-provider-developers). Neither the lock entry nor a matching filename proves which source revision ran.
+- **Execution:** Compare the provider startup path in an authorized local debug trace with the expected artifact. For a reattached debugger, verify the attached process instead. `terraform init` can select a published version for the lock file while a subsequent command uses the [development override][development-overrides]. Neither the lock entry nor a matching filename proves which source revision ran.
 - **Counterexample:** A WSL build and a Windows Terraform process can use different CLI configuration files and incompatible executables. An override in WSL alone does not select a local Windows build. An acceptance runner starting the provider in-process is a separate path (`TEST-WF-007`); changing the CLI override does not select that factory.
 
 ### Provider Development Issues
@@ -208,5 +208,14 @@ The message describes one callback invocation, not the final plan. An unchanged 
 **Resource ID parsing.** Identify the ID's source and check [which package owns the parser](./implementation-guide.instructions.md#resource-id-parser-precedence) before changing it (`IMPL-SCHEMA-006`). A casing difference in an Azure response calls for the [case-insensitive response parser](./implementation-guide.instructions.md#resource-id-management), not a more permissive configuration validator. For a rejected import, check the registered importer.
 
 If the parser already describes the failure safely, [return its error directly](./error-patterns.instructions.md#parsing-error-context) (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation](./error-patterns.instructions.md#operation-and-internal-errors) under `IMPL-ERR-001`.
+
+[azure-throttling]: https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/request-limits-and-throttling#error-code
+[cli-config-locations]: https://developer.hashicorp.com/terraform/cli/config/config-file#locations
+[development-overrides]: https://developer.hashicorp.com/terraform/cli/config/config-file#development-overrides-for-provider-developers
+[graph-walk]: https://developer.hashicorp.com/terraform/internals/graph#walking-the-graph
+[provider-build]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/GNUmakefile#L127
+[resource-targeting]: https://developer.hashicorp.com/terraform/cli/commands/plan#resource-targeting
+[terraform-debugging]: https://developer.hashicorp.com/terraform/internals/debugging
+[variable-file]: https://developer.hashicorp.com/terraform/cli/commands/plan#var-file-filename
 
 <!-- TROUBLESHOOTING-DECISION-TREES-EOF -->

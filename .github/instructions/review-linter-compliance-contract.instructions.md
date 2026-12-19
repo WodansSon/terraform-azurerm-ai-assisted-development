@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
 description: "Shared azproviderlint execution and reporting contract for local and committed code reviews."
 ---
 
@@ -33,14 +34,20 @@ Conflict resolution:
 - The current review diff and file contents determine reportable paths and lines.
 - The completed driver exit status, stdout JSON, and separate stderr diagnostics determine the result. The driver does not infer a review scope, fetch a PR, or report changed-line counts.
 
+<a name="review-lint-001"></a>
+
 ### REVIEW-LINT-001: Include a report on every normal review
 
 - Populate `linterReport` and `mustFix` even when the linter is not applicable or cannot run. A linter result does not replace the rest of the audit.
+
+<a name="review-lint-002"></a>
 
 ### REVIEW-LINT-002: Determine applicability from the selected diff
 
 - Consider `internal/**/*.go`, including tests. Collect added lines on the **new** side of the selected hunks, not context or removed lines. All lines in a new or reviewed untracked Go file qualify. For renames, use the destination path and only changed lines.
 - If no eligible lines exist (for example docs-only, deletion-only, or pure rename), use `Not applicable` without invoking the driver. Missing or truncated diff evidence is not proof of an empty diff.
+
+<a name="review-lint-002a"></a>
 
 ### REVIEW-LINT-002A: Use the provider's pinned build
 
@@ -51,9 +58,13 @@ Conflict resolution:
 - Otherwise run from the reviewed Git root (`git rev-parse --show-toplevel`) in the checkout's Go development environment with its `.golangci.yml`. Verify the `github.com/katbyte/azproviderlint` dependency in `go version -m .tools/bin/golangci-with-modules` against `.tools/.custom-gcl.yml`; report the **plugin** version, not the golangci-lint driver version. For an incompatible or stale binary, report `Not run` and the actual mismatch, not the missing-build message.
 - A skipped check is neither a pass nor a blocking finding. Continue the review without lint coverage. Do not install tools, build, fetch source, or switch checkouts during a read-only review.
 
+<a name="review-lint-002b"></a>
+
 ### REVIEW-LINT-002B: Run once and block until completion
 
 - Launch one synchronous lint run. If the terminal returns control early, wait for that same process. Do not classify partial output, narrate the wait, resume the audit, terminate the process, or start a second pass.
+
+<a name="review-lint-002c"></a>
 
 ### REVIEW-LINT-002C: Use structured output and concrete package arguments
 
@@ -65,11 +76,15 @@ Conflict resolution:
 
 - Do not pass individual files, a recursive `./...`, a PR number, a standalone rule selector, or `--fix`. Keep stderr available for failure diagnosis but separate from JSON; do not merge it into stdout or scrape human-readable statistics.
 
+<a name="review-lint-002e"></a>
+
 ### REVIEW-LINT-002E: Match both the scope and the snapshot
 
 - Local review: use the unstaged diff, or staged fallback, plus reviewed untracked files selected by `REVIEW-FILE-003A`. Do not substitute a branch or merge-base diff.
 - Committed review: consume the PR hunks or branch diff already selected under `REVIEW-FILE-004`; the linter does not reconstruct either scope. A missing local PR base is not a reason to skip lint when the PR line map and snapshot are verified. PR context conflicts still hard-stop upstream. Branch-wide linting does not need a PR number.
 - The driver reads the working tree, not the index, a Git object, or a remote PR. For committed review verify that `HEAD` represents the reviewed revision and the lint inputs (including build/config files, Go sources, and untracked Go files) are not locally changed from that revision. Installed toolkit Markdown alone does not invalidate the snapshot. For staged review verify the working inputs match the reviewed index plus the included untracked files. If the snapshot or line mapping cannot be established, report `Not run`; do not stash, checkout, or lint a different snapshot.
+
+<a name="review-lint-003"></a>
 
 ### REVIEW-LINT-003: Classify completed results
 
@@ -83,10 +98,14 @@ Conflict resolution:
 - Require a complete JSON object with an `Issues` array and `Report` object. With the specified exit-code flag, expect exit 0 for an empty array or exit 1 for a non-empty array **before diff filtering**. Exit 1 alone is not proof of a finding; exit 0 alone is not proof of a clean run.
 - A non-empty `Report.Error`, a diagnostic from `typecheck`, a package/analysis failure in stderr or `Report.Warnings`, or a missing/invalid finding position prevents a clean classification. Do not discard execution errors as out-of-diff diagnostics. Fail closed as `Not run` with a reason; do not salvage partial findings or retry in text mode.
 
+<a name="review-lint-004"></a>
+
 ### REVIEW-LINT-004: Attribute findings to reviewed changes only
 
 - For each `Issues[]` item from `FromLinter: "azproviderlint"`, normalize `Pos.Filename` to a repo-relative path and match `Pos.Line` (or its explicit `LineRange.From` through `LineRange.To`) against the selected new-side lines for that path. Do not match by basename alone. Do not turn another tool's diagnostic into an Azure rule.
 - Surface **every matching finding** both as a blocking review Issue and as one actionable `mustFix` entry. Do not surface unchanged lines or siblings just because their package was analyzed. Account for excluded diagnostics in the summary, not in `ISSUES` or `MUST FIX`.
+
+<a name="review-lint-005"></a>
 
 ### REVIEW-LINT-005: Populate the presentation payload
 

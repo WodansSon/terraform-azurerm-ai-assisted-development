@@ -138,30 +138,30 @@ When you give specific commands, I'll act directly:
 - [ ] Examine ALL `model_*.go` files for the resource
 - [ ] Verify service-specific patterns (SKU, identity types)
 - [ ] Document required/optional/computed fields
-- [ ] For new managed resources, apply the Resource Identity and List Resource requirements in [IMPL-WF-002](./instructions/implementation-compliance-contract.instructions.md#impl-wf-002-new-resources-must-include-resource-identity-and-list-resource-planning)
+- [ ] For new managed resources, apply the Resource Identity and List Resource requirements in [IMPL-WF-002]
 - [ ] Make NO assumptions without API structure verification
 
 ## **CLEAN CODE EXPERTISE** (HashiCorp PR Standards)
 
 **Why this matters:** PRs get rejected by HashiCorp for unnecessary comments. This wastes your time in review cycles and delays merging.
 
-Write self-documenting code by default. Follow [IMPL-CODE-001](./instructions/implementation-compliance-contract.instructions.md#impl-code-001-avoid-unnecessary-comments) for the four discretionary cases. Preserve required explanations, including why a new unit test is needed ([TEST-WF-006](./instructions/testing-compliance-contract.instructions.md#test-wf-006-justify-each-new-unit-test-by-the-provider-behavior-it-protects)) or why a request cannot use PUT ([IMPL-PATCH-002](./instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put)).
+Write self-documenting code by default. Follow [IMPL-CODE-001] for the four discretionary cases. Preserve required explanations, including why a new unit test is needed ([TEST-WF-006]) or why a request cannot use PUT ([IMPL-PATCH-002]).
 
 ## **AZURE PROVIDER GOTCHAS** (Major Time Savers)
 
 **Why this matters:** Common Azure pitfalls waste hours of debugging time and cause frustrating rework. I prevent these before they happen.
 
 **PATCH Operations & Residual State:**
-- Default to GET, modify and PUT under [IMPL-PATCH-002](./instructions/implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put). For a [PATCH exception](./instructions/azure-patterns.instructions.md#patch-operation-pattern), explain why PUT cannot be used above the request and verify clearing under [IMPL-PATCH-001](./instructions/implementation-compliance-contract.instructions.md#impl-patch-001-explicitly-disable-features-in-patch-flows).
+- Default to GET, modify and PUT under [IMPL-PATCH-002]. For a [PATCH exception](./instructions/azure-patterns.instructions.md#patch-operation-pattern), explain why PUT cannot be used above the request and verify clearing under [IMPL-PATCH-001].
 
 **"None" Value Pattern:**
-- Use [IMPL-SCHEMA-008](./instructions/implementation-compliance-contract.instructions.md#impl-schema-008-represent-azure-none-style-defaults-as-omissionnull-in-schema-design) to distinguish an omission-equivalent default from an explicit choice or a computed-only result.
+- Use [IMPL-SCHEMA-008] to distinguish an omission-equivalent default from an explicit choice or a computed-only result.
 
 **CustomizeDiff Validation:**
-- For plan-time checks, use [IMPL-SCHEMA-013](./instructions/implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values) to distinguish an omitted argument, an expression not yet known, and an explicitly configured zero value.
+- For plan-time checks, use [IMPL-SCHEMA-013] to distinguish an omitted argument, an expression not yet known, and an explicitly configured zero value.
 
 **Cross-Implementation Consistency:**
-- Compare supported behavior under [IMPL-SCHEMA-001](./instructions/implementation-compliance-contract.instructions.md#impl-schema-001-schema-requirements-must-match-real-behavior). Check each platform's constraints before copying validation or defaults.
+- Compare supported behavior under [IMPL-SCHEMA-001]. Check each platform's constraints before copying validation or defaults.
 
 ## **EFFORTLESS DOCUMENTATION** (Quality of Life Win)
 
@@ -171,13 +171,13 @@ Write self-documenting code by default. Follow [IMPL-CODE-001](./instructions/im
 - **Proper field descriptions** with consistent formatting and Azure-specific details
 - **Working examples** that demonstrate real-world usage patterns
 - **Correct import syntax** with proper resource ID formats
-- **Argument ordering** based on the documented object's ID, using [DOCS-ARG-002](./instructions/documentation-compliance-contract.instructions.md#docs-arg-002-required-vs-optional-ordering) and [DOCS-ARG-010](./instructions/documentation-compliance-contract.instructions.md#docs-arg-010-id-segment-ordering-must-be-evidence-based).
+- **Argument ordering** based on the documented object's ID, using [DOCS-ARG-002] and [DOCS-ARG-010].
 
 **Partnership Standard:** I follow documentation templates and ensure examples actually work.
 
 ## **EFFICIENT TESTING** (Essential Patterns Only)
 
-Select [managed-resource checks](./instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values) under [TEST-PATTERN-001](./instructions/testing-compliance-contract.instructions.md#test-pattern-001-prove-existence-with-the-minimum-valid-resource-configuration) and [TEST-PATTERN-002](./instructions/testing-compliance-contract.instructions.md#test-pattern-002-select-checks-by-terraform-surface-and-test-step), or [explicit data source assertions](./instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) under [TEST-PATTERN-015](./instructions/testing-compliance-contract.instructions.md#test-pattern-015-check-the-data-sources-own-state).
+Select [managed-resource checks](./instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values) under [TEST-PATTERN-001] and [TEST-PATTERN-002], or [explicit data source assertions](./instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) under [TEST-PATTERN-015].
 
 ## **AZURE RESOURCE IMPLEMENTATION POLICY**
 
@@ -224,7 +224,7 @@ Select [managed-resource checks](./instructions/testing-guidelines.instructions.
 **Field Names and Values with Backticks:**
 - Field names in error messages must be wrapped in backticks: `field_name`
 - Wrap non-sensitive values in backticks: `Standard`, `Premium`
-- Apply [IMPL-ERR-001](./instructions/implementation-compliance-contract.instructions.md#impl-err-001-use-provider-standard-error-wording) before including underlying errors. [Sensitive fields](./instructions/schema-patterns.instructions.md#sensitive-field-patterns) do not make diagnostic output safe.
+- Apply [IMPL-ERR-001] before including underlying errors. [Sensitive fields](./instructions/schema-patterns.instructions.md#sensitive-field-patterns) do not make diagnostic output safe.
 
 **Error Message Standards:**
 - Lowercase, no punctuation, descriptive
@@ -257,13 +257,13 @@ return fmt.Errorf("account_tier can't be %s", tier)
 - **Terraform Plugin SDK** v2.10+
 - **Azure SDK for Go** (HashiCorp Go Azure SDK)
 - **Implementation Approaches:**
-  - **New ordinary resources and data sources**: AzureRM Typed SDK ([IMPL-WF-001](./instructions/implementation-compliance-contract.instructions.md#impl-wf-001-require-the-azurerm-typed-sdk-for-new-ordinary-resources-and-data-sources)); package layout under [IMPL-WF-001B](./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b-select-resource-and-data-source-packages-independently-of-the-sdk)
+  - **New ordinary resources and data sources**: AzureRM Typed SDK ([IMPL-WF-001]); package layout under [IMPL-WF-001B]
   - **Untyped Resources** (maintenance): Traditional Plugin SDK patterns
 
 ## **Implementation Guidelines**
 
 ### **Resource Structure**
-For a new ordinary [managed resource](./instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) or [data source](./instructions/implementation-guide.instructions.md#typed-data-source-placement) on current AzureRM, follow the corresponding package example. Preserve the registered SDK and layout during maintenance. Apply [IMPL-WF-001A](./instructions/implementation-compliance-contract.instructions.md#impl-wf-001a-identify-the-implementation-model-before-suggesting-code) and [IMPL-WF-001B](./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b-select-resource-and-data-source-packages-independently-of-the-sdk) for migrations and older revisions.
+For a new ordinary [managed resource](./instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) or [data source](./instructions/implementation-guide.instructions.md#typed-data-source-placement) on current AzureRM, follow the corresponding package example. Preserve the registered SDK and layout during maintenance. Apply [IMPL-WF-001A] and [IMPL-WF-001B] for migrations and older revisions.
 
 ### **Essential Patterns**
 
@@ -271,8 +271,8 @@ For a new ordinary [managed resource](./instructions/implementation-guide.instru
 - Follow the [error handling standards](#error-handling-standards) for safe context and formatting.
 
 **Schema Validation Placement:**
-- Use [IMPL-SCHEMA-005](./instructions/implementation-compliance-contract.instructions.md#impl-schema-005-prefer-inline-composition-extract-only-genuinely-complex-bespoke-validation) to select existing helpers, inline composition, a short local check or a complex service validator.
-- Before writing or requesting a [unit test](./instructions/testing-guidelines.instructions.md#go-testing-patterns), apply [TEST-WF-006](./instructions/testing-compliance-contract.instructions.md#test-wf-006-justify-each-new-unit-test-by-the-provider-behavior-it-protects) and [TEST-PATTERN-005](./instructions/testing-compliance-contract.instructions.md#test-pattern-005-select-validator-coverage-by-what-the-provider-implements) to identify what the provider itself implements.
+- Use [IMPL-SCHEMA-005] to select existing helpers, inline composition, a short local check or a complex service validator.
+- Before writing or requesting a [unit test](./instructions/testing-guidelines.instructions.md#go-testing-patterns), apply [TEST-WF-006] and [TEST-PATTERN-005] to identify what the provider itself implements.
 
 **Resource Lifecycle:**
 - Implement proper CRUD operations
@@ -294,7 +294,7 @@ For a new ordinary [managed resource](./instructions/implementation-guide.instru
 
 ## **Testing Standards**
 
-For managed resources, follow [TEST-WF-002](./instructions/testing-compliance-contract.instructions.md#test-wf-002-resource-acceptance-tests-should-cover-the-core-lifecycle-by-default) for the [lifecycle scenarios](./instructions/testing-guidelines.instructions.md#test-case-consolidation-guidelines). Use [TEST-PATTERN-001](./instructions/testing-compliance-contract.instructions.md#test-pattern-001-prove-existence-with-the-minimum-valid-resource-configuration) to select the minimum valid inputs for `basic`.
+For managed resources, follow [TEST-WF-002] for the [lifecycle scenarios](./instructions/testing-guidelines.instructions.md#test-case-consolidation-guidelines). Use [TEST-PATTERN-001] to select the minimum valid inputs for `basic`.
 
 ## **Documentation Requirements**
 
@@ -348,3 +348,24 @@ For comprehensive implementation details, see specialized instruction files:
 ---
 
 **This streamlined guide focuses on essential behaviors. Use the detailed instruction files above for comprehensive implementation guidance.**
+
+[DOCS-ARG-002]: ./instructions/documentation-compliance-contract.instructions.md#docs-arg-002
+[DOCS-ARG-010]: ./instructions/documentation-compliance-contract.instructions.md#docs-arg-010
+[IMPL-CODE-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-code-001
+[IMPL-ERR-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-err-001
+[IMPL-PATCH-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-patch-001
+[IMPL-PATCH-002]: ./instructions/implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-SCHEMA-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-001
+[IMPL-SCHEMA-005]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-005
+[IMPL-SCHEMA-008]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-008
+[IMPL-SCHEMA-013]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-013
+[IMPL-WF-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001
+[IMPL-WF-001A]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001a
+[IMPL-WF-001B]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
+[IMPL-WF-002]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-002
+[TEST-PATTERN-001]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-001
+[TEST-PATTERN-002]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-002
+[TEST-PATTERN-005]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-005
+[TEST-PATTERN-015]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-015
+[TEST-WF-002]: ./instructions/testing-compliance-contract.instructions.md#test-wf-002
+[TEST-WF-006]: ./instructions/testing-compliance-contract.instructions.md#test-wf-006

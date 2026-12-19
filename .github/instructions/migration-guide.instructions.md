@@ -38,13 +38,13 @@ Start at the service's **typed** `Resources()` registration. In this example bot
  }
 ```
 
-The old receiver was declared in the service package; the new receiver is declared in `resources/example/`. Both implement the typed SDK. A diff may report one deleted Go file and several added files instead of a rename. Conversely, another package may also declare `Resource`. Neither file status nor a matching Go type name establishes Terraform resource identity. In an upstream example, compare the [flat resource](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go) with the [resource package in the migration commit](https://github.com/hashicorp/terraform-provider-azurerm/tree/e1ae45f2b80f61531a6fa2cbfecd91c40667b2be/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule).
+The old receiver was declared in the service package; the new receiver is declared in `resources/example/`. Both implement the typed SDK. A diff may report one deleted Go file and several added files instead of a rename. Conversely, another package may also declare `Resource`. Neither file status nor a matching Go type name establishes Terraform resource identity. In an upstream example, compare the [flat resource][flat-forwarding-rule] with the [resource package in the migration commit][migrated-forwarding-rule].
 
 Once the registrations match, compare behavior across the move:
 
 - **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and [plan-time checks](#plan-checks-across-a-migration). Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
 - **Public names:** Under `IMPL-SCHEMA-014`, match each destination key to its original Terraform path. Keep [legacy abbreviations](./schema-patterns.instructions.md#upstream-property-naming-rules) in moved keys and their model tags. Evaluate any genuinely new field in the same change separately. An intentional [field rename](#field-rename-migration) is not a mechanical migration.
-- **Shared helpers:** Map every old caller to its new owner under [IMPL-WF-001C](./implementation-guide.instructions.md#helper-ownership-in-a-split-package). For example, move a shared expander once and reconnect both Create and Update. Compare omission on Create with removal on Update. If another package still needs the mapping, check its import path before moving the helper into the new resource package.
+- **Shared helpers:** Map every old caller to its [new helper owner](./implementation-guide.instructions.md#helper-ownership-in-a-split-package) under [IMPL-WF-001C]. For example, move a shared expander once and reconnect both Create and Update. Compare omission on Create with removal on Update. If another package still needs the mapping, check its import path before moving the helper into the new resource package.
 - **Import, identity, and lifecycle:** Compare accepted IDs, custom import behavior, identity data written on Create and Read, and existing state upgraders where applicable. Trace each supported operation for timeouts, error and not-found handling, polling, update requests, and deletion. Check the behavior even if a method now delegates to a helper.
 - **Registration, companions, and tests:** Confirm the managed resource is registered exactly once under its original Terraform name. Check that existing data source and list registrations, where present, still point to the intended types and that their schemas and tests moved with them or remain reachable. Compare the scenarios and assertions, not just test filenames. Moved tests are not evidence that tests passed.
 
@@ -83,7 +83,7 @@ For an explicit **untyped-to-typed SDK conversion**:
 
 ### Plan checks across a migration
 
-Compare the decisions under [IMPL-SCHEMA-013](./implementation-compliance-contract.instructions.md#impl-schema-013-use-getrawconfig-in-customizediff-when-validation-must-distinguish-configured-values-from-unknown-or-zero-values). For example, an untyped `CustomizeDiff` reads `diff.GetRawConfig()`. After a typed conversion, the same helper can receive `metadata.ResourceDiff` and keep its direct Plugin SDK access. A package move alone needs no receiver change. Neither move calls for switching to an experimental `metadata.GetRawConfig()` wrapper.
+Compare the decisions under [IMPL-SCHEMA-013]. For example, an untyped `CustomizeDiff` reads `diff.GetRawConfig()`. After a typed conversion, the same helper can receive `metadata.ResourceDiff` and keep its direct Plugin SDK access. A package move alone needs no receiver change. Neither move calls for switching to an experimental `metadata.GetRawConfig()` wrapper.
 
 Suppose a check rejects an explicitly empty `name` inside an optional block. An independent check rejects explicit `enabled = false` but accepts omission. Compare both paths after extracting the name check:
 
@@ -221,11 +221,11 @@ func (r Resource) StateUpgraders() sdk.StateUpgradeData {
 }
 ```
 
-For example, when correcting the casing of a persisted resource ID, the old schema describes the stored string. The upgrader can parse that string case-insensitively and write the canonical ID, without changing user configuration (`IMPL-SCHEMA-006`). A regression test can create the old form with a previous provider release and check the new form after upgrade. The [upstream walkthrough](https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md) demonstrates `ResourceRegressionTest`; the testing rule is `TEST-PATTERN-013`.
+For example, when correcting the casing of a persisted resource ID, the old schema describes the stored string. The upgrader can parse that string case-insensitively and write the canonical ID, without changing user configuration (`IMPL-SCHEMA-006`). A regression test can create the old form with a previous provider release and check the new form after upgrade. The [upstream walkthrough][state-migrations] demonstrates `ResourceRegressionTest`; the testing rule is `TEST-PATTERN-013`.
 
 ### Breaking Change Communication
 
-In a next-major field rename, the upgrade guide explains what to change in an existing configuration; the reference page describes the supported field (`DOCS-DEPR-001`, `DOCS-DEPR-002`). The [upstream breaking-change guide](https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md) shows both treatments. The [provider changelog contract](./provider-changelog-compliance-contract.instructions.md) determines whether a source-branch entry is required.
+In a next-major field rename, the upgrade guide explains what to change in an existing configuration; the reference page describes the supported field (`DOCS-DEPR-001`, `DOCS-DEPR-002`). The [upstream breaking-change guide][breaking-changes] shows both treatments. The [provider changelog contract](./provider-changelog-compliance-contract.instructions.md) determines whether a source-branch entry is required.
 
 **Historical upgrade-guide format (illustrative field rename):**
 ````markdown
@@ -295,5 +295,13 @@ Trace the [last writer for each key](./implementation-guide.instructions.md#mixe
 Reverting Go code does not reverse a state upgrade. For manual verification, use a disposable state produced by the previous provider version; do not test downgrades against already-upgraded production state.
 
 ---
+
+[IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
+[IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
+
+[breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
+[flat-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go
+[migrated-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/tree/e1ae45f2b80f61531a6fa2cbfecd91c40667b2be/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule
+[state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
 
 <!-- MIGRATION-GUIDE-EOF -->

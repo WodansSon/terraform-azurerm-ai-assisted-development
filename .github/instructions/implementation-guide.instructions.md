@@ -111,7 +111,7 @@ After `make generate`, compare the affected outputs with their inputs:
 
 ### Typed Resource Structure Pattern
 
-First identify the SDK model (`IMPL-WF-001A`), then select the package layout under [`IMPL-WF-001B`](./implementation-compliance-contract.instructions.md#impl-wf-001b-select-resource-and-data-source-packages-independently-of-the-sdk). Both examples below manage the same Terraform type, `azurerm_service_name`. In both, the service's `registration.go` owns `Resources()`; follow its entry to the receiver that implements the resource.
+First identify the SDK model (`IMPL-WF-001A`), then select the package layout under [`IMPL-WF-001B`][IMPL-WF-001B]. Both examples below manage the same Terraform type, `azurerm_service_name`. In both, the service's `registration.go` owns `Resources()`; follow its entry to the receiver that implements the resource.
 
 #### Existing flat typed resource: maintain the service package
 
@@ -143,7 +143,7 @@ func (r ServiceNameResource) ModelObject() any {
 }
 ```
 
-Use the schema and CRUD bodies below with `ServiceNameResource` as receiver in that file. Keep an existing custom importer, diff hook, validator, or shared helper with its actual owner; do not move it to satisfy the diagram. For a complete provider example, compare the [flat typed implementation](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go), its [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/registration.go), and its [acceptance tests](https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource_test.go). This historical example illustrates placement, not which SDK helpers a different checkout exports.
+Use the schema and CRUD bodies below with `ServiceNameResource` as receiver in that file. Keep an existing custom importer, diff hook, validator, or shared helper with its actual owner; do not move it to satisfy the diagram. For a complete provider example, compare the [flat typed implementation][flat-forwarding-rule], its [service registration][flat-registration], and its [acceptance tests][flat-acceptance-tests]. This historical example illustrates placement, not which SDK helpers a different checkout exports.
 
 #### New or migrated typed resource: use the resource package
 
@@ -170,7 +170,7 @@ internal/services/service/
     list_test.go
 ```
 
-Compare the [same Terraform resource in its migrated package](https://github.com/hashicorp/terraform-provider-azurerm/tree/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule) and its [service registration](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/registration.go). The package contains complete schema, model, CRUD, flatten, identity, list, and test examples. A small scaffold can keep the declarations in `resource.go` before splitting them; neither diagram is a mandatory file inventory. For applicable identity and list obligations see `IMPL-WF-002`.
+Compare the [same Terraform resource in its migrated package][migrated-forwarding-rule] and its [service registration][migrated-registration]. The package contains complete schema, model, CRUD, flatten, identity, list, and test examples. A small scaffold can keep the declarations in `resource.go` before splitting them; neither diagram is a mandatory file inventory. For applicable identity and list obligations see `IMPL-WF-002`.
 
 **`resource.go`** in the split example (`service_name_resource.go` on the flat receiver):
 
@@ -254,7 +254,7 @@ func (r Resource) Attributes() map[string]*pluginsdk.Schema {
 
 #### Helper ownership in a split package
 
-Apply [IMPL-WF-001C](./implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation) to the callers, not the number of files. For example, suppose the split resource above also accepts a list of targets:
+Apply [IMPL-WF-001C] to the callers, not the number of files. For example, suppose the split resource above also accepts a list of targets:
 
 - **Create only:** If targets are immutable, `expandTargets` belongs beside Create in `r_create.go`. There is no Update mapping to share.
 - **Create and Update:** If both write the same target shape, define `expandTargets` once in `r_expand.go`. Create assigns `properties.Targets = expandTargets(model.Targets)`. Update calls the same function for changed, populated targets. If removal requires an explicit empty collection while omission on Create leaves the property unset, keep those decisions in the respective callers. Do not copy the conversion loop into `expandUpdateTargets` or rebuild the whole Update payload from the Create model.
@@ -380,7 +380,7 @@ func (r Resource) Read() sdk.ResourceFunc {
 }
 ```
 
-**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. The default under [IMPL-PATCH-002](./implementation-compliance-contract.instructions.md#impl-patch-002-default-resource-updates-to-put) is a read-modify-write PUT. In this example the API accepts the retrieved model except for the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags.
+**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. The default under [IMPL-PATCH-002] is a read-modify-write PUT. In this example the API accepts the retrieved model except for the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags.
 
 ```go
 func (r Resource) Update() sdk.ResourceFunc {
@@ -684,7 +684,7 @@ Validation placement note:
 
 ### Copyright Header
 
-For example, if the checkout's `header.license.content` specifies 2026, the header for a new Go file covered by [IMPL-CODE-003](./implementation-compliance-contract.instructions.md#impl-code-003-use-the-provider-revisions-go-copyright-policy) looks like this:
+For example, if the checkout's `header.license.content` specifies 2026, the header for a new Go file covered by [IMPL-CODE-003] looks like this:
 
 ```go
 // Copyright IBM Corp. 2014, 2026
@@ -738,7 +738,7 @@ Apply `IMPL-CODE-001` before removing a comment. Preserve required explanations 
 
 ### Pointer Package Usage
 
-Use the [provider's pointer helpers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/best-practices.md#pointer-helpers). `pointer.To` preserves an explicit zero or `false`. `pointer.From` returns the type's zero value for a nil pointer.
+Use the [provider's pointer helpers][pointer-helpers]. `pointer.To` preserves an explicit zero or `false`. `pointer.From` returns the type's zero value for a nil pointer.
 
 ```go
 request.Enabled = pointer.To(false)
@@ -761,7 +761,7 @@ properties.Mode = pointer.ToEnum[serviceapi.Mode](block["mode"].(string))
 state.Mode = pointer.FromEnum(properties.Mode)
 ```
 
-This assumes `mode` is a validated string in the decoded block and `properties.Mode` is a `*serviceapi.Mode`. See the [provider's encryption expander](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/r_expand.go) for a concrete assignment. By contrast, `pointer.FromEnum(diff.Get("mode").(string))` does not compile: its argument is a string, not an enum pointer.
+This assumes `mode` is a validated string in the decoded block and `properties.Mode` is a `*serviceapi.Mode`. See the [provider's encryption expander][encryption-expander] for a concrete assignment. By contrast, `pointer.FromEnum(diff.Get("mode").(string))` does not compile: its argument is a string, not an enum pointer.
 
 ### Pointer Dereferencing Best Practices
 
@@ -813,7 +813,7 @@ Use the service's `From(metadata.Client)` accessor for its client and `account.F
 
 #### Untyped Client Usage
 
-Pass `meta` directly to `serviceclient.From(meta)`, `account.From(meta)` and the operation's timeout helper, as in the [untyped Create](#untyped-resource-structure-pattern). Select the ID constructor and operation from the target client. For example, this [provider Create](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go) uses a shared ID and `CreateOrUpdate` followed by a separate replication check.
+Pass `meta` directly to `serviceclient.From(meta)`, `account.From(meta)` and the operation's timeout helper, as in the [untyped Create](#untyped-resource-structure-pattern). Select the ID constructor and operation from the target client. For example, this [provider Create][resource-group-create] uses a shared ID and `CreateOrUpdate` followed by a separate replication check.
 
 #### Framework client usage
 
@@ -925,7 +925,7 @@ Keep the validator inline when:
 
 #### Expand/Flatten Function Patterns
 
-Choose the mapping from the caller under [IMPL-WF-001C](./implementation-compliance-contract.instructions.md#impl-wf-001c-give-shared-behavior-one-implementation). These are **alternatives** for the same hypothetical block, not two implementations to add to one resource. See [helper ownership](#helper-ownership-in-a-split-package) for reuse.
+Choose the mapping from the caller under [IMPL-WF-001C]. These are **alternatives** for the same hypothetical block, not two implementations to add to one resource. See [helper ownership](#helper-ownership-in-a-split-package) for reuse.
 
 - `configuration` is an optional `TypeList` with `MaxItems: 1`. A configured block requires `logging_enabled` (`TypeBool`) and `priority` (`TypeInt`, 0 to 100). Both `false` and `0` must reach the request.
 - Assume `serviceapi.Configuration` has `LoggingEnabled *bool` and `Priority *int64`. In this example only, missing child values on Read mean `false` and `0`, and returned priorities fit in `int`. Verify those assumptions before using `pointer.From` or narrowing a number.
@@ -1015,9 +1015,9 @@ if err := metadata.ResourceData.Set("configuration", flattenServiceConfiguration
 return metadata.Encode(&state)
 ```
 
-Here `Encode` writes only `name`. The direct write survives, including the empty list that clears a previous block when the API omits it. Compare a [provider Read](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_read.go#L57) with the [fields in its model](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_models.go#L6).
+Here `Encode` writes only `name`. The direct write survives, including the empty list that clears a previous block when the API omits it. Compare a [provider Read][connector-read] with the [fields in its model][connector-model].
 
-**Counterexample:** Add an active `tfschema:"configuration"` slice to `ItemModel` but leave the code above unchanged. The [encoder](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L30) writes the unpopulated slice over the populated block. Instead, switch to the [typed flattener](#typed-model) and replace the direct setter with `state.Configuration = flattenServiceConfiguration(props.Configuration)` before encoding. A returned block containing `false` and `0` now survives as one block.
+**Counterexample:** Add an active `tfschema:"configuration"` slice to `ItemModel` but leave the code above unchanged. The [encoder][resource-encoder] writes the unpopulated slice over the populated block. Instead, switch to the [typed flattener](#typed-model) and replace the direct setter with `state.Configuration = flattenServiceConfiguration(props.Configuration)` before encoding. A returned block containing `false` and `0` now survives as one block.
 
 ### Resource ID Management
 
@@ -1048,9 +1048,9 @@ if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id); err != n
 return metadata.Encode(&state)
 ```
 
-Here `linked` supplies an attribute, not the managed object's identity. In a [List result](https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/list.go#L75), the object's own ID comes from Azure. Parse it insensitively, report a parse error through the result diagnostic, and use the resulting typed ID for both `meta.SetID(id)` and the shared flattener. There is no need to parse an unused copy of an ID just because the response includes one.
+Here `linked` supplies an attribute, not the managed object's identity. In a [List result][service-plan-list], the object's own ID comes from Azure. Parse it insensitively, report a parse error through the result diagnostic, and use the resulting typed ID for both `meta.SetID(id)` and the shared flattener. There is no need to parse an unused copy of an ID just because the response includes one.
 
-For example, this [SDK response model](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/insights/2021-05-01-preview/diagnosticsettings/model_diagnosticsettings.go) has an optional `StorageAccountId *string`. In a fresh state model where absence maps to an empty string:
+For example, this [SDK response model][diagnostic-settings-model] has an optional `StorageAccountId *string`. In a fresh state model where absence maps to an empty string:
 
 ```go
 if props != nil && props.StorageAccountId != nil {
@@ -1080,7 +1080,7 @@ if err != nil {
 request.StorageAccountId = pointer.To(id.ID())
 ```
 
-This assumes a required argument and a `*string` request field. The [two helpers](https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go) return the same ID type. Only the response example accepts `/resourcegroups/` and emits `/resourceGroups/` without changing the group name.
+This assumes a required argument and a `*string` request field. The [two helpers][storage-account-id] return the same ID type. Only the response example accepts `/resourcegroups/` and emits `/resourceGroups/` without changing the group name.
 
 For import, follow the registered validator or custom importer. Do not retry rejected input with the response parser. Repair [known legacy state casing](./migration-guide.instructions.md) in the upgrader, not by changing which IDs users can supply.
 
@@ -1303,5 +1303,25 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 - **Security**: [security-compliance.instructions.md](./security-compliance.instructions.md) - Input validation, compliance
 
 ---
+
+[IMPL-CODE-003]: ./implementation-compliance-contract.instructions.md#impl-code-003
+[IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
+[IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
+
+[connector-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_models.go#L6
+[connector-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_read.go#L57
+[diagnostic-settings-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/insights/2021-05-01-preview/diagnosticsettings/model_diagnosticsettings.go
+[encryption-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/r_expand.go
+[flat-acceptance-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource_test.go
+[flat-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go
+[flat-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/registration.go
+[migrated-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/tree/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule
+[migrated-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/registration.go
+[pointer-helpers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/best-practices.md#pointer-helpers
+[resource-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L30
+[resource-group-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go
+[service-plan-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/list.go#L75
+[storage-account-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go
 
 <!-- IMPLEMENTATION-GUIDE-EOF -->

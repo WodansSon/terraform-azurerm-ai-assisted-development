@@ -102,7 +102,7 @@ Cases should be sanitized fixtures, not live PR links.
 
 ### Provider lint expectations
 
-Use `expectedTools.azproviderlint` in a case and `toolExecution.azproviderlint` in its result. These fields record driver invocation, not the [review report status](../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003-classify-completed-results).
+Use `expectedTools.azproviderlint` in a case and `toolExecution.azproviderlint` in its result. These fields record driver invocation, not the [review report status][REVIEW-LINT-003].
 
 - `run`: the driver starts. Check the report separately: valid analysis yields `Issues found` or `No issues` on the selected lines. An analysis failure yields `Not run` even though the driver started.
 - `not-run`: the review stops before lint or a prerequisite prevents invocation.
@@ -455,3 +455,5 @@ The repository also now includes a review-side adjudicated example with a sample
 The repository now also includes a committed-review adjudicated example so the corpus covers linter-scope reporting for explicit PR review context in addition to local-review and docs-review output styles.
 
 Use the real-world case as the authoring pattern when converting future historical incidents into benchmark fixtures.
+
+[REVIEW-LINT-003]: ../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003

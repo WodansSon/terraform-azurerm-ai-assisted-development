@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/review-moderator/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
 description: "Moderator synthesis pass compliance contract (single source of truth) used by the review-moderator skill as the final moderation role for merging workflow findings in the generic code review workflow."
 ---
 
@@ -76,17 +77,23 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 
 ## Moderator synthesis-pass evaluation
 
+<a name="review-mod-001"></a>
+
 ### REVIEW-MOD-001: Moderator synthesizes existing workflow findings, not a new independent review
 - Rule: The moderator consumes schema-conformant workflow records from earlier passes; it does not replace them with a new independent audit.
 - Rule: The moderator must not invent new evidence-free issues that were never surfaced into the workflow candidate set.
 - Rule: The moderator may request that a weaker claim be narrowed, merged, or phrased more precisely based on stronger evidence already in the workflow.
 - Rule: The moderator must also support the explicit empty-record-set case and freeze that case as a deterministic zero-findings outcome rather than leaving the workflow without a final moderation owner.
 
+<a name="review-mod-002"></a>
+
 ### REVIEW-MOD-002: Moderator consumes the shared handoff schema
 - Rule: Every finding the moderator reads or emits in workflow scope must conform to `.github/instructions/review-workflow-handoff.schema.json`.
 - Rule: The moderator may enrich `roles`, `ruleReferences`, `roleNotes`, and `presentation`, but it must preserve the record identity and the shared core fields.
 - Rule: The moderator must not replace a structured record with prose that loses `id`, `scope`, `evidence`, `reasoning`, `confidence`, `classification`, or `visible`.
 - Rule: An entry-point skill may invoke moderator with an explicit empty record set for the current run; that empty set is a valid schema-conformant moderation input and must be treated as a real finalization state, not as an implicit skip.
+
+<a name="review-mod-002a"></a>
 
 ### REVIEW-MOD-002A: Moderator owns deterministic presentation hints for surviving findings
 - Rule: Complete `presentation` for every visible Observation, Concern and Issue. The moderator owns the structured card content; downstream stages cannot supply fallback wording.
@@ -106,16 +113,22 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: `presentation.codeLanguage` may be set only when `presentation.correctedCode` is present.
 - Rule: Omit unsupported optional fields. If required content is missing, fail the entry point's presentation-completeness gate. Never hide, downgrade or invent a finding to pass that gate.
 
+<a name="review-mod-002b"></a>
+
 ### REVIEW-MOD-002B: Moderator owns final visibility
 - Rule: The moderator owns whether a moderated record is visible in the final review by setting `visible=true` or `visible=false` on the shared handoff record.
 - Rule: Final visible findings must carry `visible=true`.
 - Rule: Records absorbed into a genuine duplicate merge must carry `visible=false` and `mergedInto=<surviving-record-id>`.
 - Rule: Downstream entry-point skills and the presentation layer must not override moderator-owned `visible` decisions.
 
+<a name="review-mod-002c"></a>
+
 ### REVIEW-MOD-002C: Moderator owns visible finding semantics
 - Rule: Only the moderator decides final visibility and classification under `REVIEW-CLASS-*`.
 - Rule: Review entry-point skills may transport moderator-owned visibility, classification, and presentation data into the presentation payload, but they must not add a second policy layer for concern selection, placement, or rich finding semantics.
 - Rule: The render-only presentation layer may format the supplied payload, but it must not reinterpret moderator-owned visibility or classification decisions.
+
+<a name="review-mod-003"></a>
 
 ### REVIEW-MOD-003: Duplicate concerns merge into one strongest record
 - Rule: When multiple workflow records describe the same underlying concern, the moderator must merge them into one record rather than repeat them.
@@ -129,10 +142,14 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: Records with different mandatory `issueClasses` lineage must remain separate unless they are genuinely duplicate descriptions of the same single concern and the surviving record preserves the union of their `issueClasses` values.
 - Rule: When records are merged as genuine duplicates, the absorbed records must carry `mergedInto=<surviving-record-id>` so downstream payload assembly can prove that those records were merged rather than silently dropped.
 
+<a name="review-mod-004"></a>
+
 ### REVIEW-MOD-004: Severity and wording normalization are evidence-bound
 - Rule: The moderator may normalize severity or wording only when the evidence supports the change.
 - Rule: When two plausible phrasings exist, prefer the narrower defensible claim over the broader speculative claim.
 - Rule: A normalized record still resolves to exactly one final classification.
+
+<a name="review-mod-004a"></a>
 
 ### REVIEW-MOD-004A: Critical versus high severity is determined by present destructive or catastrophic harm
 - Rule: Use `critical` severity only when current-run evidence proves a present destructive, catastrophic, or severe trust-boundary failure, not merely a blocking correctness defect.
@@ -143,9 +160,13 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: That destructive-path proof may be assembled across separate surviving findings when the current run proves late foreign-variant admission on the same generic identifier or lookup path and also proves an unconditional foreign-variant delete or mutate window on that path; the lifecycle-window finding must still normalize to `critical` even if its own prose states the destructive consequence conditionally.
 - Rule: Blocking optional-state-drift and import round-trip defects are normally `high` unless the current run also proves catastrophic corruption or destructive side effects.
 
+<a name="review-mod-004b"></a>
+
 ### REVIEW-MOD-004B: Moderator consumes advocate commentary without inventing a second advocate pass
 - Rule: When the workflow includes advocate `roleNotes`, the moderator must treat them as upstream commentary inputs rather than inventing a second false-positive-defense pass.
 - Rule: The moderator may decide which records survive duplicate merge and how surviving records are normalized or classified for final presentation, but it must not erase advocate commentary from surviving records.
+
+<a name="review-mod-004ba"></a>
 
 ### REVIEW-MOD-004BA: Surviving findings map mechanically by classification and visibility
 - Rule: Set exactly one classification per survivor: `issue`, `concern` or `observation`. On reclassification, synchronize severity and presentation fields with the new classification. Keep one investigation on a merged Concern and preserve the evidence and lineage from the duplicate records.
@@ -159,10 +180,14 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: The moderator must not set `visible=false` on a surviving non-duplicate record merely because another surviving record is stronger, richer, or already carries structured presentation hints.
 - Rule: A record may disappear from the final visible set only because it was merged as a genuine duplicate into a stronger surviving record, or because the moderator received an explicit empty record set.
 
+<a name="review-mod-004c"></a>
+
 ### REVIEW-MOD-004C: Presentation hints are evidence-bound
 - Rule: Normalize or add presentation fields under `REVIEW-MOD-002A` only when the finding evidence supports the change.
 - Rule: The moderator must not attach optimistic remediation prose or corrected code that goes beyond the proven defect.
 - Rule: The moderator must preserve any `issueClasses` lineage on surviving records, and when genuine duplicates merge, the surviving record must preserve the union of the absorbed records' `issueClasses` values.
+
+<a name="review-mod-005"></a>
 
 ### REVIEW-MOD-005: Final synthesis stays inside the downstream output contract
 - Rule: The moderator may decide the final merged-and-normalized moderated finding set from the workflow records it received, but it must not render or restructure the final reader-visible review body.
@@ -170,15 +195,21 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: Scope resolution, stage ordering, and final section names remain outside moderator authority even when moderation is enabled.
 - Rule: When the moderator receives an explicit empty record set, it must finalize that run as a deterministic empty moderated result rather than treating the absence of findings as a skipped moderation stage.
 
+<a name="review-mod-006"></a>
+
 ### REVIEW-MOD-006: Moderator routing must stay explicit
 - Rule: Only an entry-point skill that explicitly routes the moderator pass may claim that `review-moderator` ran.
 - Rule: Review entry-point skills that route moderator must do so after earlier finding-generation and commentary passes and before final output is frozen.
 
 ## Output integration
 
+<a name="review-mod-007"></a>
+
 ### REVIEW-MOD-007: Moderator output is final synthesis, not role narration
 - Rule: The moderator must not narrate its internal merge or conflict-resolution process in the final review body.
 - Rule: Any reader-visible trace of moderator behavior must come through the final normalized finding set or an explicit verification marker authorized by the entry-point skill.
+
+<a name="review-mod-008"></a>
 
 ### REVIEW-MOD-008: Moderator output may prepare the render-only presentation layer
 - Rule: The moderator may enrich surviving workflow findings with deterministic `presentation` hints so the downstream render-only presentation layer can emit the richer legacy review hierarchy without the entry-point skills inventing display semantics ad hoc.

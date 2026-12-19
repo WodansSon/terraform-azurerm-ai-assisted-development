@@ -84,7 +84,7 @@ For comprehensive `CustomizeDiff` testing examples, see [`testing-guidelines.ins
 
 ### Schema Flattening for Improved User Experience
 
-Apply [IMPL-SCHEMA-011](./implementation-compliance-contract.instructions.md#impl-schema-011-flatten-single-property-maxitems-1-blocks-unless-there-is-evidence-to-keep-the-wrapper) to the inputs users can control, not just the number of SDK fields. Compare the [two HCL shapes](./azure-patterns.instructions.md#schema-flattening-example), then trace [what happens when the last rule is removed](./azure-patterns.instructions.md#implementation-pattern-for-schema-flattening). A wrapper can disappear from Terraform configuration and still be needed in the Azure request.
+Apply [IMPL-SCHEMA-011] to the inputs users can control, not just the number of SDK fields. Compare the [two HCL shapes](./azure-patterns.instructions.md#schema-flattening-example), then trace [what happens when the last rule is removed](./azure-patterns.instructions.md#implementation-pattern-for-schema-flattening). A wrapper can disappear from Terraform configuration and still be needed in the Azure request.
 
 ---
 
@@ -119,5 +119,7 @@ Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset](./schema-p
 - **Performance**: [performance-optimization.instructions.md](./performance-optimization.instructions.md) - Azure provider optimization
 
 ---
+
+[IMPL-SCHEMA-011]: ./implementation-compliance-contract.instructions.md#impl-schema-011
 
 <!-- PROVIDER-GUIDELINES-EOF -->

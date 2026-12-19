@@ -38,6 +38,7 @@ $markerPrefixes = @{
 }
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 
+$ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
 $consumerRuleReferenceRequirements = @{
     '.github/instructions/testing-compliance-contract.instructions.md' = @(
         foreach ($path in @(
@@ -464,6 +465,122 @@ function Test-ContractReference {
     return $false
 }
 
+function Get-ReferenceTableErrors {
+    param([string]$Path, [string]$Content, [object[]]$Definitions, [hashtable]$Used, [string]$EofMarker)
+
+    $seen = @{}
+    $urls = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    $previous = $null
+    foreach ($node in $Definitions | Sort-Object { $_.Span.Start }) {
+        $label = $node.Label
+        $location = "${Path}:$($node.Line + 1)"
+        $kind = if ($label -match "^$ruleIdPattern$") { 'rule' } else { 'external' }
+        if ($seen.ContainsKey($label)) {
+            "${location}: Duplicate $kind definition [$label]; first defined on line $($seen[$label])"
+        }
+        else {
+            $seen[$label] = $node.Line + 1
+        }
+        if (-not $Used.ContainsKey($label)) {
+            "${location}: Unused $kind definition [$label]"
+        }
+        if ($kind -eq 'external') {
+            if ($label -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
+                "${location}: External label [$label] must use lowercase kebab-case"
+            }
+            if ($urls.ContainsKey($node.Url) -and $urls[$node.Url] -ne $label) {
+                "${location}: Duplicate external destination [$label]; reuse [$($urls[$node.Url])]"
+            }
+            $urls[$node.Url] = $label
+        }
+
+        if ($previous) {
+            $start = $previous.Span.End + 1
+            $gap = $Content.Substring($start, $node.Span.Start - $start)
+            if ($gap.Trim()) {
+                "${location}: Keep [$($previous.Label)] and [$label] together at the end of the file"
+            }
+            if ($kind -eq $previousKind) {
+                if ([string]::CompareOrdinal($label, $previous.Label) -lt 0) {
+                    "${location}: Sort $kind definitions alphabetically; [$label] belongs before [$($previous.Label)]"
+                }
+            }
+            elseif ($kind -eq 'rule') {
+                "${location}: Place rule [$label] before external definitions, including [$($previous.Label)]"
+            }
+            elseif ($gap -notmatch '\n[ \t]*\r?\n') {
+                "${location}: Insert a blank line between rule [$($previous.Label)] and external [$label]"
+            }
+        }
+        $previous = $node
+        $previousKind = $kind
+    }
+    if ($previous) {
+        $tail = $Content.Substring($previous.Span.End + 1).Trim()
+        if ($tail -cne $EofMarker) {
+            "${Path}:$($previous.Line + 1): Place the table ending with [$($previous.Label)] last, before the EOF marker if present"
+        }
+    }
+}
+
+function Get-ReferenceLinkErrors {
+    param([string]$RepoRoot, [System.IO.FileInfo]$File, [hashtable]$RuleOwners)
+
+    $content = Get-Content -LiteralPath $File.FullName -Raw
+    if ($content -notmatch "\[$ruleIdPattern\]|#$ruleIdPattern|\]:") { return }
+
+    $path = Get-NormalizedRelativePath $RepoRoot $File.FullName
+    $definitions = [Collections.Generic.List[object]]::new()
+    $used = @{}
+    $eofMarker = ''
+    $expectedMarker = "<!-- $(Get-EofMarkerId $File) -->"
+    $document = (ConvertFrom-Markdown -InputObject $content).Tokens
+    foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        $location = "${path}:$($node.Line + 1)"
+        if ($node -is [Markdig.Syntax.HtmlBlock] -and $node.Lines.ToString().Trim() -ceq $expectedMarker) {
+            $eofMarker = $expectedMarker
+        }
+        elseif ($node -is [Markdig.Syntax.LinkReferenceDefinition] -and $node.Label) {
+            $id = $node.Label
+            if ($id -notmatch "^$ruleIdPattern$" -and $node.Url -notmatch '^https?://') { continue }
+            $definitions.Add($node)
+            if ($id -notmatch "^$ruleIdPattern$") { continue }
+            if ($id -cnotmatch "^$ruleIdPattern$" -or -not $RuleOwners.ContainsKey($id)) {
+                "${location}: Unknown rule ID or incorrect case [$id]"
+                continue
+            }
+            $target, $fragment = $node.Url -split '#', 2
+            if (-not $target -or $target -match '^(?:[a-z][a-z0-9+.-]*:|[/\\])' -or
+                $fragment -cne $id.ToLowerInvariant() -or
+                [IO.Path]::GetFullPath($target, $File.DirectoryName) -cne $RuleOwners[$id]) {
+                $owner = Get-NormalizedRelativePath $File.DirectoryName $RuleOwners[$id]
+                "${location}: [$id] must resolve to $owner#$($id.ToLowerInvariant())"
+            }
+        }
+        elseif ($node -is [Markdig.Syntax.Inlines.LinkInline]) {
+            if ($node.Label) { $used[$node.Label] = $true }
+            if ($node.IsImage) { continue }
+            $text = if ($node.FirstChild -is [Markdig.Syntax.Inlines.CodeInline]) { $node.FirstChild.Content } else { [string]$node.FirstChild }
+            if ($node.Label -match "^$ruleIdPattern$") {
+                if ($node.Label -cnotmatch "^$ruleIdPattern$" -or ($text -match "^$ruleIdPattern$" -and $text -cne $node.Label)) {
+                    "${location}: Incorrect rule reference '$text' for [$($node.Label)]"
+                }
+            }
+            elseif ($text -match "^$ruleIdPattern$" -or $node.Url -match "(?:-contract\.instructions\.md|^)#$ruleIdPattern\b") {
+                "${location}: Use a local rule reference definition instead of '$($node.Url)'"
+            }
+        }
+        elseif ($node -is [Markdig.Syntax.Inlines.LiteralInline] -and $node.Content.ToString() -eq '[' -and
+            $content.Substring($node.Span.Start) -match "^\[($ruleIdPattern)\]") {
+            # Markdown leaves an undefined shortcut or reference label as literal text.
+            "${location}: Unresolved rule reference [$($Matches[1])]"
+        }
+    }
+    if ($definitions.Count) {
+        Get-ReferenceTableErrors -Path $path -Content $content -Definitions $definitions -Used $used -EofMarker $eofMarker
+    }
+}
+
 function Get-ContractConsumers {
     param(
         [Parameter(Mandatory = $true)]
@@ -656,7 +773,9 @@ function Get-ContractReport {
         [Parameter(Mandatory = $true)]
         [System.IO.FileInfo]$ContractFile,
 
-        [System.IO.FileInfo[]]$GuidanceFiles
+        [System.IO.FileInfo[]]$GuidanceFiles,
+
+        [hashtable]$RuleOwners
     )
 
     $lines = @(Get-Content -LiteralPath $ContractFile.FullName)
@@ -667,13 +786,43 @@ function Get-ContractReport {
     $titleLine = ($lines | Where-Object { $_ -match '^#\s+' } | Select-Object -First 1)
     $canonicalSourceSection = Get-SectionLines -Lines $lines -HeadingText '## Canonical sources of truth (precedence)'
     $detailedCompanionSection = Get-SectionLines -Lines $lines -HeadingText '## Detailed companion guidance'
-    $ruleHeadingIndexes = @(Get-HeadingLineIndexes -Lines $lines -Pattern '^###\s+')
     $declaredConsumerInfo = Get-DeclaredConsumers -Lines $lines
     $declaredConsumers = @($declaredConsumerInfo.consumers)
     $lastNonEmptyLine = Get-LastNonEmptyLine -Lines $lines
 
     $errors = New-Object 'System.Collections.Generic.List[string]'
     $warnings = New-Object 'System.Collections.Generic.List[string]'
+
+    # Exclude example headings inside fenced review templates from the rule index.
+    $document = (ConvertFrom-Markdown -InputObject ($lines -join "`n")).Tokens
+    $anchors = @{}
+    $ruleHeadingIndexes = @(foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        if ($node -is [Markdig.Syntax.Inlines.HtmlInline] -and $node.Tag -match ('^<a (?:name|id)="(' + $ruleIdPattern + ')">$')) {
+            $anchor = $Matches[1]
+            if ($anchors.ContainsKey($anchor)) {
+                $errors.Add("Duplicate rule anchor '$anchor' at line $($node.Line + 1)")
+            }
+            $anchors[$anchor] = $node.Line
+        }
+        if ($node -isnot [Markdig.Syntax.HeadingBlock] -or $node.Level -ne 3) { continue }
+        if ($lines[$node.Line] -cnotmatch "^### ($ruleIdPattern):") {
+            $errors.Add("Expected a rule ID at line $($node.Line + 1)")
+            continue
+        }
+        $id = $Matches[1]
+        if ($RuleOwners.ContainsKey($id)) {
+            $errors.Add("Duplicate rule ID '$id' already defined in $($RuleOwners[$id])")
+        }
+        $RuleOwners[$id] = $ContractFile.FullName
+        $anchor = $id.ToLowerInvariant()
+        $previous = $node.Line - 1
+        while ($previous -ge 0 -and -not $lines[$previous].Trim()) { $previous-- }
+        $expected = '<a name="{0}"></a>' -f $anchor
+        if ($previous -lt 0 -or $anchors[$anchor] -ne $previous -or $lines[$previous] -cne $expected) {
+            $errors.Add("Missing or misplaced anchor $expected before $id")
+        }
+        $node.Line
+    })
 
     foreach ($heading in $requiredContractHeadings) {
         if (-not ($lines -contains $heading)) {
@@ -866,7 +1015,7 @@ function Get-ContractReport {
                 continue
             }
 
-            $consumerRawContent = Get-Content -LiteralPath $consumerFullPath -Raw
+            $consumerRawContent = (Get-Content -LiteralPath $consumerFullPath -Raw) -replace "(?m)^ {0,3}\[$ruleIdPattern\]:.*$", ''
 
             foreach ($ruleId in $requirement.ruleIds) {
                 if ($consumerRawContent -cnotmatch "\b$([regex]::Escape($ruleId))\b") {
@@ -1011,11 +1160,21 @@ if ($contractFiles.Count -eq 0) {
     throw 'No contract instruction files were found under .github/instructions'
 }
 
+$ruleOwners = @{}
 $reports = @(foreach ($contractFile in $contractFiles) {
-    Get-ContractReport -RepoRoot $resolvedRootPath -ContractFile $contractFile -GuidanceFiles $guidanceFiles
+    Get-ContractReport -RepoRoot $resolvedRootPath -ContractFile $contractFile -GuidanceFiles $guidanceFiles -RuleOwners $ruleOwners
 })
 
 $guidanceErrors = @(
+    $main = Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/copilot-instructions.md')
+    $linkFiles = @($guidanceFiles | Where-Object Extension -EQ '.md') + $main
+    if ($isToolkitSource) {
+        $linkFiles += Get-ChildItem -LiteralPath (Join-Path $resolvedRootPath 'docs') -Filter '*.md' -File
+    }
+    foreach ($file in $linkFiles) {
+        Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $ruleOwners
+    }
+
     $companions = @($reports | ForEach-Object { $_.companionInstructions })
     foreach ($file in $instructionFiles) {
         if ($file.Name -like '*-contract.instructions.md' -or $file.Name -like 'ai-skill-routing-*') { continue }
@@ -1052,7 +1211,6 @@ $guidanceErrors = @(
             "Runtime guidance must not depend on the toolkit maintainer marker: $path"
         }
         $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
-        $main = Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/copilot-instructions.md')
         foreach ($file in @($guidanceFiles) + $main) {
             $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
             if ($path -in @('.github/instructions/review-presentation-compliance-contract.instructions.md',

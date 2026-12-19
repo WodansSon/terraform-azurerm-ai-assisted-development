@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md,.github/skills/review-coordinator/SKILL.md,.github/skills/review-reviewer/SKILL.md"
 description: "Shared code review compliance contract used by /code-review-local-changes and /code-review-committed-changes."
 ---
 
@@ -88,27 +89,39 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ## Evidence and verification
 
+<a name="review-evid-001"></a>
+
 ### REVIEW-EVID-001: Do not guess when evidence is required
 - Rule: If a compliance-relevant or correctness-relevant claim cannot be backed by available evidence, do not invent it.
 - Reviewer behavior: report only the finding supported by `REVIEW-CLASS-*`, ask for clarification, or disclose the evidence gap. Missing evidence alone is not a Concern.
+
+<a name="review-evid-002"></a>
 
 ### REVIEW-EVID-002: Verify display artifacts before flagging formatting or encoding issues
 - Rule: Terminal wrapping, diff truncation, and chat rendering artifacts must be verified against actual file content before being reported as Issues.
 - Reviewer behavior: use file reads to confirm the content before flagging syntax, formatting, encoding, or line-break corruption.
 
+<a name="review-evid-003"></a>
+
 ### REVIEW-EVID-003: Attribute policies to real sources
 - Rule: Do not claim that a style or implementation rule is mandatory unless it is supported by a current contributor document, instruction file, skill, implementation pattern, or this contract.
 - Reviewer behavior: avoid invented policy language such as "must" or "required" when the source only supports a preference.
+
+<a name="review-evid-004"></a>
 
 ### REVIEW-EVID-004: Discover contributor-guidance paths before claiming absence
 - Rule: Do not assume repo-level contributor guidance always lives at `CONTRIBUTING.md`.
 - Rule: Check common workspace locations such as `CONTRIBUTING.md` and `contributing/README.md` before claiming contributor guidance is absent.
 - Rule: When reviewing a `terraform-provider-azurerm` style workspace, treat `contributing/README.md` as repo-level contributor guidance when present.
 
+<a name="review-evid-005"></a>
+
 ### REVIEW-EVID-005: Perform post-tool verification silently
 - Rule: When tool output needs confirmation against current file content, diff context, or surrounding code, perform that verification silently.
 - Rule: Do not narrate intermediate verification steps such as reading files, checking lines, confirming linter findings, or comparing tool output against workspace content.
 - Rule: Reviews should present only the final evidence-backed conclusions, not the internal process used to reach them.
+
+<a name="review-evid-006"></a>
 
 ### REVIEW-EVID-006: Every invocation is a fresh audit run
 - Rule: Every invocation of a code review entry-point skill is a new audit run.
@@ -117,14 +130,20 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: All review findings must be based on commands and file reads executed during the current invocation.
 - Rule: If the required commands for the selected review type were not rerun in the current invocation, do not emit a normal review output.
 
+<a name="review-evid-007"></a>
+
 ### REVIEW-EVID-007: Describe only current-run facts
 - Rule: Do not compare the current review invocation to earlier invocations in user-visible output.
 - Rule: Do not use comparative carry-over wording such as `still`, `again`, `reloaded`, `same as before`, `remains`, or `continues` when describing current-run evidence unless directly quoting user input or tool output.
 - Rule: State current-run facts directly from the evidence gathered in the current invocation.
 
+<a name="review-evid-008"></a>
+
 ### REVIEW-EVID-008: Do not reuse prior review body text
 - Rule: Do not reuse, quote, paraphrase, or summarize a prior review body as the current review output, even when the reviewed change-set and findings are unchanged.
 - Rule: Reconstruct the review body from current-run evidence and the current workflow template requirements for every invocation.
+
+<a name="review-evid-009"></a>
 
 ### REVIEW-EVID-009: Do not use helper scripts for trivial deterministic checks
 - Rule: For trivial deterministic facts that can be derived directly from the diff or file content, do not run ad hoc scripts, helper commands, or terminal calculations merely to prove them.
@@ -132,10 +151,14 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: Use direct file evidence and reviewer reasoning for those facts unless the user explicitly asks for executable validation.
 - Reviewer behavior: do not create or run focused shell snippets, PowerShell expressions, WSL commands, or one-off scripts just to verify a trivial literal property during normal review flow.
 
+<a name="review-evid-010"></a>
+
 ### REVIEW-EVID-010: Do not invent prerequisite or validation scripts
 - Rule: Do not invent, assume, or execute repo-local prerequisite scripts, validation wrappers, or helper entrypoints unless they are explicitly named by the active entry-point skill, the shared contract, current workspace guidance, or the user.
 - Rule: In review flow, a nonexistent or unstated script name such as a made-up `validate-*.ps1` helper is not valid evidence gathering.
 - Reviewer behavior: if a needed validation path is not explicitly provided by the entry-point skill or workspace guidance, use the approved direct evidence paths instead of creating or invoking a guessed script.
+
+<a name="review-evid-011"></a>
 
 ### REVIEW-EVID-011: Verify required guidance before use
 - Rule: Marker checks apply only to toolkit files. Follow the provider checkout's own instructions, including applicable `AGENTS.md` files, without requiring toolkit markers on them.
@@ -145,35 +168,51 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ## Finding classification
 
+<a name="review-class-001"></a>
+
 ### REVIEW-CLASS-001: Issues are for actual problems only
 - Rule: An Issue must be a real defect, regression, policy violation, missing requirement, or correctness risk with evidence.
 - Rule: Do not place stylistic preferences or speculative concerns in Issues.
 
+<a name="review-class-001a"></a>
+
 ### REVIEW-CLASS-001A: Blocking classification requires concrete current-run harm
 - Rule: Keep a concern in `ISSUES` only when current-run evidence proves a present defect, destructive behavior, policy violation, concrete state corruption risk, or another clearly blocking correctness failure.
 - Rule: Unless another rule makes the finding blocking by definition, apply `REVIEW-CLASS-002` and `REVIEW-CLASS-002C` to non-blocking findings.
+
+<a name="review-class-001b"></a>
 
 ### REVIEW-CLASS-001B: Certain variant-ownership and lifecycle defects are blocking by definition
 - Rule: For a variant-constrained managed surface, if current-run evidence shows that a generic identifier, generic ID validator, generic importer, or generic lookup path can admit or hydrate a foreign variant before a later discriminator check rejects it, that ownership-boundary concern is blocking by definition and must remain in `ISSUES`.
 - Rule: For that same variant-constrained surface, if current-run evidence shows that a later lifecycle window such as delete can still mutate or destroy the foreign variant after read or update already applies a discriminator guard, that lifecycle-symmetry concern is blocking by definition and must remain in `ISSUES`.
 - Rule: Do not downgrade either path merely because the current run did not execute a live foreign-variant fixture.
 
+<a name="review-class-001c"></a>
+
 ### REVIEW-CLASS-001C: Concrete optional-state drift on user-managed fields is blocking by definition
 - Rule: When current-run evidence shows that a user-managed map or object field can round-trip undeclared API-added keys or values back into Terraform state through read or import, that optional-state-drift concern is blocking by definition and must remain in `ISSUES`.
 - Rule: When current-run evidence shows that import verification already has to ignore a user-managed field because read or import cannot round-trip the configured value cleanly, treat that as blocking optional-state drift unless another current-run source proves the ignored field is intentionally non-user-managed. Distinguish a verified write-only scenario's import limitations under `REVIEW-TEST-007` from loss of configured state on refresh.
+
+<a name="review-class-002"></a>
 
 ### REVIEW-CLASS-002: Observations are non-blocking
 - Rule: An Observation is an evidence-backed suggestion, design preference or follow-up the contributor can consider without investigating a specific risk. Use `classification=observation` and `severity=observation`.
 - Rule: If the current implementation is acceptable under the available evidence, keep it out of Issues even if another design might be preferable.
 
+<a name="review-class-002a"></a>
+
 ### REVIEW-CLASS-002A: Evidence-backed non-blocking concerns must remain visible
 - Rule: Preserve every evidence-backed non-blocking finding from mandatory checks and routed passes in `OBSERVATIONS` or `CONCERNS` according to its final classification.
 - Rule: Do not omit such a concern solely because another issue already blocks merge, because the concern does not change the overall verdict, or because a shorter review would be more convenient.
+
+<a name="review-class-002b"></a>
 
 ### REVIEW-CLASS-002B: Distinguish update policy violations from residual-state risks
 - Rule: A proven violation under `REVIEW-SCOPE-005I` or a concrete update defect is an `ISSUE` under `REVIEW-CLASS-001A`. Do not require observed data loss to report a mandatory policy violation.
 - Rule: A specific request-shape or residual-state risk meeting `REVIEW-CLASS-002C` is a Concern when neither a violation nor a defect is proven. An SDK exposing both PUT and PATCH is not itself a finding.
 - Rule: Do not drop that concern merely because stronger ownership, lifecycle, or import-drift issues already exist in the same review.
+
+<a name="review-class-002c"></a>
 
 ### REVIEW-CLASS-002C: Concerns require a specific investigation
 - Rule: In local and committed reviews, use `classification=concern` and `severity=concern` for a non-blocking risk only when current evidence identifies a concrete condition in scope, a credible way it could fail and a specific potential consequence. State what is unproven. A proven Issue takes precedence.
@@ -184,17 +223,25 @@ If evidence is missing for a claim that would change severity or requested actio
 - **Evidence**:
   - An unverified cleanup path (`REVIEW-TEST-005`) or changed request shape (`REVIEW-CLASS-002B`) can warrant investigation without establishing a defect. This distinction is toolkit policy, not an upstream merge requirement.
 
+<a name="review-class-003"></a>
+
 ### REVIEW-CLASS-003: Strengths must be factual
 - Rule: Strengths should call out concrete, evidenced positives.
 - Rule: Do not use Strengths to pad the review with generic praise.
+
+<a name="review-class-004"></a>
 
 ### REVIEW-CLASS-004: One finding, one classification
 - Rule: Each distinct finding appears in exactly one of Observations, Concerns or Issues. Strengths are separate positive feedback.
 - Rule: If severity is uncertain, choose the lower justified classification and explain why.
 
+<a name="review-class-005"></a>
+
 ### REVIEW-CLASS-005: Fixes must be deterministic
 - Rule: Each Issue should point to a single, concrete correction path.
 - Rule: Do not present multiple alternative fixes unless the user explicitly asked for options.
+
+<a name="review-class-006"></a>
 
 ### REVIEW-CLASS-006: Final moderation owner integration boundary
 - Rule: The final moderation owner is the `review-moderator` skill (`.github/skills/review-moderator/SKILL.md`) and its dedicated contract (`.github/instructions/review-moderator-compliance-contract.instructions.md`).
@@ -205,11 +252,15 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ## Workflow handoff structure
 
+<a name="review-handoff-001"></a>
+
 ### REVIEW-HANDOFF-001: Intermediate findings use one shared semantic shape
 - Rule: Before output is frozen, the review workflow must treat routed-role findings as internal intermediate records rather than free-form unlabeled prose.
 - Rule: Each intermediate record must conform to `.github/instructions/review-workflow-handoff.schema.json`.
 - Rule: Each intermediate record must be able to express `id`, `roles`, `title`, `scope`, `severity`, `evidence`, `reasoning`, `confidence`, `classification`, and `visible`.
 - Rule: `ruleReferences` is optional, but should be populated when a contract rule, instruction, or contributor-guidance source is part of the evidence chain.
+
+<a name="review-handoff-002"></a>
 
 ### REVIEW-HANDOFF-002: Classification and visibility are workflow-owned fields
 - Rule: The reviewer, architect and skeptic may emit `issue`, `concern` or `observation` records. Include the investigation at first emission for `concern` under `REVIEW-CLASS-002C`. Lowercase “concern” in general coverage instructions means a potential finding, not a predetermined classification.
@@ -217,20 +268,28 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: The moderator pass consumes the full finding set, may merge genuine duplicates, and owns the final `classification` and `visible` values on surviving records.
 - Rule: Derive `OBSERVATIONS`, `CONCERNS` and `ISSUES` mechanically from moderated records where `visible=true`, grouped by their moderated `classification` values.
 
+<a name="review-handoff-003"></a>
+
 ### REVIEW-HANDOFF-003: Routed passes may add or refine records, but must preserve shape
 - Rule: The primary review pass, architect pass, and skeptic pass may add records or enrich existing records with evidence and reasoning, and later routed passes may annotate or normalize those records, but all passes must preserve the shared field set.
 - Rule: Routed passes must not replace a structured intermediate record with an unlabeled prose note that loses `scope`, `evidence`, `classification`, or `visible`.
 - Rule: When multiple passes touch the same concern, enrich one record rather than cloning duplicate records.
 - Rule: When a record carries originating mandatory `issueClasses` lineage, routed passes must preserve that lineage unless a later moderator-owned genuine duplicate merge consolidates it under one survivor.
 
+<a name="review-handoff-005"></a>
+
 ### REVIEW-HANDOFF-005: Roles communicate through schema updates, not free-form debate
 - Rule: Routed roles communicate by adding evidence, reasoning, `roles`, `ruleReferences`, or `roleNotes` to the shared schema record, not by inventing a separate unstructured dialogue channel.
 - Rule: If a role challenges an earlier finding, that challenge must be recorded inside the shared schema record rather than as disconnected prose.
+
+<a name="review-handoff-006"></a>
 
 ### REVIEW-HANDOFF-006: Reviewer-to-handoff serialization is mandatory before routed roles
 - Rule: If the primary review pass discovers an evidence-backed concern, that concern must exist as a schema-conformant `REVIEW-HANDOFF-*` record before `review-architect`, `review-skeptic`, `review-advocate`, or `review-moderator` begin.
 - Rule: The workflow must fail closed if the reviewer analysis says a concern exists but no corresponding structured handoff record was emitted for it.
 - Rule: Routed roles and the presentation layer are not responsible for recovering findings that the reviewer failed to serialize into the handoff record set.
+
+<a name="review-handoff-006a"></a>
 
 ### REVIEW-HANDOFF-006A: Mandatory issue-class concerns emit records immediately
 - Rule: When a mandatory issue-class check yields an evidence-backed concern, the primary review pass must emit the corresponding schema-conformant `REVIEW-HANDOFF-*` record immediately rather than deferring serialization to a later bulk step.
@@ -238,11 +297,15 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: A mandatory issue-class concern must not exist only in reviewer memory or transient prose notes while the workflow continues auditing other checks.
 - Rule: When a record is emitted for a mandatory issue-class concern, preserve the originating `issueClasses` value on that record so later workflow stages can validate concern-family survival mechanically.
 
+<a name="review-handoff-004"></a>
+
 ### REVIEW-HANDOFF-004: The handoff shape is semantic, not transport-specific
 - Rule: The workflow may represent the intermediate record as structured markdown, table-like text, or JSON-like state, but the semantic fields and statuses must remain stable.
 - Rule: The intermediate record is workflow-internal and must not force a new reader-visible section in the final review body.
 
 ## Deterministic coverage routing
+
+<a name="review-coord-001"></a>
 
 ### REVIEW-COORD-001: Build a deterministic coverage matrix before findings
 - Rule: After the selected review scope is resolved and changed files are classified, the workflow must build a deterministic coverage matrix before findings are drafted or frozen.
@@ -251,10 +314,14 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: The coverage matrix must have a structured internal representation that conforms to `.github/instructions/review-coverage-matrix.schema.json`; prose intent alone is insufficient.
 - Rule: The coverage matrix is part of review methodology, not an optional reviewer aid.
 
+<a name="review-coord-001a"></a>
+
 ### REVIEW-COORD-001A: Matrix build and matrix completion are separate phases
 - Rule: The workflow must build the structured coverage matrix before findings are drafted, but it must not require final matrix completion before the applicable workspace standards and scoped guidance needed for standards-dependent issue-class checks have been loaded.
 - Rule: Matrix construction happens before standards-dependent finding analysis; matrix completion validation happens after the relevant contributor guidance, file-scoped instructions, and contracts needed for the required issue-class checks are available.
 - Rule: Findings and routed roles remain blocked until the later completion-validation phase succeeds.
+
+<a name="review-coord-002"></a>
 
 ### REVIEW-COORD-002: Changed implementation files use a fixed review order
 - Rule: For changed implementation files under `internal/**/*.go`, the workflow must sort the applicable implementation files lexically before choosing a first review anchor.
@@ -262,11 +329,15 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: If a given window does not exist for that surface, record it as not applicable and continue with the next required window rather than changing the order.
 - Rule: Freeform surrounding reads may happen only after the required control-window reads for the current matrix row are complete.
 
+<a name="review-coord-003"></a>
+
 ### REVIEW-COORD-003: New resources require overlap and ownership scans
 - Rule: When review scope adds a brand-new resource under `internal/**/*.go`, the workflow must inspect overlapping pre-existing sibling surfaces that can manage the same remote object even when those sibling surfaces are unchanged in the diff.
 - Rule: The required overlap set includes, when applicable, the new resource itself, existing resources that can overlap ownership, existing data sources or list resources that expose the same remote object shape, route or association or referencing surfaces, and explicit mode or ownership validation helpers.
 - Rule: Overlap surfaces for new resources must be materialized as explicit file-path rows in the structured coverage matrix, not merely as inferred categories.
 - Rule: Overlap surfaces must be added to the deterministic coverage matrix and inspected with the same fixed control-window order when those windows exist.
+
+<a name="review-coord-003a"></a>
 
 ### REVIEW-COORD-003A: Variant-constrained ownership surfaces prioritize ownership and lifecycle first
 - Rule: For a new or materially changed managed surface whose ownership is constrained to a discriminator, mode, subtype, or other remote-object variant, the first cold-review priority is ownership boundary and lifecycle symmetry, not secondary polish findings.
@@ -279,6 +350,8 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: When read or update contains a discriminator or subtype guard only after a generic ID or generic lookup path has already resolved the remote object, treat that as affirmative evidence that foreign variants can be admitted into the lifecycle and emit the ownership-boundary concern immediately.
 - Rule: When the same variant-constrained surface can admit an out-of-scope object through import or read, but later lifecycle windows reject it, mutate it inconsistently, or still delete it, the workflow must materialize a distinct lifecycle-symmetry concern immediately before moving on to other issue classes on that surface such as update-shape-and-residual-state, optional-state-drift, minimum acceptance-matrix coverage, or docs-example correctness.
 - Rule: When the same surface shows a read-time or update-time discriminator guard after generic resolution, inspect delete against that same path immediately. If delete still proceeds on the generic ID without the same guard, materialize the lifecycle-symmetry concern even when no explicit foreign-variant fixture exists in the current test suite.
+
+<a name="review-coord-004"></a>
 
 ### REVIEW-COORD-004: Provider reviews have mandatory issue-class checks
 - Rule: Route affected provider registrations, service generation and client dependencies under `companion-completeness` and List query behavior under `identity-list-docs-tests` per `REVIEW-SCOPE-005J`. Include new surfaces even without a registration diff and changes confined to a registration, client or helper. Record each applicable outcome in row and matrix evidence separately from migration documentation and identity generation.
@@ -303,10 +376,14 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: The primary review pass must not suppress, merge, downgrade, dismiss, or otherwise filter an evidence-backed concern merely because another concern appears stronger or more likely to determine the final verdict; downstream routed stages own that filtering work.
 - Rule: If an applicable mandatory issue class does not yield a concern, the current run must still complete it with evidence-backed justification through the structured matrix state rather than leaving it implicit.
 
+<a name="review-coord-005"></a>
+
 ### REVIEW-COORD-005: Active-file bias is forbidden for initial routing
 - Rule: The active editor file, search result ordering, or PR wording must not decide the initial review route for committed or local review.
 - Rule: The active editor file may be used only as a convenience after the deterministic coverage matrix is built.
 - Rule: If the active file belongs to a required matrix row, review it when that row's fixed order is reached rather than jumping to it early.
+
+<a name="review-coord-005a"></a>
 
 ### REVIEW-COORD-005A: Family grouping prefers explicit code anchors over filename intuition
 - Rule: When the workflow groups files into a resource family, it should prefer explicit code anchors over filename intuition alone.
@@ -315,6 +392,8 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: For a variant-constrained managed surface, an unchanged sibling resource, data source, or list resource is an overlap surface when it shares the same ARM ID type or the same SDK `Get`/`Create`/`Update`/`Delete` remote-object method family, even if the sibling surface is more generic than the changed resource.
 - Rule: When those shared-ID or shared-method anchors exist, the overlap surface must be materialized as its own explicit file-path row in the matrix rather than left implicit in prose.
 - Rule: If family boundaries remain ambiguous after checking those anchors, prefer broader inclusion in the coverage matrix over omission.
+
+<a name="review-coord-006"></a>
 
 ### REVIEW-COORD-006: Findings cannot freeze before coverage completion
 - Rule: Findings, routed review-role passes, and final output must not freeze until the deterministic coverage matrix is complete.
@@ -328,10 +407,14 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: Standards-dependent issue-class checks may be marked complete only after the relevant workspace standards and scoped guidance needed to evaluate them have been loaded in the current run.
 - Rule: When a mandatory overlap surface or issue-class check has not been completed, the workflow must continue auditing rather than drafting or freezing findings.
 
+<a name="review-coord-006a"></a>
+
 ### REVIEW-COORD-006A: Router validation sub-phase is the canonical completion gate
 - Rule: The router's validation sub-phase is the canonical mechanism that confirms coverage-matrix completion before findings or routed roles can proceed.
 - Rule: Entry-point skills may orchestrate when that validation sub-phase runs, but they must not substitute looser prose-only completion checks for the router-owned validation step.
 - Rule: If the router validation sub-phase cannot confirm the required row, window, issue-class, overlap-row, and evidence-backed completion invariants from current-run evidence, the workflow must hard-stop rather than continue to findings or routed roles.
+
+<a name="review-coord-006b"></a>
 
 ### REVIEW-COORD-006B: Router owns post-review handoff-linkage validation before routed roles
 - Rule: After the primary review pass has drafted its frozen current-run findings set and before any routed role begins, the workflow must invoke a router-owned post-review linkage-validation sub-phase.
@@ -347,6 +430,8 @@ If evidence is missing for a claim that would change severity or requested actio
 - Rule: For `REVIEW-SCOPE-005J`, verify separate evidence and finding links for each affected registration, client and query path. A local factory or a passing companion check cannot establish provider exposure or correct results.
 - Rule: When current-run evidence for a user-managed map or object field includes import-ignore exceptions or implementation helpers that repopulate undeclared API-returned values, linkage validation must not accept `optional-state-drift` as implicitly covered by another metadata, docs, or acceptance-matrix concern; it must end as its own emitted record or an evidence-backed non-applicable state.
 
+<a name="review-coord-007"></a>
+
 ### REVIEW-COORD-007: Routed roles start only after coverage completion
 - Rule: The routed review roles `review-architect`, `review-skeptic`, `review-advocate`, and `review-moderator` must not start until the deterministic coverage matrix is complete.
 - Rule: Partial primary-pass findings or partially populated intermediate records must not be handed to routed roles before matrix completion.
@@ -354,17 +439,25 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ## Change-set coverage and file handling
 
+<a name="review-file-001"></a>
+
 ### REVIEW-FILE-001: Review the full change-set in scope
 - Rule: Every changed file reported by the selected diff scope must be considered.
 - Rule: Do not silently skip files.
+
+<a name="review-file-002"></a>
 
 ### REVIEW-FILE-002: Classify changed files accurately
 - Rule: Added, modified, deleted, staged, and untracked files must be counted and described accurately.
 - Rule: Do not misclassify deleted files as modified files, or untracked files as tracked additions.
 
+<a name="review-file-003"></a>
+
 ### REVIEW-FILE-003: Self-review recursion prevention is explicit
 - Rule: If the invoked review entry-point skill file itself is part of the reviewed change-set, skip only that specific file.
 - Rule: The skip must be disclosed explicitly in the review output.
+
+<a name="review-file-003a"></a>
 
 ### REVIEW-FILE-003A: Local review scope should prefer the active local diff
 - Rule: Local review should use the unstaged tracked diff as the primary review scope when it is non-empty.
@@ -380,6 +473,8 @@ Local review scope decision table:
 | Unstaged tracked diff is empty and staged tracked diff is non-empty | Fall back to the staged diff |
 | Untracked files are present | Inspect each reviewed untracked file directly from the workspace |
 | No tracked, staged, or untracked changes exist | Hard-stop rather than emitting a normal review |
+
+<a name="review-file-004"></a>
 
 ### REVIEW-FILE-004: Committed review scope must prefer authoritative PR context
 - Rule: When authoritative pull request metadata exists, committed review must use that pull request changed-file set and diff as the authoritative review scope and must not drift into unrelated branch-only commits.
@@ -405,6 +500,8 @@ Committed review scope decision table:
 | No authoritative PR context exists, or the user explicitly requests branch-wide committed review | Fall back to `origin/main...HEAD` branch diff scope |
 | Explicit user-supplied PR context conflicts with environment PR context and there is no explicit override | Fail closed |
 
+<a name="review-file-005"></a>
+
 ### REVIEW-FILE-005: Vendored third-party files are non-actionable review scope
 - Rule: Files under `vendor/**` are non-actionable for normal code review because contributors are not expected to hand-edit or directly remediate vendored third-party content in this workflow.
 - Rule: Vendor files must still be identified when they appear in the selected diff scope, but they should be excluded from actionable findings unless a current workspace instruction explicitly says otherwise.
@@ -416,23 +513,33 @@ Committed review scope decision table:
 
 ## File-type-specific review coverage
 
+<a name="review-scope-001"></a>
+
 ### REVIEW-SCOPE-001: Always review user-visible content quality
 - Rule: For any changed user-visible text, review spelling, grammar, command accuracy, naming consistency, and professional but community-friendly tone.
 - Rule: Do not treat visible text quality as out of scope just because the file is not code.
 
+<a name="review-scope-002"></a>
+
 ### REVIEW-SCOPE-002: Review command examples and snippets for plausibility
 - Rule: When changed content includes commands, flags, paths, or usage examples, review them for internal consistency with the repository's current behavior and terminology.
 - Rule: If full execution is not possible, assess the examples against workspace evidence and note any unverified assumptions.
+
+<a name="review-scope-003"></a>
 
 ### REVIEW-SCOPE-003: Installer and script changes must consider cross-platform drift
 - Rule: When PowerShell, Bash, installer entrypoints, or shared installer manifests change, review for cross-platform behavior drift.
 - Rule: If a user-visible behavior or message changes in one installer path, check whether the corresponding PowerShell and Bash paths remain aligned when the workspace guidance expects parity.
 - Rule: Pay particular attention to bootstrap versus release-bundle messaging, shared manifest usage, and command-line help examples.
 
+<a name="review-scope-004"></a>
+
 ### REVIEW-SCOPE-004: Prompt, instruction, and skill changes must review determinism and alignment
 - Rule: When `.github/prompts/**`, `.github/instructions/**`, `.github/skills/**`, or related customization files change, review for determinism, source precedence, and rule alignment.
 - Rule: Check for duplicated normative rules when a shared contract exists, stale embedded policy that can drift, broken recursion-prevention logic, and unstable or contradictory output-shape requirements.
 - Rule: Exact hard-stop text, verification markers, and other deliberately stable user-facing strings must be preserved unless there is an intentional reason to change them.
+
+<a name="review-scope-004a"></a>
 
 ### REVIEW-SCOPE-004A: Reference docs under website/docs defer to the docs compliance contract
 - Rule: Load `.github/instructions/documentation-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md` for reference pages and the migration checks in `REVIEW-SCOPE-004B`. Apply reference-page rules only to the page types in `DOCS-STRUCT-006`.
@@ -448,11 +555,15 @@ Committed review scope decision table:
 - Rule: Any docs Issue raised for files under `website/docs/**/*.html.markdown` must cite at least one exact supporting `DOCS-*` rule ID.
 - Rule: If no exact `DOCS-*` rule supports a proposed docs claim, do not raise it as an Issue in generic review; demote it to an Observation or omit it.
 
+<a name="review-scope-004b"></a>
+
 ### REVIEW-SCOPE-004B: Verify migration documentation even without a docs diff
 - Rule: Screen changed public resource and data source behavior and affected reference content for deprecations or major-version transitions, including indirect changes through helpers, validation, defaults, and registration. For a possible transition or a changed upgrade guide entry, load the documentation guidance under `REVIEW-SCOPE-004A` before completing coverage. If discovered later, return to the scoped guidance and coverage gates. With no affected transition or entry, record why and skip the migration audit.
 - Rule: Apply `DOCS-DEPR-003` to each change. Compare the affected current page under `DOCS-DEPR-001` and `DOCS-DEPR-002` and the target guide under `DOCS-DEPR-004` independently, including when either is unchanged. For a guide-only diff, verify affected entries, including deletions, against the relevant release. Do not audit unrelated objects or judge older guides against current schemas.
 - Rule: Use the PR or branch head for committed reviews, the working snapshot for unstaged reviews, or the index for staged fallback, including reviewed untracked files in local mode. Inspect the actual companion content. Neither absence from an incremental diff nor a changed guide filename proves whether the transition is documented. Supporting reads do not widen changed-file or lint scope.
 - Rule: Report each proven omission, incorrect transition, or misplaced entry as an Issue anchored to the responsible changed path with the exact `DOCS-*` rule, affected object, and specific correction. Distinguish a confirmed missing file or entry from an unavailable snapshot, uncertain version, or incomplete evidence (`REVIEW-EVID-001`). Do not require a redundant edit to already correct documentation.
+
+<a name="review-scope-005"></a>
 
 ### REVIEW-SCOPE-005: Go implementation and acceptance-test files defer to scoped guidance
 - Rule: When the review scope includes `internal/**/*.go` or `internal/**/*_test.go`, load and apply the applicable file-scoped instructions and skills.
@@ -488,16 +599,22 @@ Committed review scope decision table:
 - Rule: In a new split implementation or explicit layout migration, nonpreferred helper placement under `IMPL-WF-001C` alone merits at most an Observation. Do not flag unchanged placement during maintenance or intentionally different behavior. Apply `REVIEW-CLASS-002C` to a concrete divergence risk and `REVIEW-CLASS-001A` to a proven defect. Do not report the same behavior again as a placement finding.
 - Rule: Apply `IMPL-SCHEMA-013` to changed raw configuration and plan reads, including diff suppression and helpers, regardless of `AZR013` output. Trace diagnostics and guards to the actual read on each reachable path. Report a proven panic, incorrect plan decision or applicable contributor restriction violation under `REVIEW-CLASS-001A`. Verify the receiver, revision and contributor eligibility before claiming a violation. Unknown eligibility alone is an evidence gap, not a finding. Do not flag unchanged wrapper use or require a particular safe lookup spelling.
 
+<a name="review-scope-005a"></a>
+
 ### REVIEW-SCOPE-005A: New resources must include required companion artifacts
 - Rule: When the review scope adds a brand-new resource under `internal/**/*.go`, review whether the required companion artifacts are present or explicitly justified.
 - Rule: For new managed resources and list retrofits, check Resource Identity under `IMPL-WF-002D` independently of listing. Require a verified limitation and PR explanation for unsupported identity. Check for missing list resources, query tests and docs under `IMPL-WF-002`, `IMPL-WF-002A` and `REVIEW-SCOPE-005C`. Do not use a list exception to excuse missing identity or demand unrelated legacy retrofits.
 - Rule: For the documentation companion, expect the corresponding list-resource doc page under `website/docs/list-resources/` when the new resource requires a list resource.
 - Rule: Do not treat upstream exception labels such as `allow-without-list` or `list-not-supported` as implicit; the review should only accept the omission when the exception is explicitly justified in the change context.
 
+<a name="review-scope-005b"></a>
+
 ### REVIEW-SCOPE-005B: Ephemeral resources and provider-defined functions must include their companions
 - Rule: Identify new ephemeral resources from the available interface, factory or `Open` evidence under `IMPL-WF-001A`, not a filename suffix. Check `EphemeralResources()` registration and docs under `IMPL-WF-004` even if the service entry is missing. Look for Terraform 1.10-gated tests alongside the implementation; apply `TEST-WF-004` when reviewing those tests.
 - Rule: When the review scope adds a new provider-defined function under `internal/provider/function/`, review whether the required companion artifacts are present: docs under `website/docs/functions/` and Terraform 1.8-gated unit tests under `internal/provider/function/*_test.go`.
 - Rule: Treat missing companion docs or tests for new ephemeral resources and provider-defined functions as reviewable issues.
+
+<a name="review-scope-005c"></a>
 
 ### REVIEW-SCOPE-005C: Singleton or get-only resources need exception-aware list review
 - Rule: When a brand-new resource appears to be singleton or backed only by a get/read API with no meaningful list API, do not raise a generic missing-list-resource Issue without considering the maintainer-reviewed exception path.
@@ -507,20 +624,28 @@ Committed review scope decision table:
 - Rule: In that Observation or note, mention that the omission should be covered by the documented maintainer-reviewed exception path such as `allow-without-list` or `list-not-supported`.
 - Rule: If the available implementation evidence suggests singleton or get-only behavior but the change context does not explicitly justify omitting the list resource, keep the finding as an Issue, but use exception-aware wording that tells the contributor to document the reason in the PR and use the maintainer-reviewed exception path instead of silently omitting the list resource.
 
+<a name="review-scope-005d"></a>
+
 ### REVIEW-SCOPE-005D: Generic lifecycle/provider logging is reviewable when it adds no unique value
 - Rule: When `internal/**/*.go` changes add generic resource lifecycle/provider logging such as `Import check`, `Creating`, `Reading`, `Updating`, or `Deleting`, treat those additions as reviewable issues when they only duplicate Terraform core or provider-native logging.
 - Rule: Do not require removal of targeted not-found or removing-from-state diagnostics when they are part of established provider behavior and add distinct debugging value.
 - Rule: If a contributor wants broad lifecycle logging consistency, treat SDK/framework-level implementation as the preferred direction instead of ad hoc per-resource logging.
+
+<a name="review-scope-005e"></a>
 
 ### REVIEW-SCOPE-005E: New cross-resource ID fields must follow provider naming rules
 - Rule: When `internal/**/*.go` changes add a brand-new public schema field that stores another Terraform-managed resource ID, review whether that field uses the full referenced resource name without the `azurerm_` prefix, followed by `_id`.
 - Rule: For a brand-new public surface, treat shortened or ambiguous cross-resource ID field names as reviewable issues unless the change context includes a clear, evidence-backed naming exception.
 - Rule: Do not accept a day-one naming exception for a new cross-resource ID field merely because a shorter name feels convenient.
 
+<a name="review-scope-005f"></a>
+
 ### REVIEW-SCOPE-005F: Update paths must not silently skip concurrent field changes
 - Rule: When `internal/**/*.go` update logic handles one changed field through an early-return branch or a mutually exclusive update path, review whether other updatable fields can change in the same plan and be silently skipped.
 - Rule: Treat that as a reviewable issue when an update branch returns after handling one change while other changed fields remain unapplied, unless the branch is proven to perform a complete replacement that includes all dirty updatable fields.
 - Rule: Do not assume that a special-case PUT or PATCH branch is safe merely because it solves one field-specific API behavior; review whether it still preserves the full set of concurrent user changes.
+
+<a name="review-scope-005g"></a>
 
 ### REVIEW-SCOPE-005G: Check Create import guards and Resource Identity
 - Rule: For typed and untyped Create paths with an existing-object import check, apply `IMPL-WF-002B` to the lookup and its result, not just the error helper.
@@ -528,15 +653,21 @@ Committed review scope decision table:
 - Rule: Apply `IMPL-WF-002C` to early persistence, successful Create and Read, including delegated writes. Follow the callback when enabled and the completion path when disabled. Check error propagation and trace the ID through any shared Read and List mapping under `IMPL-SCHEMA-006`. Do not require a duplicate write when the helper already performs it.
 - Rule: Report a proven violation of the overwrite setting, lost import restriction or missing or incorrect identity write as an Issue. Distinguish independent failure paths under `REVIEW-HANDOFF-006A`. A generator limitation does not waive a supported runtime obligation; verify any documented exception under `REVIEW-SCOPE-005A`.
 
+<a name="review-scope-005h"></a>
+
 ### REVIEW-SCOPE-005H: Provider feature-flagged CRUD branch coverage is reviewable
 - Rule: When `internal/**/*.go` changes modify behavior behind a provider-level `features` setting and that setting changes create, update, delete, import, overwrite, or destroy semantics, review whether targeted coverage exists for the changed non-default branch or whether there is a concrete reason that such coverage is not practical.
 - Rule: Do not treat the code-side feature guard alone as sufficient when the changed branch is materially behavior-affecting and meaningfully testable with the existing harness.
 - Rule: For pre-existing remote object scenarios, treat `CheckWithClientForResource`, `CheckWithClientWithoutResource`, and `CheckWithClient`, as appropriate, as valid acceptance setup mechanisms.
 
+<a name="review-scope-005i"></a>
+
 ### REVIEW-SCOPE-005I: Check update method selection and clearing
 - Rule: Apply `IMPL-PATCH-002` and `IMPL-PATCH-001` to new or materially changed update requests, including a separate property update after Create. Trace the actual HTTP verb, endpoint and API version through helpers and the generated client. Do not infer support from a method name, a sibling, or another version.
 - Rule: Inspect the PUT read-modify-write path or, for PATCH, check the applicable exception, the explanation above the request and the serialized removal behavior independently. Report a missing required explanation, a PATCH for a property proven writable by PUT, or a proven inability to clear a removable value as an `ISSUE`. Cite the specific rule and request evidence. A comment does not override contradictory implementation evidence.
 - Rule: Do not flag a conforming PUT merely because PATCH exists, a justified PATCH with adequate clearing behavior, or an untouched legacy request merely encountered during review. Apply the reviewed revision's guidance when it predates this policy. If evidence is incomplete, disclose the gap rather than assuming an available PUT works or a removal fails.
+
+<a name="review-scope-005j"></a>
 
 ### REVIEW-SCOPE-005J: Verify provider exposure, operation clients and List results
 - Rule: Apply `IMPL-WF-001D` to new surfaces and changed [provider registrations](./implementation-guide.instructions.md#provider-registration), including removals and generated inputs. Compare effective names and kinds in each affected mode. Follow factories through the actual provider, including `IMPL-WF-004` and `IMPL-WF-005`. Report a proven missing, misdirected or duplicate registration or stale required output as an Issue on the responsible change. Inspect generator inputs and results without running generation. Do not demand every service collection, an optional label or a hand edit to generated files.
@@ -544,9 +675,13 @@ Committed review scope decision table:
 - Rule: For a new or changed List, apply `IMPL-WF-002E` to the wrapper, [query scope](./implementation-guide.instructions.md#list-query-scope) and result path. Compare supported scopes with the effective schema and requests, including any immediate parent. Check identity, requested state, errors and cancellation through the iterator. Report a proven wrong scope, lost result or incorrect state as an Issue. Do not infer parent-only listing from an ID shape or require a detail read when the enumerated object suffices.
 - Rule: Cite the failing path and the specific correction. Distinguish an absent entry from unavailable evidence under `REVIEW-EVID-001`. Use the reviewed snapshot for supporting reads without widening changed-file or lint scope.
 
+<a name="review-scope-006"></a>
+
 ### REVIEW-SCOPE-006: Manifest and bundle changes must match shipped content expectations
 - Rule: When file manifests, release-bundle lists, or installer packaging inputs change, review whether the changed entries remain consistent with the repository structure and the expected shipped assets.
 - Rule: Treat missing or mismatched prompt, instruction, skill, or installer entries as reviewable issues when the manifest is intended to distribute them.
+
+<a name="review-scope-007"></a>
 
 ### REVIEW-SCOPE-007: Check the AzureRM source-branch changelog entry
 - **Eligibility:** Apply `CHANGELOG-FILE-001` from the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md) against the reviewed provider revision's contributor guidance, even when no entry file changed.
@@ -557,10 +692,14 @@ Committed review scope decision table:
 
 ## Test review guidance
 
+<a name="review-test-000"></a>
+
 ### REVIEW-TEST-000: Code review is not a test-execution workflow
 - Rule: Normal code review is audit-only and does not execute unit tests, acceptance tests, `go test`, `runTests`, `TF_ACC` runs, or other test commands unless the user explicitly asks for test execution as part of the review.
 - Rule: Review may inspect changed test files, test structure, test naming, and embedded Terraform, but should not run tests merely to improve confidence, reduce residual risk language, or validate a suspected issue during ordinary review flow.
 - Rule: If a reviewer believes running tests would help, that belongs in a follow-up suggestion or a separate user-approved validation step, not the default review procedure.
+
+<a name="review-test-001"></a>
 
 ### REVIEW-TEST-001: Check assertions against the tested surface and step
 - Rule: Identify generated identity tests under `REVIEW-SCOPE-005G` and release comparisons or migration tests under `REVIEW-TEST-009` before applying ordinary lifecycle or lookup check requirements.
@@ -569,9 +708,13 @@ Committed review scope decision table:
 - Rule: For a claimed replacement, compare the configurations and trace the effective plan checks through the runner under `TEST-PATTERN-002`. Flag a check the runner overwrites, a check on the wrong address or phase, or a test that would also pass on an in-place update. Do not require replacement coverage merely because a field is `ForceNew`.
 - Rule: For data sources, apply `TEST-PATTERN-015`. Flag missing explicit lookup assertions or checks that target only the setup resource. Do not require or credit managed-resource existence or import checks as proof of a lookup result.
 
+<a name="review-test-002"></a>
+
 ### REVIEW-TEST-002: RequiresImport patterns follow current contributor guidance
 - Rule: Evaluate requires-import tests against the active contributor guidance and the resource's actual behavior.
 - Rule: Do not report a requires-import pattern as wrong solely because it differs from an older prompt preference.
+
+<a name="review-test-002a"></a>
 
 ### REVIEW-TEST-002A: Verify managed-resource scenarios against their configurations
 - Rule: For new or changed managed-resource tests, trace the configuration helpers to the resource under test. Apply `TEST-PATTERN-001`, `TEST-PATTERN-003` and `TEST-WF-002` to the actual inputs and transitions, not the test names. Before flagging an optional input in `basic`, verify that the configuration is valid without it or the optional feature that requires it.
@@ -580,6 +723,8 @@ Committed review scope decision table:
 - Rule: Absence of any upstream-minimum resource scenario should remain visible at least as an `OBSERVATION` for new managed resources unless current-run evidence shows that specific expectation does not apply or the scenario is genuinely impractical.
 - Rule: Give extra weight to a missing `complete` scenario when the resource exposes optional, metadata-bearing, or category-dependent shape, because that broader supported surface is otherwise left under-proven even when narrower `basic`, `requiresImport`, or `update` slices exist.
 
+<a name="review-test-003"></a>
+
 ### REVIEW-TEST-003: Embedded Terraform in acceptance tests must use repository-valid formatting
 - Rule: When reviewing files under `internal/**/*_test.go`, inspect embedded Terraform configuration strings, including raw string literals used to define acceptance-test configuration.
 - Rule: For `*_test.go` files containing embedded Terraform configuration, flag Terraform configuration lines whose indentation is not two spaces, including tab-indented lines and mixed tab-and-space indentation.
@@ -587,9 +732,13 @@ Committed review scope decision table:
 - Rule: Scope this rule only to embedded Terraform blocks inside Go acceptance-test strings; do not treat tabs in normal Go source as a formatting issue.
 - Rule: Do not assume `azproviderlint` will catch formatting problems inside embedded Terraform strings.
 
+<a name="review-test-004"></a>
+
 ### REVIEW-TEST-004: Check unit-test purpose and validator coverage
 - Rule: For changed validation, trace the constraint, implementation and existing coverage before requesting tests. Apply `IMPL-SCHEMA-005` and `TEST-PATTERN-005`. Flag unnecessary wrappers and missing coverage for genuinely complex provider logic, not the absence of a test for inline SDK composition or a simple local check. Check distinct plan behavior under `TEST-PATTERN-006` and function coverage under `TEST-WF-005`.
 - Rule: For each added unit test, inspect what its assertions exercise and apply `TEST-WF-006`. Flag a prohibited test for removal, not for a better comment. For a justified test, flag a missing explanation in the test file and preserve a substantive one under `IMPL-CODE-001`. Do not demand retroactive comments on untouched tests or choose findings by assertion library.
+
+<a name="review-test-005"></a>
 
 ### REVIEW-TEST-005: Check acceptance-test prerequisites and cleanup
 - Rule: For changed setup checks, compare the runner's global requirements with test-specific prerequisites under `TEST-WF-002A` and `TEST-RUN-001`. Flag duplicated global checks, unsupported credential restrictions, or a skip that masks a missing global requirement. Inspect the code without reading environment values or running tests.
@@ -598,19 +747,27 @@ Committed review scope decision table:
 - Rule: Report a Concern under `REVIEW-CLASS-002C` when a concrete cleanup risk is unresolved, such as an untracked child whose cascade deletion is unclear or an unexplained verification skip that could mask a surviving object. Identify the object, the uncertain behavior and what would resolve it. Do not infer a leak from the skip, a warning or an omitted feature alone.
 - Rule: Report an `ISSUE` only when evidence establishes a concrete cleanup defect, such as a test-created object that survives every applicable teardown path. Cite the failing path and a targeted correction. Do not repeat a finding in `STANDARDS CHECK` or downgrade a proven defect merely because the framework attempts destruction.
 
+<a name="review-test-006"></a>
+
 ### REVIEW-TEST-006: Check who starts the local provider
 - Rule: For new acceptance tests and changes to runners or provider setup, trace the call through helpers to the harness in the reviewed snapshot. Apply `TEST-WF-007` even when the test calls `BuildTestData` or uses an aliased import.
 - Rule: Report a proven bypass of the applicable AzureRM wrapper or a local factory assignment it overwrites as an Issue under `REVIEW-CLASS-001A`. For the same migration, give one correction naming the scheduling-equivalent runner and preserving version gates, checks and required additional providers. Do not flag a case merely for using `resource.TestCase`.
 - Rule: Exclude unchanged legacy setup, startup of a released provider instead of the local build and the harness's own calls to the underlying library. Distinguish a verified older harness from unavailable evidence (`REVIEW-EVID-001`). Do not assume a custom factory can be removed.
+
+<a name="review-test-007"></a>
 
 ### REVIEW-TEST-007: Verify write-only transitions against the generated configurations
 - Rule: Apply `TEST-PATTERN-017` to new or changed write-only behavior and its tests. Inspect existing scenarios in the reviewed snapshot even without a test diff. Trace helpers, gates and plan checks under `REVIEW-TEST-001` and `REVIEW-TEST-006`. Do not credit a replacement, two independent creates or a version left unchanged as rotation.
 - Rule: Report confirmed missing applicable coverage as an Issue under `REVIEW-CLASS-001A`, naming the missing transitions and the responsible changed path. Credit equivalent coverage across the suite. Do not require a particular helper, test count or a switch to an unavailable source. Disclose unavailable evidence under `REVIEW-EVID-001`.
 - Rule: Under `TEST-PATTERN-002`, a fresh import may lack a configuration-only trigger or a non-returned ordinary secret. A justified exclusion for that difference alone is not `optional-state-drift`. Check ignored prefixes, loss of the trigger on refresh and unintended disclosure independently.
 
+<a name="review-test-008"></a>
+
 ### REVIEW-TEST-008: Trace competing tests to their shared suite
 - Rule: For changes affecting constrained tests, apply `TEST-WF-008`. Establish the shared limit and trace the suite's package, group and case registrations through the effective runner, including generated identity cases. Credit registered unexported scenarios under `REVIEW-TEST-002A`; a declaration alone does not establish execution.
 - Rule: Report a proven scheduling bypass or lost case as an Issue. Identify the competing entry points or missing registration and the single suite that should own them. Check that moving a case preserves its provider dependencies, plan checks and teardown. A common service, a quota warning or an unrelated parallel case alone is not a finding.
+
+<a name="review-test-009"></a>
 
 ### REVIEW-TEST-009: Check the release, setup state and local verification
 - Rule: For changed regression tests, runners or configurations they consume, apply `TEST-PATTERN-018` to the effective steps. Identify the release selector and failing phase before crediting a skip. Flag a proven masked failure, displaced verification step or ineffective assertion. Do not require ordinary import steps, a frozen copy of a rolling configuration or a rolling test solely because a resource is new.
@@ -618,9 +775,13 @@ Committed review scope decision table:
 
 ## Observation-only design guidance
 
+<a name="review-obs-001"></a>
+
 ### REVIEW-OBS-001: Boolean toggle schema preference is observation-only by default
 - Rule: If a string enum behaves like a boolean toggle, prefer a boolean *_enabled shape for new schema design.
 - Rule: This is an Observation unless current workspace guidance makes it a mandatory rule for the reviewed change.
+
+<a name="review-obs-002"></a>
 
 ### REVIEW-OBS-002: StringIsNotEmpty alone is not automatically an Issue
 - Rule: A TypeString field using only validation.StringIsNotEmpty is not, by itself, sufficient evidence for an Issue.
@@ -628,16 +789,24 @@ Committed review scope decision table:
 
 ## Output semantics
 
+<a name="review-out-001"></a>
+
 ### REVIEW-OUT-001: Reviews must be evidence-forward
 - Rule: Findings should cite the affected file(s), behavior, and why the concern matters.
 - Rule: Do not rely on generic labels without explanation.
+
+<a name="review-out-002"></a>
 
 ### REVIEW-OUT-002: Entry-point skills own hard-stop messages
 - Rule: No-changes messages and other humorous hard-stop text belong to the entry-point skill, not the contract.
 - Rule: The entry-point skills may keep their pirate-style hard-stop messages without changing this contract.
 
+<a name="review-out-003"></a>
+
 ### REVIEW-OUT-003: Missing evidence must be disclosed plainly
 - Rule: When a conclusion cannot be proven, say so directly in the review rather than compensating with invented certainty.
+
+<a name="review-out-005"></a>
 
 ### REVIEW-OUT-005: Successful fresh runs must emit the full current template
 - Rule: If the mandatory procedure succeeds for the selected review type, emit the full current routed review template.
@@ -649,11 +818,15 @@ Committed review scope decision table:
 - Rule: This applies even when the reviewed code, linter findings, or conclusions are unchanged from an earlier invocation.
 - Rule: Current routed template/layout requirements are part of the output contract and must be honored on every successful fresh run.
 
+<a name="review-out-006"></a>
+
 ### REVIEW-OUT-006: Freeze the review before emitting final output
 - Rule: Complete evidence gathering, silent verification, file coverage checks, linter classification, and finding classification before emitting the first character of the normal review output.
 - Rule: Treat the findings set as frozen before writing the review body. Do not continue investigating, reopen scope, or append newly discovered findings after the normal review output has started.
 - Rule: If additional verification or one more read becomes necessary while drafting, stop drafting silently, finish that verification, refreeze the findings set, and then emit one complete review body.
 - Rule: Do not use user-visible self-correction or second-pass wording inside the normal review output, such as `one more thing`, `actually`, `updating this review`, `adding another issue`, or similar mid-review amendments.
+
+<a name="review-out-007"></a>
 
 ### REVIEW-OUT-007: Skill verification footer is allowed when skills were actually used
 - Rule: For normal successful routed committed and local review, the final review output must append a verification footer after the entry-point skill's last review section.
@@ -663,17 +836,23 @@ Committed review scope decision table:
 - Rule: Do not infer skill use from file type alone or from loading contracts or instruction files; emit `Skill used:` lines only for skills that were actually loaded and used.
 - Rule: If the review body states that a skill was loaded or used, the verification footer should include the matching `Skill used:` line.
 
+<a name="review-out-007a"></a>
+
 ### REVIEW-OUT-007A: Normal successful routed reviews use one canonical stage sequence
 - Rule: For routed committed and local review, the normal successful stage sequence is `review-coordinator`, `review-reviewer`, `review-architect`, `review-skeptic`, `review-advocate`, `review-moderator`, then `review-presentation`, in that exact order.
 - Rule: After preflight succeeds, the entry-point skill must invoke those stages in that exact order and must not skip a later stage merely because an earlier stage appears to have no findings or no visible delta.
 - Rule: When a routed stage has no findings or no additional work, the entry-point skill must still invoke it with the appropriate explicit empty or no-op payload for that stage rather than skipping the stage.
 - Rule: Preflight hard-stops remain allowed before the routed stage sequence begins; once the normal successful routed path starts, missing stages are invalid.
 
+<a name="review-out-007b"></a>
+
 ### REVIEW-OUT-007B: Verification footer must be backed by an execution ledger
 - Rule: When a routed review emits a verification footer, the workflow must maintain a current-run execution ledger containing `requiredStages` and `executedStages`.
 - Rule: For the normal successful routed path, `requiredStages` and `executedStages` must match exactly in content and order before the final review body may be emitted.
 - Rule: `verificationFooter.skillsUsed` must be derived mechanically from `executedStages`, preserving order and excluding only the render-only `review-presentation` stage.
 - Rule: If `requiredStages` and `executedStages` do not match exactly, the workflow must hard-stop instead of emitting a normal review body.
+
+<a name="review-out-008"></a>
 
 ### REVIEW-OUT-008: Overall assessment must align with the final issues state
 - Rule: Only frozen visible `ISSUES` determine merge readiness. Do not carry forward stale defects or treat a Concern as a condition of approval.

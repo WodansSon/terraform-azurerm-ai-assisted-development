@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/review-presentation/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
 description: "Presentation-pass compliance contract (single source of truth) used by the review-presentation skill as the render-only final presentation layer for generic code review output."
 ---
 
@@ -78,15 +79,21 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 
 ## Final review presentation rendering
 
+<a name="review-present-001"></a>
+
 ### REVIEW-PRESENT-001: Presentation is render-only
 - Rule: The renderer must not add, remove, merge, split, downgrade, upgrade, dismiss, or reinterpret findings.
 - Rule: The renderer must not change severity, classification, evidence, or verdict semantics.
 - Rule: The renderer may only organize the supplied frozen review data into the standard output template.
 
+<a name="review-present-002"></a>
+
 ### REVIEW-PRESENT-002: Presentation consumes the schema payload exactly
 - Rule: The renderer must consume a payload that conforms to `.github/instructions/review-presentation-input.schema.json`.
 - Rule: The renderer must not invent missing required fields.
 - Rule: If the required schema, contract, or skill cannot be loaded to EOF, the entry-point skill must hard-stop instead of emitting a partial review body.
+
+<a name="review-present-002a"></a>
 
 ### REVIEW-PRESENT-002A: `changeDescription` must be a change-focused review title
 - Rule: `changeDescription` is a concise human-readable summary of what the reviewed change does, suitable for the final `# 📋 **Code Review**: ...` heading.
@@ -94,6 +101,8 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 - Rule: For committed review with authoritative pull request metadata, prefer a concise change-focused description derived from the authoritative pull request title or from the reviewed change summary; include the PR number only as supporting context when helpful, not as the whole title.
 - Rule: For local review, derive `changeDescription` from the current change summary or primary changes analysis rather than falling back to a generic placeholder when the current run established a more informative description.
 - Rule: The renderer remains render-only; entry-point skills and upstream workflow stages own populating `changeDescription` correctly.
+
+<a name="review-present-003"></a>
 
 ### REVIEW-PRESENT-003: Section order and headings are fixed
 - Rule: The normal successful review body must render these headings exactly once and in this order:
@@ -108,6 +117,8 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 - Rule: The renderer must not add a new reader-visible section outside this template.
 - Rule: The renderer must not output any text before the review headings.
 - Rule: The renderer must not wrap the review body in triple-backtick fences.
+
+<a name="review-present-003a"></a>
 
 ### REVIEW-PRESENT-003A: Canonical sample output block is the visual audit reference
 - Rule: This sample block is the canonical visual reference for the final rendered review body.
@@ -188,6 +199,8 @@ Preflight complete: yes
 Skill used: ${skillName1}
 ````
 
+<a name="review-present-004"></a>
+
 ### REVIEW-PRESENT-004: Section bodies render from payload data only
 - Rule: `CHANGE SUMMARY` renders the supplied `changeSummaryLines` in payload order.
 - Rule: `FILES CHANGED` renders only the file groups relevant to the review mode, using the payload arrays and `skippedVendoredFiles` count.
@@ -195,6 +208,8 @@ Skill used: ${skillName1}
 - Rule: Preserve payload order within every section. Do not reorder findings by severity, review type or any other heuristic.
 - Rule: `RECOMMENDATIONS` renders the supplied immediate and future-consideration items without inventing new follow-up work.
 - Rule: When a list-backed section is empty, the renderer should emit exactly one bullet: `- None`.
+
+<a name="review-present-004a"></a>
 
 ### REVIEW-PRESENT-004A: `MUST FIX` is the linter-action section
 - Rule: `### 🎯 **MUST FIX**` renders the supplied `mustFix` entries as plain bullet lines in payload order.
@@ -207,6 +222,8 @@ Example:
 ### 🎯 **MUST FIX**
 - AZR012 [resource.go:88](internal/services/example/resource.go#L88): the already-exists check must honor the overwrite feature flag
 ```
+
+<a name="review-present-004b"></a>
 
 ### REVIEW-PRESENT-004B: Structured findings in issues and observations render as heading-based finding blocks
 - Rule: When a finding item in `observations` or `issues` is a structured finding object from `.github/instructions/review-presentation-input.schema.json`, render it in this exact shape instead of the normal plain-bullet form:
@@ -231,6 +248,8 @@ Example:
 - Rule: If `correctedCode` is present without `currentCode`, render a fenced code block immediately after the `Suggested Change` line, using `codeLanguage` when supplied.
 - Rule: For non-empty `observations` and `issues`, structured finding objects are mandatory. Plain-string fallback is forbidden for those sections except the explicit empty-state payload `- None`.
 - Rule: If the payload for one of those non-empty sections is not presentation-complete under the schema and this contract, the normal successful review body is invalid and the entry-point skill must hard-stop instead of rendering a fallback shape.
+
+<a name="review-present-004ba"></a>
 
 ### REVIEW-PRESENT-004BA: Structured strengths preserve the expanded positive-feedback card format
 - Rule: When a finding item in `strengths` is a structured finding object from `.github/instructions/review-presentation-input.schema.json`, render it in this exact shape instead of the normal plain-bullet form:
@@ -277,8 +296,12 @@ Observation example:
 - 🔍 **Evidence**: ${evidence}
 ```
 
+<a name="review-present-004bb"></a>
+
 ### REVIEW-PRESENT-004BB: Recommendations are plain follow-up bullets
 - Rule: Render `immediateRecommendations` and `futureConsiderations` as plain bullets in payload order. They may summarize visible findings, not replace them or promote an investigation to a required fix.
+
+<a name="review-present-004bc"></a>
 
 ### REVIEW-PRESENT-004BC: Concerns explicitly request investigation
 - Rule: For `concerns: ["- None"]`, render only `- None` under the heading. Otherwise render the following blockquote once, then one card per supplied Concern in this exact format:
@@ -293,6 +316,8 @@ Observation example:
 ```
 
 - Rule: Do not substitute `Suggested Change`, add code or use a plain bullet fallback. Missing or blank investigation text invalidates the payload. Preserve the supplied assessment under `REVIEW-PRESENT-007`; do not generate counts or verdicts in the renderer.
+
+<a name="review-present-004c"></a>
 
 ### REVIEW-PRESENT-004C: Presentation priority and review-type mappings remain active
 - Rule: Structured finding `priority` is a presentation-layer display value. It should stay aligned with workflow severity language when the finding came from routed review roles.
@@ -326,9 +351,13 @@ Observation example:
   - `positive-feedback`: an explicit positive callout. Pair with `good` for baseline standards-compliant work and `notable` for above-and-beyond or non-obvious correct implementation work.
   - `future-consideration`: non-blocking follow-up work or a worthwhile future improvement that should not be treated as a present defect.
 
+<a name="review-present-004d"></a>
+
 ### REVIEW-PRESENT-004D: Shared output keeps the legacy explanatory sections
 - Rule: Only `STRENGTHS` may mix plain bullets and expanded cards. Observations, Concerns and Issues require structured cards unless explicitly empty.
 - Rule: The renderer must not collapse an expanded finding card into a plain bullet merely because a section also contains plain bullet items.
+
+<a name="review-present-004e"></a>
 
 ### REVIEW-PRESENT-004E: File references must stay stable and non-local
 - Rule: File references in the assistant-emitted markdown review body must use stable repo-scoped references supplied by the payload; they must not be rewritten by the renderer into editor-local placeholder URIs or absolute on-disk paths.
@@ -339,15 +368,21 @@ Observation example:
 - Rule: If the payload or assistant-emitted markdown review body contains any forbidden local-link marker from this rule family, the normal successful review body is invalid and the workflow must hard-stop instead of emitting that body.
 - Rule: This contract governs the assistant-emitted markdown body only. Client-side link rewriting performed later by the VS Code or Copilot chat runtime is outside renderer scope and must not be treated as renderer-authored output when validating this rule family.
 
+<a name="review-present-004f"></a>
+
 ### REVIEW-PRESENT-004F: Presentation is render-only and owns no review business logic
 - Rule: The renderer must not choose a finding's section; classification comes from the frozen payload.
 - Rule: The renderer must not invent, merge, suppress, downgrade, upgrade, or otherwise reinterpret findings, severity, recommendations, or verdicts.
 - Rule: If the supplied payload is not valid under the current presentation contract, the renderer must hard-stop instead of compensating with new review logic.
 
+<a name="review-present-004l"></a>
+
 ### REVIEW-PRESENT-004L: Linter execution report renders from structured payload fields
 - Rule: The `### 🧰 **AZPROVIDERLINT**` execution report must render from the supplied `linterReport` object, not from preformatted prose lines.
 - Rule: The renderer must render the linter execution report fields in this exact order: `Version`, `Status`, `Run Scope`, `Issue Count`, `Summary`.
 - Rule: The renderer must use the supplied `mustFix` payload entries for the `### 🎯 **MUST FIX**` section and must not infer actionable linter entries from the linter report summary text.
+
+<a name="review-present-005"></a>
 
 ### REVIEW-PRESENT-005: Footer rendering is deterministic
 - Rule: For the normal successful routed review path used by the committed-review and local-review entry-point skills, the verification footer object is required and must be rendered exactly once.
@@ -357,11 +392,15 @@ Observation example:
 - Rule: The renderer must not add `review-presentation` to the footer.
 - Rule: The renderer must not emit any text after the footer.
 
+<a name="review-present-006"></a>
+
 ### REVIEW-PRESENT-006: Entry-point and renderer authority stay separated
 - Rule: Entry-point skills own hard-stop messages, workflow routing, and whether the successful-output path is reached.
 - Rule: The renderer owns only the normal successful review body after the findings set is frozen.
 - Rule: Entry-point skills may transport moderated findings into the presentation payload, but they must not invent missing rich-display semantics such as `reviewType`, `suggestedChange`, `currentCode`, `correctedCode`, or `codeLanguage`.
 - Rule: The renderer must not introduce new workflow logic, scope decisions, or post-freeze verification steps.
+
+<a name="review-present-007"></a>
 
 ### REVIEW-PRESENT-007: Overall assessment must preserve frozen verdict semantics
 - Rule: The renderer must render the supplied `overallAssessment` as-is except for normal heading placement.

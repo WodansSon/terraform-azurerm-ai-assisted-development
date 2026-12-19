@@ -313,5 +313,15 @@
     "section": "Bug Fixes",
     "tag": "Installer",
     "body": "Limit VS Code workspace settings to Copilot commit message guidance so the toolkit no longer overrides chat compaction, native Review Selection, file associations or inline completions."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Skill Routing",
+    "body": "Keep review and PR drafting instructions out of unrelated Copilot chats while preserving the required checks when those workflows run."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Contracts",
+    "body": "Keep rule links working when headings change and flag incorrect targets. Check rule and external link tables for alphabetical order, placement, duplicates and unused definitions."
   }
 ]

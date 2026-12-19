@@ -5,13 +5,14 @@ on:
     branches: [ main ]
     paths:
       - 'AGENTS.md'
+      - '.github/copilot-instructions.md'
       - '.github/instructions/**'
       - 'installer/file-manifest.config'
       - 'tools/Get-RuntimePayloadFiles.ps1'
       - '.github/pull_request_template.md'
       - '.github/skills/**'
       - 'CONTRIBUTING.md'
-      - 'docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md'
+      - 'docs/*.md'
       - 'tools/config/upstream-contributor.json'
       - 'tools/check-upstream-contributor-drift.ps1'
       - 'tools/Get-PRReady.ps1'
@@ -28,13 +29,14 @@ on:
     branches: [ main ]
     paths:
       - 'AGENTS.md'
+      - '.github/copilot-instructions.md'
       - '.github/instructions/**'
       - 'installer/file-manifest.config'
       - 'tools/Get-RuntimePayloadFiles.ps1'
       - '.github/pull_request_template.md'
       - '.github/skills/**'
       - 'CONTRIBUTING.md'
-      - 'docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md'
+      - 'docs/*.md'
       - 'tools/config/upstream-contributor.json'
       - 'tools/check-upstream-contributor-drift.ps1'
       - 'tools/Get-PRReady.ps1'

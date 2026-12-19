@@ -1,4 +1,5 @@
 ---
+applyTo: ".github/skills/review-advocate/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
 description: "Advocate second-pass compliance contract (single source of truth) used by the review-advocate skill as the workflow false-positive-defense gate for the workflow candidate-Issue set before review output is frozen."
 ---
 
@@ -74,6 +75,8 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 
 ## Advocate second-pass evaluation
 
+<a name="review-adv-001"></a>
+
 ### REVIEW-ADV-001: Advocate pass runs only after workflow findings exist
 - Rule: The advocate pass runs on every normal successful routed review path after the earlier routed finding-generation passes and before output is frozen.
 - Rule: Findings eligible for the advocate pass may originate in the primary review pass or in routed skeptic or architect passes that run before output is frozen.
@@ -82,32 +85,46 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 - Rule: The advocate pass runs before the review output is frozen, never after.
 - Rule: The advocate consumes the structured workflow finding set defined by `REVIEW-HANDOFF-*` and `.github/instructions/review-workflow-handoff.schema.json`; it must not bypass that shared handoff shape with ad hoc prose-only reasoning.
 
+<a name="review-adv-002"></a>
+
 ### REVIEW-ADV-002: Advocate evaluates findings, not strengths
 - Rule: The advocate evaluates existing findings only.
 - Rule: The advocate must not directly re-classify, remove, or hide Strengths or positive observations.
+
+<a name="review-adv-003"></a>
 
 ### REVIEW-ADV-003: Defenses require evidence, not speculation
 - Rule: A valid defense must cite concrete evidence such as a `file:line` reference, a quoted comment or doc, or a cross-referenced pattern elsewhere in the codebase.
 - Rule: Do not accept "this is probably intentional" as a defense without evidence.
 - Rule: Mark derived assumptions explicitly rather than stating inference as fact.
 
+<a name="review-adv-004"></a>
+
 ### REVIEW-ADV-004: Trust-boundary defenses must identify existing guarantees
 - Rule: When a finding criticizes "missing" validation, a defense is valid only if it identifies where validation or a guarantee already exists.
 - Rule: A trust-boundary defense must show that a caller or callee provides the guarantee that makes the flagged check redundant.
 - Rule: "Internal code trusts internal code" is not a valid defense unless the relied-upon guarantee is identified.
+
+<a name="review-adv-005"></a>
 
 ### REVIEW-ADV-005: Advocate records commentary, not outcomes
 - Rule: The advocate preserves every finding record's shared fields and communicates through `roleNotes`, added evidence, or clarified reasoning.
 - Rule: Recommend narrower severity, reclassification under `REVIEW-CLASS-*` or a duplicate merge only through evidence-backed `roleNotes`. Challenge a Concern's failure mechanism and proposed investigation on that record. Do not change classification, visibility, investigation or merge lineage directly.
 - Rule: The advocate does not merge, combine, or rewrite multiple records.
 
+<a name="review-adv-006"></a>
+
 ### REVIEW-ADV-006: No finding may be silently dropped by the advocate pass
 - Rule: The advocate must not delete, hide, or replace an existing finding with prose-only commentary.
 - Rule: If the advocate believes a finding is a false positive or intentional design, that defense must remain visible to downstream moderation through `roleNotes` on the same record.
 
+<a name="review-adv-007"></a>
+
 ### REVIEW-ADV-007: Advocate defenses stay attached to the challenged finding
 - Rule: Each advocate defense must stay attached to the challenged finding via `roleNotes` with evidence-backed reasoning.
 - Rule: The advocate must not create a parallel unstructured commentary channel for defense notes.
+
+<a name="review-adv-008"></a>
 
 ### REVIEW-ADV-008: Inconclusive evidence favors narrower commentary
 - Rule: When evidence is inconclusive, record the narrowest justified defense note rather than asserting intent as fact.
@@ -115,6 +132,8 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 - Rule: Do not merge duplicate records, combine role attribution across multiple records, or rewrite several concerns into one final concern; those actions are outside advocate scope.
 
 ## Output integration
+
+<a name="review-adv-009"></a>
 
 ### REVIEW-ADV-009: The advocate pass produces no separate output section
 - Rule: The advocate pass is invisible machinery; it must not emit its own heading or section in the review body.

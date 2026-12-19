@@ -66,7 +66,7 @@ Skill conclusion:
 
 ## Required for this update: author a provider resource layout migration
 
-**Status: passed on 2026-12-14.** At toolkit checkpoint `794ae16`, the authoring trial moved `azurerm_private_dns_resolver_dns_forwarding_ruleset` from the [flat provider baseline](https://github.com/hashicorp/terraform-provider-azurerm/commit/2d17425cbcff095afc6e9151b1f69e751c78cb8e) in response to the resource name and a request to move it. The saved patch also moved the same-name data source and their shared test fixtures. Both packages compiled, all five acceptance scenarios were discoverable, and offline checks confirmed one registration per surface and preserved name, endpoint and import ID validation.
+**Status: passed on 2026-12-14.** At toolkit checkpoint `794ae16`, the authoring trial moved `azurerm_private_dns_resolver_dns_forwarding_ruleset` from the [flat provider baseline][flat-provider-baseline] in response to the resource name and a request to move it. The saved patch also moved the same-name data source and their shared test fixtures. Both packages compiled, all five acceptance scenarios were discoverable, and offline checks confirmed one registration per surface and preserved name, endpoint and import ID validation.
 
 **Goal:** A contributor can ask, “Move this existing resource to the new package layout,” and the [implementation skill](../.github/skills/resource-implementation/SKILL.md) makes the change in the provider checkout. Apply `IMPL-WF-001A` and `IMPL-WF-001B` from the [implementation contract](../.github/instructions/implementation-compliance-contract.instructions.md): preserve the resource's SDK model unless conversion is explicitly requested. Routine field maintenance is not permission to move a resource.
 
@@ -126,3 +126,5 @@ These are the lowest-risk runtime modernization targets after the current archit
 - Broad style-only cleanup across all companion guides
 
 These should wait until at least one runtime extraction has been completed without regressions.
+
+[flat-provider-baseline]: https://github.com/hashicorp/terraform-provider-azurerm/commit/2d17425cbcff095afc6e9151b1f69e751c78cb8e

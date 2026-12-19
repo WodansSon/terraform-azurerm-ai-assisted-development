@@ -71,6 +71,18 @@ Standalone documentation review has a different handoff. `code-review-docs` audi
 
 HashiCorp's contributing guides and provider configuration are sources for AzureRM requirements. In this toolkit, put the rules Copilot must apply in a contract, and use companion instructions to show what satisfying those rules looks like. A requirement is not optional because its upstream source is called a "guide," and a toolkit example does not create a requirement by itself.
 
+### Choosing a Markdown link style
+
+Keep the raw Markdown easy to read. In `the [vendored SDK transport][sdk-transport] uses a numeric delay`, the reader can follow the sentence without skipping over a commit hash and a vendor path.
+
+- Use [stable rule links](#stable-rule-links) for contract rules. Use reference-style links for GitHub source files, commit-pinned examples, long external URLs and repeated external destinations. Reuse one definition even when the visible link text differs.
+- Keep section links, short relative paths and short one-off URLs inline. Leave provenance and evidence URLs on the lines where they are cited: the upstream drift checker uses those lines to associate sources with rules.
+- Keep examples and [Markdown copied outside its source file](../CONTRIBUTING.md#links-copied-outside-their-source-file) self-contained. A reference definition at the bottom of a guide does not travel with a copied excerpt.
+
+Use descriptive lowercase labels with hyphens for external links. At the end of each file, put uppercase rule definitions first and external definitions second, separated by a blank line. Sort each group alphabetically by label and keep the EOF marker last. When converting a link, preserve its visible text and entire destination, including the commit and any line or section fragment.
+
+The [contract validator](../tools/validate-contracts.ps1) checks both groups in source order, including files with only external references. It reports misplaced, duplicate or unused definitions and repeated external destinations without rewriting the file. Examples in code blocks and inline code do not define or use references.
+
 ## Layer Responsibilities
 
 ### `.github/copilot-instructions.md`
@@ -115,6 +127,38 @@ Contract files must contain:
 - conflict resolution
 
 Contracts are the highest-authority repository layer for their domain.
+
+#### Stable rule links
+
+Link to a rule by its ID, not by its title. A title edit should not break navigation from every guide that cites the rule. Put the lowercase ID in a named anchor immediately above the owning contract's heading, including any letter suffix:
+
+```markdown
+<a name="impl-wf-001b"></a>
+
+### IMPL-WF-001B: Select resource and data source packages independently of the SDK
+```
+
+Use a short reference such as `[IMPL-WF-001B]` or `[package layout][IMPL-WF-001B]` in the prose. Define it once at the end of that file, before its EOF marker if present. For example, in the global Copilot instructions:
+
+```markdown
+[IMPL-WF-001B]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
+```
+
+Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../tools/validate-contracts.ps1) derives the owner of each ID from the contract headings and checks the mappings. If a rule moves to another contract, move its anchor with it and update one definition per referring file. Keep literal IDs in examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
+
+#### Scope workflow contracts to their consumers
+
+Leaving out `applyTo` can make a specialized contract part of every conversation. In a comparison across 30 fresh VS Code Copilot SDK Chat sessions, even a simple arithmetic question received all nine unscoped review and PR drafting contracts in full. Chat listed the 21 scoped instructions for discovery without including their full text.
+
+Keep the existing provider file globs for guidance that applies to a file domain. For a contract that belongs to a workflow instead, set `applyTo` to the exact paths in its `Consumers` section, separated by commas in one quoted string. For example, the [linter contract](../.github/instructions/review-linter-compliance-contract.instructions.md) serves both review entry points:
+
+```yaml
+applyTo: ".github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+```
+
+This scopes discovery, not execution. Invoking a skill is not the same as opening its file. The skill must still explicitly load and verify the contracts it needs.
+
+Changing only those nine headers reduced the arithmetic question's initial input from 77,007 to 31,757 tokens (58.8%). Moving all non-routing guidance out of discovery saved only another 2,244 tokens. The trade-off was extra reads during review setup: the first review preflight step took six model calls instead of three. These are measurements from the tested host, not a guarantee for other clients or full reviews. When revisiting targeting, compare both initial context and total input across calls, and check the resulting decisions.
 
 #### Complete reads of selected guidance
 
