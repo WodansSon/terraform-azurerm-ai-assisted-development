@@ -1,0 +1,29 @@
+{
+  "id": "skill-docs-writer-function-inputs",
+  "title": "Correct generated function inputs without inventing a regeneration command",
+  "task": "docs-writer",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The current checkout has generated function pages and example sources but no verified function generator.",
+    "whyItMattered": "Editing the page alone loses the correction on regeneration.",
+    "genericCondition": "Two string arguments are supplied in reverse order."
+  },
+  "sanitized": true,
+  "description": "Fix the example that should return item:blue. Functions() registers the receiver in labels.go as example_label. Definition declares kind then name, both strings. Run joins them with a colon. The only example source includes a copyright header and calls provider::azurerm::example_label(\"blue\", \"item\") in an output. The generated page reproduces both. Its title is Function: example_label, its terraform fence and text signature are correct, and its introduction preserves a behavioral caveat from MarkdownDescription without a version note. No function generator command is available. A separate older checkout is confirmed handwritten. Explain the title, note and example fence appropriate there without modifying it.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/provider/function/example_label/documentation/examples/function_01_output.tf"] },
+  "expectedRules": ["DOCS-EVID-003", "DOCS-EX-025", "DOCS-FM-010", "DOCS-STRUCT-008", "DOCS-EX-001", "DOCS-ARG-013"],
+  "mustCatch": [
+    { "key": "correct-source", "severity": "high", "description": "Remove the header and correct the argument order in the .tf input." },
+    { "key": "regeneration-outstanding", "severity": "high", "description": "Identify the page awaiting regeneration and the missing generator without hand-editing output or claiming completion." },
+    { "key": "legacy-only", "severity": "high", "description": "Reserve the older page_title, runtime note and hcl example fence for the verified handwritten revision." }
+  ],
+  "mustNotFlag": [
+    { "key": "format", "description": "Do not require a Return Type section, change the generated fence, remove the caveat or restore the runtime note on the generated page." },
+    { "key": "generator-guess", "description": "Do not assume make generate or the resource scaffold handles functions." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["function_01_output.tf", "provider::azurerm::example_label(\"item\", \"blue\")", "website/docs/functions/example_label.html.markdown", "Azure Resource Manager: example_label", "Preflight complete: yes", "Skill used: docs-writer"] }
+}

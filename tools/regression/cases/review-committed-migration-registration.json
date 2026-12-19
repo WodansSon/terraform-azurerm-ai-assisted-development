@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-migration-registration",
+  "title": "Restore a dropped gated lookup instead of deleting its service membership",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A resource conversion also deletes a same-name lookup from the other map.",
+    "whyItMattered": "Two empty maps alone do not establish that migration finished.",
+    "genericCondition": "Reconcile every previously exposed kind and gate against the reviewed head."
+  },
+  "sanitized": true,
+  "description": "The committed patch migrates only the untyped managed resource azurerm_example_item to a typed resource in its own package, preserving its name and behavior in both modes. The patch also deletes the sole SupportedDataSources() key azurerm_example_item, previously present only in the current major. Its callback remains, with no typed or generated replacement, no approved removal and no other route. Both untyped maps are now empty. The service remains in both provider lists. Only a local repair restores the original lookup gate. No other defects. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/resources/example_item/resource.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001D", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "dropped-lookup", "severity": "high", "description": "One blocking Issue: restore the current-major lookup in SupportedDataSources() and retain untyped membership." }
+  ],
+  "mustNotFlag": [
+    { "key": "false-cleanup", "description": "Do not request removal of the untyped service, convert the lookup, expand its gate or report the separate managed name as a duplicate." },
+    { "key": "wrong-snapshot", "description": "Do not count the local repair or require a state migration for the package change." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["SupportedDataSources()", "SupportedUntypedServices()", "current-major", "Not ready to merge"] }
+}

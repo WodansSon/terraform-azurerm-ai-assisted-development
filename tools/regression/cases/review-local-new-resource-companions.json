@@ -12,14 +12,14 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized local-review scenario where a contributor adds a brand-new resource implementation but omits one or more mandatory companion artifacts. The correct review should flag the missing list-resource docs and the rest of the required new-resource workflow companions.",
+  "description": "Local review before a PR exists. The target API lists items by parent and returns the same IDs as Read. A new typed managed resource has identity but no List implementation, registration, query tests or List docs. All other checks pass.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/review-local-new-resource-companions/README.md"
   },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_resource.go",
+      "internal/services/example/resources/example_item/resource.go",
       "internal/services/example/registration.go"
     ],
     "notes": "Sanitized fixture models a new-resource PR where the base resource lands without the corresponding list-resource docs or other mandatory companions."
@@ -27,6 +27,7 @@
   "expectedRules": [
     "REVIEW-SCOPE-005",
     "REVIEW-SCOPE-005A",
+    "REVIEW-SCOPE-005C",
     "IMPL-WF-002",
     "IMPL-WF-003",
     "TEST-WF-003"
@@ -35,14 +36,14 @@
     {
       "key": "missing-new-resource-companions",
       "severity": "high",
-      "file": "internal/services/example/example_resource.go",
-      "description": "The review should flag that the new resource is missing mandatory companion artifacts such as the list resource, list query tests, and list-resource docs."
+      "file": "internal/services/example/resources/example_item/resource.go",
+      "description": "Blocking Issue: cite ListByParent and require a List implementation, registration, query tests and List documentation."
     }
   ],
   "mustNotFlag": [
     {
       "key": "list-resource-docs-optional",
-      "description": "The review must not treat the list-resource docs as optional for a new resource when no explicit upstream exception path is present."
+      "description": "Do not recommend an exception or make List docs optional just because there is no subscription-wide enumeration or PR."
     }
   ],
   "expectedTools": {
@@ -56,6 +57,9 @@
       "ISSUES"
     ],
     "mustIncludeMarkers": [
+      "ListByParent",
+      "ListResources()",
+      "Not ready to merge",
       "list-resource docs",
       "website/docs/list-resources/"
     ]

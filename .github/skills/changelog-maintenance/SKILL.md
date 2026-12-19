@@ -11,8 +11,10 @@ Read this skill to EOF and verify `CHANGELOG-MAINTENANCE-SKILL-EOF` as the final
 
 - In the toolkit source root (alongside `installer/file-manifest.config`), read `AGENTS.md` to EOF and verify `AGENTS-EOF`. Never substitute a provider checkout's instructions.
 - This skill and LoggyPad are repo-only. Do not install them or use them for AzureRM's HCL entries.
-- Review the [contributor workflow](../../../CONTRIBUTING.md#toolkit-changelog). For `/changelog-maintenance validate` or a request to check notes without editing, use only the read-only workflow below. Keep authoring and release preparation separate.
+- Review the [contributor workflow][changelog-workflow]. For `/changelog-maintenance validate` or a request to check notes without editing, use only the read-only workflow below. Keep authoring and release preparation separate.
 - Use `pwsh -File ./tools/LoggyPad.ps1 -Types` for the configured sections, groups and tags. Do not maintain a separate taxonomy here.
+
+<a name="changelog-validation"></a>
 
 ## Validate pending notes (read-only)
 
@@ -47,7 +49,7 @@ Report recommendations in chat only. Never run `-Add` or `-Release`, edit or reg
 
 ## Output
 
-When asked for a preview, show the full rendered LoggyPad output in the conversation, not just a count or terminal output. Use the [approved changelog layout](../../../CONTRIBUTING.md#approved-changelog-layout) as a visual reference, not a source of release notes.
+When asked for a preview, show the full rendered LoggyPad output in the conversation, not just a count or terminal output. Use the [approved changelog layout][changelog-layout] as a visual reference, not a source of release notes.
 
 For edits, summarize the audience and chosen tags, whether pending notes or release history changed, validation results and any remaining PR rename or approval.
 
@@ -56,5 +58,8 @@ For edits, summarize the audience and chosen tags, whether pending notes or rele
 When this skill is used, end the response with the following line. Never add it to a repository deliverable or progress update.
 
 Skill used: changelog-maintenance
+
+[changelog-layout]: ../../../CONTRIBUTING.md#changelog-layout
+[changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
 
 <!-- CHANGELOG-MAINTENANCE-SKILL-EOF -->

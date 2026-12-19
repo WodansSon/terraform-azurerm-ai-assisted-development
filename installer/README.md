@@ -28,7 +28,7 @@ The installer supports **Windows**, **macOS**, and **Linux** with flexible platf
 ```
 
 > [!WARNING]
-> If you encounter PowerShell execution policy errors, see [Windows PowerShell Execution Policy](#windows---powershell-execution-policy) section below.
+> If you encounter PowerShell execution policy errors, see [Windows PowerShell Execution Policy][installer-execution-policy] section below.
 
 ### 🐧 macOS/Linux
 
@@ -290,6 +290,8 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 > ```
 
 ### ⚠️ Platform-Specific Considerations
+
+<a name="installer-execution-policy"></a>
 
 #### Windows - PowerShell Execution Policy
 
@@ -619,7 +621,7 @@ If you're **contributing to this AI infrastructure project** and have it cloned 
 
 > [!NOTE]
 > **Recommended contributor workflow**: bootstrap from your local clone to refresh the installed bundle content, then run installs from your user profile as normal. If you are testing/iterating on local, uncommitted AI files (instructions/skills), you can use the `-LocalPath <your-clone>` (`-local-path <your-clone>` for Bash) parameter to override your bootstrapped/installed bundle files when installing the AI infrastructure files into your `terraform-provider-azurerm` branch/clone.
-> For troubleshooting, see: [Installer Configuration Validation Failed / Payload Missing](../docs/TROUBLESHOOTING.md#installer-configuration-validation-failed--payload-missing).
+> For troubleshooting, see: [Installer Configuration Validation Failed / Payload Missing][troubleshoot-payload].
 
 **Windows:**
 ```powershell
@@ -927,3 +929,6 @@ This is a community-maintained project licensed under the Mozilla Public License
 ---
 
 **Need help?** Run `.\install-copilot-setup.ps1 -Help` for interactive assistance.
+
+[installer-execution-policy]: #installer-execution-policy
+[troubleshoot-payload]: ../docs/TROUBLESHOOTING.md#troubleshoot-payload

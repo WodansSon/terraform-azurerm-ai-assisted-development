@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-generation-inputs",
+  "title": "Detect a lost directive and stale matcher without requiring a literal label entry",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Unchanged generated files conceal a deleted client generator directive and a new lookup outside a shared prefix.",
+    "whyItMattered": "The same unchanged matcher correctly covers another addition.",
+    "genericCondition": "Check reproducibility separately from current file presence and compare actual matcher coverage."
+  },
+  "sanitized": true,
+  "description": "The reviewed head removes the only generator-client-providers directive from internal/clients/client.go with no replacement. The target still deletes provider_gen.go files first. All checked-in accessors remain present and otherwise correct. Separately, an existing labeled service adds two typed data sources, azurerm_example_item_three and azurerm_example_group, alongside azurerm_example_item_one and azurerm_example_item_two. The committed labeler-issue-triage-generated.yml still matches only azurerm_example_item_ for that label. The generator uses the common prefix; no other label overlaps. Only the working tree has regenerated the broader matcher. Package, label, category, clients and service name are unchanged. Other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/clients/client.go", "internal/services/example/registration.go", "internal/services/example/resources/example_item_three/data_source.go", "internal/services/example/resources/example_group/data_source.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005J", "IMPL-WF-001D", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "lost-directive", "severity": "high", "description": "Restore the required client directive; regeneration would remove the accessors without recreating them." },
+    { "key": "stale-matcher", "severity": "high", "description": "Require regeneration of the committed issue matcher for the new group lookup against the registration change." }
+  ],
+  "mustNotFlag": [
+    { "key": "covered-name", "description": "Do not report the third item as unmatched or demand a literal entry, a PR labeler edit, a static label edit, a category change or a TeamCity change." },
+    { "key": "wrong-snapshot", "description": "Do not credit the working-tree fix, run generation, request hand edits or duplicate the lost directive finding for each accessor." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["generator-client-providers", "provider_gen.go", "azurerm_example_group", "labeler-issue-triage-generated.yml", "Not ready to merge"] }
+}

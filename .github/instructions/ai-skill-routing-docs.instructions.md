@@ -1,11 +1,11 @@
 ---
-applyTo: "website/docs/**/*.html.markdown"
+applyTo: "website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf"
 description: Route documentation work to the docs-writer Agent Skill and require a stable verification marker in assistant responses.
 ---
 
 # AI skill routing (documentation)
 
-When editing files under `website/docs/**/*.html.markdown`, you must consult and follow the docs-writer skill definition in:
+When editing `website/docs/**/*.html.markdown` or function documentation inputs under `internal/provider/function/*/documentation/examples/*.tf`, you must consult and follow the docs-writer skill definition in:
 
 - `.github/skills/docs-writer/SKILL.md`
 
@@ -18,8 +18,10 @@ For successful edits, include the docs-writer verification footer lines (in this
 Preflight complete: yes
 Skill used: docs-writer
 
-If preflight fails, return only the exact failure text from the [docs-writer preflight](../skills/docs-writer/SKILL.md#preflight-checklist-hard-stop-do-not-proceed-on-partial-reads). This routing instruction does not add a writer footer to reviews.
+If preflight fails, return only the exact failure text from the [docs-writer preflight]. This routing instruction does not add a writer footer to reviews.
 
 Rules:
 - Do not write this marker into repository files.
 - Do not emit the marker in intermediate/progress updates; only in the final response.
+
+[docs-writer preflight]: ../skills/docs-writer/SKILL.md#docs-writer-preflight

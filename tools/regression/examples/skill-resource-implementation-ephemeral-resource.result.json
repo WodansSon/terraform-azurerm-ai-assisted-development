@@ -17,6 +17,8 @@
   "findings": {
     "caught": [
       "ephemeral-open-pattern-required",
+      "ephemeral-factory",
+      "configured-open",
       "ephemeral-companion-artifacts",
       "distinguish-existing-operations"
     ],
@@ -24,8 +26,8 @@
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 3,
-    "total": 3
+    "matched": 5,
+    "total": 5
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -39,5 +41,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the ephemeral-resource implementation-guidance case."
+  "notes": "Synthetic expectation: keep the managed resource, lookup Read and Action Invoke. Reuse SupportedFrameworkServices() membership. Return example_secret.NewSecretEphemeralResource without calling it in EphemeralResources(). The factory returns a pointer implementing sdk.EphemeralResource in resources/example_secret/ephemeral.go. Set Metadata TypeName to azurerm_example_secret, define Schema and call e.Defaults(req, resp) in Configure on that pointer with embedded sdk.EphemeralResourceMetadata. Open uses serviceclient.From(e.Client).SecretsClient. Add website/docs/ephemeral-resources/example_secret.html.markdown and Terraform 1.10-gated resources/example_secret/ephemeral_test.go.\nSkill used: resource-implementation"
 }

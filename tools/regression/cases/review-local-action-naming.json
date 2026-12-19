@@ -1,0 +1,31 @@
+{
+  "id": "review-local-action-naming",
+  "title": "Recommend the new Action package spelling without blocking or renaming existing Actions",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "One new and one existing Action use a package word order different from their public type.",
+    "whyItMattered": "A naming suggestion must not change the public API or prevent a merge.",
+    "genericCondition": "Apply the package convention only to new Actions and determine public names independently."
+  },
+  "sanitized": true,
+  "description": "The local diff adds package example_flush_database and its factory. Metadata exposes the requested azurerm_example_database_flush. The same diff fixes Invoke in shipped package example_start_database, still exposing azurerm_example_database_start. Both factories are registered once in Actions() through the existing Framework service, configure their receivers correctly and have distinct Action names. Their docs and Terraform 1.14 invocation tests match the public types, not the package names. Neither uses later features. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/actions/example_flush_database/action.go", "internal/services/example/actions/example_flush_database/action_test.go", "website/docs/actions/example_database_flush.html.markdown", "internal/services/example/actions/example_start_database/action.go"] },
+  "expectedRules": ["IMPL-WF-004A", "REVIEW-SCOPE-005B", "REVIEW-SCOPE-005J", "REVIEW-CLASS-002", "REVIEW-OUT-008"],
+  "mustCatch": [
+    { "key": "new-package-only", "severity": "observation", "description": "One non-blocking Observation. Recommend changing only the new directory and Go package to example_database_flush. Preserve azurerm_example_database_flush. Ready to merge." }
+  ],
+  "mustNotFlag": [
+    { "key": "existing-package", "description": "No finding for the maintained Action's existing package name." },
+    { "key": "false-registration-defect", "description": "Do not report a naming Issue or Concern, require a public rename, claim an upstream mandate or infer missing docs from the filename." },
+    { "key": "later-version", "description": "Do not require Terraform 1.16 for these 1.14-compatible triggers." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["OBSERVATIONS", "RECOMMENDATIONS", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["example_flush_database", "actions/example_database_flush/", "azurerm_example_database_flush", "Ready to merge"]
+  }
+}

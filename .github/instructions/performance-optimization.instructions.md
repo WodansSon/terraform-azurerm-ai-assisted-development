@@ -16,21 +16,25 @@ Performance optimization patterns and efficiency guidelines for the Terraform Az
 
 ### Avoid Redundant Create Lookups
 
-The [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) performs one GET for import detection by default and none for that purpose when overwrite is enabled. A second existence check before the write would repeat that work or defeat the opt-in.
+The [typed Create example][impl-typed-crud] performs one GET for import detection by default and none for that purpose when overwrite is enabled. A second existence check before the write would repeat that work or defeat the opt-in.
+
+<a name="perf-clients"></a>
 
 ### Reuse the Configured Service Client
 
-In the [typed Read example](./implementation-guide.instructions.md#typed-crud-operations-pattern), `serviceclient.From(metadata.Client).ResourceClient` selects the configured client. Substitute the actual service package and client field from the checkout. For an untyped operation, [pass `meta` instead](./implementation-guide.instructions.md#client-management-pattern).
+In the [typed Read example][impl-typed-crud], `serviceclient.From(metadata.Client).ResourceClient` selects the configured client. Substitute the actual service package and client field from the checkout. For an untyped operation, [pass `meta` instead][impl-clients].
 
 If connection reuse is in question, trace that client's construction and the transport used by the generated request. Allocating an unrelated `http.Client` in Read cannot change the connection pool used by `client.Get`.
 
+<a name="perf-parallelism"></a>
+
 ### Parallel Processing Patterns
 
-**Acceptance tests are a separate scheduling problem.** If tests cannot overlap because they compete for a singleton, quota, parent or rate limit, follow `TEST-WF-008` and the [sequential acceptance suite](./testing-guidelines.instructions.md#sequential-acceptance-suites). Run the competing cases one at a time through one `acceptance.RunTestsInSequence` entry point. Even one worker per provider call would let two tests run at once.
+**Acceptance tests are a separate scheduling problem.** If tests cannot overlap because they compete for a singleton, quota, parent or rate limit, follow `TEST-WF-008` and the [sequential acceptance suite][tests-sequential]. Run the competing cases one at a time through one `acceptance.RunTestsInSequence` entry point. Even one worker per provider call would let two tests run at once.
 
 **Inside one provider operation**, the following example is only for independent work. If requests themselves cannot overlap, issue them sequentially and check each result before proceeding.
 
-Under `IMPL-WF-011`, first check whether the work can overlap. Two independent lookups can differ from two writes to a [shared parent](#resource-dependency-optimization). Putting a semaphore **inside** one goroutine per input limits concurrent calls, not the number of waiting goroutines.
+Under `IMPL-WF-011`, first check whether the work can overlap. Two independent lookups can differ from two writes to a [shared parent][perf-dependencies]. Putting a semaphore **inside** one goroutine per input limits concurrent calls, not the number of waiting goroutines.
 
 For independent checks that stop at the first failure, suppose `check` is safe to call concurrently, observes the context and returns a contextual error. This Go 1.25+ example assigns disjoint input positions to a bounded number of workers. The caller supplies a verified positive limit, not an Azure-wide default.
 
@@ -98,9 +102,11 @@ Compare allocations and retained memory at the same input size (`IMPL-WF-010`). 
 
 If a returned slice refers to a scratch buffer, returning the buffer to a pool lets the next caller overwrite the first result. Keep the result independently owned. A pool is not a cache or a substitute for measuring allocation costs.
 
+<a name="perf-caching"></a>
+
 ### Caching Strategies
 
-Under `IMPL-WF-008`, distinguish reusing the [configured client](#reuse-the-configured-service-client) from reusing a previous response. A lock protects the map, not the accuracy of its contents.
+Under `IMPL-WF-008`, distinguish reusing the [configured client][perf-clients] from reusing a previous response. A lock protects the map, not the accuracy of its contents.
 
 | Example | Which result can the caller use? |
 | --- | --- |
@@ -115,7 +121,7 @@ For a separate metadata cache, consider two configured clients looking up the sa
 
 ### Timing a Slow Lookup
 
-If existing logs do not isolate a slow lookup (`IMPL-CODE-002`), time the call itself rather than issuing a second GET. Replace only the `client.Get` line in the [typed Read example](./implementation-guide.instructions.md#typed-crud-operations-pattern). Use this diagnostic only when the parsed ID is suitable for logging and measurements support an operation-specific `slowLookupThreshold` (`time.Duration`). Without a baseline, collect timings in a debugger rather than guessing a threshold.
+If existing logs do not isolate a slow lookup (`IMPL-CODE-002`), time the call itself rather than issuing a second GET. Replace only the `client.Get` line in the [typed Read example][impl-typed-crud]. Use this diagnostic only when the parsed ID is suitable for logging and measurements support an operation-specific `slowLookupThreshold` (`time.Duration`). Without a baseline, collect timings in a debugger rather than guessing a threshold.
 
 ```go
 start := time.Now()
@@ -132,6 +138,8 @@ Continue with the existing `resp` and `err` handling, including the not-found br
 For example, a lookup that succeeds after one retry is one successful lookup and two HTTP attempts, not two resource operations. Compare the same unit and scope before tuning. Use existing approved instrumentation when available; a timing question alone does not justify adding a telemetry destination or including identifiers in labels (`IMPL-CODE-002`, `IMPL-ERR-001`).
 
 ## Scalability Patterns
+
+<a name="perf-dependencies"></a>
 
 ### Resource Dependency Optimization
 
@@ -154,6 +162,8 @@ When creating both, Terraform completes `grant` before starting `consumer`. When
 | Two associations reference the same parent but write different fields through its full PUT | Terraform can schedule both. If both read the original model, the second payload can omit the first change. Where the provider coordinates writers with a shared lock, read the current model under that lock and keep it through the write. Locking only the PUT leaves the stale read intact. |
 
 For an inline collection with a standalone alternative, compare a parent-only tag update with explicit removal. In a schema where omission leaves the collection unmanaged and `[]` requests removal, the tag update preserves the remote collection and the explicit clear sends an empty collection. Verify those semantics for the target; `Optional` + `Computed` alone does not establish them. Ordering two competing owners with `depends_on` does not resolve the conflict.
+
+<a name="perf-scale"></a>
 
 ### Large-Scale Resource Management
 
@@ -185,7 +195,9 @@ func sendBatches(ctx context.Context, ids []string, size int, gap time.Duration,
 }
 ```
 
-Five IDs at size two produce three calls and two waits for a positive gap. No call follows a failed batch. A final sleep would delay even a single batch and could outlive cancellation. With no spacing requirement, omit the delay. This is neither a global rate limiter nor a substitute for [client retry handling](./error-patterns.instructions.md#azure-api-rate-limiting).
+Five IDs at size two produce three calls and two waits for a positive gap. No call follows a failed batch. A final sleep would delay even a single batch and could outlive cancellation. With no spacing requirement, omit the delay. This is neither a global rate limiter nor a substitute for [client retry handling][errors-throttling].
+
+<a name="perf-memory"></a>
 
 ### Memory-Efficient Data Processing
 
@@ -219,5 +231,12 @@ Pass `listCtx` to those requests. Deriving it from the cancelled context would c
 Compare heap profiles at the same query scope and result size before changing buffering. `runtime.GC()` blocks the caller and cannot reclaim a slice the iterator still needs.
 
 ---
+
+[errors-throttling]: ./error-patterns.instructions.md#errors-throttling
+[impl-clients]: ./implementation-guide.instructions.md#impl-clients
+[impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
+[perf-clients]: #perf-clients
+[perf-dependencies]: #perf-dependencies
+[tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
 
 <!-- PERFORMANCE-OPTIMIZATION-EOF -->

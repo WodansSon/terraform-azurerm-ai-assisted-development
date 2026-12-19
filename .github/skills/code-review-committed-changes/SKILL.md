@@ -37,7 +37,7 @@ If the fresh-run requirements are not satisfied, hard-stop and output exactly th
 
 ## Command authorization
 The required read-only Git and linter commands are already authorized for this skill.
-That authorization includes the mandatory branch and diff commands plus targeted read-only Git inspection of scoped paths and their required supporting evidence. For `REVIEW-SCOPE-004B`, locate the companion paths with `git ls-tree` and read them with `git show <rev>:<path>` at the reviewed head without expanding the diff.
+That authorization includes the mandatory branch and diff commands plus targeted read-only Git inspection of scoped paths and their required supporting evidence. For `REVIEW-SCOPE-004A`, `REVIEW-SCOPE-004B` and `REVIEW-SCOPE-005J`, locate companions and generation inputs with `git ls-tree` and read them with `git show <rev>:<path>` at the reviewed head without expanding the diff.
 Read-only shell-native HTTPS requests to the GitHub pull-request files endpoint are authorized when step 1 requires authoritative PR file scope for a deterministic PR number.
 Read-only `gh api` pull-request metadata commands are authorized only when the user explicitly asks to use `gh`.
 Execute the required review commands immediately when their step applies.
@@ -162,9 +162,9 @@ Rules:
 - Read `.github/pull_request_template.md` when present.
 - For AzureRM, read `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF and verify `CHANGELOG-CONTRACT-EOF` even when no entry changed. Apply `REVIEW-SCOPE-007` using the reviewed revision's guidance and, for changed entries, its type configuration.
 - Read any file-scoped instructions or skills that directly govern the changed files.
-- For `internal/**/*.go`, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
+- For `internal/**/*.go` or provider generation changes under `REVIEW-SCOPE-005J` even without a Go diff, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
 - For `internal/**/*_test.go`, also read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply exact `TEST-*` rules to those tests.
-- For `website/docs/**/*.html.markdown` or a possible migration under `REVIEW-SCOPE-004B` even without changed docs, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Check companions at the reviewed head, not in the working tree.
+- For `website/docs/**/*.html.markdown`, affected function inputs under `REVIEW-SCOPE-004A`, or a possible migration under `REVIEW-SCOPE-004B` even without changed pages, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Check companions at the reviewed head, not in the working tree.
 - Include all guides required by `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-005`. Read each selected companion to EOF and verify its final marker under `REVIEW-EVID-011`.
 - If any required toolkit guidance is incomplete, stop before Step 3A with `Cannot run code-review-committed-changes: scoped guidance not fully loaded: {{PATH}}.` Substitute the first incomplete file's repository-relative path.
 - If provider contributor guidance exists in the current workspace or is explicitly fetched as evidence, apply it only where relevant.

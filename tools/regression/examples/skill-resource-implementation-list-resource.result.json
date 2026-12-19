@@ -40,5 +40,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic expectation: Create and Update share r_expand.go but not removal decisions; Read and List reuse r_flatten.go. The typed method in r_schema.go delegates to r_customizediff.go. Not a live implementation run."
+  "notes": "Synthetic expectation: register example_item.Resource{} via Resources() from resources/example_item/. Create and Update share r_expand.go but not removal decisions; Read and List reuse r_flatten.go. The typed method in r_schema.go delegates to r_customizediff.go. Implement Resource Identity before the list resource, query tests and docs. Complete sdk.FrameworkServiceRegistration with empty unused hooks, return example_item.ListResource{} from ListResources() and add the service to SupportedFrameworkServices() alongside typed registration. Metadata uses Resource{}.ResourceType() and ResourceFunc() returns sdk.WrappedResource(Resource{}).\nSkill used: resource-implementation"
 }

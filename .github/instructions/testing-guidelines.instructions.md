@@ -15,16 +15,20 @@ Use the `acceptance-testing` skill for acceptance-test execution workflow, envir
 If this guide conflicts with the testing contract, follow the testing contract and update this guide to re-align.
 
 
+<a name="tests-import-step"></a>
+
 ## Efficient Testing with ImportStep
+
+<a name="tests-round-trip"></a>
 
 ### Import round trips and expected values
 
-For ordinary lifecycle tests, choose checks by the object under test, even when both blocks share a Terraform type and label. See `TEST-PATTERN-002` and `TEST-PATTERN-015` in the [testing contract](./testing-compliance-contract.instructions.md). [Release comparisons](#rolling-release-comparisons) use different steps.
+For ordinary lifecycle tests, choose checks by the object under test, even when both blocks share a Terraform type and label. See `TEST-PATTERN-002` and `TEST-PATTERN-015` in the [testing contract](./testing-compliance-contract.instructions.md). [Release comparisons][tests-rolling] use different steps.
 
 | Successful step | What the test checks |
 | --- | --- |
 | Managed resource apply | `ExistsInAzure(r)` checks the remote object. `data.ImportStep()` then compares imported and prior state when import is supported. No routine per-field checklist. |
-| [Data source read](#data-source-lookup-and-state) | Explicit `check.That(data.ResourceName).Key(...)` assertions check the returned state at `data.azurerm_example.test`. No `ExistsInAzure` or import step for the lookup. |
+| [Data source read][tests-lookup] | Explicit `check.That(data.ResourceName).Key(...)` assertions check the returned state at `data.azurerm_example.test`. No `ExistsInAzure` or import step for the lookup. |
 
 **Recommended Pattern - ExistsInAzure Check:**
 ```go
@@ -44,7 +48,7 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 }
 ```
 
-**When the value matters:** Suppose `mode = "Premium"` should produce a computed `effective_mode` of `Premium`. If Read returns `Standard` both after apply and during import, the states agree. The [focused assertion below](#essential-test-patterns) catches the wrong result.
+**When the value matters:** Suppose `mode = "Premium"` should produce a computed `effective_mode` of `Premium`. If Read returns `Standard` both after apply and during import, the states agree. The [focused assertion below][tests-patterns] catches the wrong result.
 
 **When an attribute cannot be imported:** Suppose Azure never returns `token`. In a checkout that matches ignore prefixes, `data.ImportStep("token")` also skips `token_enabled`. Check the affected keys before using that exclusion. A check on the apply step can verify the saved value of `token_enabled`, but cannot restore import coverage for it.
 
@@ -54,7 +58,7 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 
 **Unit Tests:**
 - Place in same package with `_test.go` suffix
-- Identify the provider behavior that needs isolated coverage [before choosing assertions](#go-testing-patterns)
+- Identify the provider behavior that needs isolated coverage [before choosing assertions][tests-unit]
 - Use a table when several inputs exercise the same decision
 - No Azure credentials required
 
@@ -64,11 +68,13 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 - Test CRUD operations, imports, and state management
 - Use acceptance testing framework
 
+<a name="tests-runners"></a>
+
 ### Hand-built acceptance tests
 
-Under `TEST-WF-007` in the [testing contract](./testing-compliance-contract.instructions.md), the deciding call is the one that runs the case. The [basic test](#import-round-trips-and-expected-values) already uses `data.ResourceTest`. The examples below instead build a `resource.TestCase` by hand. Each `steps` variable holds the scenario's existing `[]resource.TestStep`.
+Under `TEST-WF-007` in the [testing contract](./testing-compliance-contract.instructions.md), the deciding call is the one that runs the case. The [basic test][tests-round-trip] already uses `data.ResourceTest`. The examples below instead build a `resource.TestCase` by hand. Each `steps` variable holds the scenario's existing `[]resource.TestStep`.
 
-**Parallel write-only test.** For [rotation and source switching](#write-only-rotation-and-source-switching), replace the direct `resource.ParallelTest` call and its explicit AzureRM `ProtoV5ProviderFactories` initializer together. Keep the Terraform 1.11 gate on each case:
+**Parallel write-only test.** For [rotation and source switching][tests-write-only], replace the direct `resource.ParallelTest` call and its explicit AzureRM `ProtoV5ProviderFactories` initializer together. Keep the Terraform 1.11 gate on each case:
 
 ```go
 acceptance.ParallelTest(t, resource.TestCase{
@@ -91,6 +97,8 @@ acceptance.Test(t, resource.TestCase{
 ```
 
 **Additional provider.** In an ephemeral test that reads the result through `echo`, keep `ProtoV6ProviderFactories: acceptance.EchoProviderFactories(),` inside the case alongside the Terraform 1.10 gate and state checks. The wrapper supplies AzureRM, not `echo`. Removing every factory would break the assertion.
+
+<a name="tests-sequential"></a>
 
 ### Sequential acceptance suites
 
@@ -144,8 +152,10 @@ func testAccChildDataSource_basic(t *testing.T) {
 
 - The parent case also runs non-parallel. Each case supplies its own prerequisites: the maps do not promise that `Parent` runs first. An exported `TestAccChild_basic` would also run outside the suite.
 - For the child identity case, add `-test-sequential -parent-resource parent` to the child's existing generator directive. Check that the generated function is in the parent test package and registered above. The parent flag selects the host package, not a Terraform ID field.
-- The lookup creates a child with `mode = "Standard"` during setup. Its [assertion](#data-source-lookup-and-state) targets the data source. A separate release comparison for that lookup uses `data.DataSourceSequentialRegressionTest(t, steps, "")`.
-- Unlike `ResourceTest`, this checkout's `ResourceSequentialTest` passes through the supplied steps. When moving an update test, preserve its [plan protection](#replacement-checks), for example with `plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate)` in `ConfigPlanChecks.PreApply` on a known update.
+- The lookup creates a child with `mode = "Standard"` during setup. Its [assertion][tests-lookup] targets the data source. A separate release comparison for that lookup uses `data.DataSourceSequentialRegressionTest(t, steps, "")`.
+- Unlike `ResourceTest`, this checkout's `ResourceSequentialTest` passes through the supplied steps. When moving an update test, preserve its [plan protection][tests-replacement], for example with `plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate)` in `ConfigPlanChecks.PreApply` on a known update.
+
+<a name="tests-rolling"></a>
 
 ### Rolling release comparisons
 
@@ -164,6 +174,8 @@ func TestAccExample_regressionTest(t *testing.T) {
 The runner applies the configuration with the release in `version/VERSION`, then repeats it locally without repeating `PreConfig`. It replaces the local step's `ConfigPlanChecks` with a no-replacement check. Supplying `data.ImportStep()` as step two would displace local configuration verification. When only `basic` exists, use `r.basic(data)`. For a data source regression, use `data.DataSourceRegressionTest(t, []acceptance.TestStep{{Config: r.basic(data)}}, "")` with the data source helper and address.
 
 Suppose `complete` now sets `mode`. If only the release lacks that new argument, the framework can skip until the release catches up. Keep the shared builder. If the configuration says `mdoe` and neither schema accepts it, correct the spelling. If the local provider rejects a released argument, investigate the compatibility failure. Neither case is fixed by a skip.
+
+<a name="tests-migrations"></a>
 
 ### Pinned state migrations
 
@@ -263,6 +275,8 @@ resource "azurerm_example" "test" {
 
 - In the invalid example, `<TAB>` represents a literal tab character. That sample intentionally mixes tab-prefixed lines, space-indented lines, and tabs-plus-spaces within a single configuration line so formatting drift stays obvious even in editors that render tabs with a Terraform-sized tab width.
 
+<a name="tests-identity"></a>
+
 ### Generated Resource Identity tests
 
 Under `TEST-PATTERN-019`, compare the runtime keys with what the test generator can infer from the file containing the directive. For example, a split package with `SubscriptionId`, `ResourceGroupName` and `ExampleName` in its default ID can use this directive below the imports in `resource.go`:
@@ -287,7 +301,7 @@ Choose the directive for the actual schema. These are alternatives, not extra ge
 | Child has its own `name` but parent fields are contained in a resource ID | `-properties "name" -compare-values "subscription_id:parent_id,resource_group_name:parent_id,parent_name:parent_id"` |
 | Virtual identity inherited entirely from `parent_id`, with tests hosted by the parent | `-parent-id parent_id -test-sequential -parent-resource parent` |
 
-`-parent-id` identifies a schema attribute. `-parent-resource` selects a [suite package](#sequential-acceptance-suites). Neither implies the other. Check the generated keys against the actual identity schema. For example, a default ID ending in `Slot` can produce an inferred `name` where the runtime exposes `slot`. If `tenant` is the only other key and state stores the slot as `slot_number`, use `-no-subscription-id -properties "tenant,slot:slot_number"`. Supplying only the renamed field would drop the direct `tenant` check.
+`-parent-id` identifies a schema attribute. `-parent-resource` selects a [suite package][tests-sequential]. Neither implies the other. Check the generated keys against the actual identity schema. For example, a default ID ending in `Slot` can produce an inferred `name` where the runtime exposes `slot`. If `tenant` is the only other key and state stores the slot as `slot_number`, use `-no-subscription-id -properties "tenant,slot:slot_number"`. Supplying only the renamed field would drop the direct `tenant` check.
 
 For authoring in the example package, `go generate -run 'generator-tests resourceidentity' resource.go` targets the directive. Inspect both the source (the tool can rewrite flags) and generated test. Look for the canonical helper, the configuration it actually calls, checks for every identity value, `ImportBlockWithResourceIdentityStep` and `ImportBlockWithIDStep`. The current `ResourceIdentityTest` runner gates on Terraform 1.12. Its import steps do not replace ordinary lifecycle coverage or prove that Create wrote identity before Read.
 
@@ -300,6 +314,8 @@ For authoring in the example package, `go generate -run 'generator-tests resourc
 - Generated identity tests under `*_identity_gen_test.go` should use that same helper type directly rather than introducing a separate `SomethingIdentityResource` helper, alias, or wrapper.
 - The rule matters because the canonical helper types for a Terraform surface must remain the single source of truth, and generated identity tests must use those same types directly so generated files do not churn.
 
+<a name="tests-unit"></a>
+
 ### Go Testing Patterns
 
 Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./testing-compliance-contract.instructions.md), start with the behavior, not an assertion library.
@@ -309,7 +325,7 @@ Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./testing-c
 | A field uses `validation.StringInSlice(...)` or nested `validation.All(...)` and `validation.Any(...)` | Checking the SDK error text or inspecting the schema would only repeat the implementation. Keep the helpers inline without a dedicated test. |
 | A short inline check parses one field | The closure alone is not a reason to extract a helper or demand a test. If a formerly valid configuration was rejected, exercise that configuration in the affected Terraform scenario. |
 | A service validator parses ranges and compares endpoints | A formatting check alone cannot detect reversed endpoints. Test the provider's ordering decision directly. |
-| A rule depends on another argument at plan time | Exercise the [invalid combination](#customizediff-testing-patterns) through Terraform, not a unit test of either field in isolation. |
+| A rule depends on another argument at plan time | Exercise the [invalid combination][tests-diff] through Terraform, not a unit test of either field in isolation. |
 
 Suppose `StatusCodeRange` is the service's existing multi-stage validator. These inputs all match the range format. Only the first is strictly increasing. The comment explains why the test belongs in the unit test file; `// Test the validator` would not.
 
@@ -335,13 +351,15 @@ func TestStatusCodeRange_Ordering(t *testing.T) {
 }
 ```
 
-The example uses the package's ordinary Go test style. For a provider-defined function, `TEST-WF-005` instead exercises the function through `resource.UnitTest`. For Azure lifecycle behavior, use the [acceptance harness](#import-round-trips-and-expected-values), not a mocked client replaying fixed API bodies.
+The example uses the package's ordinary Go test style. For a provider-defined function, `TEST-WF-005` instead exercises the function through `resource.UnitTest`. For Azure lifecycle behavior, use the [acceptance harness][tests-round-trip], not a mocked client replaying fixed API bodies.
 
 ---
 
+<a name="tests-patterns"></a>
+
 ## Essential Test Patterns
 
-**Expected value after apply:** In the [mode example](#import-round-trips-and-expected-values), `r.premium(data)` configures `mode = "Premium"`. Check the computed result on the apply step and keep the separate import comparison.
+**Expected value after apply:** In the [mode example][tests-round-trip], `r.premium(data)` configures `mode = "Premium"`. Check the computed result on the apply step and keep the separate import comparison.
 ```go
 func TestAccResourceName_effectiveMode(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_resource_name", "test")
@@ -434,7 +452,9 @@ CustomizeDiff validations are essential for enforcing Azure API constraints and 
 
 ### CustomizeDiff Testing Best Practices
 
-**Property Validation Boundary:** The [range example](#go-testing-patterns) checks a single value. A unit test of that validator cannot establish whether a particular mode permits the range. Exercise that separate plan decision under `TEST-PATTERN-006`.
+**Property Validation Boundary:** The [range example][tests-unit] checks a single value. A unit test of that validator cannot establish whether a particular mode permits the range. Exercise that separate plan decision under `TEST-PATTERN-006`.
+
+<a name="tests-feature-flags"></a>
 
 ### Provider Feature-Flagged CRUD Branch Coverage
 
@@ -511,7 +531,7 @@ Use the helper variants this way:
 **Troubleshooting callback failures** (see `TEST-PATTERN-012` in the [testing contract](./testing-compliance-contract.instructions.md)):
 
 - **Missing deadline:** In the example above, `client.CreateOrUpdateThenPoll(ctx, id, payload)` would pass the unbounded callback context through if the provider did not supply a deadline. Passing `pollCtx` instead adds a deadline without losing parent cancellation or extending an earlier deadline.
-- **Subscription quota exhausted:** A longer timeout does not free capacity. When tests compete for the same quota, use a [shared sequential suite](#sequential-acceptance-suites). `-parallel=1` affects one test binary and `-p=1` limits packages for one invocation. Neither changes suite ownership or coordinates independent jobs.
+- **Subscription quota exhausted:** A longer timeout does not free capacity. When tests compete for the same quota, use a [shared sequential suite][tests-sequential]. `-parallel=1` affects one test binary and `-p=1` limits packages for one invocation. Neither changes suite ownership or coordinates independent jobs.
 
 Prefer this direct Azure setup pattern over creating two Terraform-managed resources that intentionally target the same remote ID. Keep the scenario narrow and usually prove the shared branch behavior with one focused test unless sibling resources differ materially.
 
@@ -537,9 +557,11 @@ func TestAccServiceName_customizeDiffValidation(t *testing.T) {
 - Test Azure resource lifecycle constraints
 - Verify Azure service version-specific validations
 
+<a name="tests-diff"></a>
+
 ### CustomizeDiff Testing Patterns
 
-**For complete CustomizeDiff implementation patterns, import requirements, and detailed examples, see:** [Implementation Guide - CustomizeDiff Import Requirements](./implementation-guide.instructions.md#customizediff-import-requirements)
+**For complete CustomizeDiff implementation patterns, import requirements, and detailed examples, see:** [Implementation Guide - CustomizeDiff Import Requirements][impl-diff-imports]
 
 **Testing Azure-Specific CustomizeDiff Validation:**
 
@@ -554,11 +576,13 @@ func TestAccServiceName_customizeDiffValidation(t *testing.T) {
 - Test Azure resource lifecycle constraints
 - Verify Azure service version-specific validations
 
-**For Azure-specific CustomizeDiff behaviors and validation patterns, see:** [Azure Patterns - CustomizeDiff Validation](./azure-patterns.instructions.md#customizediff-validation)
+**For Azure-specific CustomizeDiff behaviors and validation patterns, see:** [Azure Patterns - CustomizeDiff Validation][azure-diff]
+
+<a name="tests-replacement"></a>
 
 ### Replacement checks
 
-Compare the [field removal test](./schema-patterns.instructions.md#field-removal-forcenew-testing) with the [in-place update](#resource-update-test) under `TEST-PATTERN-002`:
+Compare the [field removal test][schema-removal] with the [in-place update][tests-update] under `TEST-PATTERN-002`:
 
 - `ResourceTest` replaces `ConfigPlanChecks` on configured, non-plan-only steps with a guard against replacement of `data.ResourceName`. Adding a positive replacement check to that step does not override the runner.
 - `ResourceTestIgnoreRecreate` preserves the supplied checks for the whole test and retains destroy verification. The runner permits replacement; the `PreApply` check on the transition requires it. In a mixed test, use `ResourceActionUpdate` for a step expected to update the object in place.
@@ -568,15 +592,19 @@ Compare the [field removal test](./schema-patterns.instructions.md#field-removal
 
 ## Acceptance Testing Patterns
 
+<a name="tests-basic"></a>
+
 ### Basic Resource Test
 
-In the [basic existence and import example](#import-round-trips-and-expected-values), `r.basic(data)` supplies only required arguments and blocks (`TEST-PATTERN-001`). For example, if only `name` and `location` are required, omit optional `tags` and leave `mode` unset even if its default is known. The test can still assert the default.
+In the [basic existence and import example][tests-round-trip], `r.basic(data)` supplies only required arguments and blocks (`TEST-PATTERN-001`). For example, if only `name` and `location` are required, omit optional `tags` and leave `mode` unset even if its default is known. The test can still assert the default.
 
 If the schema requires exactly one of two otherwise optional inputs, include one. If an extra block is required only when opting into `Premium`, leave both the mode and block out of `basic` and test them together in `complete` or a focused test.
 
+<a name="tests-update"></a>
+
 ### Resource Update Test
 
-Use the **reset** case in the [Optional + Computed example](./schema-patterns.instructions.md#optionalcomputed-field-testing) under `TEST-PATTERN-002`. The [configuration helpers](./schema-patterns.instructions.md#advanced-pattern-helpers) keep the address, name, and tier fixed. The first `basic` checks the Create default. Returning to `basic` after setting `Premium` checks a different behavior: the provider plans and writes `Standard` on removal.
+Use the **reset** case in the [Optional + Computed example][schema-optional-computed] under `TEST-PATTERN-002`. The [configuration helpers][schema-helpers] keep the address, name, and tier fixed. The first `basic` checks the Create default. Returning to `basic` after setting `Premium` checks a different behavior: the provider plans and writes `Standard` on removal.
 
 If the plan instead retains `Premium`, refresh and import can agree and the next plan can be empty. The final `HasValue` catches the failed reset. For intentional retention, expect `Premium` instead. Use `DoesNotExist()` only when the key should actually disappear from state.
 
@@ -614,9 +642,11 @@ func TestAccResource_update(t *testing.T) {
 }
 ```
 
+<a name="tests-write-only"></a>
+
 ### Write-only rotation and source switching
 
-Under `TEST-PATTERN-017` in the [testing contract](./testing-compliance-contract.instructions.md), compare the generated inputs for the [two-source schema](./schema-patterns.instructions.md#write-only-value-sources). Here `r.ordinary(data)` sets `password` only. `r.writeOnly(data, secret, version)` instead uses `acceptance.WriteOnlyKeyVaultSecretTemplate(data, secret)` with `azurerm_resource_group.test` supplied by the surrounding configuration. For version `1` its target resource contains these arguments:
+Under `TEST-PATTERN-017` in the [testing contract](./testing-compliance-contract.instructions.md), compare the generated inputs for the [two-source schema][schema-write-only]. Here `r.ordinary(data)` sets `password` only. `r.writeOnly(data, secret, version)` instead uses `acceptance.WriteOnlyKeyVaultSecretTemplate(data, secret)` with `azurerm_resource_group.test` supplied by the surrounding configuration. For version `1` its target resource contains these arguments:
 
 ```hcl
   password_wo         = ephemeral.azurerm_key_vault_secret.test.value
@@ -625,7 +655,7 @@ Under `TEST-PATTERN-017` in the [testing contract](./testing-compliance-contract
 
 Only the synthetic secret and the version change during rotation. The reference, target address, name and other replacement inputs stay fixed.
 
-Use each of these `steps` slices in a separate [Terraform 1.11-gated case](#hand-built-acceptance-tests). In this example Azure cannot return the ordinary password on import and the version is local to Terraform. No other comparable attributes share the ignored prefixes. Adapt the [import exclusions](#import-round-trips-and-expected-values) to the actual resource.
+Use each of these `steps` slices in a separate [Terraform 1.11-gated case][tests-runners]. In this example Azure cannot return the ordinary password on import and the version is local to Terraform. No other comparable attributes share the ignored prefixes. Adapt the [import exclusions][tests-round-trip] to the actual resource.
 
 **Create and rotate.** Changing the ephemeral input without changing the version would not exercise the update.
 
@@ -710,6 +740,8 @@ func TestAcc{{RESOURCE_NAME}}_requiresImport(t *testing.T) {
 
 ## Data Source Testing Patterns
 
+<a name="tests-lookup"></a>
+
 ### Data source lookup and state
 
 The managed resource supplies the test data. The data source is the object being checked (`TEST-PATTERN-009` and `TEST-PATTERN-015`). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label.
@@ -765,13 +797,15 @@ data "azurerm_{{DATA_SOURCE_SLUG}}" "test" {
 - **No duplicate functions**: Remove any duplicate or old test functions to maintain clean file structure
 - **Consistent ordering**: Place tests in logical order (basic, update, requires import, other scenarios)
 
+<a name="tests-scenarios"></a>
+
 ### Test Case Consolidation Guidelines
 
 **Managed resource scenarios (`TEST-WF-002`):**
-- **Basic Test**: Configure only required arguments and blocks, including any [conditional requirements needed for a valid minimum](#basic-resource-test).
+- **Basic Test**: Configure only required arguments and blocks, including any [conditional requirements needed for a valid minimum][tests-basic].
 - **Complete Test**: Exercise required and optional arguments and blocks that can be configured together.
 - **Update Test**: Change mutable values in place and verify removal or disabling where applicable.
-- **Import Validation**: Check the [import round trip](#import-round-trips-and-expected-values) when import is supported.
+- **Import Validation**: Check the [import round trip][tests-round-trip] when import is supported.
 - **RequiresImport Test**: Import conflict detection for resources by default; only omit it when the resource pattern gives a concrete reason it is not applicable
 
 **Avoid Excessive Test Cases:**
@@ -780,9 +814,11 @@ data "azurerm_{{DATA_SOURCE_SLUG}}" "test" {
 - Redundant validation tests that don't add value
 - Over-testing obvious functionality
 
+<a name="tests-consistency"></a>
+
 ### Cross-Implementation Consistency Requirements
 
-Compare outcomes for [shared and variant-specific behavior](./implementation-guide.instructions.md#cross-implementation-consistency-validation). Under `TEST-WF-001` and `TEST-PATTERN-006`, target changed behavior not already covered.
+Compare outcomes for [shared and variant-specific behavior][impl-variants]. Under `TEST-WF-001` and `TEST-PATTERN-006`, target changed behavior not already covered.
 
 For example, if only one variant supports `Premium`, test its conditional requirement there. On a variant that rejects `Premium` outright, the same configuration would exercise the tier validator, not the conditional requirement.
 
@@ -790,9 +826,11 @@ For example, if only one variant supports `Premium`, test its conditional requir
 
 ## Azure-Specific Testing Guidelines
 
+<a name="tests-existence"></a>
+
 ### Resource Existence Checks
 
-The [basic test](#import-round-trips-and-expected-values) passes `r` to `ExistsInAzure`. Whether the managed resource is typed or untyped, the harness calls the same `Exists` method on that test helper (`TEST-PATTERN-001`). It supplies a deadline and the resource's primary Terraform state.
+The [basic test][tests-round-trip] passes `r` to `ExistsInAzure`. Whether the managed resource is typed or untyped, the harness calls the same `Exists` method on that test helper (`TEST-PATTERN-001`). It supplies a deadline and the resource's primary Terraform state.
 
 Here `serviceclient` represents the service's `client` package and `examples` its generated SDK package. The ID comes from canonical Terraform state, not an Azure response. Use the resource's actual parser (which may be in `commonids`) and check whether its `Get` requires options.
 
@@ -814,11 +852,13 @@ func ({{RESOURCE_HELPER}}) Exists(ctx context.Context, clients sdk.ClientProvide
 
 This lookup uses a returned model as proof of existence. Where the service reports absence through a not-found error, a helper can return `pointer.To(false), nil` for that confirmed response. An authorization error or timeout does not establish absence.
 
+<a name="tests-cleanup"></a>
+
 ### Azure Test Cleanup Issues
 
 Use `TEST-PATTERN-016` in the [testing contract](./testing-compliance-contract.instructions.md) to separate Terraform destroy from the check that follows it.
 
-**Ordinary teardown.** The [basic resource test](#import-round-trips-and-expected-values) ends after import. With nonempty state the framework attempts destroy, then `ResourceTest` checks the tested object using its pre-destroy state and `Exists`. No manual Delete call is missing. In the [lookup example](#data-source-lookup-and-state), Terraform destroys the managed setup, not the object merely read by the data source.
+**Ordinary teardown.** The [basic resource test][tests-round-trip] ends after import. With nonempty state the framework attempts destroy, then `ResourceTest` checks the tested object using its pre-destroy state and `Exists`. No manual Delete call is missing. In the [lookup example][tests-lookup], Terraform destroys the managed setup, not the object merely read by the data source.
 
 **Destruction as a test step.** Suppose `r.original(data)` deliberately retains a recoverable object on deletion. `r.recovered(data)` requests recovery of the same object and restores the normal cleanup settings. The test needs destruction between the two applies, not after the last import:
 
@@ -871,6 +911,26 @@ Other specialized references:
 - **Migration Guide**: [migration-guide.instructions.md](./migration-guide.instructions.md) - Test migration patterns, breaking change testing
 - **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Testing API changes, version compatibility
 ---
+
+[azure-diff]: ./azure-patterns.instructions.md#azure-diff
+[impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
+[impl-variants]: ./implementation-guide.instructions.md#impl-variants
+[schema-helpers]: ./schema-patterns.instructions.md#schema-helpers
+[schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
+[schema-removal]: ./schema-patterns.instructions.md#schema-removal
+[schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
+[tests-basic]: #tests-basic
+[tests-diff]: #tests-diff
+[tests-lookup]: #tests-lookup
+[tests-patterns]: #tests-patterns
+[tests-replacement]: #tests-replacement
+[tests-rolling]: #tests-rolling
+[tests-round-trip]: #tests-round-trip
+[tests-runners]: #tests-runners
+[tests-sequential]: #tests-sequential
+[tests-unit]: #tests-unit
+[tests-update]: #tests-update
+[tests-write-only]: #tests-write-only
 
 [secret-recovery-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L253
 

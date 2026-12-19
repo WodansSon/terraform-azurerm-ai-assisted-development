@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-provider-function-behavior",
+  "runId": "sample-committed-provider-function-behavior-001",
+  "timestampUtc": "2026-12-19T08:59:40Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["duplicate-function-name", "missing-call-test", "reversed-arguments", "remote-helper"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 4, "total": 4 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: four Issues. Change the new Metadata name from the already registered example_label to example_item_label. Add Terraform 1.8-gated resource.UnitTest coverage through the Framework factory. Decode parent then name in example_item_path.Run to match Definition. Remove the helper's Azure lookup so evaluation depends only on the arguments. Not ready to merge."
+}

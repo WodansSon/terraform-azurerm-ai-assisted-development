@@ -86,7 +86,7 @@ Rules (mandatory):
 
 ### 0) Load canonical standards
 
-- If `contributing/topics/reference-documentation-standards.md` exists in the current workspace, read it and apply it.
+- If `contributing/topics/reference-documentation-standards.md` exists in the current workspace, read it and apply it within its stated resource and data source scope.
 - Read each selected companion to EOF and verify its final marker. For this audit, `.github/instructions/documentation-guidelines.instructions.md` is required (`DOCUMENTATION-GUIDELINES-EOF`).
 - If the skill or guide is incomplete, hard-stop with exactly: `Cannot run code-review-docs: skill or documentation guide not fully loaded.`
 - Read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF` on the last non-empty line before applying it.
@@ -124,7 +124,7 @@ Also record the **doc type** from the path:
 - Open the relevant registration/implementation files until you find the Terraform schema definition.
 - For list-resource docs, follow the service's list registration to the implementation and its base resource. Verify the list query config schema there rather than assuming a service-root filename.
 - For ephemeral-resource docs, follow the service's `EphemeralResources()` entry through its factory to the implementing receiver, including receivers in resource subpackages. Locate its `Schema` and `Open` methods.
-- For function docs, locate the corresponding implementation under `internal/provider/function/<name>.go` and its test file under `internal/provider/function/`.
+- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under `DOCS-EVID-003`. Locate the receiver and tests independently of the filename. Identify the revision's documentation workflow and any example inputs.
 - Record the schema file path(s) used.
 
 If you cannot find the schema, say so explicitly and continue with a docs-only standards review.
@@ -146,15 +146,14 @@ Ephemeral-resource specialization (mandatory):
 - For ephemeral-resource docs, validate the `ephemeral "azurerm_<name>" ...` examples against the ephemeral resource schema and any implementation-backed behavior proven by `Open(...)`.
 
 Function specialization (mandatory):
-- For function docs, treat the implementation under `internal/provider/function/<name>.go` as the authoritative source for the function name, summary, signature, arguments, and return shape.
-- For function docs, validate `provider::azurerm::<name>(...)` usage against the function `Definition(...)` and `Run(...)` implementations rather than ordinary resource schema rules.
+- Compare the [function page and inputs][docs-functions] statically. Check the title and introduction under `DOCS-FM-010` and `DOCS-STRUCT-008`. Compare the signature, numbered arguments, and object attributes with `Definition` under `DOCS-ARG-013`, not resource ordering rules.
+- Under `DOCS-EX-025`, check every example against the registered call and `Run`. For generated pages compare source headings and Terraform content with the rendered examples. Direct fixes to the erroneous source or identify the stale output if the input is already correct. Do not prescribe tool commands.
 
 **Mandatory: validate every example input (not just `name`)**
 - Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under `DOCS-EX-004`, `DOCS-EX-017`, and `DOCS-EX-021`, not against provider schema keys.
 - Mandatory scope expansion (prevents skipped auxiliary blocks):
   - This validation applies to **every** Terraform `resource`, `data`, and `ephemeral` block that appears in any `Example*` section, not only the primary object being documented.
   - For each such block type (for example `azurerm_resource_group`, `azurerm_dns_zone`, or `azurerm_key_vault_secret` in an `ephemeral` block), you MUST locate its schema under `internal/**` and validate the example-used fields against that schema/implementation evidence.
-  - For function docs, also validate every `provider::azurerm::<name>(...)` call in `Example*` sections against the implementation under `internal/provider/function/<name>.go`.
 - For each referenced field, locate and record the relevant schema/implementation evidence that constrains it, including (when present):
   - `ValidateFunc` (regex/length/charset/enums)
   - `ConflictsWith`, `ExactlyOneOf`, `AtLeastOneOf`, `RequiredWith`
@@ -177,7 +176,7 @@ In addition to the schema snapshot above, extract and report (use `none` only fo
 - For a verified transition on this object, check `DOCS-DEPR-003` and `DOCS-DEPR-004` against the target guide. Report a proven missing or incorrect companion entry separately from page defects with the exact section, heading, and correction. Limit this check to the active object's transitions; do not infer PR scope or apply reference-page checks to the guide. Disclose unavailable evidence under `DOCS-EVID-001`.
 - **Cross-field constraints**: from schema (`ConflictsWith`, `ExactlyOneOf`, `AtLeastOneOf`, `RequiredWith*`, etc.).
 - **Diff-time constraints**: follow the `CustomizeDiff` call chain to the actual condition logic.
-- **Implicit behavior constraints**: apply [Tracing public behavior](../../instructions/documentation-guidelines.instructions.md#tracing-public-behavior) under `DOCS-EVID-002`. Check block presence, removal, and returned values where the page relies on them.
+- **Implicit behavior constraints**: apply [Tracing public behavior][docs-behavior] under `DOCS-EVID-002`. Check block presence, removal, and returned values where the page relies on them.
 
 Evidence requirements:
 - Always cite `internal/**` file path + function/helper name for any diff-time/implicit behavior claim.
@@ -187,7 +186,7 @@ Doc requirements (contract-driven):
 - In data source docs, enforce the contract rule that field documentation stays concise and limited to explaining what the field is, with no field-level note blocks.
 - In list-resource docs, enforce the contract rule that query-argument documentation stays concise and limited to explaining what the field is, with no field-level note blocks.
 - In ephemeral-resource docs, enforce the contract rule that query arguments and exported attributes stay concise and limited to what the field is, with only the top-level runtime-support note.
-- In function docs, enforce the contract rule that the `Arguments` section stays concise and parameter-focused, with only the top-level runtime-support note.
+- In function docs, distinguish a page-level behavioral caveat from a prohibited parameter note (`DOCS-NOTE-009`).
 - If evidence cannot be proven, do not guess; record an Observation per `DOCS-EVID-001`.
 
 ### 4) Audit the documentation (contract-driven)
@@ -220,8 +219,8 @@ Internal multi-pass audit (mandatory):
     - Function rule (mandatory): in function docs, if an argument item contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the parameter is.
     - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per `DOCS-NOTE-003`.
 - **Examples pass**: enforce `DOCS-EX-*` for the page type, including fences, required dependencies, valid values, and secrets.
-    - For [resources](../../instructions/documentation-guidelines.instructions.md#resource-examples), trace the basic setup and all referenced declarations under `DOCS-EX-003` and `DOCS-EX-020`.
-    - For [data sources](../../instructions/documentation-guidelines.instructions.md#data-source-examples), check the lookup and its result independently under `DOCS-EX-022`. Trace the output expression to the documented instance. A missing result fails `Examples` even without schema evidence. Give one fix naming the instance and a verified result when available; disclose unresolved field selection under `DOCS-EVID-001`.
+    - For [resources][docs-resource-example], trace the basic setup and all referenced declarations under `DOCS-EX-003` and `DOCS-EX-020`.
+    - For [data sources][docs-lookup-example], check the lookup and its result independently under `DOCS-EX-022`. Trace the output expression to the documented instance. A missing result fails `Examples` even without schema evidence. Give one fix naming the instance and a verified result when available; disclose unresolved field selection under `DOCS-EVID-001`.
     - For List, ephemeral, and function pages, apply `DOCS-EX-023` through `DOCS-EX-025` respectively.
 - **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`. Check prose and enum lists throughout the page under `DOCS-WORD-005`, including in a standards-only audit.
 
@@ -235,9 +234,15 @@ Output rules (keep compact; no snippets):
 ### 5) Validate and freeze the audit
 
 - Draft the structured payload internally under `DOCS-PRESENT-001`. Supply the schema snapshot and each standards check with Pass/Fail and specific details where applicable. Distinguish inapplicable checks and unavailable evidence from passes.
-- Apply the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory) to managed resources. Check timeout readability under `DOCS-TIMEOUT-001`, link locales under `DOCS-LINK-001`, and example invariants including `DOCS-EX-004` and `DOCS-EX-018` through `DOCS-EX-025` where applicable.
+- Apply the [import evidence procedure][docs-import] to managed resources. Check timeout readability under `DOCS-TIMEOUT-001`, link locales under `DOCS-LINK-001`, and example invariants including `DOCS-EX-004` and `DOCS-EX-018` through `DOCS-EX-025` where applicable.
 - Prepare each Issue and its numbered fix under `DOCS-PRESENT-003`, including the priority, location, exact supporting compliance rule IDs, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
 - In a separate internal validation pass, verify the schema, evidence, rule mappings, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
 - Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return only its rendered review. A patch handoff does not authorize edits.
+
+[docs-behavior]: ../../instructions/documentation-guidelines.instructions.md#docs-behavior
+[docs-functions]: ../../instructions/documentation-guidelines.instructions.md#docs-functions
+[docs-import]: ../../instructions/documentation-guidelines.instructions.md#docs-import
+[docs-lookup-example]: ../../instructions/documentation-guidelines.instructions.md#docs-lookup-example
+[docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example
 
 <!-- CODE-REVIEW-DOCS-SKILL-EOF -->

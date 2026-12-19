@@ -23,11 +23,13 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 - **Testing Standards**: [testing-guidelines.instructions.md](./testing-guidelines.instructions.md) - Comprehensive test requirements and patterns
 
 
+<a name="clarity-comments"></a>
+
 ## Comment Discipline Heuristics
 
 For the authoritative comment policy, see [IMPL-CODE-001]. The [PATCH justification][IMPL-PATCH-002] is a required explanation of an API constraint, not redundant narration of the call.
 
-Check for required explanations first. The [unit-test example](./testing-guidelines.instructions.md#go-testing-patterns) explains why the provider needs a boundary test (`TEST-WF-006`). Renaming the test does not replace that rationale.
+Check for required explanations first. The [unit-test example][tests-unit] explains why the provider needs a boundary test (`TEST-WF-006`). Renaming the test does not replace that rationale.
 
 The following heuristics apply to discretionary comments only.
 
@@ -120,7 +122,7 @@ Before adding a discretionary comment, ask:
 
 **IMPORTANT**: CustomizeDiff implementation patterns depend on resource type and are comprehensively documented in the main implementation guide.
 
-**For complete import patterns, examples, and decision criteria, see:** [Implementation Guide - CustomizeDiff Import Requirements](./implementation-guide.instructions.md#customizediff-import-requirements)
+**For complete import patterns, examples, and decision criteria, see:** [Implementation Guide - CustomizeDiff Import Requirements][impl-diff-imports]
 
 ---
 
@@ -128,7 +130,7 @@ Before adding a discretionary comment, ask:
 
 ## Resource Implementation Standards
 
-**Lifecycle**: Check the operations supported by the [registered surface](./implementation-guide.instructions.md#implementation-model-identification).
+**Lifecycle**: Check the operations supported by the [registered surface][impl-model].
 
 **Lifecycle Logging**: Do not add generic `Creating` / `Reading` / `Updating` / `Deleting` / `Import check` logs when they only repeat Terraform core or provider-native logging. Keep provider-side logging only when it adds unique diagnostic value, and prefer SDK/framework-level solutions if consistent lifecycle logging is wanted across resources.
 
@@ -174,7 +176,7 @@ Before adding a discretionary comment, ask:
 
 **Acceptance Tests**: Verify comprehensive test coverage including error scenarios
 
-**Test Cleanup**: Trace [framework teardown and exceptional cleanup](./testing-guidelines.instructions.md#azure-test-cleanup-issues) under `TEST-PATTERN-016` and apply `REVIEW-TEST-005` during review.
+**Test Cleanup**: Trace [framework teardown and exceptional cleanup][tests-cleanup] under `TEST-PATTERN-016` and apply `REVIEW-TEST-005` during review.
 
 **Multiple Regions**: Check if tests account for regional Azure service availability
 
@@ -212,27 +214,27 @@ Before adding a discretionary comment, ask:
 
 ### Comment examples
 
-Compare `// Update the policy` with the comment in the [PATCH example](./azure-patterns.instructions.md#patch-operation-pattern). The first repeats the operation. The second explains why PUT cannot work and why omitting the policy would leave it enabled. The method name cannot convey either constraint. For other comments, use the [four cases above](#comment-discipline-heuristics).
+Compare `// Update the policy` with the comment in the [PATCH example][azure-patch]. The first repeats the operation. The second explains why PUT cannot work and why omitting the policy would leave it enabled. The method name cannot convey either constraint. For other comments, use the [four cases above][clarity-comments].
 
 ### Cross-pattern consistency
 
-Compare [shared behavior and variant constraints](./implementation-guide.instructions.md#cross-implementation-consistency-validation) under `IMPL-SCHEMA-001`. Different helpers can enforce the same rule.
+Compare [shared behavior and variant constraints][impl-variants] under `IMPL-SCHEMA-001`. Different helpers can enforce the same rule.
 
 ### Azure API integration checks
 
-For a long-running update, check the [method choice](./azure-patterns.instructions.md#choosing-the-update-method) and removal behavior, then follow the poller and error paths. A justified PATCH can still fail during polling; a successful poll does not prove that removing a field cleared it.
+For a long-running update, check the [method choice][azure-update-method] and removal behavior, then follow the poller and error paths. A justified PATCH can still fail during polling; a successful poll does not prove that removing a field cleared it.
 
 ### Implementation approach
 
-Use the [implementation decision tree](./implementation-guide.instructions.md#resource-implementation-decision-tree) before selecting a template. A refactor alone is not an SDK migration request.
+Use the [implementation decision tree][impl-decisions] before selecting a template. A refactor alone is not an SDK migration request.
 
 ### Pointer defaults
 
-Check what nil means before simplifying an assignment. The [pointer examples](./implementation-guide.instructions.md#pointer-package-usage) distinguish zero defaults, explicit values and SDK enum conversions. For a nonzero fallback, see the [nil guard](./implementation-guide.instructions.md#quick-pattern-reference).
+Check what nil means before simplifying an assignment. The [pointer examples][impl-pointers] distinguish zero defaults, explicit values and SDK enum conversions. For a nonzero fallback, see the [nil guard][impl-patterns].
 
 ### Choosing where to validate
 
-For a single argument, first check whether the schema can express the constraint directly (`IMPL-SCHEMA-005`). A [service name validator](./azure-patterns.instructions.md#input-validation-and-sanitization) does not need `CustomizeDiff`. When a rule depends on a combination of arguments or a transition that the schema cannot express, follow the [diff examples](./implementation-guide.instructions.md#customizediff-validation-patterns) and `IMPL-SCHEMA-013`. Test both a prohibited combination and a valid plan with an unresolved input.
+For a single argument, first check whether the schema can express the constraint directly (`IMPL-SCHEMA-005`). A [service name validator][azure-validation] does not need `CustomizeDiff`. When a rule depends on a combination of arguments or a transition that the schema cannot express, follow the [diff examples][impl-diff] and `IMPL-SCHEMA-013`. Test both a prohibited combination and a valid plan with an unresolved input.
 
 ---
 
@@ -281,5 +283,19 @@ For a single argument, first check whether the schema can express the constraint
 
 [IMPL-CODE-001]: ./implementation-compliance-contract.instructions.md#impl-code-001
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
+
+[azure-patch]: ./azure-patterns.instructions.md#azure-patch
+[azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
+[azure-validation]: ./azure-patterns.instructions.md#azure-validation
+[clarity-comments]: #clarity-comments
+[impl-decisions]: ./implementation-guide.instructions.md#impl-decisions
+[impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
+[impl-model]: ./implementation-guide.instructions.md#impl-model
+[impl-patterns]: ./implementation-guide.instructions.md#impl-patterns
+[impl-pointers]: ./implementation-guide.instructions.md#impl-pointers
+[impl-variants]: ./implementation-guide.instructions.md#impl-variants
+[tests-cleanup]: ./testing-guidelines.instructions.md#tests-cleanup
+[tests-unit]: ./testing-guidelines.instructions.md#tests-unit
 
 <!-- CODE-CLARITY-ENFORCEMENT-EOF -->

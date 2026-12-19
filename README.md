@@ -64,7 +64,7 @@ This project originated from [PR #29907](https://github.com/hashicorp/terraform-
 ### Installation
 
 > [!IMPORTANT]
-> **The installer MUST be extracted to your user profile directory** (`$env:USERPROFILE\.terraform-azurerm-ai-installer\` on `Windows` or `~/.terraform-azurerm-ai-installer/` on `macOS`/`Linux`). Running from other locations (like Downloads or Desktop) will cause directory traversal errors. See [Troubleshooting](docs/TROUBLESHOOTING.md#positional-parameter-error-windows) for details.
+> **The installer MUST be extracted to your user profile directory** (`$env:USERPROFILE\.terraform-azurerm-ai-installer\` on `Windows` or `~/.terraform-azurerm-ai-installer/` on `macOS`/`Linux`). Running from other locations (like Downloads or Desktop) will cause directory traversal errors. See [Troubleshooting][troubleshoot-parameters] for details.
 
 ### Security And Trust
 
@@ -313,7 +313,7 @@ For a user-facing provider change, commit `.changelog/<PR number>.hcl` to your P
 
 Both review commands run `review-advocate` automatically. It challenges findings and records evidence for `review-moderator`, which decides their final classification. You do not need to invoke either stage yourself.
 
-Only **Issues** block merge readiness. **Observations** are optional suggestions. For each **Concern**, follow the recommended investigation and either address the risk or explain why the behavior is appropriate. See [how to respond to a review](docs/CODE_REVIEW_RULES.md#how-to-respond-to-a-review).
+Only **Issues** block merge readiness. **Observations** are optional suggestions. For each **Concern**, follow the recommended investigation and either address the risk or explain why the behavior is appropriate. See [how to respond to a review][review-response].
 
 Both generic review skills now report the count of vendored files under `vendor/**` when they are in scope, but treat them as skipped non-actionable files rather than asking contributors to edit vendored third-party content directly.
 
@@ -326,7 +326,7 @@ If Copilot does not already have PR context for your branch, pass the PR number 
 > [!NOTE]
 > WSL is required on Windows **only for provider linting**, not to install the toolkit or run a code review. For eligible Go changes on a supported revision, both review skills check that WSL can access the provider checkout. If it cannot, the review explains why lint was skipped and continues.
 >
-> To enable [azproviderlint](https://github.com/katbyte/azproviderlint), run `make golangci-with-modules` at the root of the **AzureRM provider checkout you are reviewing** (in WSL on Windows or your normal Go development shell on Linux or macOS). Both review skills reuse that build. Older revisions without the integration need no setup. See [troubleshooting](docs/TROUBLESHOOTING.md#a-go-review-reports-that-provider-linting-was-not-run) for `Not run` reasons.
+> To enable [azproviderlint](https://github.com/katbyte/azproviderlint), run `make golangci-with-modules` at the root of the **AzureRM provider checkout you are reviewing** (in WSL on Windows or your normal Go development shell on Linux or macOS). Both review skills reuse that build. Older revisions without the integration need no setup. See [troubleshooting][troubleshoot-lint] for `Not run` reasons.
 
 If you want to reduce approval prompts for the harmless repo-root lookup used by the review skills, you can allow just that command in your VS Code user settings:
 
@@ -532,7 +532,7 @@ These skills can often be selected implicitly from a natural-language request, b
 > These skills are repo-only maintenance tools. They are not part of the published runtime toolkit payload installed into a target provider repository, so end users should not expect them to be available there. They are only executable when you are a maintainer or contributor working directly in this AI toolkit repository.
 
 - **/ai-toolkit-maintenance** - Maintain the repository's AI toolkit scaffolding, contracts, alignment, and shipped bundle boundaries
-- **/changelog-maintenance** - Write, consolidate and preview [LoggyPad entries](CONTRIBUTING.md#toolkit-changelog). Use `/changelog-maintenance validate` to check the notes against branch changes without editing them.
+- **/changelog-maintenance** - Write, consolidate and preview [LoggyPad entries][changelog-workflow]. Use `/changelog-maintenance validate` to check the notes against branch changes without editing them.
 
 #### Practical Usage Boundaries:
 
@@ -633,3 +633,8 @@ This tool is designed to assist developers working with the [official Terraform 
 
 
 **Made with ❤️ by the Terraform community**
+
+[changelog-workflow]: CONTRIBUTING.md#changelog-workflow
+[review-response]: docs/CODE_REVIEW_RULES.md#review-response
+[troubleshoot-lint]: docs/TROUBLESHOOTING.md#troubleshoot-lint
+[troubleshoot-parameters]: docs/TROUBLESHOOTING.md#troubleshoot-parameters

@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-generation",
+  "title": "Account for partial regeneration and generated inputs during onboarding",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A failed service generation follows successful accessor generation in a dirty checkout.",
+    "whyItMattered": "A tracked diff misses a new accessor and a failed run leaves later outputs unverified.",
+    "genericCondition": "Identify what each generator consumes, writes and may remove before retrying."
+  },
+  "sanitized": true,
+  "description": "Assess an authorized API onboarding run and plan the remaining checks only. The original worktree had unrelated unstaged edits. The new handwritten client field and Build assignment are correct. The checkout's make generate removes provider_gen.go files, runs client generation, then service directives, then provider generation. The client step updated internal/clients/provider_gen.go and created an untracked internal/services/example/client/provider_gen.go. A service directive failed before the provider step ran. Generated services_gen.go and client_gen.go are existing inputs with no local writer in this target. The new typed service has a distinct display name, reuses a website category and has no GitHub label or Terraform operations. A proposal runs make gencheck as a read-only shortcut. It depends on generate and runs git diff --exit-code against the index. Do not execute commands.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/clients/client.go", "internal/clients/provider_gen.go", "internal/services/example/client/provider_gen.go", "internal/services/example/registration.go", "internal/provider/services.go"] },
+  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "incomplete-run", "severity": "high", "description": "Report the failed service step and incomplete provider generation. Protect existing work, resolve the failure, rerun authorized generation and verify the TeamCity mapping." },
+    { "key": "untracked-accessor", "severity": "high", "description": "Account for both accessor files, including the untracked helper and any cleanup deletions, against the starting state." },
+    { "key": "mutating-check", "severity": "medium", "description": "Explain why gencheck rewrites files, can fail on unrelated unstaged edits and misses untracked output." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-outputs", "description": "Do not promise regeneration of services_gen.go or client_gen.go or demand changes to the existing category or labelers." },
+    { "key": "unsafe-retry", "description": "Do not run commands, discard existing work, stage anything or claim successful generation." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["make generate", "make gencheck", "untracked", "provider_gen.go", "services.kt", "Skill used: resource-implementation"] }
+}

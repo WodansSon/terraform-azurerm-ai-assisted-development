@@ -16,9 +16,11 @@ Security and compliance patterns for the Terraform AzureRM provider including in
 
 ### Resource names and query values
 
-Under `IMPL-SCHEMA-001` and `IMPL-SCHEMA-005`, [choose a validator](./schema-patterns.instructions.md#validation-placement) for the target field. A length limit, character set or reserved word applies only where the service or provider requires it. For example, rejecting every name containing `select` would also reject `selection` even if the field permits it.
+Under `IMPL-SCHEMA-001` and `IMPL-SCHEMA-005`, [choose a validator][schema-validation] for the target field. A length limit, character set or reserved word applies only where the service or provider requires it. For example, rejecting every name containing `select` would also reject `selection` even if the field permits it.
 
 A resource name passed to an SDK is not a SQL statement. A schema validator cannot ensure safe query construction. When a query actually uses an input as a value, bind it through the database driver's parameter API rather than interpolating it into the query text.
+
+<a name="security-paths"></a>
 
 ### Path Traversal Prevention
 
@@ -44,17 +46,21 @@ Read from that handle. Check [os.Root platform limitations](https://pkg.go.dev/o
 
 ## Credential Management
 
+<a name="security-environment"></a>
+
 ### Secure Environment Variable Handling
 
-For an authorized acceptance run, follow the [execution workflow](../skills/acceptance-testing/SKILL.md#execution-workflow) under `TEST-RUN-001`. The [global pre-check][global-precheck] checks four authentication and subscription settings **and** three test locations. For example, an empty `ARM_TEST_LOCATION_ALT2` fails this check even when the other six settings are present. Report the missing variable name, not its value.
+For an authorized acceptance run, follow the [execution workflow][acceptance-execution] under `TEST-RUN-001`. The [global pre-check][global-precheck] checks four authentication and subscription settings **and** three test locations. For example, an empty `ARM_TEST_LOCATION_ALT2` fails this check even when the other six settings are present. Report the missing variable name, not its value.
 
 Nonempty settings do not prove that sign-in will succeed. Neither a lowercase-only identifier pattern nor a secret length test belongs in this presence check. Do not apply the acceptance environment to ordinary provider authentication.
 
 By contrast, suppose one test needs an existing fixture that not every contributor has. Only that test calls the [receiver's `preCheck`][resource-precheck] before provisioning. It skips when the extra setting is absent (`TEST-WF-002A`). A skip is not a pass.
 
+<a name="security-sensitive-data"></a>
+
 ### Sensitive Data Handling
 
-Apply `IMPL-ERR-001` independently of the [schema flags](./schema-patterns.instructions.md#sensitive-field-patterns). For example, `settings` can contain a nested password, and a service error can echo the submitted value in its message. Filtering top-level keys misses both. Start with the specific non-sensitive facts needed to diagnose the failure rather than formatting an entire request, response, or state object.
+Apply `IMPL-ERR-001` independently of the [schema flags][schema-sensitive]. For example, `settings` can contain a nested password, and a service error can echo the submitted value in its message. Filtering top-level keys misses both. Start with the specific non-sensitive facts needed to diagnose the failure rather than formatting an entire request, response, or state object.
 
 If a service explicitly reports that the supplied password violates its policy and echoes the input, a diagnostic can identify the field and the reason without repeating the service text:
 
@@ -68,11 +74,13 @@ Do not infer that reason from a generic failure. Preserve safe underlying errors
 
 ### Secure Resource Creation
 
-Keep security checks in the [actual Create path](./implementation-guide.instructions.md#typed-crud-operations-pattern). Validation or an audit message does not provision the object.
+Keep security checks in the [actual Create path][impl-typed-crud]. Validation or an audit message does not provision the object.
 
 - Before the write, verify the target's requirements and existing-object check (`IMPL-EVID-002`, `IMPL-WF-002B`). Do not log the decoded model.
 - Send the request and handle the operation result, including any required wait (`IMPL-WF-007`). A failed write must reach the caller without disclosing submitted secrets.
 - Set the ID and any required Resource Identity at the point appropriate to the operation (`IMPL-WF-002C`). The [typed wrapper][typed-resource-wrapper] invokes Read after successful Create. Check the registered callback for an untyped resource.
+
+<a name="security-encryption"></a>
 
 ### Encryption and Data Protection
 
@@ -85,6 +93,8 @@ Apply `IMPL-SCHEMA-001` to each setting on the registered resource and API versi
 | Two resources default to TLS 1.2, but only one accepts 1.3 | Under `IMPL-SCHEMA-004`, compare each validator with the target operation, not the entire SDK enum. Preserve an explicit 1.3 where supported. A default is not a list of permitted versions. |
 
 For example, when only the key changes, compare the outgoing encryption settings with the previous remote settings. If the request rebuilds the block, preserve unchanged writable siblings as required by `IMPL-PATCH-002`. Verify the key and the extra layer independently on Read and import. Removing the key is a separate transition, not an unrelated update.
+
+<a name="security-network"></a>
 
 ### Network Security
 
@@ -105,7 +115,9 @@ For example, if a rule supports `0.0.0.0/0` with `Deny`, rejecting the prefix as
 
 Under `IMPL-CODE-002`, routine lifecycle logging is not an audit requirement. Do not introduce a second log or an external destination based on this example.
 
-If an existing audit facility requires a result, use its approved fields and destination. For example, a fixed operation name and a verified outcome can identify a rejected update without recording user context, old and new values, or the request body. Apply the [same diagnostic checks](#sensitive-data-handling) before serialization. Handle encoding and delivery errors under the facility's failure policy; successful serialization alone does not establish delivery.
+If an existing audit facility requires a result, use its approved fields and destination. For example, a fixed operation name and a verified outcome can identify a rejected update without recording user context, old and new values, or the request body. Apply the [same diagnostic checks][security-sensitive-data] before serialization. Handle encoding and delivery errors under the facility's failure policy; successful serialization alone does not establish delivery.
+
+<a name="security-residency"></a>
 
 ### Data Residency and Sovereignty
 
@@ -120,6 +132,8 @@ Suppose a resource has a fixed deployment location, configurable replication reg
 
 On another resource, the secondary location might be computed only. Report what the service returns rather than inventing a paired region or requiring a new input. Under `IMPL-EVID-002`, verify any regional restriction against the target operation, not an organization's classification scheme or a hand-written region list.
 
+<a name="security-compliance-checks"></a>
+
 ### Compliance Validation
 
 Under `IMPL-SCHEMA-001`, identify what the operation configures or reports. These examples describe different surfaces:
@@ -133,6 +147,12 @@ Under `IMPL-SCHEMA-001`, identify what the operation configures or reports. Thes
 For example, reporting that a profile includes `HIPAA` describes a configured setting. It does not certify the workload. Likewise, an omitted optional retention block alone does not establish a GDPR violation.
 
 ---
+
+[acceptance-execution]: ../skills/acceptance-testing/SKILL.md#acceptance-execution
+[impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
+[schema-sensitive]: ./schema-patterns.instructions.md#schema-sensitive
+[schema-validation]: ./schema-patterns.instructions.md#schema-validation
+[security-sensitive-data]: #security-sensitive-data
 
 [global-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22
 [location-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18

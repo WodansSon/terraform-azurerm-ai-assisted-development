@@ -31,8 +31,10 @@ When in doubt, keep changes scoped and easy to review.
 - Use the PR template: [.github/pull_request_template.md](.github/pull_request_template.md)
 - Prefer clear PR titles; use the repo’s title prefix conventions when applicable.
 - Link related issues using closing keywords (for example `Fixes #1234`).
-- For user-visible changes, include a [toolkit changelog entry](#toolkit-changelog).
+- For user-visible changes, include a [toolkit changelog entry][changelog-workflow].
 - If AI/LLM assistance was used, disclose it in the PR.
+
+<a name="changelog-workflow"></a>
 
 ### Toolkit changelog
 
@@ -61,9 +63,11 @@ Enter the PR number or press Enter to use `.changelog/0.json` before opening a P
 - `-Preview` renders pending notes without changing files. Supply `-Preview -Version X.Y.Z` to show the proposed version as unreleased. LoggyPad puts notes first, follows the [catalog](tools/config/loggypad.json) for audience and category order, and omits empty sections. Within each category, capability labels sort A–Z. Entries with the same label follow numeric PR order, then their order in the file. Numbered files supply the PR links automatically.
 - `-Validate` checks all pending files and release history. `-CheckBranch` also checks for a changed entry against local `origin/main`, `upstream/main` or `main`, including working-tree and untracked files. Add `-PR <number>` to check the exact PR as CI does.
 - LoggyPad reports invalid entries together by filename and entry number. For an unknown section or tag, use `-Types` to find a supported value or propose the new definition in the [catalog](tools/config/loggypad.json) in the same PR. Reviewers decide whether to accept the addition.
-- If no note is warranted, explain why in the PR and ask a maintainer for the `changelog-not-required` label. The [local waiver](docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#7-validation-passes) and CI label waive presence only, never malformed entries or history.
+- If no note is warranted, explain why in the PR and ask a maintainer for the `changelog-not-required` label. The [local waiver][checklist-validation] and CI label waive presence only, never malformed entries or history.
 
-For a read-only editorial check, run `/changelog-maintenance validate` in Copilot Chat. The [maintenance skill](.github/skills/changelog-maintenance/SKILL.md#validate-pending-notes-read-only) runs LoggyPad first, then compares the notes with the branch changes. It suggests corrections for inaccurate, missing, duplicated or misclassified outcomes, unclear wording and unexpected edits to other PRs' notes. It does not rewrite entries or add a CI requirement.
+For a read-only editorial check, run `/changelog-maintenance validate` in Copilot Chat. The [maintenance skill][changelog-validation] runs LoggyPad first, then compares the notes with the branch changes. It suggests corrections for inaccurate, missing, duplicated or misclassified outcomes, unclear wording and unexpected edits to other PRs' notes. It does not rewrite entries or add a CI requirement.
+
+<a name="changelog-layout"></a>
 
 #### Approved changelog layout
 
@@ -133,6 +137,8 @@ If you update bootstrap behavior or messaging, keep it consistent across PowerSh
 - Avoid adding new concepts/flags unless they are clearly justified.
 - Keep a community-friendly tone in prompts and documentation.
 
+<a name="copied-links"></a>
+
 ### Links copied outside their source file
 
 - Markdown copied into or rendered as a pull request, issue, generated response, or another context outside its source file must use absolute HTTPS links. Source-relative links are not valid in those copied contexts.
@@ -142,3 +148,7 @@ If you update bootstrap behavior or messaging, keep it consistent across PowerSh
 ## Code of Conduct
 
 Be respectful, constructive, and helpful. We're all here to improve Terraform development.
+
+[changelog-validation]: .github/skills/changelog-maintenance/SKILL.md#changelog-validation
+[changelog-workflow]: #changelog-workflow
+[checklist-validation]: docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation

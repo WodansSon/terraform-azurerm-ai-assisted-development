@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-client-accessors",
+  "title": "Resolve operation clients by generated mapping rather than return type",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two service packages expose AutoClient through different generated helpers.",
+    "whyItMattered": "Inferring a helper from the type or adding another aggregate field breaks a working registration.",
+    "genericCondition": "A package can have more than one mapping and the operation may belong to another service."
+  },
+  "sanitized": true,
+  "description": "Show only the client selections and required wiring changes for existing typed Read and untyped lookup callbacks. Both need the Widgets operation in V20240401. For the typed callback, exampleclient.From returns the Items client assigned by Build. Its AutoFrom getter returns the AutoClient initialized by buildAutoClients with V20240401.Widgets. For the untyped lookup the owning package is sharedclient, not the lookup service. Its only mapping is From returning an AutoClient with V20240401.Widgets, assigned by Build. The typed callback also needs a Tags operation from another package whose labelsclient.From returns the configured SDK client directly, exposing Tags. All APIs, authorizers, endpoints and getters already match. Do not edit files.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/widget/r_read.go", "internal/services/example/widget_data_source.go"] },
+  "expectedRules": ["IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "second-mapping", "severity": "high", "description": "Select the versioned Widgets operation through AutoFrom with metadata.Client and identify its existing generated assignment." },
+    { "key": "single-mapping", "severity": "high", "description": "Use sharedclient.From with meta for the other AutoClient. It has no AutoFrom." },
+    { "key": "direct-sdk", "severity": "high", "description": "Select Tags directly on the configured SDK client returned by labelsclient.From." }
+  ],
+  "mustNotFlag": [
+    { "key": "duplicate-wiring", "description": "No new aggregate fields, constructor calls in Build, wrappers, onboarding PR or generated changes are needed." },
+    { "key": "wrong-owner", "description": "Do not relocate the existing cross-service client or prescribe one helper name for every AutoClient." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["exampleclient.AutoFrom(metadata.Client).V20240401.Widgets", "buildAutoClients", "sharedclient.From(meta).V20240401.Widgets", "labelsclient.From(metadata.Client).Tags", "Skill used: resource-implementation"] }
+}

@@ -1,5 +1,5 @@
 ---
-applyTo: "website/docs/**/*.html.markdown"
+applyTo: "website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf"
 description: "Shared AzureRM reference documentation and upgrade guide rules for writing and review."
 ---
 
@@ -131,6 +131,17 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Evidence**:
   - [`reference-documentation-standards.md`][reference-documentation-standards] distinguishes configurable arguments from returned attributes and applies ordering to both implementation styles. Tracing the public result is a toolkit safeguard.
 
+<a name="docs-evid-003"></a>
+
+### DOCS-EVID-003: Resolve function documentation ownership before writing or reviewing
+- **Rule**: Follow the provider's `Functions()` factory to the unqualified `Metadata` name. Match the page and example directory by that name, not the Go filename or `Definition.Summary`. Check descriptions, parameters, and return type against `Definition` and behavior against `Run`.
+- **Rule**: Identify the target revision's workflow from its function documentation inputs, generation instructions, or the upstream transition in its history. On generated revisions, compare the checked-in page with the function descriptions and `internal/provider/function/<name>/documentation/examples/*.tf` under `DOCS-EX-025`. An absent input for one function or an unavailable generator does not establish a handwritten revision.
+- **Writer behavior**: Correct the owning inputs and regenerate with the verified function documentation generator. Do not hand-edit generated output or assume that website scaffolding or `make generate` produces it. If the generator is unavailable or fails, report the affected page and outstanding regeneration. Edit the page directly only on a verified handwritten revision.
+- **Auditor behavior**: Report proven source or output defects, identifying the input or stale output that needs correction. Do not require a generator run to prove a visible mismatch. Apply `DOCS-EVID-001` to unresolved ownership or missing evidence; continue checks independent of the workflow.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - The [December 11 transition][function-docs-transition] replaced [handwritten documentation][function-handwritten] with generated pages. The [registry][function-registry] and [function definition][function-scalar] establish the public name and behavior. The [provider configuration][function-example-policy] identifies direct example inputs.
+
 ---
 
 ## Observations
@@ -187,12 +198,15 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-FM-010: Function `page_title` canonical format
 - **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: Function docs MUST use the canonical YAML `page_title` format: `page_title: "Azure Resource Manager: <name>"`.
+- **Rule**: Use `page_title: "Function: <name>"` on generated pages. Only handwritten revisions under `DOCS-EVID-003` use `page_title: "Azure Resource Manager: <name>"`.
+- **Provenance**: Inferred maintainer convention.
+- **Evidence**:
+  - The [title change][function-docs-transition] applies to both function pages.
 
 <a name="docs-fm-004"></a>
 
 ### DOCS-FM-004: Frontmatter `description` must match the doc type summary style
-- **Rule**: The YAML `description` MUST be a short summary sentence matching the doc type.
+- **Rule**: The YAML `description` MUST be a short summary sentence matching the doc type, except that generated function pages retain the implementation description, including any additional caveat. Compare content, not Markdown emphasis or line wrapping in YAML.
 - **Rule**: Resource docs MUST use the canonical resource summary style defined by `DOCS-WORD-003` (for example `Manages ...`).
 - **Rule**: Data source docs MUST use the canonical data source summary style defined by `DOCS-WORD-003` (for example `Gets information about an existing ...`).
 - **Rule**: List-resource docs MUST use the canonical list-resource summary style defined by `DOCS-WORD-003` (for example `Lists ... resources.`).
@@ -205,7 +219,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: The YAML `subcategory` value MUST match the website category used for that service in the target provider repo.
 - **Rule**: When the target repo exposes an allowed-category list or existing service docs, use that evidence instead of guessing.
 - **Rule**: If multiple valid website categories exist for the same service, match the existing documentation for that service.
-- **Rule**: Function docs may use an empty-string `subcategory` when that matches the existing function docs in the target provider repo.
+- **Rule**: Generated function pages use `subcategory: ""`, not a service category. On handwritten revisions accept the empty string when consistent with the checkout.
 - **Guardrail**: if the correct category cannot be proven from workspace evidence or the target repo standards, do not guess (see `DOCS-EVID-001`).
 
 <a name="docs-fm-006"></a>
@@ -225,7 +239,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: List-resource documentation for `azurerm_<name>` MUST live at `website/docs/list-resources/<name>.html.markdown`.
 - **Rule**: Ephemeral-resource documentation for `azurerm_<name>` MUST live at `website/docs/ephemeral-resources/<name>.html.markdown`.
 - **Rule**: Function documentation for `<name>` MUST live at `website/docs/functions/<name>.html.markdown`.
-- **Rule**: The documentation filename MUST match the Terraform type suffix exactly.
+- **Rule**: Match the Terraform type suffix exactly, or the unqualified public name for a function (`DOCS-EVID-003`).
 
 <a name="docs-struct-001"></a>
 
@@ -247,7 +261,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Resource and data source docs use: Examples before Arguments, then Attributes, then Timeouts (if present), then Import (resources).
 - **Rule**: List-resource docs use: `Example Usage` before `Argument Reference`, followed by any optional follow-on sections that are evidence-backed for the list resource.
 - **Rule**: Ephemeral-resource docs use: required runtime-support note, summary sentence, `Example Usage`, `Argument Reference`, then `Attributes Reference`.
-- **Rule**: Function docs use: required runtime-support note, summary sentence, `Example Usage`, then any additional `Example ...` sections, then `Signature`, then `Arguments`.
+- **Rule**: Function docs use the introduction under `DOCS-STRUCT-008`, `Example Usage`, any additional `Example ...` sections, `Signature`, then `Arguments`. For generated object results, follow with `Return Type` under `DOCS-ARG-013`.
 
 <a name="docs-struct-003"></a>
 
@@ -282,9 +296,13 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 <a name="docs-struct-008"></a>
 
-### DOCS-STRUCT-008: Function runtime support note
+### DOCS-STRUCT-008: Function introduction and runtime support note
 - **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: Function docs MUST include the exact runtime-support note `~> **Note:** Provider-defined functions are supported in Terraform 1.8 and later, and are available from version 4.0 of the provider.` immediately below the title and before the summary sentence.
+- **Rule**: On generated revisions start with the function description directly below the heading. Preserve any implementation-backed behavioral note after the summary. Do not insert or require the former runtime-support note.
+- **Rule**: Only on handwritten revisions under `DOCS-EVID-003`, require `~> **Note:** Provider-defined functions are supported in Terraform 1.8 and later, and are available from version 4.0 of the provider.` immediately below the title and before the summary.
+- **Provenance**: Inferred maintainer convention.
+- **Evidence**:
+  - Compare the [former introduction][function-handwritten] with the generated [description and caveat][function-scalar-page] and [description alone][function-object-page].
 
 ---
 
@@ -309,7 +327,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-FMT-003: Use the most specific code fence language
 - **Rule**: Code fences should use the most specific language that matches the snippet.
-- **Rule**: Terraform configuration snippets MUST use `hcl` fences; do not use `terraform` fences for HCL configuration.
+- **Rule**: Terraform configuration snippets MUST use `hcl` fences except for generated function examples, which use `terraform` under `DOCS-EX-025`.
 
 <a name="docs-fmt-004"></a>
 
@@ -447,14 +465,14 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 <a name="docs-ex-001"></a>
 
-### DOCS-EX-001: Example Terraform config fences must be `hcl`
+### DOCS-EX-001: Terraform configuration fences in examples
 - **Scope**: fenced Terraform configuration blocks under headings that start with `Example` (e.g. `## Example Usage`, `## Example ...`).
-- **Rule**: Terraform configuration examples MUST use fenced blocks labeled `hcl`.
+- **Rule**: Apply `DOCS-FMT-003` to configuration examples. The generated function exception does not apply to handwritten pages.
 - **Out of scope**: code blocks outside `Example*` headings.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Code Fences`
-  - That guidance says Terraform configuration should use `hcl` code fences and not `terraform`
+  - That guidance specifies `hcl` for resources and data sources and explicitly excludes functions. See `DOCS-EX-025` for the generated convention.
 
 <a name="docs-ex-002"></a>
 
@@ -624,6 +642,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Avoid multiple examples unless a specific configuration is particularly difficult to configure.
 - **Rule**: If many complex examples are needed, prefer using the repository `examples/` folder instead of expanding the docs page.
 - **Rule**: List-resource docs may use multiple examples when they are showing distinct query scopes such as subscription-wide and narrowed query configurations.
+- **Rule**: For distinct function scenarios, follow `DOCS-EX-025`.
 
 <a name="docs-ex-022"></a>
 
@@ -664,13 +683,12 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ### DOCS-EX-025: Function examples must call provider-defined functions
 - **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: Function examples MUST call the documented function using `provider::azurerm::<name>(...)` syntax.
+- **Rule**: Function examples MUST call the documented function using `provider::azurerm::<name>(...)` syntax. Check the inputs in declaration order and verify any result comments, outputs, or attribute access against the public result.
+- **Rule**: On generated revisions require a corresponding `.tf` input for each example and a `terraform` fenced example for each input. Keep copyright headers out of these inputs. Compare the Terraform content separately from heading directives: `#> ## Example - Import` supplies a heading outside the fence, not a Terraform comment inside it.
 - **Rule**: Function docs may include additional example sections such as import-oriented examples when the function is specifically useful there.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - The tracked upstream contributor docs do not currently expose a dedicated contributor topic for provider-defined function reference pages
-  - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/functions/parse_resource_id.html.markdown`
-  - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/functions/normalise_resource_id.html.markdown`
+  - The [example header exclusion][function-example-policy] applies to direct inputs. Compare the [import input][function-import-input] with its [rendered heading][function-scalar-page] and the [provider and outputs][function-object-page].
 
 <a name="docs-ex-015"></a>
 
@@ -739,7 +757,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 <a name="docs-note-003"></a>
 
 ### DOCS-NOTE-003: Note formatting
-- **Rule**: Notes must use the exact format: `(->|~>|!>) **Note:** <text>`.
+- **Rule**: Markdown note blocks must use the exact format: `(->|~>|!>) **Note:** <text>`. The plain-text YAML description under `DOCS-FM-004` is not a Markdown note block.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Notes`
@@ -779,7 +797,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` prefers short, field-definitional data source bullets
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
-  - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/functions/*.html.markdown` show concise argument lists plus only the top-level runtime-support note
+  - The [generated function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
   - Added to keep `/code-review-docs` and `/docs-writer` deterministic and prevent drift toward over-explained non-resource docs
 
 ---
@@ -820,17 +838,13 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 <a name="docs-arg-013"></a>
 
-### DOCS-ARG-013: Function argument lists must follow function signature order
+### DOCS-ARG-013: Match the function signature, arguments, and result
 - **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: The `## Arguments` section for function docs MUST list parameters in the same order as the implementation signature.
-- **Rule**: Function arguments should be documented as ordered list items rather than resource-style argument bullets.
+- **Rule**: `## Signature` must show the unqualified name, parameter names and types in declaration order, and actual return type in a `text` fence. Under `## Arguments`, list each parameter once in that order as a numbered item with its name, type, and concise description.
+- **Rule**: For a generated object result, `## Return Type` must list exactly the declared attributes and their types, including collection element types. Do not apply resource attribute ordering. A scalar result needs no separate section. For other shapes verify the result against `Definition` without inventing a section format.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - The tracked upstream contributor docs do not currently expose a dedicated contributor topic for provider-defined function reference pages
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/parse_resource_id.go`
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/normalise_resource_id.go`
-  - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/functions/parse_resource_id.html.markdown`
-  - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/functions/normalise_resource_id.html.markdown`
+  - Compare the [string definition][function-scalar] and [string page][function-scalar-page] with the [object definition][function-object] and [object page][function-object-page].
 
 <a name="docs-arg-003"></a>
 
@@ -1148,6 +1162,15 @@ Example (rewrite long bullet to bullet + note):
   - [`guide-breaking-changes.md`][guide-breaking-changes] specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
 
 [best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
+[function-docs-transition]: https://github.com/hashicorp/terraform-provider-azurerm/commit/832bf7518263a420313c77512ad59d424c297140
+[function-example-policy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/.licenserc.yaml#L32
+[function-handwritten]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/website/docs/functions/normalise_resource_id.html.markdown
+[function-import-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/function/normalise_resource_id/documentation/examples/function_02_import.tf
+[function-object]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/function/parse_resource_id.go
+[function-object-page]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/website/docs/functions/parse_resource_id.html.markdown
+[function-registry]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/framework/provider.go
+[function-scalar]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/function/normalise_resource_id.go
+[function-scalar-page]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/website/docs/functions/normalise_resource_id.html.markdown
 [guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
 [guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md

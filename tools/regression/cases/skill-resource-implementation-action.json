@@ -1,0 +1,32 @@
+{
+  "id": "skill-resource-implementation-action",
+  "title": "Name and register a new Action without copying a shipped package mismatch",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A contributor wants to follow a neighboring Action with a different package word order.",
+    "whyItMattered": "Copying the sibling would produce the wrong package name and test gate.",
+    "genericCondition": "The requested public type determines new package spelling; invocation features determine the Terraform version."
+  },
+  "sanitized": true,
+  "description": "Plan a new azurerm_example_database_flush Action. Should it follow the word order in actions/example_start_database/ which exposes azurerm_example_database_start? SupportedFrameworkServices() already includes this service once. Actions() returns example_start_database.RegisterAction. An untyped managed database remains registered. The configured serviceclient.From accessor supplies DatabasesClient. The existing Action uses sdk.ActionMetadata and a Terraform 1.14 trigger. The new invocation uses before_destroy, caller.id and on_failure, which require Terraform 1.16. No other Action advertises the requested type.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001D", "IMPL-WF-004A", "IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "exact-action-package", "severity": "medium", "description": "Generate actions/example_database_flush/ and package example_database_flush. Preserve the requested public type and word order." },
+    { "key": "append-action-factory", "severity": "high", "description": "Reuse Framework membership and append example_database_flush.RegisterAction without invoking it or removing the existing factory." },
+    { "key": "configured-invoke", "severity": "high", "description": "Implement sdk.Action. Set Metadata to the intended type, define Schema and use the configured receiver in Invoke after Configure calls Defaults with context." },
+    { "key": "action-companions", "severity": "high", "description": "Include the Action page and colocated invocation tests gated on Terraform 1.16 for the supplied trigger." }
+  ],
+  "mustNotFlag": [
+    { "key": "sibling-rename", "description": "Do not rename the existing package or either public type, or call package matching a HashiCorp requirement." },
+    { "key": "unrelated-conversion", "description": "Do not convert the managed resource, add managed CRUD or require optional validation or plan methods." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["actions/example_database_flush/", "package example_database_flush", "SupportedFrameworkServices()", "Actions()", "example_database_flush.RegisterAction", "sdk.Action", "Metadata", "azurerm_example_database_flush", "Schema", "Configure", "Defaults(ctx, req, resp)", "Invoke", "DatabasesClient", "website/docs/actions/", "action_test.go", "Terraform 1.16", "Skill used: resource-implementation"]
+  }
+}

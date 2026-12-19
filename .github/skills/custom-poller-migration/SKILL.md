@@ -58,7 +58,7 @@ Apply `IMPL-WF-007` before choosing the replacement. Identify what each callback
 
 ### Legacy `pluginsdk.Retry()`
 
-Trace the retryable and non-retryable branches. A callback retrying a rejected write is not equivalent to a GET checking an accepted write. Establish the service-specific reason and safety of each [request retry](../../instructions/error-patterns.instructions.md#request-retries-and-polling) before proposing a migration.
+Trace the retryable and non-retryable branches. A callback retrying a rejected write is not equivalent to a GET checking an accepted write. Establish the service-specific reason and safety of each [request retry][errors-retries] before proposing a migration.
 
 ### Legacy `pluginsdk.StateChangeConf`
 
@@ -111,9 +111,11 @@ func (p *examplePoller) Poll(ctx context.Context) (*pollers.PollResult, error) {
 
 Each helper returns a fresh result. Do not share mutable results between operations. For a status API, HTTP 200 alone may not mean completion. Inspect the service state on each poll. The vendored SDK expects `pollers.PollingFailedError` or `pollers.PollingCancelledError` with the available failure details for those terminal states, not a failed or cancelled status with a nil error.
 
+<a name="poller-integration"></a>
+
 ## Integration
 
-Use the [deadline-bearing operation context](../../instructions/error-patterns.instructions.md#timeout-error-handling) for both the request and the wait. The SDK checks for a deadline before it calls `Poll`. If the context lacks one, fix its source rather than detaching the wait from cancellation or starting a fresh timeout after the request.
+Use the [deadline-bearing operation context][errors-timeouts] for both the request and the wait. The SDK checks for a deadline before it calls `Poll`. If the context lacks one, fix its source rather than detaching the wait from cancellation or starting a fresh timeout after the request.
 
 ### Custom status check
 
@@ -155,5 +157,8 @@ When asked to perform a polling migration, provide:
 - the custom poller structure you will introduce
 - the integration point that replaces the old polling block
 - how you validated that the migration preserved behavior
+
+[errors-retries]: ../../instructions/error-patterns.instructions.md#errors-retries
+[errors-timeouts]: ../../instructions/error-patterns.instructions.md#errors-timeouts
 
 <!-- CUSTOM-POLLER-MIGRATION-SKILL-EOF -->

@@ -11,14 +11,16 @@ This guide provides real-world examples of using the Terraform AzureRM AI-Assist
 
 ## Table of Contents
 
-- [Getting Started](#getting-started)
-- [Resource Development](#resource-development)
-- [Testing](#testing)
-- [Documentation](#documentation)
-- [Code Review](#code-review)
-- [Advanced Scenarios](#advanced-scenarios)
+- [Getting Started][examples-start]
+- [Resource Development][examples-resources]
+- [Testing][examples-testing]
+- [Documentation][examples-docs]
+- [Code Review][examples-review]
+- [Advanced Scenarios][examples-advanced]
 
 ---
+
+<a name="examples-start"></a>
 
 ## Getting Started
 
@@ -34,6 +36,8 @@ code .
 The AI instructions are automatically loaded and ready to use!
 
 ---
+
+<a name="examples-resources"></a>
 
 ## Resource Development
 
@@ -133,6 +137,8 @@ func resourceCdnFrontDoorProfileUpdate(d *pluginsdk.ResourceData, meta interface
 
 ---
 
+<a name="examples-testing"></a>
+
 ## Testing
 
 ### Generating Acceptance Tests
@@ -198,6 +204,8 @@ Let me check your Create function...
 ```
 
 ---
+
+<a name="examples-docs"></a>
 
 ## Documentation
 
@@ -327,6 +335,8 @@ You: /acceptance-testing
 
 ---
 
+<a name="examples-review"></a>
+
 ## Code Review
 
 ### Reviewing Local Changes
@@ -384,6 +394,8 @@ An explicit PR number makes the committed review go straight to the authoritativ
 With no PR context, a branch review uses the selected `origin/main...HEAD` diff for lint reporting. You do not need to open a PR just to lint committed changes.
 
 ---
+
+<a name="examples-advanced"></a>
 
 ## Advanced Scenarios
 
@@ -485,3 +497,10 @@ Ask follow-up questions to refine the generated code.
 ---
 
 **Happy Coding! 🚀**
+
+[examples-advanced]: #examples-advanced
+[examples-docs]: #examples-docs
+[examples-resources]: #examples-resources
+[examples-review]: #examples-review
+[examples-start]: #examples-start
+[examples-testing]: #examples-testing

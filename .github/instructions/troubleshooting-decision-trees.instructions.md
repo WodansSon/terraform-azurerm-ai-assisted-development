@@ -14,19 +14,21 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ## Common Issues
 
+<a name="troubleshoot-throttling"></a>
+
 ### Azure API Rate Limiting
 
 Identify the method, endpoint and operation phase before changing timing. A slow Create alone does not establish throttling. A [429 response][azure-throttling] can also indicate a temporary conflict with another operation.
 
-- **Repeated HTTP attempts:** Compare the service error code, `Retry-After` and remaining-request headers with the [client's retry behavior](./error-patterns.instructions.md#azure-api-rate-limiting). One provider call can make several attempts. Check whether the final attempt succeeded before adding any retry logic.
+- **Repeated HTTP attempts:** Compare the service error code, `Retry-After` and remaining-request headers with the [client's retry behavior][errors-throttling]. One provider call can make several attempts. Check whether the final attempt succeeded before adding any retry logic.
 - **Sustained request volume:** Identify the affected limit and scope. Reduce redundant calls if the trace shows them. Recommend a quota increase only for a confirmed, adjustable quota, not for an isolated 429 or a resource lock.
 - **Accepted operation:** A status request can itself be throttled. Separate its HTTP retries from the interval between status checks. Inspect the generated poller for `Retry-After` handling before changing the cadence. Do not repeat the write.
 
 ### Polling an Accepted Operation
 
-For a missing deadline, trace the [operation context](./error-patterns.instructions.md#timeout-error-handling) back to the caller. Increasing the polling interval cannot supply a deadline. For a timeout, inspect the last service response and check whether a terminal state was treated as pending.
+For a missing deadline, trace the [operation context][errors-timeouts] back to the caller. Increasing the polling interval cannot supply a deadline. For a timeout, inspect the last service response and check whether a terminal state was treated as pending.
 
-Under `IMPL-WF-007`, check whether the client already waited, returned a ready-to-use poller or needs a distinct service check. See the [poller integration examples](../skills/custom-poller-migration/SKILL.md#integration) for the two explicit wait paths. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
+Under `IMPL-WF-007`, check whether the client already waited, returned a ready-to-use poller or needs a distinct service check. See the [poller integration examples][poller-integration] for the two explicit wait paths. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
 
 ### Resource State Drift
 
@@ -56,7 +58,7 @@ Under `IMPL-EVID-003`, locate the failing call before interpreting its status. C
 ### Step-by-Step Resource Debugging
 
 **1. Information Gathering**
-Read the resource block and check [which provider ran](#which-provider-ran). Then check which workspace and state entry you are comparing with Azure. Inspect state locally; do not paste its contents into a report:
+Read the resource block and check [which provider ran][troubleshoot-provider]. Then check which workspace and state entry you are comparing with Azure. Inspect state locally; do not paste its contents into a report:
 
 ```bash
 terraform version
@@ -88,7 +90,7 @@ try {
 
 **3. API Level Debugging**
 
-Trace the [configured client](#azure-api-integration-issues) to the method, endpoint, path and API version. For example, a successful ARM lookup says nothing about whether the next data-plane call succeeded. Compare the failing phase with an existing sanitized trace. Do not replay a write or substitute a guessed public endpoint or API version.
+Trace the [configured client][troubleshoot-api] to the method, endpoint, path and API version. For example, a successful ARM lookup says nothing about whether the next data-plane call succeeded. Compare the failing phase with an existing sanitized trace. Do not replay a write or substitute a guessed public endpoint or API version.
 
 **4. Escalate When Logs Are Not Enough**
 
@@ -98,7 +100,7 @@ Prefer a safe parsed ID to a raw string (`IMPL-ERR-001`). If logs cannot disting
 
 Identify the host running the provider and the endpoint it actually used. A name resolution failure precedes the TLS handshake. A certificate failure does not establish a resource permission problem. An HTTP response may have come from an intermediary. Compare the failing phase and client configuration before suggesting a change.
 
-For example, a local CLI lookup and a remote Terraform run can use different networks. Local success does not rule out a remote connectivity problem. Neither a timeout nor a failed handshake establishes a new [provider default](./security-compliance.instructions.md#encryption-and-data-protection) or justifies disabling certificate checks.
+For example, a local CLI lookup and a remote Terraform run can use different networks. Local success does not rule out a remote connectivity problem. Neither a timeout nor a failed handshake establishes a new [provider default][security-encryption] or justifies disabling certificate checks.
 
 ## Quick Fixes
 
@@ -119,7 +121,7 @@ terraform plan
 
 Check the state ID, provider subscription, and read permissions before treating a not-found response as a deletion. If the object is confirmed gone, `terraform plan -refresh-only` previews what Terraform would remove from state. To record that deletion without changing Azure, run `terraform apply -refresh-only` and confirm only after reviewing all proposed state changes. A subsequent normal plan can propose recreating the object if it is still configured.
 
-**Schema validation errors:** If a newly added argument is rejected, verify the [active build](#which-provider-ran) and the registered schema for that Terraform type and version before changing validation. An unsupported argument error before a request is not evidence of an Azure rejection.
+**Schema validation errors:** If a newly added argument is rejected, verify the [active build][troubleshoot-provider] and the registered schema for that Terraform type and version before changing validation. An unsupported argument error before a request is not evidence of an Azure rejection.
 
 ### Performance Optimization
 
@@ -129,13 +131,13 @@ Check the state ID, provider subscription, and read permissions before treating 
 terraform plan -var-file='{{VARIABLE_FILE}}'
 ```
 
-**Concurrent requests.** If logs suggest [throttling](#azure-api-rate-limiting) or contention, compare the same plan with one [graph operation][graph-walk] at a time. Compare retries and elapsed time. Lower parallelism can reduce contention but can also slow independent work. It does not set an Azure request rate or disable SDK retries.
+**Concurrent requests.** If logs suggest [throttling][troubleshoot-throttling] or contention, compare the same plan with one [graph operation][graph-walk] at a time. Compare retries and elapsed time. Lower parallelism can reduce contention but can also slow independent work. It does not set an Azure request rate or disable SDK retries.
 
 ```bash
 terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
 ```
 
-This compares plans, not test scheduling. If acceptance tests must not run together, use the [shared sequential suite](./testing-guidelines.instructions.md#sequential-acceptance-suites) under `TEST-WF-008`, not this flag or a [provider worker limit](./performance-optimization.instructions.md#parallel-processing-patterns).
+This compares plans, not test scheduling. If acceptance tests must not run together, use the [shared sequential suite][tests-sequential] under `TEST-WF-008`, not this flag or a [provider worker limit][perf-parallelism].
 
 **Exceptional recovery.** Reserve [resource targeting][resource-targeting] for recovery or a specific Terraform limitation, not routine performance tuning. Terraform includes the selected instances and their direct and indirect dependencies. It can omit unrelated changes and drift. Review a full plan with the same inputs after recovery.
 
@@ -144,6 +146,8 @@ terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
 ```
 
 ## Development Troubleshooting
+
+<a name="troubleshoot-provider"></a>
 
 ### Which provider ran
 
@@ -165,7 +169,7 @@ dev_overrides {
 
 **Build failure.** Inspect the first failed command in `make build` from the repository root in Bash. A failed check can leave an older binary in place. `go mod tidy` can change module files; it is not a routine diagnostic.
 
-**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the acceptance-testing skill's [execution workflow](../skills/acceptance-testing/SKILL.md#execution-workflow) for permission, prerequisites and package selection.
+**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the acceptance-testing skill's [execution workflow][acceptance-execution] for permission, prerequisites and package selection.
 
 **Test failure.** Identify the failing step and inspect its configuration helper locally. Generated Terraform can include passwords. For example, a diagnostic for an update can identify the test and step without printing the configuration:
 
@@ -173,7 +177,7 @@ dev_overrides {
 t.Logf("test %s: checking the update step", t.Name())
 ```
 
-For a post-test warning, distinguish state retrieval, destruction and absence verification using the [troubleshooting workflow](../skills/acceptance-testing/SKILL.md#troubleshooting-workflow).
+For a post-test warning, distinguish state retrieval, destruction and absence verification using the [troubleshooting workflow][acceptance-troubleshooting].
 
 **Official upstream debugging references:**
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/building-the-provider.md`
@@ -182,7 +186,7 @@ For a post-test warning, distinguish state retrieval, destruction and absence ve
 
 ### CustomizeDiff Debugging
 
-**Unexpected validation errors:** Compare the same configuration with a literal value and with a reference that is not known until apply. If only the latter fails, check whether the validator treats a decoded zero or an empty list as proof of omission. See the [plan-time callback example](./implementation-guide.instructions.md#customizediff-validation-patterns).
+**Unexpected validation errors:** Compare the same configuration with a literal value and with a reference that is not known until apply. If only the latter fails, check whether the validator treats a decoded zero or an empty list as proof of omission. See the [plan-time callback example][impl-diff].
 
 **Unexpected replacement.** Start with the field marked for replacement in the plan. Check its schema and any `CustomizeDiff` conditions. If existing logs do not explain a condition (`IMPL-CODE-002`), temporarily log only the field name and the predicate result. Never print the old or new values.
 
@@ -196,18 +200,38 @@ pluginsdk.ForceNewIfChange("field_name", func(ctx context.Context, old, new, met
 }),
 ```
 
-The message describes one callback invocation, not the final plan. An unchanged field does not force replacement even if the predicate returns `true`. Another field can force replacement even if this one returns `false`. The SDK can then run `CustomizeDiff` again without prior state. If the decision depends on an unknown value, inspect the [plan-time checks](./implementation-guide.instructions.md#customizediff-validation-patterns) under `IMPL-SCHEMA-013` rather than inferring removal from a zero value.
+The message describes one callback invocation, not the final plan. An unchanged field does not force replacement even if the predicate returns `true`. Another field can force replacement even if this one returns `false`. The SDK can then run `CustomizeDiff` again without prior state. If the decision depends on an unknown value, inspect the [plan-time checks][impl-diff] under `IMPL-SCHEMA-013` rather than inferring removal from a zero value.
+
+<a name="troubleshoot-api"></a>
 
 ### Azure API Integration Issues
 
-**Client configuration.** Start at the failing operation. In a typed callback, `metadata.Client` is an `sdk.ClientProvider`, not a collection of service fields. Follow the [service accessor](./implementation-guide.instructions.md#client-management-pattern) to the client used by the request. Check its endpoint and configuration in the service's client constructor, not by creating a second client.
+**Client configuration.** Start at the failing operation. In a typed callback, `metadata.Client` is an `sdk.ClientProvider`, not a collection of service fields. Follow the [service accessor][impl-clients] to the client used by the request. Check its endpoint and configuration in the service's client constructor, not by creating a second client.
 
 - For a subscription mismatch, compare `account.From(metadata.Client).SubscriptionId` with the subscription used to build the request ID.
 - For an unexpected feature branch, inspect the specific setting read from `features.From(metadata.Client)`, not the entire feature set. In an untyped callback, pass `meta` to the corresponding helpers.
 
-**Resource ID parsing.** Identify the ID's source and check [which package owns the parser](./implementation-guide.instructions.md#resource-id-parser-precedence) before changing it (`IMPL-SCHEMA-006`). A casing difference in an Azure response calls for the [case-insensitive response parser](./implementation-guide.instructions.md#resource-id-management), not a more permissive configuration validator. For a rejected import, check the registered importer.
+**Resource ID parsing.** Identify the ID's source and check [which package owns the parser][impl-id-parsers] before changing it (`IMPL-SCHEMA-006`). A casing difference in an Azure response calls for the [case-insensitive response parser][impl-ids], not a more permissive configuration validator. For a rejected import, check the registered importer.
 
-If the parser already describes the failure safely, [return its error directly](./error-patterns.instructions.md#parsing-error-context) (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation](./error-patterns.instructions.md#operation-and-internal-errors) under `IMPL-ERR-001`.
+If the parser already describes the failure safely, [return its error directly][errors-parsing] (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation][errors-operation] under `IMPL-ERR-001`.
+
+[acceptance-execution]: ../skills/acceptance-testing/SKILL.md#acceptance-execution
+[acceptance-troubleshooting]: ../skills/acceptance-testing/SKILL.md#acceptance-troubleshooting
+[errors-operation]: ./error-patterns.instructions.md#errors-operation
+[errors-parsing]: ./error-patterns.instructions.md#errors-parsing
+[errors-throttling]: ./error-patterns.instructions.md#errors-throttling
+[errors-timeouts]: ./error-patterns.instructions.md#errors-timeouts
+[impl-clients]: ./implementation-guide.instructions.md#impl-clients
+[impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-id-parsers]: ./implementation-guide.instructions.md#impl-id-parsers
+[impl-ids]: ./implementation-guide.instructions.md#impl-ids
+[perf-parallelism]: ./performance-optimization.instructions.md#perf-parallelism
+[poller-integration]: ../skills/custom-poller-migration/SKILL.md#poller-integration
+[security-encryption]: ./security-compliance.instructions.md#security-encryption
+[tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
+[troubleshoot-api]: #troubleshoot-api
+[troubleshoot-provider]: #troubleshoot-provider
+[troubleshoot-throttling]: #troubleshoot-throttling
 
 [azure-throttling]: https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/request-limits-and-throttling#error-code
 [cli-config-locations]: https://developer.hashicorp.com/terraform/cli/config/config-file#locations

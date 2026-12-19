@@ -24,7 +24,7 @@ I would like to build on the existing `r_` convention. If I were splitting out t
 
 That is the part I would like us to agree on. Whether the code warrants a separate file in the first place is a decision I would leave with the people working on that implementation. Azure services differ considerably, and I would not want a naming convention to dictate how we structure every resource or give contributors a reason to rename files in an otherwise unrelated PR.
 
-I have included [a package example](#15-example-package-structure) and [examples from the provider](#16-applying-the-convention-to-existing-implementations) to show where I think this would help and where I would leave things as they are.
+I have included [a package example][naming-example] and [examples from the provider][naming-adoption] to show where I think this would help and where I would leave things as they are.
 
 ## 1. Core naming convention
 
@@ -35,7 +35,7 @@ I would keep the familiar entry points, such as `resource.go` and `data_source.g
 | `resources/{name}/` | The Azure object, but not which Terraform implementation uses the code | Who uses the code and what it does: `r_schema.go`, `ds_schema.go`, `shared_validation.go` |
 | `actions/{name}/` | The individual Action | Responsibility: `invoke.go`, `schema.go` |
 | `internal/provider/function/` | The implementation type, but not which function | Function name and, for a separate file, responsibility: `parse_resource_id.go`, `parse_resource_id_validation.go` |
-| A [service package](#13-service-level-infrastructure) such as `validate/` | The responsibility | Purpose: `server_name.go` |
+| A [service package][naming-infrastructure] such as `validate/` | The responsibility | Purpose: `server_name.go` |
 
 The distinction between a resource package and an Action package is intentional. A resource package can start with just a data source and gain a managed resource later. Calling the first schema file `ds_schema.go` leaves room for `r_schema.go` without asking the next contributor to rename anything. In a package dedicated to a single Action, `schema.go` already tells me what I need to know.
 
@@ -47,7 +47,7 @@ When a resource has one custom poller, `r_poller.go` might seem quite adequate. 
 
 For that reason, I would include the operation or condition in the name of every dedicated poller file from the outset. `r_poller_create.go` and `r_poller_delete.go` work well for separate operations. Where several implementations wait for the same condition, `shared_poller_availability.go` describes that more accurately. The same idea gives us `poller_completion.go` in an Action package and `replication.go` in `custompollers/`.
 
-One detail worth bearing in mind when choosing a name is that Go treats endings such as `_linux.go`, `_windows.go` and `_arm.go` as [build constraints](https://pkg.go.dev/cmd/go#hdr-Build_constraints), even before `_test.go`. I would reserve those endings for code intended to compile only for that target. There is a [Kubernetes Cluster example](#kubernetes-cluster-naming-linux-and-windows-profiles) below.
+One detail worth bearing in mind when choosing a name is that Go treats endings such as `_linux.go`, `_windows.go` and `_arm.go` as [build constraints](https://pkg.go.dev/cmd/go#hdr-Build_constraints), even before `_test.go`. I would reserve those endings for code intended to compile only for that target. There is a [Kubernetes Cluster example][naming-profiles] below.
 
 ## 2. Suggested prefixes
 
@@ -59,7 +59,7 @@ These are the five prefixes I think we need in resource packages. They describe 
 | `ds_` | Data source |
 | `l_` | List resource |
 | `e_` | Ephemeral resource |
-| `shared_` | Code used by more than one implementation in the same package. For [reuse across packages](#what-if-another-resource-needs-the-same-code), the service package provides the context. |
+| `shared_` | Code used by more than one implementation in the same package. For [reuse across packages][naming-reuse], the service package provides the context. |
 
 ## 3. Managed resources
 
@@ -71,7 +71,7 @@ This is where I would change the least. The existing split makes it easy to find
 | Arguments and attributes | `r_schema.go` |
 | State models | `r_models.go` |
 | Lifecycle | `r_create.go`, `r_read.go`, `r_update.go`, `r_delete.go` |
-| Import and Resource Identity helpers | `r_import.go`, `r_identity.go` (subject to [how identity tests are generated](#14-generated-files)) |
+| Import and Resource Identity helpers | `r_import.go`, `r_identity.go` (subject to [how identity tests are generated][naming-generated]) |
 | `CustomizeDiff` and diff suppression | `r_customizediff.go`, `r_diff_suppress.go` |
 | Build API requests and map responses to state | `r_expand.go`, `r_flatten.go` |
 | Validation | `r_validation.go`, `r_validation_encryption.go` |
@@ -150,15 +150,19 @@ For instance, a managed resource may need to preserve a configured value on refr
 | Validation and polling | `shared_validation.go`, `shared_poller_availability.go` |
 | Client, constants and helpers | `shared_client.go`, `shared_constants.go`, `shared_helpers.go` |
 
+<a name="naming-reuse"></a>
+
 ### What if another resource needs the same code?
 
 There are two different kinds of dependency here. A node pool can reference a subnet by ID without using any of the subnet resource's Go code. That reference alone would not make me call either implementation `shared_`.
 
 The distinction becomes clearer when the node pool needs to wait for the subnet and its parent virtual network to finish provisioning. The node pool knows **when** it needs to wait. The Network service knows **how** to check that both are ready. Other resources may need the same check at different points in their own operations.
 
-That is where I would draw the line between `shared_` and a [service-level package](#13-service-level-infrastructure). I would first look for an existing helper in the service that owns the behavior. If we need to extract one, I would move just the common check into the appropriate package, such as `validate/`, `helpers/` or `custompollers/`, and name the file for its purpose. Each resource can then call that helper without importing another resource's implementation or duplicating its logic.
+That is where I would draw the line between `shared_` and a [service-level package][naming-infrastructure]. I would first look for an existing helper in the service that owns the behavior. If we need to extract one, I would move just the common check into the appropriate package, such as `validate/`, `helpers/` or `custompollers/`, and name the file for its purpose. Each resource can then call that helper without importing another resource's implementation or duplicating its logic.
 
-The [Network example](#network-exposing-service-helpers) shows how this works both for callers that import a supporting package directly and for those that use a helper exposed by the service.
+The [Network example][naming-services] shows how this works both for callers that import a supporting package directly and for those that use a helper exposed by the service.
+
+<a name="naming-callers"></a>
 
 ### When callers change
 
@@ -174,7 +178,7 @@ Similarly, losing the last data source caller would not warrant a rename or a fo
 
 ## 10. Custom implementations
 
-I would be reluctant to draw up a list of every responsibility a file might have. For some features it is much easier to follow the schema, expansion and flattening code in one place. The [Kubernetes Cluster add-ons example](#kubernetes-cluster-keeping-a-feature-together) is a good illustration.
+I would be reluctant to draw up a list of every responsibility a file might have. For some features it is much easier to follow the schema, expansion and flattening code in one place. The [Kubernetes Cluster add-ons example][naming-features] is a good illustration.
 
 I also considered a separate prefix for custom code. The difficulty with a name like `c_client.go` is that I know the client is custom, but I still have the question I started with: who uses it? For a data plane client, I would prefer `r_client_data_plane.go` if only the managed resource uses it, or `shared_client_data_plane.go` if the data source uses it too.
 
@@ -202,12 +206,14 @@ That leaves the main resource acceptance tests in `resource_test.go`. A test for
 | Provider function unit tests | `{name}_test.go`, for example `parse_resource_id_test.go` |
 | Resource validation and transformations | `r_validation_test.go`, `r_expand_test.go`, `r_flatten_test.go` |
 | Resource polling | `r_poller_create_test.go`, `r_poller_delete_test.go`, `r_poller_replication_test.go` |
-| [Migration tests](#12-state-migrations) | `r_m_v{from}_to_v{to}_test.go`, `ds_m_v{from}_to_v{to}_test.go` |
+| [Migration tests][naming-migrations] | `r_m_v{from}_to_v{to}_test.go`, `ds_m_v{from}_to_v{to}_test.go` |
 | Shared validation and test helpers | `shared_validation_test.go`, `shared_helpers_test.go` |
 
 Acceptance tests often cover a whole feature rather than a single Go file. If the main test file grows too large, I would group scenarios by what they exercise, for example `r_network_test.go`, `r_identity_test.go`, `r_authentication_test.go` and `r_regression_test.go`.
 
 There is a good reason why some tests live elsewhere. When several resources compete for the same singleton or quota, the [acceptance testing guide](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/contributing/topics/reference-acceptance-testing.md) describes how to run them together. I would keep the single sequential runner in `resource_test.go` in the package that owns the constraint. Naming the child cases `{child}_test.go`, `{child}_data_source_test.go` or `{child}_list_test.go` lets us register them with that runner without several files competing for the same name.
+
+<a name="naming-migrations"></a>
 
 ## 12. State migrations
 
@@ -222,6 +228,8 @@ For handwritten acceptance tests, I am suggesting a small departure from the [st
 | `migration/example_v2_to_v3.go` | `r_m_v2_to_v3_test.go` |
 
 One practical benefit is being able to find these tests across services with `internal/services/**/r_m_*_test.go` and `internal/services/**/ds_m_*_test.go`. Those searches would miss older names and would not tell us whether the tests exercise the intended versions.
+
+<a name="naming-infrastructure"></a>
 
 ## 13. Service-level infrastructure
 
@@ -242,11 +250,15 @@ For example, I would look for a service-wide server name check in `validate/serv
 
 Test helpers illustrate why the package matters. A local helper can live in a `_test.go` file, but tests in other packages cannot import it from there. An ordinary `.go` file in `testhelpers/` makes that possible while signaling that only tests should import the package. I would leave fixtures in `testdata/` and supporting scripts in `scripts/` out of this proposal.
 
+<a name="naming-generated"></a>
+
 ## 14. Generated files
 
 I would leave the names and locations of files such as `provider_gen.go` and `resource_identity_gen_test.go` to the generators that produce them. A manual rename would only last until the next generator run.
 
 The less obvious consideration is the handwritten file that drives generation. The Resource Identity test generator can infer the resource name from the filename and looks for the identity declaration in the file containing `//go:generate`. Moving a method within the same Go package can therefore break generation even if the package still builds. Where we rely on that inference, I would keep the declaration and directive together. Existing explicit mappings, target package options and test registrations would stay in place.
+
+<a name="naming-example"></a>
 
 ## 15. Example package structure
 
@@ -333,9 +345,13 @@ internal/
         └── registration.go
 ```
 
+<a name="naming-adoption"></a>
+
 ## 16. Applying the convention to existing implementations
 
 While putting this together, I looked for examples where following a naming convention too closely could make things worse. In several cases the existing layout solves a problem that is easy to miss from the directory listing alone. I have shown just the relevant files below and called out where I am suggesting a different name.
+
+<a name="naming-features"></a>
 
 ### Kubernetes Cluster: keeping a feature together
 
@@ -429,6 +445,8 @@ containers/
 
 Although the helper is only for tests, renaming it to `kubernetes_metadata_test.go` would make it unavailable to both packages. This is a case where the existing `testhelpers/` directory communicates the intent better than a filename suffix could.
 
+<a name="naming-profiles"></a>
+
 ### Kubernetes Cluster: naming Linux and Windows profiles
 
 `r_expand.go` currently builds both Linux and Windows profiles. If we ever split those functions out, the most obvious names would have an unintended effect:
@@ -439,6 +457,8 @@ Although the helper is only for tests, renaming it to `kubernetes_metadata_test.
 | `r_expand_windows.go` | `r_expand_windows_profile.go` |
 
 Someone running Terraform on Linux still needs to be able to configure a Windows profile. Go would exclude `r_expand_windows.go` from that build. Adding `_profile` describes the setting more precisely and keeps the code available on both platforms.
+
+<a name="naming-services"></a>
 
 ### Network: exposing service helpers
 
@@ -465,7 +485,7 @@ If we were reorganizing that second poller, I would suggest `network/custompolle
 
 If there is interest, I think a short addition to the contributor guide would be a good place to start. We could put the convention alongside the existing managed resource examples and link to it from the individual guides. Most contributors should be able to find a suitable name without having to read through all the cases in this proposal.
 
-I would apply it to new handwritten files and to files we are already reorganizing. If someone has taken the time to track down a bug in an existing resource, I would much rather review their fix than ask them to rename files along the way. That includes cases where [a helper gains or loses a caller](#when-callers-change).
+I would apply it to new handwritten files and to files we are already reorganizing. If someone has taken the time to track down a bug in an existing resource, I would much rather review their fix than ask them to rename files along the way. That includes cases where [a helper gains or loses a caller][naming-callers].
 
 ### Would a CI check help?
 
@@ -492,3 +512,14 @@ In particular, would a name like `shared_addons.go` help you decide what else to
 There may be reasons behind some of the existing conventions that I have missed. I would welcome examples, especially where a different name would make a package harder to navigate or interfere with existing tooling. If there is a simpler way to address the same problem, I would be keen to hear it.
 
 If there is agreement that this is worth pursuing, I would be happy to help work through the details and put together a change to the contributor guide.
+
+[naming-adoption]: #naming-adoption
+[naming-callers]: #naming-callers
+[naming-example]: #naming-example
+[naming-features]: #naming-features
+[naming-generated]: #naming-generated
+[naming-infrastructure]: #naming-infrastructure
+[naming-migrations]: #naming-migrations
+[naming-profiles]: #naming-profiles
+[naming-reuse]: #naming-reuse
+[naming-services]: #naming-services

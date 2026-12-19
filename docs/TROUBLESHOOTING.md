@@ -10,13 +10,15 @@ Common issues and solutions for the Terraform AzureRM AI-Assisted Development to
 
 ## Table of Contents
 
-- [Installation Issues](#installation-issues)
-- [Copilot Not Using Instructions](#copilot-not-using-instructions)
-- [Performance Issues](#performance-issues)
-- [Code Generation Issues](#code-generation-issues)
-- [Platform-Specific Issues](#platform-specific-issues)
+- [Installation Issues][troubleshoot-installation]
+- [Copilot Not Using Instructions][troubleshoot-instructions]
+- [Performance Issues][troubleshoot-performance]
+- [Code Generation Issues][troubleshoot-generation]
+- [Platform-Specific Issues][troubleshoot-platform]
 
 ---
+
+<a name="troubleshoot-installation"></a>
 
 ## Installation Issues
 
@@ -94,6 +96,8 @@ The AI-assisted development repo is a source workspace only. It is not a valid i
 ```
 
 ---
+
+<a name="troubleshoot-payload"></a>
 
 ### Installer Configuration Validation Failed / Payload Missing
 
@@ -283,6 +287,8 @@ chmod +x install-copilot-setup.sh
 
 ---
 
+<a name="troubleshoot-parameters"></a>
+
 ### Positional Parameter Error (Windows)
 
 **Error**:
@@ -355,6 +361,8 @@ You have existing Copilot instructions. The installer creates backups automatica
 - On macOS/Linux: `~/.vscode/copilot/backups/`
 
 ---
+
+<a name="troubleshoot-instructions"></a>
 
 ## Copilot Not Using Instructions
 
@@ -444,6 +452,8 @@ This applies instructions only to Go files in the `internal/` directory.
 4. **Restart VS Code** to load the updated skills.
 
 ---
+
+<a name="troubleshoot-lint"></a>
 
 ### A Go Review Reports That Provider Linting Was Not Run
 
@@ -578,6 +588,8 @@ This auto-approves only the read-only repo-root command used by the review skill
 
 ---
 
+<a name="troubleshoot-performance"></a>
+
 ## Performance Issues
 
 ### Copilot Slow to Respond
@@ -628,6 +640,8 @@ This auto-approves only the read-only repo-root command used by the review skill
 2. **Disable extensions temporarily**: Test with only Copilot enabled
 
 ---
+
+<a name="troubleshoot-generation"></a>
 
 ## Code Generation Issues
 
@@ -706,6 +720,8 @@ This auto-approves only the read-only repo-root command used by the review skill
 - If you are creating a brand-new docs page and want the real page created under `website/docs/**`, explicitly say you are **not** doing a dry run and ask it to scaffold/create the docs page in the real website root.
 
 ---
+
+<a name="troubleshoot-platform"></a>
 
 ## Platform-Specific Issues
 
@@ -862,3 +878,9 @@ find ~/.vscode/copilot/instructions -type f
 ---
 
 **Need more help? Open an issue or start a discussion!** 🚀
+
+[troubleshoot-generation]: #troubleshoot-generation
+[troubleshoot-installation]: #troubleshoot-installation
+[troubleshoot-instructions]: #troubleshoot-instructions
+[troubleshoot-performance]: #troubleshoot-performance
+[troubleshoot-platform]: #troubleshoot-platform

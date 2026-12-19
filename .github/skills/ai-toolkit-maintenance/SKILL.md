@@ -76,7 +76,7 @@ If preflight is incomplete, do not proceed with toolkit-maintenance work.
 - Rule: Keep AzureRM entry requirements in `.github/instructions/provider-changelog-compliance-contract.instructions.md` and worked examples in its companion guide. `REVIEW-SCOPE-007` owns review findings; `PRDESC-CHANGELOG-001` owns drafting annotations. Neither governs this toolkit's own `CHANGELOG.md`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - The [toolkit architecture standard](../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-requirements-and-toolkit-examples) establishes this ownership split. The provider guides below establish the source-branch entry requirement, not the toolkit's file layout.
+  - The [toolkit architecture standard][upstream-authority] establishes this ownership split. The provider guides below establish the source-branch entry requirement, not the toolkit's file layout.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
 
@@ -118,14 +118,14 @@ If preflight is incomplete, do not proceed with toolkit-maintenance work.
   - Leave repo-only files out of `installer/file-manifest.config`.
 
 - Keep authority boundaries clear:
-  - When translating provider guidance into toolkit rules, follow [Upstream requirements and toolkit examples](../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-requirements-and-toolkit-examples).
+  - When translating provider guidance into toolkit rules, follow [Upstream requirements and toolkit examples][upstream-authority].
   - Companion guidance should point back to the relevant contract.
   - Skills and routing files should not become competing authority sources.
 
 - Update adjacent surfaces together when needed:
   - Runtime payload changes may require manifest updates.
   - New contract families or rule areas may require `docs/CODE_REVIEW_RULES.md` updates.
-  - Record user-visible toolkit changes using the [LoggyPad workflow](../../../CONTRIBUTING.md#toolkit-changelog), not the provider changelog guidance.
+  - Record user-visible toolkit changes using the [LoggyPad workflow][changelog-workflow], not the provider changelog guidance.
 
 - Keep upstream contributor guidance aligned without hardcoding it blindly:
   - Use `tools/config/upstream-contributor.json` for tracked-source baselines only.
@@ -169,5 +169,8 @@ Skill used: ai-toolkit-maintenance
 Rules:
 - Do NOT write this marker into any repository file.
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
+
+[changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
+[upstream-authority]: ../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 
 <!-- AI-TOOLKIT-MAINTENANCE-SKILL-EOF -->

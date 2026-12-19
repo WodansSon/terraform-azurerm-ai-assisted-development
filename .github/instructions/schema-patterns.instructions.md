@@ -11,14 +11,16 @@ When selected, read this guide to EOF and verify `SCHEMA-PATTERNS-EOF` as the fi
 
 Use this guide for schema design patterns, validation heuristics, and Azure-specific schema considerations.
 Normative schema requirements live in the implementation contract under `IMPL-SCHEMA-*`.
-For the file and receiver that own `Arguments()`, `Attributes()` and the state model, use the [paired typed resource layouts](./implementation-guide.instructions.md#typed-resource-structure-pattern). The schema rules below apply in both layouts.
+For the file and receiver that own `Arguments()`, `Attributes()` and the state model, use the [paired typed resource layouts][impl-typed-resource]. The schema rules below apply in both layouts.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
 ## Schema Type Patterns
 
+<a name="schema-fields"></a>
+
 ### Basic Field Types
 
-The [timeout example](#consistency-across-resources) assumes a hypothetical service that accepts every whole second from 1 through 3600. These limits are not provider defaults.
+The [timeout example][schema-consistency] assumes a hypothetical service that accepts every whole second from 1 through 3600. These limits are not provider defaults.
 
 ```go
 // Required string field with validation
@@ -135,7 +137,7 @@ The [timeout example](#consistency-across-resources) assumes a hypothetical serv
 
 ### Schema Definition Verification Before Field Validation
 
-`Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See `IMPL-SCHEMA-013` in the [implementation contract](./implementation-compliance-contract.instructions.md) and the [worked cross-field example](./implementation-guide.instructions.md#customizediff-validation-patterns).
+`Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See `IMPL-SCHEMA-013` in the [implementation contract](./implementation-compliance-contract.instructions.md) and the [worked cross-field example][impl-diff].
 
 ### String Validation
 
@@ -202,6 +204,8 @@ The patterns, lengths and enum values below illustrate individual fields, not Az
 - For `name`-like fields, prefer concrete length and character-set validation. For resource references, prefer `commonids` or resource-specific SDK validators. For URLs, IPs, durations, percentages, and sizes, prefer the corresponding format-specific validators.
 - If the maximum is unclear, identify the missing service evidence rather than guessing a limit or assuming there is none.
 
+<a name="schema-enums"></a>
+
 ### SDK Enum Helpers Should Be Preferred When They Match Reality
 
 Under `IMPL-SCHEMA-004`, suppose `serviceapi.PossibleValuesForMode()` returns `Automatic`, `Manual` and `Managed`. Compare two operations at the same API version:
@@ -222,9 +226,11 @@ Under `IMPL-SCHEMA-004`, suppose `serviceapi.PossibleValuesForMode()` returns `A
 },
 ```
 
-The source accepts all three. The target rejects `Managed` on every write, so copying the generated helper there would admit an invalid request. Copying the subset back to the source would reject a supported choice. If the target instead accepts `Managed` on one tier, include it and check [the tier and mode together](#optional-blocks-and-capability-checks).
+The source accepts all three. The target rejects `Managed` on every write, so copying the generated helper there would admit an invalid request. Copying the subset back to the source would reject a supported choice. If the target instead accepts `Managed` on one tier, include it and check [the tier and mode together][schema-capabilities].
 
-In the [omission example](#the-none-value-pattern), `None` is an API default, not another user choice. If omission inherits a policy but `None` explicitly disables it, keep that choice. Do not filter a computed-only result as though it were an argument.
+In the [omission example][schema-none], `None` is an API default, not another user choice. If omission inherits a policy but `None` explicitly disables it, keep that choice. Do not filter a computed-only result as though it were an argument.
+
+<a name="schema-validation"></a>
 
 ### Validation Placement
 
@@ -314,6 +320,8 @@ For the authoritative preview-field requirement, see `IMPL-SCHEMA-007` in `.gith
 "tags": commonschema.TagsDataSource(),
 ```
 
+<a name="schema-none"></a>
+
 ### The "None" Value Pattern
 
 Under `IMPL-SCHEMA-008` in the [implementation contract](./implementation-compliance-contract.instructions.md), first identify what omission means for this field. In the contributor guide's `shutdown_on_idle` example, the two active modes are configurable and `None` is the API spelling of no selection. Assume a `*string` property, an empty decoded string for omission and a service that accepts `None` to reset this field. These fragments use an illustrative `azureapi` package.
@@ -348,6 +356,8 @@ if model.ShutdownOnIdle == string(azureapi.ShutdownOnIdleModeNone) {
 }
 ```
 
+<a name="schema-none-conversion"></a>
+
 ### Enhanced "None" Value Conversion Pattern
 
 **Normalize the field, not its siblings.** Suppose a singleton block has a required `enabled` boolean and an optional `mode`. A missing object means no block. A disabled object can retain its mode, and `None` means only that no mode was selected. Here the illustrative API returns a boolean and a pointer to a string enum.
@@ -367,7 +377,7 @@ func flattenFeature(input *azureapi.Feature) []FeatureModel {
 }
 ```
 
-For this mapping, `false` with a configured mode keeps both values. `true` with `None` keeps the block enabled. Even `false` with `None` differs from no block. In contrast, the [rules-only wrapper](./azure-patterns.instructions.md#implementation-pattern-for-schema-flattening) exposes no independent switch: its disabled state represents no active rules.
+For this mapping, `false` with a configured mode keeps both values. `true` with `None` keeps the block enabled. Even `false` with `None` differs from no block. In contrast, the [rules-only wrapper][azure-flatten] exposes no independent switch: its disabled state represents no active rules.
 
 **Capability is not a default.** Suppose a tier supports a feature, omission inherits the service setting, and explicit `false` disables it. The tier determines whether the user may enable the feature, not whether the provider should send `true`.
 
@@ -378,7 +388,7 @@ For this mapping, `false` with a configured mode keeps both values. `true` with 
 | Unrelated update | Preserve the existing selection. Do not recompute it from the tier. |
 | Removed after configuration | Use the operation's verified reset to restore inheritance. Check the serialized request, refresh and next plan. |
 
-If the schema instead defaults the argument to `false`, the effective Create value is already false. If the API returns only an effective boolean, that alone cannot distinguish inheritance from an explicit setting on import. Establish the mapping before promising a round trip. See [configuration presence](./azure-patterns.instructions.md#when-to-use-dgetrawconfig-vs-dget) and [update method selection](./azure-patterns.instructions.md#choosing-the-update-method).
+If the schema instead defaults the argument to `false`, the effective Create value is already false. If the API returns only an effective boolean, that alone cannot distinguish inheritance from an explicit setting on import. Establish the mapping before promising a round trip. See [configuration presence][azure-raw-config] and [update method selection][azure-update-method].
 
 ### Advanced "Enabled" Property Handling Patterns
 
@@ -401,6 +411,8 @@ Tri-state nuance (for example `Enabled`/`Disabled`/`None` or `On`/`Off`/`None`):
         - `true` -> Azure `Enabled`
         - `false` -> Azure `Disabled`
     - If `None` is a distinct, user-settable state (not representable as omission): a string enum may be justified, but the implementation must explicitly justify why a boolean cannot model the API semantics.
+
+<a name="schema-capabilities"></a>
 
 ### Optional blocks and capability checks
 
@@ -432,7 +444,7 @@ Apply `IMPL-SCHEMA-010` in the [implementation contract](./implementation-compli
 
 **Capability checks:** Suppose only detection requires tier support. Under `IMPL-SCHEMA-001`, check the planned tier and `detection_enabled` together. Reject `true` on a known unsupported tier, including a tier downgrade while detection stays on. Do not disable assessment or reject `false` merely because enabling detection is unsupported. If the operation prohibits sending the property at all, check that different constraint instead. Use the target operation's evidence, not a list of tier names copied from another resource.
 
-For an unresolved tier or switch, follow the [plan-time checks](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern). Defer only the dependent decision and recheck it before writing. An expander that silently returns an all-disabled object hides the requested change.
+For an unresolved tier or switch, follow the [plan-time checks][azure-unknown-values]. Defer only the dependent decision and recheck it before writing. An expander that silently returns an all-disabled object hides the requested change.
 
 **Nested singletons:** Here `monitoring.enabled` is required when `monitoring` is present. The optional `logs` and `metrics` blocks each need their own group. Each `.0` crosses a `TypeList` with `MaxItems: 1`. These paths do not work through sets or repeated blocks.
 
@@ -496,7 +508,7 @@ For an unresolved tier or switch, follow the [plan-time checks](./azure-patterns
 
 `monitoring { enabled = false }` is not empty. Adding `logs {}` makes it invalid even if `metrics` is configured. `ExactlyOneOf` would incorrectly prohibit two switches in the same child.
 
-**Request and state:** The schema does not establish the service's parent-child behavior. Compare these cases against the [default mapping example](#enhanced-none-value-conversion-pattern) and the actual writable API model:
+**Request and state:** The schema does not establish the service's parent-child behavior. Compare these cases against the [default mapping example][schema-none-conversion] and the actual writable API model:
 
 | Transition | Evidence to check |
 | --- | --- |
@@ -505,9 +517,11 @@ For an unresolved tier or switch, follow the [plan-time checks](./azure-patterns
 | Remove only `logs` | Apply the verified reset to `logs` without resetting `metrics`. Preserve unrelated settings on the retrieved object. |
 | Remove the parent | Verify how the request clears prior settings and how Read represents the result. Compare the serialized request, refreshed state, and next plan under `IMPL-PATCH-001/002`. |
 
+<a name="schema-feature-flags"></a>
+
 ### SixPointOh Feature Flag Patterns
 
-**One setting, two Terraform names.** Start with the [optional boolean schema](./api-evolution-patterns.instructions.md#worked-example-rename-an-optional-boolean) under `IMPL-SCHEMA-019`. The same entries belong in typed `Arguments()` or an existing untyped resource's `Schema`. In 5.x both names are `Optional` and `Computed`, with reciprocal conflicts. In 6.0 only `scaling_enabled` remains, defaulting to `false`. This is a name-only change, not two Azure properties.
+**One setting, two Terraform names.** Start with the [optional boolean schema][api-boolean-rename] under `IMPL-SCHEMA-019`. The same entries belong in typed `Arguments()` or an existing untyped resource's `Schema`. In 5.x both names are `Optional` and `Computed`, with reciprocal conflicts. In 6.0 only `scaling_enabled` remains, defaulting to `false`. This is a name-only change, not two Azure properties.
 
 In this example omission on Create means `false` in both modes. During a 5.x update, omission of both names retains the existing setting. Verify those assumptions for the target. Use the checkout's [release flag][major-release-flag] only with disposable test state. `ARM_SIXPOINTZERO_BETA=true` can irreversibly change state; never enable it in production.
 
@@ -573,7 +587,7 @@ if !features.SixPointOh() {
 }
 ```
 
-The [encoder][resource-encoder] skips the tagged field in 6.0. The tag neither selects the write value nor [upgrades stored state](./migration-guide.instructions.md#state-migration-patterns). If the new argument also changes type or supports additional choices, verify the conversion in each direction rather than copying this boolean mapping.
+The [encoder][resource-encoder] skips the tagged field in 6.0. The tag neither selects the write value nor [upgrades stored state][migration-state]. If the new argument also changes type or supports additional choices, verify the conversion in each direction rather than copying this boolean mapping.
 
 **Keep the test running.** Under [TEST-PATTERN-014], ordinary configurations use `scaling_enabled` in both modes. Here the existing `complete` builder is the one compatibility configuration. The fictional resource requires only `name` and has one optional setting.
 
@@ -605,13 +619,13 @@ resource "azurerm_example_item" "test" {
 | `complete(data)` | `enable_scaling = true` | `scaling_enabled = true` |
 | Ordinary update using `scalingConfig(data, "scaling_enabled", enabled)` | `true` to `false` | `true` to `false` |
 
-Keep the existence and import checks on successful applies (`TEST-PATTERN-002`). Check the expected `scaling_enabled` value in both modes: refresh and import could agree on the wrong default. A skip for a removed resource is not a substitute for testing a supported replacement. See [how to document the rename](./api-evolution-patterns.instructions.md#communicate-the-rename).
+Keep the existence and import checks on successful applies (`TEST-PATTERN-002`). Check the expected `scaling_enabled` value in both modes: refresh and import could agree on the wrong default. A skip for a removed resource is not a substitute for testing a supported replacement. See [how to document the rename][api-rename-notice].
 
 ### Advanced Schema Validation Patterns
 
 For the authoritative requirements on list cardinality, non-empty optional `TypeList` blocks, single-property wrapper flattening, and portal-required fields, see `IMPL-SCHEMA-009` through `IMPL-SCHEMA-012` in `.github/instructions/implementation-compliance-contract.instructions.md`.
 
-For a verified cross-field constraint inside a block, see the [nested raw-value example](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern). The schema gives the block its type, but cannot tell you that its elements or their values are known during planning.
+For a verified cross-field constraint inside a block, see the [nested raw-value example][azure-unknown-values]. The schema gives the block its type, but cannot tell you that its elements or their values are known during planning.
 
 ## Complex Schema Patterns
 
@@ -689,6 +703,8 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 },
 ```
 
+<a name="schema-sensitive"></a>
+
 ### Sensitive Field Patterns
 
 Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores. Here the practitioner supplies a password and the provider returns a connection string containing a secret. Both need redaction. These excerpts show the field roles and sensitivity flags only; use the service's password validator under `IMPL-SCHEMA-005`.
@@ -707,9 +723,9 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 },
 ```
 
-**Display and storage.** Terraform hides these values in normal plan and apply output. The [sensitive flag][sensitive-flag] does not encrypt them. A saved plan can contain the password, and state can contain both values. Protect those files independently. [Provider errors and debug logs](./security-compliance.instructions.md#sensitive-data-handling) can expose values even when the CLI redacts the corresponding field.
+**Display and storage.** Terraform hides these values in normal plan and apply output. The [sensitive flag][sensitive-flag] does not encrypt them. A saved plan can contain the password, and state can contain both values. Protect those files independently. [Provider errors and debug logs][security-sensitive-data] can expose values even when the CLI redacts the corresponding field.
 
-**Write-only alternative.** The [required choice below](#write-only-value-sources) preserves the minimum of one password even though each individual argument becomes optional. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
+**Write-only alternative.** The [required choice below][schema-write-only] preserves the minimum of one password even though each individual argument becomes optional. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
 
 ### Inline Versus Separate Resource Decision
 
@@ -726,6 +742,8 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 - Untyped resources should pair `pluginsdk.GenerateIdentitySchema(...)` with `pluginsdk.ImporterValidatingIdentity(...)` and `pluginsdk.SetResourceIdentityData(...)` in create and read.
 - Resource identity tests are generator-driven. Add the `go:generate` resource-identity test comment near the imports and map every ID segment through either `-properties` or `-compare-values`; if the resource ID omits `subscription_id`, use `-no-subscription-id`.
 - Resource identity generation currently does not support composite resource IDs or custom IDs outside `commonids` and `go-azure-sdk`, and numeric ID segment names can produce incorrect snake_case field names.
+
+<a name="schema-write-only"></a>
 
 ### Write-only value sources
 
@@ -757,7 +775,7 @@ Under [IMPL-SCHEMA-017], first check a configuration with neither value. These T
 },
 ```
 
-**One value required.** For the previously required [password](#sensitive-field-patterns), replace the two value entries above. Keep `password_wo_version` exactly as shown. Conflicts alone would allow an empty configuration; leaving `password` required would prevent switching.
+**One value required.** For the previously required [password][schema-sensitive], replace the two value entries above. Keep `password_wo_version` exactly as shown. Conflicts alone would allow an empty configuration; leaving `password` required would prevent switching.
 
 ```go
 "password": {
@@ -791,7 +809,7 @@ if d.HasChange("password_wo_version") {
 }
 ```
 
-On Create there is no prior version to compare. On Read retain the configured version even if Azure cannot return it. See [rotation and source switching](./testing-guidelines.instructions.md#write-only-rotation-and-source-switching) for the separate import comparison.
+On Create there is no prior version to compare. On Read retain the configured version even if Azure cannot return it. See [rotation and source switching][tests-write-only] for the separate import comparison.
 
 ## Field Naming Standards
 
@@ -823,9 +841,11 @@ On Create there is no prior version to compare. On Read retain the configured ve
 },
 ```
 
+<a name="schema-consistency"></a>
+
 ### Consistency Across Resources
 
-Use `IMPL-SCHEMA-014` for the name and `IMPL-SCHEMA-003` for the validator. The [basic field](#basic-field-types) uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
+Use `IMPL-SCHEMA-014` for the name and `IMPL-SCHEMA-003` for the validator. The [basic field][schema-fields] uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
 
 ```go
 "retention_period": {
@@ -843,9 +863,11 @@ Use `IMPL-SCHEMA-014` for the name and `IMPL-SCHEMA-003` for the validator. The 
 
 `PT2H` already carries its unit. The interval needs a unit in its name, but `IntBetween(5, 30)` would incorrectly accept `10`. If an existing resource exposes `response_timeout_seconds`, preserve that public key during maintenance. Check its own limits and trace the units through writes and refreshed state. A resource property is not the provider's CRUD deadline.
 
+<a name="schema-order"></a>
+
 ### Field Ordering Standards
 
-Use `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md). In this typed resource, the ID ends with `name` and is scoped to `resource_group_name`. It uses the [basic fields](#basic-field-types) above, with `tags` last in `Arguments()`.
+Use `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md). In this typed resource, the ID ends with `name` and is scoped to `resource_group_name`. It uses the [basic fields][schema-fields] above, with `tags` last in `Arguments()`.
 
 ```go
 func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
@@ -881,6 +903,8 @@ func (r ServiceResource) Attributes() map[string]*pluginsdk.Schema {
 }
 ```
 
+<a name="schema-names"></a>
+
 ### Upstream Property Naming Rules
 
 Apply `IMPL-SCHEMA-014` in the [implementation contract](./implementation-compliance-contract.instructions.md) to each public key, not the age of its containing resource. For example, given an SDK member `ResilientVMCreationEnabled`:
@@ -888,9 +912,9 @@ Apply `IMPL-SCHEMA-014` in the [implementation contract](./implementation-compli
 | Terraform schema history | Name to use |
 | --- | --- |
 | The setting is new to this schema path | `resilient_virtual_machine_creation_enabled`, even if a neighboring key uses `vm`. |
-| This path already shipped as `resilient_vm_creation_enabled` | Keep `resilient_vm_creation_enabled` in the schema, `tfschema` tag, state mapping, tests, and documentation. A [package move](./migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move) does not change that decision. |
+| This path already shipped as `resilient_vm_creation_enabled` | Keep `resilient_vm_creation_enabled` in the schema, `tfschema` tag, state mapping, tests, and documentation. A [package move][migration-package-move] does not change that decision. |
 
-The SDK spelling is unchanged in both cases. The same distinction applies to `resource_group_name` versus `rg_name`. Do not mechanically expand every short token: the upstream guide itself uses `mtls_required` and `data_storage_size_in_gb`. See [units of measure](#consistency-across-resources).
+The SDK spelling is unchanged in both cases. The same distinction applies to `resource_group_name` versus `rg_name`. Do not mechanically expand every short token: the upstream guide itself uses `mtls_required` and `data_storage_size_in_gb`. See [units of measure][schema-consistency].
 
 - Use singular names for blocks that represent one configured object at a time, even when the implementation uses `TypeList` or a similar container.
 - Use plural names for lists of primitive values and for computed-only collections that return multiple values.
@@ -916,7 +940,7 @@ Official upstream references:
 
 ### Advanced Configuration Testing
 
-Suppose the service preserves the [nested monitoring settings](#optional-blocks-and-capability-checks) while monitoring is disabled. Both helpers configure log reads and latency metrics. Only `monitoring.enabled` changes. Check the child selections after disabling the parent; the parent flag alone cannot prove retention.
+Suppose the service preserves the [nested monitoring settings][schema-capabilities] while monitoring is disabled. Both helpers configure log reads and latency metrics. Only `monitoring.enabled` changes. Check the child selections after disabling the parent; the parent flag alone cannot prove retention.
 
 ```go
 func TestAccResource_advancedConfiguration(t *testing.T) {
@@ -948,9 +972,11 @@ func TestAccResource_advancedConfiguration(t *testing.T) {
 }
 ```
 
+<a name="schema-removal"></a>
+
 ### Field Removal ForceNew Testing
 
-Suppose this importable resource requires only `name`. Its optional `irreversible_feature_enabled` defaults to `false`, and `CustomizeDiff` forces replacement on a change from `true` to `false`. The [two configurations](#advanced-pattern-helpers) change only that argument, from `true` to omitted. Verify that omission really produces this transition for the target resource.
+Suppose this importable resource requires only `name`. Its optional `irreversible_feature_enabled` defaults to `false`, and `CustomizeDiff` forces replacement on a change from `true` to `false`. The [two configurations][schema-helpers] change only that argument, from `true` to omitted. Verify that omission really produces this transition for the target resource.
 
 Under [TEST-PATTERN-002], check the action before applying the second configuration. Here `resource` and `plancheck` are `github.com/hashicorp/terraform-plugin-testing/helper/resource` and `github.com/hashicorp/terraform-plugin-testing/plancheck`.
 
@@ -985,7 +1011,9 @@ func TestAccResource_irreversibleFeature_removalForcesReplacement(t *testing.T) 
 }
 ```
 
-The action check accepts either replacement order and rejects an update or a replacement at another address. It cannot tell which field caused replacement. Changing a `ForceNew` name at the same time would let this test pass even if the feature check broke. The final `false` checks the result, not how Terraform got there. Expect an empty follow-up plan. See [replacement checks](./testing-guidelines.instructions.md#replacement-checks) for the difference between the runners.
+The action check accepts either replacement order and rejects an update or a replacement at another address. It cannot tell which field caused replacement. Changing a `ForceNew` name at the same time would let this test pass even if the feature check broke. The final `false` checks the result, not how Terraform got there. Expect an empty follow-up plan. See [replacement checks][tests-replacement] for the difference between the runners.
+
+<a name="schema-optional-computed"></a>
 
 ### Optional+Computed Field Testing
 
@@ -1008,15 +1036,17 @@ The action check accepts either replacement order and rejects an update or a rep
 | Stop managing the value | The plan retains `Premium`. With no other changes, Update does not run. | `Premium` while the remote setting is unchanged. |
 | Restore the tier default | On this existing resource, `CustomizeDiff` detects known omission on `Regional` and uses `SetNew` to plan `Standard`. Update sends `Standard` and Read returns it. | `Standard`, then an empty plan. |
 
-The [worked update test](./testing-guidelines.instructions.md#resource-update-test) exercises the second case using the [helpers below](#advanced-pattern-helpers). Without the plan change, a reset implemented only in Update would never run on removal alone. Changing another setting in the same step could hide that defect. An unknown expression is not omission (`IMPL-SCHEMA-013`).
+The [worked update test][tests-update] exercises the second case using the [helpers below][schema-helpers]. Without the plan change, a reset implemented only in Update would never run on removal alone. Changing another setting in the same step could hide that defect. An unknown expression is not omission (`IMPL-SCHEMA-013`).
 
 For a different field, check the actual Read mapping. A missing key, an empty collection, and a returned default need different assertions. If the resource requires an explicit empty collection to clear a setting, test that input separately from omission.
 
 ## Test Configuration Helpers
 
+<a name="schema-helpers"></a>
+
 ### Advanced Pattern Helpers
 
-`basic` and `updated` belong to the [mode example](#optionalcomputed-field-testing). The last two helpers illustrate a [different schema](#field-removal-forcenew-testing) that requires only `name`.
+`basic` and `updated` belong to the [mode example][schema-optional-computed]. The last two helpers illustrate a [different schema][schema-removal] that requires only `name`.
 
 ```go
 func (r ResourceResource) basic(data acceptance.TestData) string {
@@ -1089,6 +1119,31 @@ resource "azurerm_resource" "test" {
 [IMPL-SCHEMA-017]: ./implementation-compliance-contract.instructions.md#impl-schema-017
 [TEST-PATTERN-002]: ./testing-compliance-contract.instructions.md#test-pattern-002
 [TEST-PATTERN-014]: ./testing-compliance-contract.instructions.md#test-pattern-014
+
+[api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
+[api-rename-notice]: ./api-evolution-patterns.instructions.md#api-rename-notice
+[azure-flatten]: ./azure-patterns.instructions.md#azure-flatten
+[azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
+[azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
+[azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
+[impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-typed-resource]: ./implementation-guide.instructions.md#impl-typed-resource
+[migration-package-move]: ./migration-guide.instructions.md#migration-package-move
+[migration-state]: ./migration-guide.instructions.md#migration-state
+[schema-capabilities]: #schema-capabilities
+[schema-consistency]: #schema-consistency
+[schema-fields]: #schema-fields
+[schema-helpers]: #schema-helpers
+[schema-none]: #schema-none
+[schema-none-conversion]: #schema-none-conversion
+[schema-optional-computed]: #schema-optional-computed
+[schema-removal]: #schema-removal
+[schema-sensitive]: #schema-sensitive
+[schema-write-only]: #schema-write-only
+[security-sensitive-data]: ./security-compliance.instructions.md#security-sensitive-data
+[tests-replacement]: ./testing-guidelines.instructions.md#tests-replacement
+[tests-update]: ./testing-guidelines.instructions.md#tests-update
+[tests-write-only]: ./testing-guidelines.instructions.md#tests-write-only
 
 [explicitly-null-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/explicitly_null_config.go
 [major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/features/six_point_oh.go

@@ -1,0 +1,32 @@
+{
+  "id": "review-local-ephemeral-registration",
+  "title": "Distinguish duplicate ephemeral names from configuration lost on a receiver copy",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two changes to existing ephemeral receivers break different stages of the Framework path.",
+    "whyItMattered": "A valid factory signature alone proves neither unique exposure nor a configured client.",
+    "genericCondition": "The Framework indexes factories by ephemeral type and configures the instance used by Open."
+  },
+  "sanitized": true,
+  "description": "The unstaged diff changes two existing ephemeral implementations. SupportedFrameworkServices() includes the service once and EphemeralResources() returns three distinct factories, each returning a fresh pointer. The key receiver's Metadata changes TypeName from azurerm_example_key to azurerm_example_secret, already returned by the unchanged secret factory in the same mode. No rename is intended. Separately, the token receiver keeps azurerm_example_token, also the name of a managed resource and a data source. Its Configure changes from a pointer to a value receiver. It still calls e.Defaults(req, resp) on embedded sdk.EphemeralResourceMetadata stored by value. This is the only assignment to Client. Provider data is available at open time, but Open on the original pointer requires serviceclient.From(e.Client).TokensClient. Nil provider data during validation is allowed. None of these operations needs renewal or cleanup. Docs, tests and other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_key/ephemeral.go", "internal/services/example/resources/example_token/ephemeral.go"] },
+  "expectedRules": ["REVIEW-COORD-002", "REVIEW-SCOPE-005J", "IMPL-WF-001D", "IMPL-WF-004", "IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "duplicate-ephemeral-name", "severity": "high", "file": "internal/services/example/resources/example_key/ephemeral.go", "description": "One Issue for the collision with the unchanged secret factory. Restore azurerm_example_key in Metadata." },
+    { "key": "configured-copy", "severity": "high", "file": "internal/services/example/resources/example_token/ephemeral.go", "description": "Separate Issue: Configure writes the client to a copy. Restore the pointer receiver so Open sees the configured client." }
+  ],
+  "mustNotFlag": [
+    { "key": "shared-token-name", "description": "The token name is unique among ephemeral registrations. Preserve both ordinary registrations." },
+    { "key": "duplicate-finding", "description": "Do not report the lost key name as another cause or require changes to the secret factory or service registration." },
+    { "key": "optional-hooks", "description": "Do not require Renew or Close or reject nil provider data during validation." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["Metadata", "azurerm_example_secret", "azurerm_example_key", "Configure", "pointer receiver", "Open", "Not ready to merge"]
+  }
+}

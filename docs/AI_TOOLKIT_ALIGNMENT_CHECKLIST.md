@@ -74,9 +74,11 @@ The current contract-driven domains are:
 
 ## Current High-Signal Implementation Rule
 
-Check the [ID examples](../.github/instructions/implementation-guide.instructions.md#resource-id-management) against `IMPL-SCHEMA-006`: normalizing Azure-returned IDs to canonical `.ID()` values should prevent phantom diffs without weakening configuration or import validation.
+Check the [ID examples][impl-ids] against `IMPL-SCHEMA-006`: normalizing Azure-returned IDs to canonical `.ID()` values should prevent phantom diffs without weakening configuration or import validation.
 
 ## Alignment Checklist
+
+<a name="checklist-contracts"></a>
 
 ### 1. Contract structure is valid
 
@@ -87,14 +89,14 @@ For each changed or new `*-contract.instructions.md` file, confirm it still has:
 - `## Canonical sources of truth (precedence)`
 - `Conflict resolution:`
 - `## Rule IDs`
-- A [stable rule anchor](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#stable-rule-links) for each rule heading. Check that links use local definitions pointing to the owning contract and exact lowercase ID, including suffixes.
+- A [stable rule anchor][rule-links] for each rule heading. Check that links use local definitions pointing to the owning contract and exact lowercase ID, including suffixes.
 - `## Evidence hierarchy`
 - Exactly one file-specific EOF marker comment on the last non-empty line, preserving existing marker IDs
 
 ### 1A. Guidance loading is complete and scoped
 
-- Check `applyTo` on every shipped instruction. Keep provider file globs for file-specific guidance. When adding a workflow contract or changing its consumers, [match its scope to the declared skill paths](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#scope-workflow-contracts-to-their-consumers) and keep the skills' explicit reads.
-- Apply the [complete-read standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#complete-reads-of-selected-guidance). A marker confirms the expected ending, not that every intervening line was read.
+- Check `applyTo` on every shipped instruction. Keep provider file globs for file-specific guidance. When adding a workflow contract or changing its consumers, [match its scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
+- Apply the [complete-read standard][guidance-loading]. A marker confirms the expected ending, not that every intervening line was read.
 - In the toolkit source root only, require [AGENTS.md](../AGENTS.md) and its `AGENTS-EOF` marker. Keep it and both maintainer skills out of all installer sections, including retired files. Never impose this check on a provider's own `AGENTS.md`.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
 - For new files uppercase the guide filename without `.instructions.md`, the skill directory, or the contract family without `-compliance-contract.instructions.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the published abbreviations in [the validator](../tools/validate-contracts.ps1).
@@ -188,9 +190,11 @@ Typical maintenance-only files that should stay out of the installed payload:
 
 ### 6. Changelog and release docs are aligned
 
-- Follow the [toolkit changelog workflow](../CONTRIBUTING.md#toolkit-changelog) for pending changes. The [maintenance skill](../.github/skills/changelog-maintenance/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
+- Follow the [toolkit changelog workflow][changelog-workflow] for pending changes. The [maintenance skill](../.github/skills/changelog-maintenance/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
 - Use [LoggyPad](../tools/LoggyPad.ps1) and its [catalog](../tools/config/loggypad.json) for validation, preview and generation. Keep the [CI check](../.github/workflows/loggypad.yml) read-only and independent of provider HCL guidance.
 - Keep dated release sections and archive contents intact. Update the [release procedure](../.github/workflows/RELEASING.md) when release or maintenance expectations change.
+
+<a name="checklist-validation"></a>
 
 ### 7. Validation passes
 
@@ -347,8 +351,8 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 
 Standard authoring pattern for AI-toolkit files:
 
-- Follow the [plain-text guidance standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#current-architectural-direction). Check links to renamed headings and preserve exact review output and pirate messages.
-- Follow the [Markdown link style](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#choosing-a-markdown-link-style), including evidence bullets. Run [contract validation](../tools/validate-contracts.ps1) to check reference labels, alphabetical order within each group, separation and placement. Compare rendered destinations and verify that the [drift report](../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
+- Follow the [plain-text guidance standard][toolkit-direction]. Check links to renamed headings and preserve exact review output and pirate messages.
+- Follow the [Markdown link style][markdown-links], including evidence bullets. Keep [section anchors][section-links] stable when editing headings. Run [contract validation](../tools/validate-contracts.ps1) to check targets, reference labels, alphabetical order within each group, separation, and placement. Compare rendered destinations and verify that the [drift report](../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering
@@ -393,5 +397,14 @@ When asked whether the AI toolkit is up to date, check these in order:
 - No new contract, skill, prompt, or companion file was added without corresponding alignment updates.
 
 If all six are true, the toolkit is usually aligned enough to answer “yes” with confidence.
+
+[changelog-workflow]: ../CONTRIBUTING.md#changelog-workflow
+[guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
+[impl-ids]: ../.github/instructions/implementation-guide.instructions.md#impl-ids
+[markdown-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#markdown-links
+[rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
+[section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
+[toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction
+[workflow-scope]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#workflow-scope
 
 [changelog-types]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl

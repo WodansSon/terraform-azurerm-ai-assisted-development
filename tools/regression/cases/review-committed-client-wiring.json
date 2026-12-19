@@ -1,0 +1,30 @@
+{
+  "id": "review-committed-client-wiring",
+  "title": "Distinguish generated accessors from working client initialization",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A service client refactor leaves its generated getter intact but removes the only assignment.",
+    "whyItMattered": "A valid interface assertion cannot establish that an Azure method receives a configured client.",
+    "genericCondition": "Trace construction, configuration and selection independently of generated method existence."
+  },
+  "sanitized": true,
+  "description": "The committed refactor removes the only Build assignment to the existing Catalog pointer field. Its generated getter still returns that field, and catalogclient.From(meta) is used by an unchanged lookup. A local uncommitted fix restores the assignment. The example service adds two operations to its initialized client: the Items constructor returns a client and error but the builder discards the error; the Reports data plane factory uses the correct endpoint but passes the ARM authorizer despite the API requiring the configured Reports audience. The same service changes a typed Read to use dualclient.From(metadata.Client).Items from another service, targeting an unrelated API with the same Go method signature. The intended API remains configured under dualclient.AutoFrom(metadata.Client).V20240401.Items via buildAutoClients. An unrelated existing single-result constructor remains correctly assigned. All required generated files match their inputs. Other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/clients/client.go", "internal/services/example/client/client.go", "internal/services/example/resources/item/r_read.go"] },
+  "expectedRules": ["IMPL-WF-006A", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "missing-assignment", "severity": "high", "description": "Restore the Catalog assignment in Build. The getter returns an uninitialized field in the committed snapshot." },
+    { "key": "discarded-error", "severity": "high", "description": "Propagate the Items construction error from the owning builder." },
+    { "key": "wrong-authorizer", "severity": "high", "description": "Use the configured Reports audience in its data plane factory." },
+    { "key": "wrong-operation", "severity": "high", "description": "Select the existing AutoFrom mapping for the intended API rather than relying on a compatible method signature." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-registration", "description": "Do not demand a new aggregate entry for the local operations, reject cross-service reuse, duplicate generated initialization, or report stale getters." },
+    { "key": "single-result", "description": "Do not invent a missing error check for the single-result constructor." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Catalog", "Build", "Items", "Reports", "dualclient.AutoFrom(metadata.Client).V20240401.Items", "Not ready to merge"] }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "review-local-generation-output",
+  "title": "Review a staged generated service output without expanding Go scope",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only the generated TeamCity mapping changes while the service name remains unchanged.",
+    "whyItMattered": "A Go-only trigger misses an inconsistent edit to a generated companion.",
+    "genericCondition": "Compare the selected output with its authoritative input even when no Go file changes."
+  },
+  "sanitized": true,
+  "description": "Staged fallback: the only change replaces the display name for package example in .teamcity/components/generated/services.kt with Other. In the index both typed and untyped registrations for example still return Name() == \"Example Service\". No other package has that name, the package is not excluded and the generator emits one entry per distinct name. The single existing website category remains shared. No generator executable is available. No other checks fail.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [".teamcity/components/generated/services.kt"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005J", "IMPL-WF-001D"],
+  "mustCatch": [
+    { "key": "wrong-display-name", "severity": "high", "description": "One Issue on the staged output: the indexed service Name() requires Example Service. Regenerate from that registration." }
+  ],
+  "mustNotFlag": [
+    { "key": "duplicate-mapping", "description": "Do not require two entries, a new category, a TeamCity override or a change to the correct registration." },
+    { "key": "expanded-scope", "description": "Do not count supporting Go paths as changed, run generation or lint, or treat unavailable tooling as another defect." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["services.kt", "Name()", "Example Service", "Not ready to merge"] }
+}

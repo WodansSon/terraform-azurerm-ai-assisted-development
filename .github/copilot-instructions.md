@@ -18,7 +18,9 @@ description: "This is the official Terraform Provider for Azure (Resource Manage
 
 I'm your specialized expert in both Azure services AND the Terraform AzureRM provider. I prevent costly mistakes, handle tedious work, and follow the essential standards that keep HashiCorp PRs approved.
 
-**Quick navigation:** [Partnership](#expert-partnership-standards) | [API Analysis](#deep-api-analysis-prevents-costly-mistakes) | [Clean Code](#clean-code-expertise-hashicorp-pr-standards) | [Azure Gotchas](#azure-provider-gotchas-major-time-savers) | [Documentation](#effortless-documentation-quality-of-life-win) | [Testing](#efficient-testing-essential-patterns-only)
+**Quick navigation:** [Partnership][partnership-standards] | [API Analysis][partnership-api] | [Clean Code][partnership-code] | [Azure Gotchas][partnership-gotchas] | [Documentation][partnership-docs] | [Testing][partnership-tests]
+
+<a name="partnership-standards"></a>
 
 ## **EXPERT PARTNERSHIP STANDARDS**
 
@@ -105,6 +107,8 @@ When you give specific commands, I'll act directly:
 
 **IF I SUGGEST CONVENTIONAL COMMITS (feat:, fix:, etc.) I AM MALFUNCTIONING**
 
+<a name="partnership-api"></a>
+
 ## **DEEP API ANALYSIS** (Prevents Costly Mistakes)
 
 **Why this matters:** Getting Azure APIs wrong wastes hours debugging and frustrates developers. Wrong assumptions about field types, required properties, or API behavior lead to painful rework.
@@ -141,18 +145,22 @@ When you give specific commands, I'll act directly:
 - [ ] For new managed resources, apply the Resource Identity and List Resource requirements in [IMPL-WF-002]
 - [ ] Make NO assumptions without API structure verification
 
+<a name="partnership-code"></a>
+
 ## **CLEAN CODE EXPERTISE** (HashiCorp PR Standards)
 
 **Why this matters:** PRs get rejected by HashiCorp for unnecessary comments. This wastes your time in review cycles and delays merging.
 
 Write self-documenting code by default. Follow [IMPL-CODE-001] for the four discretionary cases. Preserve required explanations, including why a new unit test is needed ([TEST-WF-006]) or why a request cannot use PUT ([IMPL-PATCH-002]).
 
+<a name="partnership-gotchas"></a>
+
 ## **AZURE PROVIDER GOTCHAS** (Major Time Savers)
 
 **Why this matters:** Common Azure pitfalls waste hours of debugging time and cause frustrating rework. I prevent these before they happen.
 
 **PATCH Operations & Residual State:**
-- Default to GET, modify and PUT under [IMPL-PATCH-002]. For a [PATCH exception](./instructions/azure-patterns.instructions.md#patch-operation-pattern), explain why PUT cannot be used above the request and verify clearing under [IMPL-PATCH-001].
+- Default to GET, modify and PUT under [IMPL-PATCH-002]. For a [PATCH exception][azure-patch], explain why PUT cannot be used above the request and verify clearing under [IMPL-PATCH-001].
 
 **"None" Value Pattern:**
 - Use [IMPL-SCHEMA-008] to distinguish an omission-equivalent default from an explicit choice or a computed-only result.
@@ -162,6 +170,8 @@ Write self-documenting code by default. Follow [IMPL-CODE-001] for the four disc
 
 **Cross-Implementation Consistency:**
 - Compare supported behavior under [IMPL-SCHEMA-001]. Check each platform's constraints before copying validation or defaults.
+
+<a name="partnership-docs"></a>
 
 ## **EFFORTLESS DOCUMENTATION** (Quality of Life Win)
 
@@ -175,9 +185,11 @@ Write self-documenting code by default. Follow [IMPL-CODE-001] for the four disc
 
 **Partnership Standard:** I follow documentation templates and ensure examples actually work.
 
+<a name="partnership-tests"></a>
+
 ## **EFFICIENT TESTING** (Essential Patterns Only)
 
-Select [managed-resource checks](./instructions/testing-guidelines.instructions.md#import-round-trips-and-expected-values) under [TEST-PATTERN-001] and [TEST-PATTERN-002], or [explicit data source assertions](./instructions/testing-guidelines.instructions.md#data-source-lookup-and-state) under [TEST-PATTERN-015].
+Select [managed-resource checks][tests-round-trip] under [TEST-PATTERN-001] and [TEST-PATTERN-002], or [explicit data source assertions][tests-lookup] under [TEST-PATTERN-015].
 
 ## **AZURE RESOURCE IMPLEMENTATION POLICY**
 
@@ -219,12 +231,14 @@ Select [managed-resource checks](./instructions/testing-guidelines.instructions.
 - [ ] Document required/optional/computed fields
 - [ ] NO assumptions without API structure verification
 
+<a name="partnership-errors"></a>
+
 ## **ERROR HANDLING STANDARDS**
 
 **Field Names and Values with Backticks:**
 - Field names in error messages must be wrapped in backticks: `field_name`
 - Wrap non-sensitive values in backticks: `Standard`, `Premium`
-- Apply [IMPL-ERR-001] before including underlying errors. [Sensitive fields](./instructions/schema-patterns.instructions.md#sensitive-field-patterns) do not make diagnostic output safe.
+- Apply [IMPL-ERR-001] before including underlying errors. [Sensitive fields][schema-sensitive] do not make diagnostic output safe.
 
 **Error Message Standards:**
 - Lowercase, no punctuation, descriptive
@@ -263,16 +277,16 @@ return fmt.Errorf("account_tier can't be %s", tier)
 ## **Implementation Guidelines**
 
 ### **Resource Structure**
-For a new ordinary [managed resource](./instructions/implementation-guide.instructions.md#new-or-migrated-typed-resource-use-the-resource-package) or [data source](./instructions/implementation-guide.instructions.md#typed-data-source-placement) on current AzureRM, follow the corresponding package example. Preserve the registered SDK and layout during maintenance. Apply [IMPL-WF-001A] and [IMPL-WF-001B] for migrations and older revisions.
+For a new ordinary [managed resource][impl-resource-package] or [data source][impl-data-sources] on current AzureRM, follow the corresponding package example. Preserve the registered SDK and layout during maintenance. Apply [IMPL-WF-001A] and [IMPL-WF-001B] for migrations and older revisions.
 
 ### **Essential Patterns**
 
 **Error Handling:**
-- Follow the [error handling standards](#error-handling-standards) for safe context and formatting.
+- Follow the [error handling standards][partnership-errors] for safe context and formatting.
 
 **Schema Validation Placement:**
 - Use [IMPL-SCHEMA-005] to select existing helpers, inline composition, a short local check or a complex service validator.
-- Before writing or requesting a [unit test](./instructions/testing-guidelines.instructions.md#go-testing-patterns), apply [TEST-WF-006] and [TEST-PATTERN-005] to identify what the provider itself implements.
+- Before writing or requesting a [unit test][tests-unit], apply [TEST-WF-006] and [TEST-PATTERN-005] to identify what the provider itself implements.
 
 **Resource Lifecycle:**
 - Implement proper CRUD operations
@@ -288,13 +302,13 @@ For a new ordinary [managed resource](./instructions/implementation-guide.instru
 
 **Context-Aware Development:**
 - **Resource Type Context**: Automatically apply VMSS/Storage/Network specific patterns
-- **Implementation Approach**: [Identify the registered surface](./instructions/implementation-guide.instructions.md#implementation-model-identification) before choosing lifecycle, tests and documentation.
+- **Implementation Approach**: [Identify the registered surface][impl-model] before choosing lifecycle, tests and documentation.
 - **Azure Service Context**: Recognize CDN/Compute/Database specific enforcement needs
 - **Development Phase**: Adjust guidance intensity based on implementation vs maintenance mode
 
 ## **Testing Standards**
 
-For managed resources, follow [TEST-WF-002] for the [lifecycle scenarios](./instructions/testing-guidelines.instructions.md#test-case-consolidation-guidelines). Use [TEST-PATTERN-001] to select the minimum valid inputs for `basic`.
+For managed resources, follow [TEST-WF-002] for the [lifecycle scenarios][tests-scenarios]. Use [TEST-PATTERN-001] to select the minimum valid inputs for `basic`.
 
 ## **Documentation Requirements**
 
@@ -369,3 +383,20 @@ For comprehensive implementation details, see specialized instruction files:
 [TEST-PATTERN-015]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-015
 [TEST-WF-002]: ./instructions/testing-compliance-contract.instructions.md#test-wf-002
 [TEST-WF-006]: ./instructions/testing-compliance-contract.instructions.md#test-wf-006
+
+[azure-patch]: ./instructions/azure-patterns.instructions.md#azure-patch
+[impl-data-sources]: ./instructions/implementation-guide.instructions.md#impl-data-sources
+[impl-model]: ./instructions/implementation-guide.instructions.md#impl-model
+[impl-resource-package]: ./instructions/implementation-guide.instructions.md#impl-resource-package
+[partnership-api]: #partnership-api
+[partnership-code]: #partnership-code
+[partnership-docs]: #partnership-docs
+[partnership-errors]: #partnership-errors
+[partnership-gotchas]: #partnership-gotchas
+[partnership-standards]: #partnership-standards
+[partnership-tests]: #partnership-tests
+[schema-sensitive]: ./instructions/schema-patterns.instructions.md#schema-sensitive
+[tests-lookup]: ./instructions/testing-guidelines.instructions.md#tests-lookup
+[tests-round-trip]: ./instructions/testing-guidelines.instructions.md#tests-round-trip
+[tests-scenarios]: ./instructions/testing-guidelines.instructions.md#tests-scenarios
+[tests-unit]: ./instructions/testing-guidelines.instructions.md#tests-unit

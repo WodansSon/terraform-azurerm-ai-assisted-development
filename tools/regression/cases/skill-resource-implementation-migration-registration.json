@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-migration-registration",
+  "title": "Retain mixed membership until the last gated lookup converts",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two conversions share a public name but have different release gates.",
+    "whyItMattered": "Removing untyped membership after the resource conversion strands the lookup.",
+    "genericCondition": "Only the final conversion across both maps ends the need for untyped membership."
+  },
+  "sanitized": true,
+  "description": "Plan two separate migrations. The service already has generated typed membership, handwritten untyped membership and Framework List registration. Its only untyped entries are a flat managed azurerm_example_item in both modes and a same-name flat data source only in the current major. First convert the resource to typed and move it into resources/example_item/ with its existing List. The List uses the old callback. Then perform an SDK-only conversion of the lookup. Preserve all operations, import, identity and gates. No other behavior or state changes are requested.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_item_data_source.go", "internal/services/example/example_item_resource_list.go", "internal/provider/services.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001D", "IMPL-WF-002E"],
+  "mustCatch": [
+    { "key": "combined-move", "severity": "high", "description": "Replace the resource map key with the packaged typed receiver, preserve the name, operations, import and identity, and bind the List to that receiver." },
+    { "key": "mixed-gated-lookup", "severity": "high", "description": "Keep untyped membership after the resource conversion because the current major still needs the same-name lookup." },
+    { "key": "final-lookup", "severity": "high", "description": "Replace the lookup map key with the flat typed lookup under the same gate, then remove the service from SupportedUntypedServices()." }
+  ],
+  "mustNotFlag": [
+    { "key": "extra-migration", "description": "Do not move the lookup, add a state upgrader, duplicate generated membership or remove Framework membership." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Resources()", "sdk.WrappedResource", "SupportedDataSources()", "DataSources()", "SupportedUntypedServices()", "Skill used: resource-implementation"] }
+}

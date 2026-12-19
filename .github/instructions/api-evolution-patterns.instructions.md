@@ -9,6 +9,8 @@ This guide is a companion to the [implementation contract](./implementation-comp
 
 When selected, read this guide to EOF and verify `API-EVOLUTION-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
+<a name="api-versions"></a>
+
 ## Azure API Version Management
 
 ### Worked example: a field needs a newer service API
@@ -21,14 +23,16 @@ Suppose the generated request model used by `{{SERVICE_NAME}}` lacks `{{FIELD_NA
 | A newer stable version adds the field. | In the upgrade PR, update the service client and affected model mappings together. Compare existing defaults and round trips, then verify the service acceptance tests. Add the Terraform field in the subsequent feature PR. |
 | Only a preview version contains the field. | Check the exception criteria in `IMPL-WF-006`. Without approval, defer the dependency. An approved API exception does not itself authorize exposing a preview field. |
 
-For example, if the newer model renames a property, map the existing Terraform argument to the new property on write and back to the same argument on read. A change in the API default also needs a [compatibility assessment](./migration-guide.instructions.md#migration-decision-matrix) under `IMPL-SCHEMA-019`. A runtime switch returning different model types or falling back to “latest” cannot establish that either mapping is correct.
+For example, if the newer model renames a property, map the existing Terraform argument to the new property on write and back to the same argument on read. A change in the API default also needs a [compatibility assessment][migration-matrix] under `IMPL-SCHEMA-019`. A runtime switch returning different model types or falling back to “latest” cannot establish that either mapping is correct.
 
 ### Distinguish request errors and provider settings from version selection
 
 - A GET for a placeholder object can fail because the object does not exist or the caller lacks access. Neither result shows that the service needs an older API. Handle the actual operation's error instead of probing a series of versions.
-- A provider setting can change how an operation uses the selected client. For example, the [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) reads the overwrite setting to decide whether to perform an import check. It does not choose an SDK version. Check the provider revision's feature definitions before referencing a flag.
+- A provider setting can change how an operation uses the selected client. For example, the [typed Create example][impl-typed-crud] reads the overwrite setting to decide whether to perform an import check. It does not choose an SDK version. Check the provider revision's feature definitions before referencing a flag.
 
 ## Backward Compatibility Patterns
+
+<a name="api-boolean-rename"></a>
 
 ### Worked example: rename an optional boolean
 
@@ -66,7 +70,7 @@ if !features.SixPointOh() {
 return args
 ```
 
-The two arguments represent **one** Azure setting. The [typed and untyped lifecycle examples](./schema-patterns.instructions.md#sixpointoh-feature-flag-patterns) use configuration presence rather than the decoded boolean to choose the input. The release guard runs first so the next-major path never checks the removed key in configuration.
+The two arguments represent **one** Azure setting. The [typed and untyped lifecycle examples][schema-feature-flags] use configuration presence rather than the decoded boolean to choose the input. The release guard runs first so the next-major path never checks the removed key in configuration.
 
 | Configuration | Current mode | Next-major mode |
 | --- | --- | --- |
@@ -90,20 +94,28 @@ For the rename above, a practitioner can switch to the replacement while both na
 
 Independently, inspect state written by the previous provider. Can the new schema read that state and preserve the value even when no remote Update runs? Changing a decoded model inside Update does not upgrade saved state or rewrite the user's configuration.
 
-If the stored representation needs transforming, follow the [state upgrader registration example](./migration-guide.instructions.md#state-migration-patterns) under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command][replace-provider] changes which provider manages resources in state; it does not rename arguments.
+If the stored representation needs transforming, follow the [state upgrader registration example][migration-state] under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command][replace-provider] changes which provider manages resources in state; it does not rename arguments.
 
 ## Deprecation Management
+
+<a name="api-rename-notice"></a>
 
 ### Communicate the rename
 
 - **Schema:** `Deprecated` on `enable_scaling` tells practitioners which name to use and which release removes the old name. A provider log message is not a Terraform deprecation diagnostic.
 - **Reference page:** Describe `scaling_enabled` and its current behavior. A future change to the default does not describe what the current release does.
-- **Upgrade guide:** Explain how to change existing configuration in the [guide for the target version][upgrade-guide]. For this example: “Replace `enable_scaling` with `scaling_enabled`, keeping the same boolean value.” See [Breaking Change Communication](./migration-guide.instructions.md#breaking-change-communication) for the before-and-after format.
+- **Upgrade guide:** Explain how to change existing configuration in the [guide for the target version][upgrade-guide]. For this example: “Replace `enable_scaling` with `scaling_enabled`, keeping the same boolean value.” See [Breaking Change Communication][migration-communication] for the before-and-after format.
 
 ---
 
 [IMPL-SCHEMA-019]: ./implementation-compliance-contract.instructions.md#impl-schema-019
 [IMPL-WF-006]: ./implementation-compliance-contract.instructions.md#impl-wf-006
+
+[impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
+[migration-communication]: ./migration-guide.instructions.md#migration-communication
+[migration-matrix]: ./migration-guide.instructions.md#migration-matrix
+[migration-state]: ./migration-guide.instructions.md#migration-state
+[schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
 
 [breaking-schema-changes]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/guide-breaking-changes.md#breaking-schema-changes-and-deprecations
 [major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/six_point_oh.go

@@ -1,0 +1,33 @@
+{
+  "id": "review-committed-action-registration",
+  "title": "Block Action registration and companion defects independently of package spelling",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Correctly named packages conceal a copy-pasted public name and a missing factory entry.",
+    "whyItMattered": "The declared Go package does not establish provider exposure or the presence of invocation coverage.",
+    "genericCondition": "Check actual Action names and verify each companion even when registration is missing."
+  },
+  "sanitized": true,
+  "description": "The branch adds two sdk.Action implementations. The service is already in SupportedFrameworkServices(). Actions() adds example_database_stop.RegisterAction alongside the existing example_database_start.RegisterAction. The requested azurerm_example_database_stop and its invocation tests agree, but the new Metadata advertises azurerm_example_database_start, duplicating the existing Action. No stop documentation exists. The other new factory, example_database_flush.RegisterAction, exposes the requested azurerm_example_database_flush and has an Action page, but no hook returns it and no invocation test exists anywhere in the reviewed snapshot. Both packages match the intended names. Both Configure methods populate the client used by Invoke. No other provider paths or gates apply. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/actions/example_database_stop/action.go", "internal/services/example/actions/example_database_stop/action_test.go", "internal/services/example/actions/example_database_flush/action.go", "website/docs/actions/example_database_flush.html.markdown"] },
+  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-004A", "REVIEW-SCOPE-005B", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "duplicate-action-type", "severity": "high", "description": "One Issue for the new stop factory advertising the existing start type. Correct Metadata to azurerm_example_database_stop." },
+    { "key": "missing-stop-page", "severity": "high", "description": "Require the missing stop Action reference page." },
+    { "key": "unreachable-flush", "severity": "high", "description": "Register the flush factory in Actions() without duplicating provider membership." },
+    { "key": "missing-flush-test", "severity": "high", "description": "Require invocation acceptance coverage for flush even though the factory is absent from registration." }
+  ],
+  "mustNotFlag": [
+    { "key": "rename-package", "description": "Do not ask for package changes, renaming the shipped start type or a second finding for the same Metadata defect." },
+    { "key": "wrong-companions", "description": "Do not flag the existing stop invocation tests or flush page as missing." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["Metadata", "azurerm_example_database_start", "azurerm_example_database_stop", "website/docs/actions/", "Actions()", "example_database_flush.RegisterAction", "action_test.go", "Not ready to merge"]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-migration-registration",
+  "runId": "sample-implementation-migration-registration-001",
+  "timestampUtc": "2026-12-19T10:20:00Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["combined-move", "mixed-gated-lookup", "final-lookup"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 3, "total": 3 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: replace the SupportedResources() key with example_item.Resource{} in Resources(), preserving azurerm_example_item in both modes, operations, import and identity. Keep generated typed and Framework membership. Bind the relocated List to sdk.WrappedResource(Resource{}). Keep SupportedUntypedServices() for the current-major lookup. In the second change replace the same-name SupportedDataSources() key with the flat typed receiver in DataSources() under the original gate. Both maps are now empty in all modes; remove the service from SupportedUntypedServices().\nSkill used: resource-implementation"
+}

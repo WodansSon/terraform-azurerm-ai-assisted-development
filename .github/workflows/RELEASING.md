@@ -65,7 +65,7 @@ pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Validate
 pwsh -NoProfile -File ./tools/LoggyPad.ps1 -Preview -Version X.Y.Z
 ```
 
-Render the preview as Markdown and compare it with the [approved changelog layout](../../CONTRIBUTING.md#approved-changelog-layout). Check heading spacing, indentation and PR links. Empty sections are omitted.
+Render the preview as Markdown and compare it with the [approved changelog layout][changelog-layout]. Check heading spacing, indentation and PR links. Empty sections are omitted.
 
 Only after the checks above and explicit authorization to prepare the cut, replace `X.Y.Z` with the intended version (without `v`). This is **not** part of a dry run:
 
@@ -304,3 +304,5 @@ git tag -d v1.0.0
 git tag -a v1.0.1 -m "Release v1.0.1 - Critical fixes"
 git push origin v1.0.1
 ```
+
+[changelog-layout]: ../../CONTRIBUTING.md#changelog-layout

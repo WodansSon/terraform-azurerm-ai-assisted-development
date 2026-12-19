@@ -1,0 +1,29 @@
+{
+  "id": "review-committed-list-registration",
+  "title": "Distinguish a scoped List exception from uncertain support and broken registrations",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A single PR label skips CI for several managed resources with different List requirements.",
+    "whyItMattered": "An exception for one resource must not hide defects in other Lists.",
+    "genericCondition": "Two omitted Lists and two implemented Lists in a mixed service."
+  },
+  "sanitized": true,
+  "description": "The PR has list-not-supported. A HashiCorp maintainer explicitly grants it only for the new settings resource. The new rule resource also lacks a List: ListChildren returns several child types, but the API evidence does not establish whether rule IDs occur in the results. The service is in both ordinary service collections but not SupportedFrameworkServices(). It implements all five Framework hooks. ListResources() now returns two Lists. The first matches the existing untyped item's name and RegisterResource() constructor. The second names the typed widget correctly but ResourceFunc() wraps a different managed type with different state and identity schemas. All managed identities and other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_settings/resource.go", "internal/services/example/resources/example_rule/resource.go", "internal/services/example/registration.go", "internal/services/example/resources/example_item/list.go", "internal/services/example/resources/example_widget/list.go"] },
+  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-002", "IMPL-WF-002E", "REVIEW-SCOPE-005C", "REVIEW-SCOPE-005J", "REVIEW-CLASS-002C"],
+  "mustCatch": [
+    { "key": "ambiguous-children", "severity": "concern", "description": "Investigate whether ListChildren includes rule IDs and whether rules could be undiscoverable. Do not prescribe implementation or an exception yet." },
+    { "key": "unreachable-lists", "severity": "high", "description": "One Issue: add the service to SupportedFrameworkServices() so the existing ListResources() hook exposes both Lists. Keep both ordinary registrations." },
+    { "key": "wrong-widget-parent", "severity": "high", "description": "Issue: return the wrapped widget from ResourceFunc() for the correct state and identity schemas despite the matching Metadata name." }
+  ],
+  "mustNotFlag": [
+    { "key": "approved-settings", "description": "No missing List, query tests or List docs finding for settings. Do not extend its approval to the other types." },
+    { "key": "duplicate-or-convert", "description": "Do not convert item to typed, duplicate the shared membership finding or request exceptions for broken registrations." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["CONCERNS", "ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["ListChildren", "SupportedFrameworkServices()", "ResourceFunc()", "Not ready to merge"] }
+}

@@ -125,7 +125,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-evid-003"></a>
 
 ### IMPL-EVID-003: Establish what ran before diagnosing a provider failure
-- Rule: Before attributing observed behavior to a source change, identify the execution path, provider build, affected operation and failing phase. For a [local CLI reproduction](./troubleshooting-decision-trees.instructions.md#which-provider-ran), distinguish building, installing, selecting and actually starting the provider. A successful build, lock entry or version display alone does not identify the running binary.
+- Rule: Before attributing observed behavior to a source change, identify the execution path, provider build, affected operation and failing phase. For a [local CLI reproduction][troubleshoot-provider], distinguish building, installing, selecting and actually starting the provider. A successful build, lock entry or version display alone does not identify the running binary.
 - Rule: Compare the configured client, environment, identity, scope and operation where relevant (`IMPL-WF-006A`). A separate client succeeding does not prove the provider took the same path. Separate the observed failure from suspected causes. When evidence is insufficient, state what is unknown and the smallest safe check that distinguishes the alternatives. Do not change defaults, permissions or retry policy on a symptom alone.
 - Rule: Use only necessary, non-sensitive evidence (`IMPL-ERR-001`, `IMPL-CODE-002`). A troubleshooting example does not authorize running tests, changing state or making requests. Static review does not require a live reproduction.
 - **Provenance**: Local safeguard.
@@ -164,9 +164,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For implementation and review, resolve the Terraform kind and name through the owning service's registration to the declaring Go package and receiver. Follow that receiver across files for schema, model, operations, applicable identity, helpers and tests. A filename, typed method or sibling alone does not establish layout.
 - Rule: During maintenance, keep each resource or data source in its existing service-root or per-resource package. Adding a field, method, test or file does not create a new Terraform type. Do not migrate a package unless requested.
 - Rule: On revisions using the per-resource layout, place a new managed resource or an explicit migration to that layout in `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_NAME}}/` and register it from its service. A flat sibling is not a template for new work. On older revisions, follow the checkout's contributor guidance and registration evidence for both resources and data sources.
-- Rule: On revisions using the per-resource layout, put a new data source in `internal/services/{{SERVICE_NAME}}/resources/{{DATA_SOURCE_NAME}}/data_source.go`. Reuse the matching resource package if present. Otherwise create a [data-source-only package](./implementation-guide.instructions.md#typed-data-source-placement) without adding or moving a managed resource. Put acceptance tests alongside it in `data_source_test.go` unless a shared sequential suite owns the cases under `TEST-WF-008`.
+- Rule: On revisions using the per-resource layout, put a new data source in `internal/services/{{SERVICE_NAME}}/resources/{{DATA_SOURCE_NAME}}/data_source.go`. Reuse the matching resource package if present. Otherwise create a [data-source-only package][impl-data-sources] without adding or moving a managed resource. Put acceptance tests alongside it in `data_source_test.go` unless a shared sequential suite owns the cases under `TEST-WF-008`.
 - Rule: A small resource can start in `resource.go`. Review the implemented methods and applicable companions, not the number of files: do not require a file for every method or an Update file for a resource without Update. Splitting files does not change SDK, identity, import, state, or test obligations. If the registration, package or change intent cannot be established, state what evidence is missing rather than treating an example filename as a requirement.
-- Rule: For a [flat-to-package move](./migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move), compare the old and new registrations and behavior for the same Terraform type. Assess any behavioral change separately from the move. A package move alone is neither an SDK conversion nor a reason to require a state upgrader.
+- Rule: For a [flat-to-package move][migration-package-move], compare the old and new registrations and behavior for the same Terraform type. Assess any behavioral change separately from the move. A package move alone is neither an SDK conversion nor a reason to require a state upgrader.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream [`high-level-overview.md`][high-level-overview] distinguishes the service-root layout from per-resource packages and describes the responsibilities of the files in each resource package.
@@ -176,11 +176,11 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-001c"></a>
 
 ### IMPL-WF-001C: Give shared behavior one implementation
-- Rule: Match each [expand and flatten mapping](./implementation-guide.instructions.md#expandflatten-function-patterns) to the caller's actual values, the Azure SDK fields, and the final state writer. Distinguish a decoded model field from direct Plugin SDK `ResourceData` access, even within a typed resource. Check the resulting request and state for all applicable elements and meaningful zero values, including before and after a migration. A successful conversion alone does not prove parity.
-- Rule: For [mixed state writes](./implementation-guide.instructions.md#mixed-state-writes), trace each key through direct setters and the active model tags in execution order. Propagate write errors and verify the final value, including when the API stops returning a property.
+- Rule: Match each [expand and flatten mapping][impl-mapping] to the caller's actual values, the Azure SDK fields, and the final state writer. Distinguish a decoded model field from direct Plugin SDK `ResourceData` access, even within a typed resource. Check the resulting request and state for all applicable elements and meaningful zero values, including before and after a migration. A successful conversion alone does not prove parity.
+- Rule: For [mixed state writes][impl-state-writes], trace each key through direct setters and the active model tags in execution order. Propagate write errors and verify the final value, including when the API stops returning a property.
 - Rule: Before adding, changing or moving a transformation, trace its callers and look for an existing implementation. Compare the inputs, defaults, handling of absent and empty values, errors and required request or state output. Reuse one implementation for equivalent behavior. Share only the common part when callers differ; keep lifecycle decisions such as whether to send a reset with the caller. Do not infer equivalence from names or similar code. If the required behavior is unclear, identify the missing evidence before consolidating.
 - Rule: Within a resource package, use the same expander for equivalent Create and Update mappings and the same flattener for resource Read and List state. Reuse compatible mappings for data sources without imposing managed-state semantics on lookups. For callers in different packages, check existing service helpers first. Use a common package both can import without a cycle, not a dependency from a resource on its registering service.
-- Rule: When authoring a new split resource or explicitly migrating to the split layout under `IMPL-WF-001B`, follow these [helper placement conventions](./implementation-guide.instructions.md#helper-ownership-in-a-split-package): keep single-operation helpers with that operation, use `r_expand.go` and `r_flatten.go` for shared resource-package mappings, keep the typed `CustomizeDiff()` method in `r_schema.go` and put extracted diff helpers in `r_customizediff.go`. Keep simple checks inline and apply `IMPL-SCHEMA-005` to field validators. Do not create empty files or forwarding wrappers.
+- Rule: When authoring a new split resource or explicitly migrating to the split layout under `IMPL-WF-001B`, follow these [helper placement conventions][impl-helpers]: keep single-operation helpers with that operation, use `r_expand.go` and `r_flatten.go` for shared resource-package mappings, keep the typed `CustomizeDiff()` method in `r_schema.go` and put extracted diff helpers in `r_customizediff.go`. Keep simple checks inline and apply `IMPL-SCHEMA-005` to field validators. Do not create empty files or forwarding wrappers.
 - Rule: A small scaffold may stay in `resource.go`. During maintenance, preserve established placement and reuse the existing owner rather than copying it or moving unrelated code. These are authoring defaults, not merge requirements. For review, assess the behavior and risk under `REVIEW-SCOPE-005`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -191,13 +191,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-001d"></a>
 
 ### IMPL-WF-001D: Verify provider registration for each exposed operation
-- Rule: For each added, moved or changed registration, trace the public kind and name through the checkout's [provider and service registrations](./implementation-guide.instructions.md#provider-registration) to the intended operation under `IMPL-WF-001A`. Check every supported mode affected by the change. Preserve existing entries unless intentionally removed. An interface assertion, factory or service method alone does not expose a type.
+- Rule: For each added, moved or changed registration, trace the public kind and name through the checkout's [provider and service registrations][impl-registration] to the intended operation under `IMPL-WF-001A`. Check every supported mode affected by the change. Preserve existing entries unless intentionally removed. An interface assertion, factory or service method alone does not expose a type.
 - Rule: Check typed and untyped services independently, including generated entries. A service can contribute to both, but the same managed resource key or the same data source key cannot be registered twice in one mode. The two kinds have separate namespaces.
-- Rule: For a new ordinary managed resource or data source in an existing service, add the typed receiver to `Resources()` or `DataSources()` respectively. If `SupportedTypedServices()` does not already return the service, complete `sdk.TypedServiceRegistration` on its existing registration and add it to the typed service list. Reuse handwritten or generated membership. Keep the untyped service registration while any untyped resource or data source remains.
+- Rule: For a new or converted ordinary managed resource or data source in an existing service, add the typed receiver to `Resources()` or `DataSources()` respectively. If `SupportedTypedServices()` does not already return the service, complete `sdk.TypedServiceRegistration` on its existing registration and add it to the typed service list. Reuse handwritten or generated membership.
+- Rule: For an [SDK or layout migration][migration-registration], preserve each public kind and name exactly once in every mode that supported it. A layout move changes the receiver or factory path, not its collection. An SDK conversion replaces the corresponding untyped map entry with the typed receiver under the same Terraform name. Apply both steps for a combined migration. Preserve supported operations, import, identity and existing List bindings (`IMPL-WF-002E`). Assess intentional behavior changes separately.
+- Rule: Keep the service in `SupportedUntypedServices()` while any untyped resource or data source remains in any supported mode. Reconcile both maps with the original registrations first: restore accidentally dropped entries. When the migration converts the last untyped type and both effective maps are empty, remove the service from `SupportedUntypedServices()` without disturbing typed or Framework membership. Explicit empty CI-only registration is not a migration.
 - Rule: Check Framework service membership independently for List, ephemeral resources, Actions and any Framework wrappers. Verify the entry returned by the matching hook, not just that the hook exists. Follow provider-defined functions directly through the provider's `Functions()` instead (`IMPL-WF-005`).
 - Rule: When a feature or resource needs a new service API, onboard the API in a separate PR first. Complete the typed service registration and configured client wiring (`IMPL-WF-006A`) without exposing the new Terraform functionality. Start the feature PR after onboarding merges. For an existing service API version upgrade, apply `IMPL-WF-006`. Do not require an onboarding PR when the required API is already available.
-- Rule: For a new service, supply the service name and website categories. Check the checkout's label interface and mapping separately; do not assume one label per service. If the task is explicitly limited to [empty registration for TeamCity](./implementation-guide.instructions.md#new-service-registration-and-teamcity), leave the operation lists empty. Do not require an API client for registration alone or treat that step as completed API onboarding.
-- Rule: Regenerate with `make generate` during authorized authoring and include affected client accessors and service outputs. Derive them from the actual generator inputs; do not hand-edit generated files or demand a diff for unchanged outputs. Even for empty registration, verify the generated TeamCity package key and display name. Add a test configuration override under that key only when a verified service constraint requires different defaults.
+- Rule: For a new service, supply the service name and website categories. Check the checkout's label interface and mapping separately; do not assume one label per service. If the task is explicitly limited to [empty registration for TeamCity][impl-new-service], leave the operation lists empty. Do not require an API client for registration alone or treat that step as completed API onboarding.
+- Rule: Trace [generation inputs and outputs][impl-generation] through the target revision's build targets, directives and generators. Distinguish generated registrations consumed as inputs from files the command writes. Preserve each required directive or its verified replacement. Correct the owning input, never hand-edit generated output. If ownership is uncertain, report what remains unverified rather than guessing a command.
+- Rule: During authorized authoring, regenerate when an input changes. Run `make generate` for the inputs it owns. Stop before cleanup if it would overwrite existing work. Verify affected additions, modifications and removals against the starting state, including untracked outputs and rewritten directives. Do not require a diff for correct outputs or stage files automatically. If generation fails or cannot run, report the failure or limitation and outstanding verification; do not claim completion from partial output.
+- Rule: Check the effective typed and untyped registrations against each service output, accounting for shared labels, name matching, deduplication and generator exclusions. Even for empty registration, verify the applicable TeamCity package key and display name. Add a test configuration override under that key only when a verified service constraint requires different defaults.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [`guide-new-resource.md`][guide-new-resource] (Step 7) and [`guide-new-data-source.md`][guide-new-data-source] (Step 5) cover adding typed registration to an existing service and registering it with the provider.
@@ -205,17 +209,20 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - [`guide-opening-a-pr.md`][guide-opening-a-pr] recommends separating SDK upgrades from features. The toolkit applies maintainer feedback to first-time API onboarding as well, so the dependency and the Terraform behavior can be reviewed separately.
   - [Empty registration for CI][empty-service-registration] enabled testing before feature work merged. [TeamCity][teamcity-project] iterates the generated services and falls back to defaults. Its [configuration test][teamcity-configuration-test] rejects unknown override keys.
   - The [service lists][service-lists] feed the [Plugin SDK provider][plugin-sdk-provider] and [Framework provider][framework-provider] separately. The [label interfaces][label-interfaces] are optional; the [service generator][service-generator] determines the outputs.
+  - An [SDK conversion][migration-sdk-example] switched one resource before a [package move][migration-layout-example] relocated both typed and untyped implementations. [`guide-breaking-changes.md`][guide-breaking-changes] illustrates conditional registration. Removing the final empty untyped membership is a toolkit safeguard, not an upstream requirement.
+  - The [generation targets][generation-targets] remove selected files before running the client, service and provider directives. [PR CI][generation-check] runs `make gencheck`, which regenerates before comparing tracked changes. The [client generator][client-generator] consumes aggregate fields; [generated typed membership][generation-membership] feeds the service lists.
+  - [`guide-resource-identity.md`][guide-resource-identity] explains directive rewrites. For legacy ID directives in [`guide-resource-ids.md`][guide-resource-ids], the [ID generator][generation-ids] also emits validator tests.
 
 <a name="impl-wf-002"></a>
 
-### IMPL-WF-002: New resources must include resource identity and list-resource planning
-- Rule: For new managed resources, plan and implement Resource Identity (`IMPL-WF-002C`, `IMPL-WF-002D`) and, by default, a corresponding list resource. Identity is a prerequisite for listing. A list exception does not waive identity.
-- Rule: If a new resource genuinely cannot support listing because no list API exists or the upstream provider workflow allows an exception, do not silently omit the list resource; explain the reason and use the maintainer-reviewed exception path instead.
-- Rule: Treat the upstream `allow-without-list` and `list-not-supported` labels as exception handling, not as the default workflow.
+### IMPL-WF-002: Require Resource Identity and a List resource for new managed resources
+- Rule: For each new managed resource, implement Resource Identity (`IMPL-WF-002C`, `IMPL-WF-002D`) before listing. A List exception never waives identity.
+- Rule: Unless HashiCorp has granted an exception for this resource, implement and register its List with query tests and documentation whenever the target API can [enumerate these objects][impl-list-support]. Verify the operation's scope and returned IDs against the managed resource. A method name, a singleton name or the absence of a subscription-wide operation is not decisive.
+- Rule: If no operation can enumerate this resource, explain the verified limitation to the contributor. Recommend stating the reason in the PR description and asking a HashiCorp maintainer for `list-not-supported` or `allow-without-list`. Do not invent a List or grant the exception yourself. If capability is unresolved, identify the evidence needed rather than assuming support or an exemption.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] Step 5 and Step 6 says Resource Identity and List Resource implementations are mandatory for all new resources
-  - [`guide-list-resource.md`][guide-list-resource] describes the `list-not-supported` exception. The [filename check][list-filename-check] targets `*_resource.go` and `*_resource_list.go`; it does not establish coverage of a [split list implementation][split-list].
+  - [`guide-list-resource.md`][guide-list-resource] describes the `list-not-supported` exception. The [PR workflow][list-exception-labels] accepts either label. The [filename check][list-filename-check] targets `*_resource.go` and `*_resource_list.go`; it does not establish coverage of a [split list implementation][split-list].
 
 <a name="impl-wf-002a"></a>
 
@@ -240,7 +247,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-002c"></a>
 
 ### IMPL-WF-002C: Persist Resource Identity during Create and Read
-- Rule: For identity-enabled managed resources, check early persistence, successful Create and successful Read separately. When using a [create callback](./implementation-guide.instructions.md#callback-based-create-pattern-for-resource-identity), use `metadata.SetIDAndIdentityCallback(&id)` or `sdk.SetIDAndIdentityCallback(meta, &id, d)` for the default identity, or the equivalent for the declared identity type. Preserve the provider's early-persistence setting. An ID-only callback is insufficient; an optional callback can be nil.
+- Rule: For identity-enabled managed resources, check early persistence, successful Create and successful Read separately. When using a [create callback][impl-callback-identity], use `metadata.SetIDAndIdentityCallback(&id)` or `sdk.SetIDAndIdentityCallback(meta, &id, d)` for the default identity, or the equivalent for the declared identity type. Preserve the provider's early-persistence setting. An ID-only callback is insufficient; an optional callback can be nil.
 - Rule: On successful creation, set the Terraform ID and immediately write the matching identity with `pluginsdk.SetResourceIdentityData` before any fallible follow-up or Read. This applies with or without a callback. Verify both settings before crediting an equivalent helper. Do not wait for Read to supply missing Create identity.
 - Rule: On Read of an existing object, including refresh after import, populate identity from the matching typed ID. Trace any shared flattener through the final state write and List result encoding where applicable. Propagate identity errors. Do not populate identity for a not-found object removed from state.
 - **Provenance**: Published upstream standard.
@@ -251,9 +258,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-WF-002D: Match the identity schema, importer and generated coverage
 - Rule: For new or changed Resource Identity, establish the actual ID type and supported segments from the registered resource. The current contributor guide excludes `commonids.CompositeResourceID` and custom IDs outside `commonids` and the resource-manager SDK from generator support. Check the target revision and explain a verified inability to implement identity in the PR. Failed test inference alone does not establish that exception.
-- Rule: For a [typed resource](./implementation-guide.instructions.md#resource-identity-wiring), implement `sdk.ResourceWithIdentity` with an `Identity()` pointer matching the validated ID. Check how the wrapper builds the schema and importer. For untyped resources, use the same ID in `pluginsdk.GenerateIdentitySchema` and `pluginsdk.ImporterValidatingIdentity` or its `Then` variant. Preserve custom import checks for both ID and identity imports.
+- Rule: For a [typed resource][impl-identity], implement `sdk.ResourceWithIdentity` with an `Identity()` pointer matching the validated ID. Check how the wrapper builds the schema and importer. For untyped resources, use the same ID in `pluginsdk.GenerateIdentitySchema` and `pluginsdk.ImporterValidatingIdentity` or its `Then` variant. Preserve custom import checks for both ID and identity imports.
 - Rule: Match the identity type across declaration, import, callback, Create, Read and any List results. For a virtual identity inherited entirely from the parent, verify the parent's keys under `pluginsdk.ResourceTypeForIdentityVirtual`. A child with its own ID or tests hosted in a parent package is not virtual on that evidence alone.
-- Rule: Compare the effective identity schema with [generated identity coverage](./testing-guidelines.instructions.md#generated-resource-identity-tests) under `TEST-PATTERN-019` in the [testing contract](./testing-compliance-contract.instructions.md). Test generator flags do not change the runtime schema or satisfy `IMPL-WF-002C`.
+- Rule: Compare the effective identity schema with [generated identity coverage][tests-identity] under `TEST-PATTERN-019` in the [testing contract](./testing-compliance-contract.instructions.md). Test generator flags do not change the runtime schema or satisfy `IMPL-WF-002C`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`guide-resource-identity.md`][guide-resource-identity] describes both implementations, generator limitations and virtual identities. The [typed wrapper][identity-wrapper] and [importer][typed-importer] show both import paths. Compare the [runtime segment mapping][identity-segments] with a [virtual identity override][virtual-identity].
@@ -261,8 +268,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-002e"></a>
 
 ### IMPL-WF-002E: Match List queries to the managed resource and Azure scope
-- Rule: For new and changed Lists, verify `Metadata` names the registered managed resource and `ResourceFunc()` supplies that resource's schema and identity schema. Check registration under `IMPL-WF-001D` separately.
-- Rule: Choose the [query schema](./implementation-guide.instructions.md#list-query-scope) from the actual enumeration operations, not the depth of the ID. For parent-only listing, require and parse the immediate parent ID, list directly beneath it and omit `subscription_id` and `resource_group_name`. For subscription and group listing, honor the provider subscription, explicit override and group restriction. Expose only supported scopes and apply every advertised filter.
+- Rule: When adding or changing a List or migrating its parent, verify `Metadata` names the registered managed resource and `ResourceFunc()` supplies that resource's schema and identity schema. Check registration under `IMPL-WF-001D` separately.
+- Rule: Choose the [query schema][impl-list-scope] from the actual enumeration operations, not the depth of the ID. For parent-only listing, require and parse the immediate parent ID, list directly beneath it and omit `subscription_id` and `resource_group_name`. For subscription and group listing, honor the provider subscription, explicit override and group restriction. Expose only supported scopes and apply every advertised filter.
 - Rule: Trace each result through ID parsing (`IMPL-SCHEMA-006`), shared Read mapping (`IMPL-WF-001C`), identity and encoding. Return the correct identity and the resource state promised by the query. If a summary omits needed values, obtain them before encoding. Apply `IMPL-WF-010` to pagination, deferred requests, diagnostics and early termination.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -283,28 +290,40 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-004"></a>
 
 ### IMPL-WF-004: Ephemeral resources must follow the framework ephemeral pattern
-- Rule: Use `sdk.EphemeralResource` in the owning service's established layout. Follow the ephemeral factory to its implementation, whether in the service package or a resource subpackage.
-- Rule: Ephemeral resources should use `Metadata`, `Configure`, `Schema`, and `Open` rather than CRUD lifecycle methods.
-- Rule: Verify the `Registration.EphemeralResources()` factory through `IMPL-WF-001D`.
+- Rule: Implement `sdk.EphemeralResource` in the owning service's established layout, whether in the service package or a resource subpackage. AzureRM requires `Metadata`, `Configure`, `Schema` and `Open`, not managed CRUD. Add `Renew` or `Close` only when the operation needs renewal or cleanup respectively.
+- Rule: Under `IMPL-WF-001D`, register the [ephemeral factory][impl-ephemeral] in `Registration.EphemeralResources()`, not its result. `Metadata` must set `TypeName` to the intended Terraform type. Reject empty names and duplicate ephemeral names across all services in the same provider mode. A managed resource or data source with the same name is not a duplicate.
+- Rule: Configure the receiver that runs `Open`. When `Open` needs an Azure client, trace the provider data through `Configure` to the configured operation client under `IMPL-WF-006A`.
 - Rule: Include `website/docs/ephemeral-resources/` documentation and acceptance tests alongside the implementation under `TEST-WF-004`.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/sdk/ephemeral_resource.go`
-  - The [service registration][ephemeral-registration] references the [factory in the resource package][ephemeral-factory].
-  - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/key_vault_secret.html.markdown`
+  - The [AzureRM interface][ephemeral-sdk] requires configuration. The Framework [indexes factories by type name][ephemeral-names] and [configures the instance before opening it][ephemeral-open].
+  - The [service registration][ephemeral-registration] references the [factory in the resource package][ephemeral-factory]. The [ephemeral reference page][ephemeral-docs] documents that type.
+
+<a name="impl-wf-004a"></a>
+
+### IMPL-WF-004A: Register Actions by their public Terraform type
+- Rule: For a new Action, create a dedicated `actions/{{ACTION_NAME}}/` package in the owning service. As a toolkit naming convention, use the intended Terraform type with only the leading `azurerm_` removed for both the directory and Go package. Preserve word order. Keep existing package names during maintenance. Never rename a public type to match a package.
+- Rule: Under `IMPL-WF-001D`, return the [Action factory][impl-actions] from `Registration.Actions()`, not its result. `Metadata` must set `TypeName` to the intended nonempty Terraform type, unique among all Actions in the same provider mode. Resolve the exposed name from `Metadata`, not the package or filename.
+- Rule: Implement `sdk.Action` with `Metadata`, `Schema`, `Configure` and `Invoke`. Configure the receiver that runs `Invoke` and verify any required operation client under `IMPL-WF-006A`. `ModifyPlan`, `ValidateConfig` and `ConfigValidators` are optional.
+- Rule: Include invocation acceptance tests alongside each new Action and a page under `website/docs/actions/`. Gate tests on the Terraform features used by the invocation, not just the minimum version supporting Actions.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - The [service registration][action-registration] returns an [Action factory][action-invoke]. The [AzureRM interface][action-sdk] adds configuration to the [Framework interface][action-interface]. The Framework [indexes Actions by type][action-names] and [configures the receiver before invocation][action-configure].
+  - [Existing package and type names can differ][action-package]. Exact matching for new packages is a toolkit convention, not a published HashiCorp requirement.
+  - Compare the [Action reference page][action-docs] and [Terraform 1.14 invocation tests][action-tests] with [tests requiring Terraform 1.16 features][action-trigger-tests].
 
 <a name="impl-wf-005"></a>
 
 ### IMPL-WF-005: Provider-defined functions must follow the internal provider-function pattern
-- Rule: Implement provider-defined functions under `internal/provider/function/` using the `terraform-plugin-framework/function.Function` pattern.
-- Rule: Register the factory under `IMPL-WF-001D`. Set the function name in `Metadata`, declare parameters and the return type in `Definition`, and implement that signature in `Run`.
-- Rule: Treat `website/docs/functions/` docs and `internal/provider/function/*_test.go` coverage as the required companions for a new provider-defined function.
+- Rule: Implement `function.Function` in `package function` under `internal/provider/function/`. For a new function, use the unqualified Terraform name for `{{FUNCTION_NAME}}.go` and `{{FUNCTION_NAME}}_test.go`. Use its Go form for the `{{NAME}}Function` receiver and `New{{NAME}}Function` factory, preserving initialisms such as `ID`. This is a toolkit naming convention. Preserve existing filenames during maintenance.
+- Rule: Under `IMPL-WF-001D`, add the [factory][impl-functions] directly to the Framework provider's `Functions()`, not a service hook. Set `Metadata`'s `Name` to the intended nonempty name, unique among registered functions. Do not include `azurerm_` or `provider::azurerm::`. The latter belongs only in Terraform calls.
+- Rule: Declare ordered parameters and the return type in `Definition`. In `Run`, read the arguments in that order and return the declared shape. Propagate decoding, evaluation and result-setting failures through `response.Error` as `*function.FuncError`. Stop on failure.
+- Rule: Keep evaluation pure. Identical inputs must produce the same result without provider configuration, authentication, remote calls or external side effects. This applies to helpers too.
+- Rule: For each new function, document the public signature in `website/docs/functions/{{FUNCTION_NAME}}.html.markdown` and prove the result of the Terraform call with Framework unit tests under `TEST-WF-005`.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/parse_resource_id.go`
-  - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/normalise_resource_id.go`
-  - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/functions/parse_resource_id.html.markdown`
-  - Upstream provider docs in `hashicorp/terraform-provider-azurerm/website/docs/functions/normalise_resource_id.html.markdown`
+  - The [provider registry][function-registry] returns factories. The Framework [checks names][function-names] from [unqualified metadata][function-metadata] and defines [pure calls and function errors][function-contract].
+  - Compare the [string result][function-normalise] and [object result][function-parse] with their [string][function-normalise-docs] and [object][function-parse-docs] reference pages. The [unit tests][function-tests] exercise the registered function through Terraform.
 
 <a name="impl-wf-006"></a>
 
@@ -321,19 +340,23 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-WF-006A: Select the Azure SDK and configured operation client
 - Rule: Decide the Azure client independently of the Terraform SDK (`IMPL-WF-001A`) and ARM version (`IMPL-WF-006`). Identify the target plane, endpoint and operation. Use `hashicorp/go-azure-sdk` for new ARM work and supported data plane operations. Check Giovanni for Azure Storage data plane operations, not account management. Verify any other service-specific client against the checkout; do not infer support from a sibling.
 - Rule: Do not build new functionality on the older autorest-based Microsoft Azure SDK for Go. Migrate a resource using it before adding fields. This is not a mandate to migrate an unrelated service, change Terraform SDKs or replace a client solely for a maintenance fix. Trace the operation, not just an auth import.
-- Rule: Reuse the [configured service client](./implementation-guide.instructions.md#client-management-pattern) or its endpoint-specific factory. For a missing operation client, wire the service builder with the configured environment and correct authorizer and propagate construction failures. Check that the provider supplies it through the actual callback or Framework configuration path. Do not assume an ARM endpoint or authorizer works for a data plane.
-- Rule: Keep `internal/sdk`, `internal/preflight` and service implementations free of direct and transitive imports of the aggregate `internal/clients` package. Use the generated service accessor and narrow account, feature and timeout helpers. Check the revision's dependency and concrete-type restrictions separately, including test scope and explicit exceptions. A subpackage is not the aggregate package.
+- Rule: Reuse the [configured client][impl-clients] or endpoint-specific factory that owns the operation, even when another service supplies it. Follow the callback or Framework receiver through the generated service accessor and aggregate getter to the initialized field. Select the accessor by the operation it exposes, not by the directory, `AutoClient` type or an assumed `From` spelling. Preserve a directly returned SDK client without adding a wrapper.
+- Rule: If an operation client is missing, extend its owning service builder or factory with the configured environment, endpoint and authorizer for that plane. Do not assume ARM settings work for a data plane. Propagate every construction error the actual signature returns.
+- Rule: Reuse existing aggregate wiring when it already supplies the service client. For a new handwritten registration, add the import, `Client` field and constructor assignment in `Build`. For generated registration, follow `Build` into `buildAutoClients` and preserve generated ownership. Verify initialization and both generated accessor files independently under `IMPL-WF-001D`; a getter alone does not initialize a client.
+- Rule: Keep `internal/sdk`, `internal/preflight` and service implementations free of direct and transitive imports of the aggregate `internal/clients` package. Use narrow account, feature and timeout helpers. Check the revision's dependency and concrete-type restrictions separately, including test scope and explicit exceptions. A subpackage is not the aggregate package.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`high-level-overview.md`][high-level-overview] distinguishes Terraform implementations from `Interaction with Azure`. [`best-practices.md`][best-practices] covers `Client & Package Dependencies`; see [AZG014 and AZG015][client-lint].
   - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] show client configuration and access. Use the checkout's [client options][client-options] for exact field names.
+  - [`guide-new-service-package.md`][guide-new-service-package] requires client registration and generation. The provider's [aggregate builder][client-builder] calls the [generated builder][client-generated-builder]. The [accessor generator][client-generator] reads both field sets and uses the builder assignment to locate the local package for an [external SDK type][client-direct-sdk].
+  - The checkout illustrates [two accessors in one package][client-accessors], [ordinary `From` returning `AutoClient`][client-single-accessor], a [single-result constructor][client-single-result] and [operation-specific data plane authorization][client-data-plane]. These are supported shapes, not universal constructor or naming requirements.
 
 <a name="impl-wf-007"></a>
 
 ### IMPL-WF-007: Preserve operation deadlines and polling behavior
-- Rule: Trace the request and its completion condition in the checkout's client. Distinguish a [request retry](./error-patterns.instructions.md#request-retries-and-polling) from waiting for an accepted operation. A 429 alone does not justify a custom poller. Do not resubmit an accepted write to check its status.
+- Rule: Trace the request and its completion condition in the checkout's client. Distinguish a [request retry][errors-retries] from waiting for an accepted operation. A 429 alone does not justify a custom poller. Do not resubmit an accepted write to check its status.
 - Rule: Check the request error first. If the helper already waits for completion, do not poll for that same condition again. Use an existing SDK poller directly. For a service `pollers.PollerType`, use `pollers.NewPoller` unless the operation requires a different error policy. Verify which errors are retryable before enabling or removing retries. Call the resulting poller's `PollUntilDone(ctx)` method and propagate its error.
-- Rule: Preserve the [operation context](./error-patterns.instructions.md#timeout-error-handling), including its deadline and cancellation, through the request and polling. If a separate check has a shorter budget, keep it within the operation deadline. Do not restart the operation timeout after the request.
+- Rule: Preserve the [operation context][errors-timeouts], including its deadline and cancellation, through the request and polling. If a separate check has a shorter budget, keep it within the operation deadline. Do not restart the operation timeout after the request.
 - Rule: Establish the service's pending, successful, failed and cancelled outcomes before mapping them. A terminal failure or cancellation must surface as an error, not as pending or success. For a migration, preserve the initial delay, subsequent intervals, timeout budget, completion criteria and error behavior. If parity is unclear or requires a behavior change, identify the gap and obtain approval before changing it.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -345,7 +368,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-WF-008: Preserve fresh observations when reusing lookup results
 - Rule: Reuse a response only where the caller can use the same snapshot. Do not substitute a cached model or cached absence for a required current observation during refresh, import, a data source lookup, an existence check, a read-modify-write update, or polling. Preserve the operation's handling of absence and other errors. An unexpired entry alone does not establish freshness.
-- Rule: Before [caching across calls](./performance-optimization.instructions.md#caching-strategies), identify which callers can share the result, what can change it, and how each caller obtains sufficiently current data. Account for the configured client, request scope, and concurrent or external changes where relevant. If freshness or isolation cannot be established, use the authoritative lookup.
+- Rule: Before [caching across calls][perf-caching], identify which callers can share the result, what can change it, and how each caller obtains sufficiently current data. Account for the configured client, request scope, and concurrent or external changes where relevant. If freshness or isolation cannot be established, use the authoritative lookup.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] distinguish managed Read from a data source lookup on not-found. [`best-practices.md`][best-practices] starts a PUT update from the existing remote object.
@@ -357,7 +380,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-WF-009: Establish ownership before ordering operations
 - Rule: Trace each object, setting, or association to its Terraform owner (`IMPL-WF-001A`). For new functionality, weigh independent identity and lifecycle, API operations, permissions, and team boundaries. An Azure child path alone does not decide whether to inline or separate it. If ownership is unclear, ask a maintainer before choosing.
 - Rule: Leave creation and destruction of separately managed resources to Terraform's dependency graph. Trace both expression references and the HCL `depends_on` meta-argument. Prefer references where they express the dependency; use `depends_on` for verified hidden dependencies. Neither transfers ownership.
-- Rule: Within one operation, [sequence the API calls](./performance-optimization.instructions.md#resource-dependency-optimization) it owns so each prerequisite succeeds before dependent work starts (`IMPL-WF-007`). Do not assume calls are safe to parallelize just because their Terraform resources share no ordering edge.
+- Rule: Within one operation, [sequence the API calls][perf-dependencies] it owns so each prerequisite succeeds before dependent work starts (`IMPL-WF-007`). Do not assume calls are safe to parallelize just because their Terraform resources share no ordering edge.
 - Rule: Where inline and standalone management are both supported, preserve externally managed settings when the inline configuration is absent. Check explicit removal separately against the target schema and plan. For writers sharing a remote object, verify that each changes only what it owns, including on detach. Account for overlapping reads and writes under `IMPL-WF-008` and `IMPL-PATCH-002`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -367,7 +390,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-010"></a>
 
 ### IMPL-WF-010: Preserve results and errors across pages and streams
-- Rule: Trace the [reader or pager](./performance-optimization.instructions.md#memory-efficient-data-processing) through the configured client to the caller. Preserve the requested scope, filters, and result limits. Process each required item once, including valid final data. Follow the actual continuation and error contract. Do not report a failed or cancelled enumeration as a successful empty or partial result.
+- Rule: Trace the [reader or pager][perf-memory] through the configured client to the caller. Preserve the requested scope, filters, and result limits. Process each required item once, including valid final data. Follow the actual continuation and error contract. Do not report a failed or cancelled enumeration as a successful empty or partial result.
 - Rule: For a Terraform List iterator, stop when `push` returns false. Report a fatal iteration error through a diagnostic result and return. Keep API calls within the operation deadline (`IMPL-WF-007`). If the wrapper cancels its context before iteration, capture its deadline before returning and use a new context with that same deadline for deferred requests. Do not detach ordinary requests from a live operation context.
 - Rule: Before recommending a memory optimization, distinguish what the client buffers from what Terraform needs to retain. Base tuning such as forced garbage collection on measurements of the affected workload, not a fixed item count.
 - **Provenance**: Local safeguard.
@@ -379,7 +402,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-WF-011: Preserve operation behavior when scheduling work
 - Rule: This rule covers work inside a provider operation. For competing acceptance tests use `TEST-WF-008` in the [testing contract][TEST-WF-008]. A worker limit cannot serialize separate tests.
-- Rule: Before introducing [parallel work](./performance-optimization.instructions.md#parallel-processing-patterns) or [batching](./performance-optimization.instructions.md#large-scale-resource-management), establish independence under `IMPL-WF-009`, client and result ownership, required ordering and the caller's failure policy. Preserve required results and errors. Do not turn an all-items operation into a first-error operation or publish partial success on failure.
+- Rule: Before introducing [parallel work][perf-parallelism] or [batching][perf-scale], establish independence under `IMPL-WF-009`, client and result ownership, required ordering and the caller's failure policy. Preserve required results and errors. Do not turn an all-items operation into a first-error operation or publish partial success on failure.
 - Rule: Trace admission, in-flight work, waits and return under `IMPL-WF-007`. Stop starting requests on observed cancellation, propagate the operation context, join started workers before returning and preserve the triggering failure. Do not let cancelled or unfinished work appear successful.
 - Rule: Distinguish worker count, simultaneous requests, request rate and Terraform graph parallelism. Verify what a limit actually bounds. Base limits and delays on the target operation, not sample constants. A delay required only between batches must not extend the final batch.
 - **Provenance**: Local safeguard.
@@ -393,13 +416,13 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-SCHEMA-001: Schema requirements must match real behavior
 - Rule: `Required`, `Optional`, `Computed`, and validation behavior must reflect real API requirements and established provider conventions.
 - Rule: Do not change requiredness, defaults, or accepted values without evidence. An organization's policy alone does not establish a provider requirement. Check the effect on existing resources, including replacement, before introducing a default or narrowing validation (`IMPL-SCHEMA-019`).
-- Rule: For [compliance controls](./security-compliance.instructions.md#compliance-validation), validate the target operation's supported settings and prerequisites. Distinguish a configured control from an assessment result. Preserve the reported status and its scope without inferring broader compliance or noncompliance.
-- Rule: For [encryption and TLS settings](./security-compliance.instructions.md#encryption-and-data-protection), distinguish a service guarantee, a provider default, and an explicit user choice for each layer and operation.
-- Rule: For [network inputs](./security-compliance.instructions.md#network-security), verify the accepted schemes, address forms, and port syntax for each field before selecting a validator. Distinguish what a rule matches from what it does. A source prefix alone does not establish that a rule grants access.
-- Rule: For [location and data placement](./security-compliance.instructions.md#data-residency-and-sovereignty), distinguish deployment location, configured replicas, backup settings, and service-reported locations where applicable. Enforce only verified constraints for the target service, operation, and Azure environment. Normalizing or validating a location name does not establish service availability, data residency, or sovereignty.
-- Rule: For [path inputs](./security-compliance.instructions.md#path-traversal-prevention), trace the consumer before choosing validation. Preserve supported local file paths and use the service's syntax for remote names. If local file access must stay within a designated directory, enforce that boundary at the file operation on the supported platforms. A string check alone does not establish filesystem containment.
+- Rule: For [compliance controls][security-compliance-checks], validate the target operation's supported settings and prerequisites. Distinguish a configured control from an assessment result. Preserve the reported status and its scope without inferring broader compliance or noncompliance.
+- Rule: For [encryption and TLS settings][security-encryption], distinguish a service guarantee, a provider default, and an explicit user choice for each layer and operation.
+- Rule: For [network inputs][security-network], verify the accepted schemes, address forms, and port syntax for each field before selecting a validator. Distinguish what a rule matches from what it does. A source prefix alone does not establish that a rule grants access.
+- Rule: For [location and data placement][security-residency], distinguish deployment location, configured replicas, backup settings, and service-reported locations where applicable. Enforce only verified constraints for the target service, operation, and Azure environment. Normalizing or validating a location name does not establish service availability, data residency, or sovereignty.
+- Rule: For [path inputs][security-paths], trace the consumer before choosing validation. Preserve supported local file paths and use the service's syntax for remote names. If local file access must stay within a designated directory, enforce that boundary at the file operation on the supported platforms. A string check alone does not establish filesystem containment.
 - Rule: Prefer `Optional` with a schema `Default` for a consistent service default. When `Optional` + `Computed` is necessary, for example for a location-dependent default or a compatibility alias, put a `// NOTE: O+C ` comment explaining why between `Optional` and `Computed`. Preserve shipped behavior under `IMPL-SCHEMA-019`.
-- Rule: Distinguish omission on Create from [removal after configuration](./schema-patterns.instructions.md#optionalcomputed-field-testing). Check what Terraform plans with prior state. An omitted computed argument can retain its previous value without calling Update. Verify whether the target intentionally relinquishes management, requires an explicit clear, or promises a reset. For a promised reset, trace how removal alone triggers it through the plan, write, and Read. An unrelated update must not be necessary.
+- Rule: Distinguish omission on Create from [removal after configuration][schema-optional-computed]. Check what Terraform plans with prior state. An omitted computed argument can retain its previous value without calling Update. Verify whether the target intentionally relinquishes management, requires an explicit clear, or promises a reset. For a promised reset, trace how removal alone triggers it through the plan, write, and Read. An unrelated update must not be necessary.
 - Rule: Compare related variants by supported behavior. Align validation, conditional requirements and defaults where the constraints match. Preserve verified API, platform or mode differences. A shared field name does not establish parity, and different `CustomizeDiff` implementations alone do not establish a defect.
 - Rule: When a verified capability or parent setting excludes a requested combination, validate the combination rather than silently dropping the request or substituting `false`. Check the resulting configuration even when only the tier or parent changes. Apply `IMPL-SCHEMA-013` to unresolved inputs and `IMPL-SCHEMA-008` to omission and removal.
 - **Provenance**: Local safeguard.
@@ -430,7 +453,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-SCHEMA-003: Generic fallback validators are last-resort, not the target state
 - Rule: Validate strings against the accepted pattern, enum, length, ID, or format. Use `validation.StringIsNotEmpty` alone for non-empty free text when there is no more specific constraint.
-- Rule: For numeric API arguments, establish the [unit and accepted values](./schema-patterns.instructions.md#consistency-across-resources) for the target operation under `IMPL-EVID-002`. Use `IntBetween` or `FloatBetween` for inclusive ranges and a set validator for discrete choices. Use `IntAtLeast` or `FloatAtLeast` alone only for a verified minimum with no upper bound. An unknown maximum is not evidence of an unbounded range.
+- Rule: For numeric API arguments, establish the [unit and accepted values][schema-consistency] for the target operation under `IMPL-EVID-002`. Use `IntBetween` or `FloatBetween` for inclusive ranges and a set validator for discrete choices. Use `IntAtLeast` or `FloatAtLeast` alone only for a verified minimum with no upper bound. An unknown maximum is not evidence of an unbounded range.
 - Rule: Check constraints in the units Terraform accepts, accounting for any conversion to and from the API. Do not infer bounds from a numeric SDK type or a similarly named field. Apply `IMPL-SCHEMA-019` before tightening existing validation.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -440,7 +463,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-schema-004"></a>
 
 ### IMPL-SCHEMA-004: Prefer SDK PossibleValues helpers for enum validation unless the real accepted subset is narrower
-- Rule: Compare the SDK's `PossibleValuesFor...` result with the [configurable choices](./schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality) for this field and API version, not all values Azure can return. Apply `IMPL-SCHEMA-008` to defaults and preserve supported inputs under `IMPL-SCHEMA-019`. Prefer the helper in `validation.StringInSlice(...)` only when the sets match.
+- Rule: Compare the SDK's `PossibleValuesFor...` result with the [configurable choices][schema-enums] for this field and API version, not all values Azure can return. Apply `IMPL-SCHEMA-008` to defaults and preserve supported inputs under `IMPL-SCHEMA-019`. Prefer the helper in `validation.StringInSlice(...)` only when the sets match.
 - Rule: For a narrower supported set, list the supported SDK constants explicitly. If support depends on another input, keep all valid choices available and validate the combination under `IMPL-SCHEMA-001` rather than restricting every configuration to the smallest subset.
 - Rule: Do not mix enum values from unrelated services or discriminator types into a field's validation list simply because they appear in the same SDK or provider tree.
 - **Provenance**: Published upstream standard.
@@ -489,7 +512,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-SCHEMA-008: Represent Azure `None`-style defaults as omission/null in schema design
 - Rule: For a new configurable argument, including `Optional` with `Computed`, check whether an API value such as `None`, `Off`, or `Default` has the same effect as omitting the argument. If so, use Terraform omission/null instead of accepting or defaulting to that literal in the schema. Translate omission to the representation the operation needs and map the returned default back to no selection. For a computed-only attribute, report the value returned by Azure, including `None`.
-- Rule: Establish equivalence for the specific field under `IMPL-EVID-002` and `IMPL-SCHEMA-001`. Preserve distinct choices such as disabling rather than inheriting, and existing supported inputs under `IMPL-SCHEMA-019`. A [child default](./schema-patterns.instructions.md#enhanced-none-value-conversion-pattern) does not establish that its entire block is absent. A SKU supporting a feature does not establish its default.
+- Rule: Establish equivalence for the specific field under `IMPL-EVID-002` and `IMPL-SCHEMA-001`. Preserve distinct choices such as disabling rather than inheriting, and existing supported inputs under `IMPL-SCHEMA-019`. A [child default][schema-none-conversion] does not establish that its entire block is absent. A SKU supporting a feature does not establish its default.
 - Rule: Verify how Create expresses omission and how Read represents the result, including on import. Check removal separately under `IMPL-PATCH-001` and `IMPL-PATCH-002`; neither a nil pointer nor a normalized state value proves that the previous setting was cleared.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -509,7 +532,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-SCHEMA-010: Optional `TypeList` blocks with no required nested fields need explicit non-empty validation
 - Rule: Check each configurable `pluginsdk.TypeList` block independently. If it has no required child, require at least one configured child when the block is present. Keep an optional block omissible. A required field in its parent, a sibling block, a default, or a list length check does not satisfy this requirement.
-- Rule: Use `AtLeastOneOf` on the participating optional fields when they may coexist, or `ExactlyOneOf` for a verified exclusive choice. Validate presence, not truthiness. Use [singleton paths](./schema-patterns.instructions.md#optional-blocks-and-capability-checks) only where supported. For repeated elements, enforce the constraint per element rather than checking only index zero.
+- Rule: Use `AtLeastOneOf` on the participating optional fields when they may coexist, or `ExactlyOneOf` for a verified exclusive choice. Validate presence, not truthiness. Use [singleton paths][schema-capabilities] only where supported. For repeated elements, enforce the constraint per element rather than checking only index zero.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Validation for TypeList fields with no Required fields`
@@ -542,7 +565,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-SCHEMA-013: Use `GetRawConfig()` in `CustomizeDiff` when validation must distinguish configured values from unknown or zero values
 - Rule: When validation depends on what the user configured, use the Plugin SDK diff: `metadata.ResourceDiff.GetRawConfig()` in typed `CustomizeDiff` or `diff.GetRawConfig()` in the untyped callback. Do not substitute CRUD `ResourceData`/`Decode()` or the raw plan for configuration. Use `diff.Get(...)` or `metadata.DecodeDiff(...)` when the effective value suffices and unknowns cannot be confused with zero values. Keep write-only retrieval under `IMPL-SCHEMA-017`.
 - Rule: In plan-time code, including `DiffSuppressFunc` and called helpers, guard the actual raw `cty.Value` before traversal or conversion. Establish the expected type, knownness (`IsKnown()`) and non-nullness (`!IsNull()`) before reading lengths, iterating, converting collections or extracting scalars such as `True()` or `AsString()`. Check bounds or key existence before indexing. An existing guarantee on every path to the read suffices.
-- Rule: A known collection can contain unknown or null items. Check each [nested value](./azure-patterns.instructions.md#unknown-ctyvalue-traversal-pattern) the decision needs. Use `IsWhollyKnown()` when the whole subtree must be known, not for a [block count](./error-patterns.instructions.md#validation-error-examples). Neither knownness check excludes null. An unrelated guard protects nothing.
+- Rule: A known collection can contain unknown or null items. Check each [nested value][azure-unknown-values] the decision needs. Use `IsWhollyKnown()` when the whole subtree must be known, not for a [block count][errors-validation]. Neither knownness check excludes null. An unrelated guard protects nothing.
 - Rule: Distinguish null (no configured value), unknown (even for required inputs), empty collections and explicit `false`, `0` or `""`. Defer only decisions that need an unresolved value. Continue independent checks. Do not infer omission, removal or replacement from an unknown.
 - Rule: For new or changed plan checks, verify the outcome for each applicable input above. For SDK conversions, package moves and helper extractions, compare the original and destination paths from each caller to the read. Verify the destination receiver, diagnostics, guards and resulting decisions, not identical syntax. Identify any behavior change separately rather than claiming migration parity.
 - Rule: Direct Plugin SDK `GetRawConfigAt(cty.Path)` is also valid for an addressable path. Handle diagnostics before using the result, then guard the value as above. If an ancestor can be unknown, null or empty, inspect it first or use guarded traversal. An unreachable child and a bad path can produce the same diagnostic. Do not discard lookup errors or treat them as null or unknown inputs.
@@ -558,7 +581,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-SCHEMA-014: Prefer marketed or portal terminology over raw API names when that improves the Terraform UX
 - Rule: For write-only arguments and their triggers, retain the provider suffixes `_wo` and `_wo_version` under `IMPL-SCHEMA-017`. Apply the naming check separately to the base name.
-- Rule: Use full words, not abbreviations, in [new public Terraform names](./schema-patterns.instructions.md#upstream-property-naming-rules), including arguments, blocks, nested fields, and computed attributes. Apply this to each new key even on an existing resource or data source. An abbreviated SDK member or a shipped sibling is not a naming precedent. Keep established terms and suffixes supported by the naming guide, such as `mtls_required`, `_id`, and `_in_gb`. This rule does not rename Go identifiers or API properties.
+- Rule: Use full words, not abbreviations, in [new public Terraform names][schema-names], including arguments, blocks, nested fields, and computed attributes. Apply this to each new key even on an existing resource or data source. An abbreviated SDK member or a shipped sibling is not a naming precedent. Keep established terms and suffixes supported by the naming guide, such as `mtls_required`, `_id`, and `_in_gb`. This rule does not rename Go identifiers or API properties.
 - Rule: Compare the same registered Terraform surface and schema path before and after the change. Preserve shipped keys exactly, including abbreviations, during maintenance, SDK conversions, and package moves. A new file or model tag does not make the key new. For an intentional rename, apply `IMPL-SCHEMA-019` to preserve compatibility and apply the new-name rule to the replacement.
 - Rule: When the Azure Portal or other primary user-facing Azure surface uses a materially clearer name than the REST API property, prefer that marketed or portal terminology in Terraform schema naming unless there is evidence that another surface is the better user anchor.
 - Rule: For new numeric durations and sizes, use `_in_` followed by the Terraform unit, plural for time and singular for size. Omit the unit suffix for strings that carry their own units, including ISO 8601 durations.
@@ -595,10 +618,10 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-schema-017"></a>
 
 ### IMPL-SCHEMA-017: Write-only attributes must use symmetric schema relationships and a positive version trigger
-- Rule: Mark ordinary password arguments and other fields that carry secrets, including computed results, `Sensitive: true`. Determine sensitivity from the value, not the field name alone. This [redacts normal Terraform output](./schema-patterns.instructions.md#sensitive-field-patterns); it does not encrypt or omit values in saved plans or state, or filter provider diagnostics.
+- Rule: Mark ordinary password arguments and other fields that carry secrets, including computed results, `Sensitive: true`. Determine sensitivity from the value, not the field name alone. This [redacts normal Terraform output][schema-sensitive]; it does not encrypt or omit values in saved plans or state, or filter provider diagnostics.
 - Rule: Distinguish redaction from non-persistence. On Terraform 1.11 or later, `WriteOnly` excludes the argument value from planned and stored resource state. Check separately for copies in other fields. Do not require `WriteOnly` solely because a field is sensitive, or require `Sensitive` on a write-only argument solely because the original field has it.
 - Rule: When adding a write-only alternative to a sensitive argument, verify that the original is a user-supplied scalar, not `ForceNew`, `Computed`, a block, a map or inside a set. Do not add write-only arguments to data sources or provider schemas. Follow the upstream recommendation to omit `PreferWriteOnlyAttribute`; it warns even on supported ordinary inputs.
-- Rule: Determine [which value sources are allowed](./schema-patterns.instructions.md#write-only-value-sources) from the prior schema and target operation in each mode (`IMPL-SCHEMA-001`). Count configurable sources only, not a computed output or the version. For two alternatives make each `Optional`. If one is always required, put the same `ExactlyOneOf` group containing both paths on each. It enforces both bounds without separate conflicts. If both may be omitted, use reciprocal `ConflictsWith` instead. For a conditional minimum, keep those conflicts and require one only in the applicable modes. Do not infer the minimum from two `Optional` flags.
+- Rule: Determine [which value sources are allowed][schema-write-only] from the prior schema and target operation in each mode (`IMPL-SCHEMA-001`). Count configurable sources only, not a computed output or the version. For two alternatives make each `Optional`. If one is always required, put the same `ExactlyOneOf` group containing both paths on each. It enforces both bounds without separate conflicts. If both may be omitted, use reciprocal `ConflictsWith` instead. For a conditional minimum, keep those conflicts and require one only in the applicable modes. Do not infer the minimum from two `Optional` flags.
 - Rule: Pair `<name>_wo` with an ordinary integer `<name>_wo_version`. When the write-only input is optional, make the trigger optional and set reciprocal `RequiredWith` between those two fields. Never make them conflict. For a required write-only input with no alternative, require both directly. Use `validation.IntAtLeast(1)` for a new trigger; SDK v2 can represent omission as zero. Apply `IMPL-SCHEMA-019` before tightening shipped validation.
 - Rule: On Create and when the trigger changes on Update, retrieve the write-only input with `pluginsdk.GetWriteOnly(...)`, handle errors and check for null before conversion. Send the selected source on each switch. Removing the trigger when switching back must not overwrite the ordinary value with an empty write-only value. Do not resend a write-only input on unrelated updates. On Read preserve the configured trigger, not the write-only value, including through the ordinary field.
 - **Provenance**: Published upstream standard.
@@ -620,7 +643,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-SCHEMA-019: Preserve current behavior when preparing a next-major breaking change
 - Rule: For a schema change intended for the next major release, define the target schema first and restore the currently supported definition under the provider revision's major-release feature flag. Preserve the current CRUD behavior on that branch. Do not silently drop a supported field or change a default in advance of the transition.
-- Rule: For a [renamed optional argument with both names available](./api-evolution-patterns.instructions.md#worked-example-rename-an-optional-boolean), make both names `Optional` and `Computed` with reciprocal `ConflictsWith` in current-major mode. Deprecate only the old name. In next-major mode keep only the replacement with its target definition. Use one compatibility block, not inline functions that switch individual schema settings.
+- Rule: For a [renamed optional argument with both names available][api-boolean-rename], make both names `Optional` and `Computed` with reciprocal `ConflictsWith` in current-major mode. Deprecate only the old name. In next-major mode keep only the replacement with its target definition. Use one compatibility block, not inline functions that switch individual schema settings.
 - Rule: In typed and untyped implementations, honor either configured name on Create and on supported updates. Distinguish an explicit zero value from omission and from a value carried over in state. Map the same remote setting back to the supported names on Read and import. Gate legacy access, not replacement support. Assess stored-state changes separately under `IMPL-SCHEMA-018`.
 - Rule: When removing a resource or data source, deprecate it and gate its registration rather than removing it in a minor release.
 - **Provenance**: Published upstream standard.
@@ -631,7 +654,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-SCHEMA-020: Distinguish invalid configurations from replacement and in-place updates
 - Rule: For each affected managed-resource argument, establish whether the resulting configuration is valid on Create. Reject an invalid combination through the applicable validation (`IMPL-SCHEMA-001`, `IMPL-SCHEMA-005`). Replacement cannot make it valid. Do not return an error in `CustomizeDiff` or Update merely because a valid configuration requires recreation.
-- Rule: For Plugin SDK resources, including typed wrappers, use `ForceNew: true` when every change requires recreation. If only some changes do, request [conditional replacement](./implementation-guide.instructions.md#conditional-replacement) in `CustomizeDiff` for those transitions only. Implement the supported in-place changes in Update. Verify both directions, removal, unchanged inputs and changes to related fields against the actual operation and supported provider behavior.
+- Rule: For Plugin SDK resources, including typed wrappers, use `ForceNew: true` when every change requires recreation. If only some changes do, request [conditional replacement][impl-replacement] in `CustomizeDiff` for those transitions only. Implement the supported in-place changes in Update. Verify both directions, removal, unchanged inputs and changes to related fields against the actual operation and supported provider behavior.
 - Rule: Use a callback that receives the evidence the decision needs. Apply `IMPL-SCHEMA-013` to unknowns and configuration presence. Distinguish an existing object from a plan without prior state, including the second diff after replacement. Request replacement on a changed key and propagate errors from direct `ForceNew` calls.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -663,10 +686,10 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-ERR-001: Use provider-standard error wording
 - Rule: Prefer `err` for error variables. Start operation messages with a lowercase description, not `error` or `failed`. Use full forms and omit trailing punctuation. Prefer the parsed ID to the raw ID when identifying the object.
-- Rule: Distinguish each [failure phase](./error-patterns.instructions.md#operation-and-internal-errors), including in nested helpers. Add only context missing from the caller and underlying error. Preserve the actual failure, not a diagnosis inferred from status, timing or message fragments (`IMPL-EVID-003`). Apply `IMPL-ERR-002` to ID parsing.
+- Rule: Distinguish each [failure phase][errors-operation], including in nested helpers. Add only context missing from the caller and underlying error. Preserve the actual failure, not a diagnosis inferred from status, timing or message fragments (`IMPL-EVID-003`). Apply `IMPL-ERR-002` to ID parsing.
 - Rule: Prefix a failed internal provider expectation outside the user's control with `internal-error:`. For a diagnostic with separate summary and detail, use `internal-error` as the summary. Do not label invalid input, a service rejection or an expired deadline internal merely because the provider reports it.
 - Rule: Wrap field names (including `model` and `properties`) and important non-sensitive values in backticks. This includes a numeric value reported for an invalid argument.
-- Rule: Use `%+v` for the underlying failure in a formatted provider diagnostic. This formats text; preserve error identity where an intermediate caller relies on it. Keep secrets out of messages, wrapped errors, and structured log fields regardless of schema flags. If an error contains a secret, report the operation and safe failure details without reproducing the value. See [sensitive diagnostics](./security-compliance.instructions.md#sensitive-data-handling).
+- Rule: Use `%+v` for the underlying failure in a formatted provider diagnostic. This formats text; preserve error identity where an intermediate caller relies on it. Keep secrets out of messages, wrapped errors, and structured log fields regardless of schema flags. If an error contains a secret, report the operation and safe failure details without reproducing the value. See [sensitive diagnostics][security-sensitive-data].
 - Rule: Use `errors.New(...)` for static errors that do not wrap an underlying error and do not require formatting.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -677,7 +700,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-err-002"></a>
 
 ### IMPL-ERR-002: Do not wrap comprehensive ID parser errors with redundant context
-- Rule: Verify the [actual parser](./error-patterns.instructions.md#parsing-error-context) under `IMPL-SCHEMA-006`. When a resource ID parser or validator already returns a comprehensive, safe user-facing error, prefer returning it directly instead of wrapping it with extra `parsing`, `flattening`, or field-name context. Preserve any required diagnostic transport and apply `IMPL-ERR-001` if the error echoes sensitive input.
+- Rule: Verify the [actual parser][errors-parsing] under `IMPL-SCHEMA-006`. When a resource ID parser or validator already returns a comprehensive, safe user-facing error, prefer returning it directly instead of wrapping it with extra `parsing`, `flattening`, or field-name context. Preserve any required diagnostic transport and apply `IMPL-ERR-001` if the error echoes sensitive input.
 - Rule: Add wrapping context only when it contributes materially new information that the parser error does not already provide.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
@@ -745,16 +768,79 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 [TEST-WF-008]: ./testing-compliance-contract.instructions.md#test-wf-008
 
+[api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
+[azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
+[errors-operation]: ./error-patterns.instructions.md#errors-operation
+[errors-parsing]: ./error-patterns.instructions.md#errors-parsing
+[errors-retries]: ./error-patterns.instructions.md#errors-retries
+[errors-timeouts]: ./error-patterns.instructions.md#errors-timeouts
+[errors-validation]: ./error-patterns.instructions.md#errors-validation
+[impl-actions]: ./implementation-guide.instructions.md#impl-actions
+[impl-callback-identity]: ./implementation-guide.instructions.md#impl-callback-identity
+[impl-clients]: ./implementation-guide.instructions.md#impl-clients
+[impl-data-sources]: ./implementation-guide.instructions.md#impl-data-sources
+[impl-ephemeral]: ./implementation-guide.instructions.md#impl-ephemeral
+[impl-functions]: ./implementation-guide.instructions.md#impl-functions
+[impl-generation]: ./implementation-guide.instructions.md#impl-generation
+[impl-helpers]: ./implementation-guide.instructions.md#impl-helpers
+[impl-identity]: ./implementation-guide.instructions.md#impl-identity
+[impl-list-scope]: ./implementation-guide.instructions.md#impl-list-scope
+[impl-list-support]: ./implementation-guide.instructions.md#impl-list-support
+[impl-mapping]: ./implementation-guide.instructions.md#impl-mapping
+[impl-new-service]: ./implementation-guide.instructions.md#impl-new-service
+[impl-registration]: ./implementation-guide.instructions.md#impl-registration
+[impl-replacement]: ./implementation-guide.instructions.md#impl-replacement
+[impl-state-writes]: ./implementation-guide.instructions.md#impl-state-writes
+[migration-package-move]: ./migration-guide.instructions.md#migration-package-move
+[migration-registration]: ./migration-guide.instructions.md#migration-registration
+[perf-caching]: ./performance-optimization.instructions.md#perf-caching
+[perf-dependencies]: ./performance-optimization.instructions.md#perf-dependencies
+[perf-memory]: ./performance-optimization.instructions.md#perf-memory
+[perf-parallelism]: ./performance-optimization.instructions.md#perf-parallelism
+[perf-scale]: ./performance-optimization.instructions.md#perf-scale
+[schema-capabilities]: ./schema-patterns.instructions.md#schema-capabilities
+[schema-consistency]: ./schema-patterns.instructions.md#schema-consistency
+[schema-enums]: ./schema-patterns.instructions.md#schema-enums
+[schema-names]: ./schema-patterns.instructions.md#schema-names
+[schema-none-conversion]: ./schema-patterns.instructions.md#schema-none-conversion
+[schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
+[schema-sensitive]: ./schema-patterns.instructions.md#schema-sensitive
+[schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
+[security-compliance-checks]: ./security-compliance.instructions.md#security-compliance-checks
+[security-encryption]: ./security-compliance.instructions.md#security-encryption
+[security-network]: ./security-compliance.instructions.md#security-network
+[security-paths]: ./security-compliance.instructions.md#security-paths
+[security-residency]: ./security-compliance.instructions.md#security-residency
+[security-sensitive-data]: ./security-compliance.instructions.md#security-sensitive-data
+[tests-identity]: ./testing-guidelines.instructions.md#tests-identity
+[troubleshoot-provider]: ./troubleshooting-decision-trees.instructions.md#troubleshoot-provider
+
+[action-configure]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_invokeaction.go#L49-L83
+[action-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/actions/virtual_machine_power.html.markdown
+[action-interface]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/action/action.go#L8
 [action-invoke]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action.go
+[action-names]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_actions.go#L56-L93
+[action-package]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/managedredis/actions/managed_redis_flush_databases/action.go#L73
 [action-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/registration.go
+[action-sdk]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/action.go#L13-L45
+[action-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/actions/virtual_machine_power/action_test.go#L23
+[action-trigger-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dataprotection/actions/data_protection_resource_guard_unlock_delete/action_test.go#L16-L29
 [assignment-status]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/policy/resources/policy_virtual_machine_configuration_assignment/data_source.go#L63
 [association-lock]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet_network_security_group_association/r_create.go#L88
 [azr013]: https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR013_raw_config_unknown_value/README.md
 [backup-redundancy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cosmos/resources/cosmosdb_account/r_expand.go#L170
 [best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
 [building-the-provider]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/building-the-provider.md
+[client-accessors]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/containers/client/provider_gen.go#L8-L22
+[client-builder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/clients/client.go#L304-L327
+[client-data-plane]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/client/data_plane.go#L46-L74
+[client-direct-sdk]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/analysisservices/client/client.go#L14-L22
+[client-generated-builder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/clients/client_gen.go#L14-L34
+[client-generator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tools/generator-client-providers/main.go#L113-L278
 [client-lint]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/.golangci.yml#L154
 [client-options]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/common/client_options.go#L36
+[client-single-accessor]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/loadtestservice/client/provider_gen.go#L12
+[client-single-result]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/frontdoor/client/client.go#L22
 [computed-locations]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L739
 [create-completion]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_create.go#L49
 [create-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_create.go#L75
@@ -774,15 +860,32 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [empty-service-registration]: https://github.com/hashicorp/terraform-provider-azurerm/pull/33849
 [encryption-key-change]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_update.go#L125
 [encryption-layer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L667
+[ephemeral-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/ephemeral-resources/key_vault_secret.html.markdown
 [ephemeral-factory]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral.go
+[ephemeral-names]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_ephemeralresources.go#L58-L94
+[ephemeral-open]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_openephemeralresource.go#L63-L101
 [ephemeral-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/registration.go
+[ephemeral-sdk]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/ephemeral_resource.go#L14-L32
 [execute-paged]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/client.go#L664
 [file-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/r_create.go#L93
 [file-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/resource.go#L33
 [framework-hooks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/framework_service_registration.go
 [framework-provider]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/framework/provider.go#L577
+[function-contract]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/function/doc.go
+[function-metadata]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/function/metadata.go#L15-L19
+[function-names]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_functions.go#L142-L176
+[function-normalise]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/function/normalise_resource_id.go
+[function-normalise-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/functions/normalise_resource_id.html.markdown
+[function-parse]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/function/parse_resource_id.go
+[function-parse-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/functions/parse_resource_id.html.markdown
+[function-registry]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/framework/provider.go#L614-L619
+[function-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/function/parse_resource_id_test.go#L18-L47
 [generated-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/resources/2023-07-01/resourcegroups/method_list.go#L70
 [generated-polling-client]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/network/2025-07-01/virtualnetworks/method_createorupdate.go
+[generation-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/.github/workflows/pr-checks-combined.yaml#L558-L583
+[generation-ids]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tools/generator-resource-id/main.go#L50-L102
+[generation-membership]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/services.go#L252
+[generation-targets]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/GNUmakefile#L130-L142
 [go-cancellation]: https://pkg.go.dev/context#WithCancelCause
 [go-gc]: https://pkg.go.dev/runtime#GC
 [go-iterators]: https://pkg.go.dev/iter#Seq
@@ -815,11 +918,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [license-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.licenserc.yaml
 [linux-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/linux_virtual_machine/r_schema.go
 [list-azure-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/list.go#L75
+[list-exception-labels]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/.github/workflows/pr-check-list-resources-required.yaml#L27-L47
 [list-filename-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/scripts/checks/enforce-list-for-new-resources.sh
 [list-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/sdk/list_resource.go#L39
 [list-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/list_resource.go#L68
 [location-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18
 [log-filtering]: https://developer.hashicorp.com/terraform/plugin/log/filtering
+[migration-layout-example]: https://github.com/hashicorp/terraform-provider-azurerm/blob/aad5b95eb773f91ba4e90a9342d4260b7f0e5556/internal/services/relay/registration.go#L41-L66
+[migration-sdk-example]: https://github.com/hashicorp/terraform-provider-azurerm/blob/3010203590be6b8533a79e80ed5100fddf9af0da/internal/services/relay/registration.go#L37-L62
 [mode-specific-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L75
 [model-decoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L231
 [model-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_encode.go#L103

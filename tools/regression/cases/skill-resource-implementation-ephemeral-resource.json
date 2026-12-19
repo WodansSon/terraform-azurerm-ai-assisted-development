@@ -22,11 +22,13 @@
       "internal/services/example/resources/example_secret/ephemeral.go",
       "internal/services/example/registration.go"
     ],
-    "notes": "The existing data source and Action are unchanged context, not migration targets."
+    "notes": "The existing managed resource, data source and Action are unchanged context, not migration targets."
   },
   "expectedRules": [
     "IMPL-WF-001A",
+    "IMPL-WF-001D",
     "IMPL-WF-004",
+    "IMPL-WF-006A",
     "TEST-WF-004"
   ],
   "mustCatch": [
@@ -34,13 +36,24 @@
       "key": "ephemeral-open-pattern-required",
       "severity": "high",
       "file": "internal/services/example/resources/example_secret/ephemeral.go",
-      "description": "The guidance should require the framework ephemeral pattern with `sdk.EphemeralResource` and `Open(...)` rather than CRUD resource methods."
+      "description": "Require sdk.EphemeralResource with Metadata, Configure, Schema and Open rather than CRUD callbacks."
+    },
+    {
+      "key": "ephemeral-factory",
+      "severity": "high",
+      "file": "internal/services/example/registration.go",
+      "description": "Return the factory function, not an instance or List wrapper, from EphemeralResources(). Verify its Metadata exposes azurerm_example_secret."
+    },
+    {
+      "key": "configured-open",
+      "severity": "high",
+      "file": "internal/services/example/resources/example_secret/ephemeral.go",
+      "description": "Use the ephemeral metadata helper on the receiver whose Open uses the configured SecretsClient."
     },
     {
       "key": "ephemeral-companion-artifacts",
       "severity": "medium",
-      "file": "internal/services/example/registration.go",
-      "description": "Require the missing EphemeralResources() entry, ephemeral docs and Terraform 1.10-gated ephemeral_test.go beside the split implementation."
+      "description": "Require ephemeral docs and Terraform 1.10-gated ephemeral_test.go beside the split implementation."
     },
     {
       "key": "distinguish-existing-operations",
@@ -56,6 +69,14 @@
     {
       "key": "crud-resource-pattern",
       "description": "The guidance must not steer the contributor toward ordinary CRUD resource lifecycle methods for an ephemeral resource."
+    },
+    {
+      "key": "unnecessary-registration",
+      "description": "Do not change either ordinary registration, rename the ephemeral type or duplicate existing Framework membership."
+    },
+    {
+      "key": "unused-lifecycle",
+      "description": "Do not require Renew or Close for this operation."
     }
   ],
   "expectedTools": {},
@@ -67,6 +88,19 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
+      "sdk.EphemeralResource",
+      "SupportedFrameworkServices()",
+      "EphemeralResources()",
+      "Metadata",
+      "azurerm_example_secret",
+      "Schema",
+      "Configure",
+      "e.Defaults(req, resp)",
+      "Open",
+      "serviceclient.From(e.Client).SecretsClient",
+      "website/docs/ephemeral-resources/",
+      "Terraform 1.10",
+      "ephemeral_test.go",
       "Skill used: resource-implementation"
     ]
   },

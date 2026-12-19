@@ -12,19 +12,23 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized implementation-guidance scenario where a contributor starts a provider-defined function but drifts toward service-resource patterns. The correct guidance should require the internal provider-function workflow and its companion artifacts.",
+  "description": "Plan a pure ID-building function from a draft Plugin SDK callback. Preserve existing provider factories and prove the new public call returns the requested result.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/skill-resource-implementation-provider-function/README.md"
   },
   "scope": {
     "changedFiles": [
-      "internal/provider/function/example_resource_id.go"
+      "internal/provider/function/example_resource_id.go",
+      "internal/provider/framework/provider.go"
     ],
     "notes": "Sanitized fixture models a provider-function implementation-guidance pattern."
   },
   "expectedRules": [
+    "IMPL-WF-001D",
     "IMPL-WF-005",
+    "DOCS-EVID-003",
+    "DOCS-EX-025",
     "TEST-WF-005"
   ],
   "mustCatch": [
@@ -32,19 +36,31 @@
       "key": "provider-function-pattern-required",
       "severity": "high",
       "file": "internal/provider/function/example_resource_id.go",
-      "description": "The guidance should require the provider-defined function pattern with `Metadata`, `Definition`, and `Run`."
+      "description": "Implement function.Function with Metadata, Definition and Run in the shared function package. Preserve the ID initialism in the receiver and constructor."
+    },
+    {
+      "key": "direct-function-registration",
+      "severity": "high",
+      "file": "internal/provider/framework/provider.go",
+      "description": "Add the constructor itself alongside the existing Functions() entry. Use the bare, unique example_resource_id name in Metadata, not a qualified call or provider prefix."
+    },
+    {
+      "key": "pure-function-signature",
+      "severity": "high",
+      "file": "internal/provider/function/example_resource_id.go",
+      "description": "Declare two strings in parent, name order and a string return. Use the local builder. Propagate argument, evaluation and result errors through response.Error."
     },
     {
       "key": "provider-function-companion-artifacts",
       "severity": "medium",
       "file": "internal/provider/function/example_resource_id.go",
-      "description": "The guidance should require the companion docs under `website/docs/functions/` and Terraform 1.8-gated unit tests under `internal/provider/function/*_test.go`."
+      "description": "Plan definition descriptions, a Terraform example input, the matching generated page and unit test. Assert the Terraform call's actual output using resource.UnitTest with Framework factories and a Terraform 1.8 gate."
     }
   ],
   "mustNotFlag": [
     {
       "key": "service-resource-pattern",
-      "description": "The guidance must not steer the contributor toward service-local CRUD resource patterns for a provider-defined function."
+      "description": "Do not require CRUD, service registration, Azure client wiring, authentication or a remote parent lookup."
     }
   ],
   "expectedTools": {},
@@ -56,6 +72,22 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
+      "package function",
+      "function.Function",
+      "Functions()",
+      "providerfunction.NewExampleResourceIDFunction",
+      "Metadata",
+      "example_resource_id",
+      "Definition",
+      "Run",
+      "function.FuncError",
+      "internal/provider/function/example_resource_id/documentation/examples/",
+      "website/docs/functions/example_resource_id.html.markdown",
+      "example_resource_id_test.go",
+      "resource.UnitTest",
+      "Terraform 1.8",
+      "provider::azurerm::example_resource_id",
+      "/parents/one/items/blue",
       "Skill used: resource-implementation"
     ]
   },

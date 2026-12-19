@@ -17,14 +17,16 @@
   "findings": {
     "caught": [
       "provider-function-pattern-required",
+      "direct-function-registration",
+      "pure-function-signature",
       "provider-function-companion-artifacts"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 4,
+    "total": 4
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -38,5 +40,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the provider-defined function implementation-guidance case."
+  "notes": "Synthetic expectation: implement function.Function as ExampleResourceIDFunction in package function in internal/provider/function/example_resource_id.go. Append providerfunction.NewExampleResourceIDFunction beside providerfunction.NewExampleLabelFunction in the Framework provider's Functions(). Set Metadata Name to example_resource_id. In Definition declare parent then name as strings with a string return. In Run decode in that order, use the local ID builder without Azure access and set the result. Return decoding, builder and result errors via response.Error as *function.FuncError. Supply function and parameter descriptions in Definition and the call in internal/provider/function/example_resource_id/documentation/examples/function_01_output.tf. Verify the generated website/docs/functions/example_resource_id.html.markdown against both. In example_resource_id_test.go gate resource.UnitTest on Terraform 1.8, use Framework factories and assert provider::azurerm::example_resource_id(\"/parents/one\", \"blue\") returns /parents/one/items/blue.\nSkill used: resource-implementation"
 }

@@ -100,6 +100,8 @@ Each case should define:
 
 Cases should be sanitized fixtures, not live PR links.
 
+<a name="regression-provider-lint"></a>
+
 ### Provider lint expectations
 
 Use `expectedTools.azproviderlint` in a case and `toolExecution.azproviderlint` in its result. These fields record driver invocation, not the [review report status][REVIEW-LINT-003].

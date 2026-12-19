@@ -39,6 +39,7 @@ $markerPrefixes = @{
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 
 $ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
+$sectionUrlPattern = '^(?:[^:#?]*\.md)?#'
 $consumerRuleReferenceRequirements = @{
     '.github/instructions/testing-compliance-contract.instructions.md' = @(
         foreach ($path in @(
@@ -102,6 +103,7 @@ $consumerRuleReferenceRequirements = @{
                 path = ".github/skills/$skill/SKILL.md"
                 ruleIds = @(
                     'DOCS-EVID-002', 'DOCS-SEC-001', 'DOCS-EX-003', 'DOCS-EX-017', 'DOCS-EX-022', 'DOCS-WORD-005'
+                    'DOCS-EVID-003', 'DOCS-EX-025', 'DOCS-ARG-013'
                     'DOCS-ARG-002', 'DOCS-ARG-010', 'DOCS-SHAPE-006', 'DOCS-ATTR-005'
                     'DOCS-DEPR-001', 'DOCS-DEPR-002', 'DOCS-DEPR-003', 'DOCS-DEPR-004'
                 )
@@ -110,7 +112,7 @@ $consumerRuleReferenceRequirements = @{
         foreach ($file in 'documentation-guidelines', 'code-review-compliance-contract') {
             [PSCustomObject]@{
                 path = ".github/instructions/$file.instructions.md"
-                ruleIds = @('DOCS-EX-003', 'DOCS-EX-022')
+                ruleIds = @('DOCS-EX-003', 'DOCS-EX-022', 'DOCS-EVID-003', 'DOCS-EX-025', 'DOCS-ARG-013')
             }
         }
     )
@@ -148,7 +150,7 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('IMPL-ERR-001')
+            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001D')
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
@@ -169,7 +171,7 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/instructions/migration-guide.instructions.md'
-            ruleIds = @('IMPL-SCHEMA-020')
+            ruleIds = @('IMPL-SCHEMA-020', 'IMPL-WF-001D')
         }
         [PSCustomObject]@{
             path = '.github/instructions/implementation-guide.instructions.md'
@@ -251,11 +253,11 @@ $consumerRuleReferenceRequirements = @{
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005J')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005J')
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
@@ -470,11 +472,14 @@ function Get-ReferenceTableErrors {
 
     $seen = @{}
     $urls = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    $order = @{ rule = 0; section = 1; external = 2 }
     $previous = $null
     foreach ($node in $Definitions | Sort-Object { $_.Span.Start }) {
         $label = $node.Label
         $location = "${Path}:$($node.Line + 1)"
-        $kind = if ($label -match "^$ruleIdPattern$") { 'rule' } else { 'external' }
+        $kind = if ($label -match "^$ruleIdPattern$") { 'rule' }
+                elseif ($node.Url -match $sectionUrlPattern) { 'section' }
+                else { 'external' }
         if ($seen.ContainsKey($label)) {
             "${location}: Duplicate $kind definition [$label]; first defined on line $($seen[$label])"
         }
@@ -484,12 +489,18 @@ function Get-ReferenceTableErrors {
         if (-not $Used.ContainsKey($label)) {
             "${location}: Unused $kind definition [$label]"
         }
-        if ($kind -eq 'external') {
-            if ($label -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
+        if ($kind -ne 'rule') {
+            if ($kind -eq 'section') {
+                $fragment = ($node.Url -split '#', 2)[1]
+                if ($fragment -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or $label.Replace(' ', '-') -cne $fragment) {
+                    "${location}: Section label [$label] must match its lowercase kebab-case anchor #$fragment"
+                }
+            }
+            elseif ($label -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
                 "${location}: External label [$label] must use lowercase kebab-case"
             }
             if ($urls.ContainsKey($node.Url) -and $urls[$node.Url] -ne $label) {
-                "${location}: Duplicate external destination [$label]; reuse [$($urls[$node.Url])]"
+                "${location}: Duplicate $kind destination [$label]; reuse [$($urls[$node.Url])]"
             }
             $urls[$node.Url] = $label
         }
@@ -505,11 +516,11 @@ function Get-ReferenceTableErrors {
                     "${location}: Sort $kind definitions alphabetically; [$label] belongs before [$($previous.Label)]"
                 }
             }
-            elseif ($kind -eq 'rule') {
-                "${location}: Place rule [$label] before external definitions, including [$($previous.Label)]"
+            elseif ($order[$kind] -lt $order[$previousKind]) {
+                "${location}: Place $kind [$label] before $previousKind definitions, including [$($previous.Label)]"
             }
             elseif ($gap -notmatch '\n[ \t]*\r?\n') {
-                "${location}: Insert a blank line between rule [$($previous.Label)] and external [$label]"
+                "${location}: Insert a blank line between $previousKind [$($previous.Label)] and $kind [$label]"
             }
         }
         $previous = $node
@@ -523,18 +534,41 @@ function Get-ReferenceTableErrors {
     }
 }
 
-function Get-ReferenceLinkErrors {
-    param([string]$RepoRoot, [System.IO.FileInfo]$File, [hashtable]$RuleOwners)
+function Get-SectionAnchorErrors {
+    param([string]$Path, [string]$Content, [Markdig.Syntax.MarkdownDocument]$Document, [hashtable]$SectionOwners)
 
-    $content = Get-Content -LiteralPath $File.FullName -Raw
-    if ($content -notmatch "\[$ruleIdPattern\]|#$ruleIdPattern|\]:") { return }
+    $lines = $Content -split '\r?\n'
+    $anchors = @{}
+    foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($Document)) {
+        if ($node -is [Markdig.Syntax.Inlines.HtmlInline] -and $node.Tag -match '^<a\s+(?:name|id)\s*=\s*["'']([^"'']+)["'']\s*>$') {
+            $id = $Matches[1]
+            if ($anchors.ContainsKey($id)) {
+                "${Path}:$($node.Line + 1): Duplicate anchor '$id'; first defined on line $($anchors[$id] + 1)"
+            }
+            $anchors[$id] = $node.Line
+        }
+        if ($node -isnot [Markdig.Syntax.HeadingBlock]) { continue }
+        $previous = $node.Line - 1
+        while ($previous -ge 0 -and -not $lines[$previous].Trim()) { $previous-- }
+        if ($previous -lt 0 -or $lines[$previous] -cnotmatch '^<a name="([^"]+)"></a>$') { continue }
+        $id = $Matches[1]
+        if ($anchors[$id] -ne $previous -or $id -match "^$ruleIdPattern$") { continue }
+        if (!$SectionOwners.ContainsKey($id)) {
+            $SectionOwners[$id] = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        }
+        [void]$SectionOwners[$id].Add($Path)
+    }
+}
+
+function Get-ReferenceLinkErrors {
+    param([string]$RepoRoot, [System.IO.FileInfo]$File, [hashtable]$RuleOwners, [hashtable]$SectionOwners,
+          [string]$Content, [Markdig.Syntax.MarkdownDocument]$Document)
 
     $path = Get-NormalizedRelativePath $RepoRoot $File.FullName
     $definitions = [Collections.Generic.List[object]]::new()
     $used = @{}
     $eofMarker = ''
     $expectedMarker = "<!-- $(Get-EofMarkerId $File) -->"
-    $document = (ConvertFrom-Markdown -InputObject $content).Tokens
     foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
         $location = "${path}:$($node.Line + 1)"
         if ($node -is [Markdig.Syntax.HtmlBlock] -and $node.Lines.ToString().Trim() -ceq $expectedMarker) {
@@ -542,14 +576,30 @@ function Get-ReferenceLinkErrors {
         }
         elseif ($node -is [Markdig.Syntax.LinkReferenceDefinition] -and $node.Label) {
             $id = $node.Label
-            if ($id -notmatch "^$ruleIdPattern$" -and $node.Url -notmatch '^https?://') { continue }
+            if ($id -notmatch "^$ruleIdPattern$" -and $node.Url -notmatch '^https?://' -and $node.Url -notmatch $sectionUrlPattern) {
+                if ($node.Url -match '\.md$' -and $SectionOwners.ContainsKey($id.Replace(' ', '-'))) {
+                    "${location}: Missing section fragment for [$id]"
+                }
+                # Local image and file definitions may share the table without belonging to a checked group.
+                $content = $content.Remove($node.Span.Start, $node.Span.Length).Insert($node.Span.Start, ' ' * $node.Span.Length)
+                continue
+            }
             $definitions.Add($node)
-            if ($id -notmatch "^$ruleIdPattern$") { continue }
+            $target, $fragment = $node.Url -split '#', 2
+            if ($id -notmatch "^$ruleIdPattern$") {
+                if ($node.Url -match '^https?://') { continue }
+                $owner = if ($target) {
+                    Get-NormalizedRelativePath $RepoRoot ([IO.Path]::GetFullPath($target, $File.DirectoryName))
+                } else { $path }
+                if (!$SectionOwners.ContainsKey($fragment) -or !$SectionOwners[$fragment].Contains($owner)) {
+                    "${location}: Missing or misplaced section anchor '$fragment' in $owner for [$id]"
+                }
+                continue
+            }
             if ($id -cnotmatch "^$ruleIdPattern$" -or -not $RuleOwners.ContainsKey($id)) {
                 "${location}: Unknown rule ID or incorrect case [$id]"
                 continue
             }
-            $target, $fragment = $node.Url -split '#', 2
             if (-not $target -or $target -match '^(?:[a-z][a-z0-9+.-]*:|[/\\])' -or
                 $fragment -cne $id.ToLowerInvariant() -or
                 [IO.Path]::GetFullPath($target, $File.DirectoryName) -cne $RuleOwners[$id]) {
@@ -569,11 +619,21 @@ function Get-ReferenceLinkErrors {
             elseif ($text -match "^$ruleIdPattern$" -or $node.Url -match "(?:-contract\.instructions\.md|^)#$ruleIdPattern\b") {
                 "${location}: Use a local rule reference definition instead of '$($node.Url)'"
             }
+            elseif (!$node.Reference -and $node.Url -match $sectionUrlPattern) {
+                "${location}: Use a local section reference definition instead of '$($node.Url)'"
+            }
         }
-        elseif ($node -is [Markdig.Syntax.Inlines.LiteralInline] -and $node.Content.ToString() -eq '[' -and
-            $content.Substring($node.Span.Start) -match "^\[($ruleIdPattern)\]") {
+        elseif ($node -is [Markdig.Syntax.Inlines.LiteralInline] -and $node.Content.ToString() -eq '[') {
             # Markdown leaves an undefined shortcut or reference label as literal text.
-            "${location}: Unresolved rule reference [$($Matches[1])]"
+            $rest = $content.Substring($node.Span.Start)
+            if ($rest -match "^\[($ruleIdPattern)\]") {
+                "${location}: Unresolved rule reference [$($Matches[1])]"
+            }
+            elseif ($rest -match '^\[([a-z0-9]+(?:[ -][a-z0-9]+)*)\]' -and
+                ($SectionOwners.ContainsKey($Matches[1].Replace(' ', '-')) -or
+                 ($node.Span.Start -gt 0 -and $content[$node.Span.Start - 1] -eq ']'))) {
+                "${location}: Unresolved reference [$($Matches[1])]"
+            }
         }
     }
     if ($definitions.Count) {
@@ -1169,10 +1229,35 @@ $guidanceErrors = @(
     $main = Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/copilot-instructions.md')
     $linkFiles = @($guidanceFiles | Where-Object Extension -EQ '.md') + $main
     if ($isToolkitSource) {
-        $linkFiles += Get-ChildItem -LiteralPath (Join-Path $resolvedRootPath 'docs') -Filter '*.md' -File
+        $linkFiles += Get-ChildItem -LiteralPath (Join-Path $resolvedRootPath 'docs') -Filter '*.md' -File -Recurse -Exclude 'teams_release.md'
+        $linkFiles += Get-ChildItem -LiteralPath (Join-Path $resolvedRootPath '.github/workflows') -Filter '*.md' -File
+        foreach ($relative in 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'installer/README.md', 'tools/README.md') {
+            $candidate = Join-Path $resolvedRootPath $relative
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { $linkFiles += Get-Item -LiteralPath $candidate }
+        }
+        foreach ($folder in 'tools/*', 'tools/regression/*') {
+            $linkFiles += Get-ChildItem -Path (Join-Path $resolvedRootPath $folder) -Directory |
+                ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'README.md' -File }
+        }
+    }
+    # Resolve forward links only after indexing the same snapshot of every target.
+    $sectionOwners = [hashtable]::new([StringComparer]::Ordinal)
+    $documents = @{}
+    foreach ($file in $linkFiles) {
+        $content = Get-Content -LiteralPath $file.FullName -Raw
+        if (!$content -or !$content.Contains('[') -and !$content.Contains('<a ')) { continue }
+        $document = (ConvertFrom-Markdown -InputObject $content).Tokens
+        $documents[$file.FullName] = @{ Content = $content; Document = $document }
+        if ($content.Contains('<a ')) {
+            $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
+            Get-SectionAnchorErrors -Path $path -Content $content -Document $document -SectionOwners $sectionOwners
+        }
     }
     foreach ($file in $linkFiles) {
-        Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $ruleOwners
+        $source = $documents[$file.FullName]
+        if ($source) {
+            Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $ruleOwners -SectionOwners $sectionOwners @source
+        }
     }
 
     $companions = @($reports | ForEach-Object { $_.companionInstructions })

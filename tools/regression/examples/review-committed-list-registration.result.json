@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-list-registration",
+  "runId": "sample-committed-list-registration-001",
+  "timestampUtc": "2026-12-19T08:20:09Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["ambiguous-children", "unreachable-lists", "wrong-widget-parent"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 3, "total": 3 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: no finding for the approved settings omission. Concern: verify whether ListChildren returns rule IDs and address or explain the risk of missing discoverable rules. Two Issues: add the service to SupportedFrameworkServices() once for both Lists while preserving both ordinary registrations; make the widget List's ResourceFunc() return sdk.WrappedResource(Resource{}) for the widget schemas. Not ready to merge — 1 concern identified."
+}

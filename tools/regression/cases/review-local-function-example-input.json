@@ -1,0 +1,30 @@
+{
+  "id": "review-local-function-example-input",
+  "title": "Review a staged function example without a page diff",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only a generated documentation example changed.",
+    "whyItMattered": "A website-only trigger misses stale output.",
+    "genericCondition": "A valid import example changed an argument but not the rendered call."
+  },
+  "sanitized": true,
+  "description": "Staged fallback selects only the .tf input. The registered example_id accepts a string and returns a string. In the index, the second input starts with #> ## Example - Import and now calls provider::azurerm::example_id(\"new\") in an import block. The generated page still calls it with \"old\" under the matching heading. Both values are valid. Everything else matches, including the terraform fences, required configuration, correct text signature, and a behavioral note after the summary. There is no runtime note or separate Return Type. No generation command is available.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/provider/function/example_id/documentation/examples/function_02_import.tf"] },
+  "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-COORD-004", "DOCS-EVID-003", "DOCS-EX-025", "DOCS-STRUCT-008"],
+  "mustCatch": [
+    { "key": "stale-call", "severity": "high", "description": "One Issue anchored to the input. The generated example must reflect new rather than old." }
+  ],
+  "mustNotFlag": [
+    { "key": "generated-scalar", "description": "Do not demand handwritten formatting, a runtime note, a Return Type section, or the heading directive inside the fence." },
+    { "key": "wrong-scope", "description": "Do not count the supporting page as changed, run Go lint or report a missing generator." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["function_02_import.tf", "DOCS-EX-025", "old", "new", "Not ready to merge"]
+  }
+}

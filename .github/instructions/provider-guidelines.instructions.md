@@ -25,26 +25,26 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Implementation Approach Guidelines
 
-Use `IMPL-WF-001` for new ordinary resources and data sources. For maintenance and migrations, identify the [registered implementation](./implementation-guide.instructions.md#implementation-model-identification) separately from the package layout.
+Use `IMPL-WF-001` for new ordinary resources and data sources. For maintenance and migrations, identify the [registered implementation][impl-model] separately from the package layout.
 
 **AzureRM Typed SDK:**
 - Use type-safe model structures with `tfschema` tags for Azure resource properties
 - Leverage `metadata.Client` for Azure SDK client access and structured logging
 - Implement proper resource ID validation with Azure-specific parsing utilities
-- Use `metadata.Decode()` and `metadata.Encode()` for model fields. For [mixed state writes](./implementation-guide.instructions.md#mixed-state-writes), check the final value under `IMPL-WF-001C`.
-- See the [typed Create example](./implementation-guide.instructions.md#typed-crud-operations-pattern) for import conflict detection; `metadata.MarkAsGone()` handles a missing managed object during Read
+- Use `metadata.Decode()` and `metadata.Encode()` for model fields. For [mixed state writes][impl-state-writes], check the final value under `IMPL-WF-001C`.
+- See the [typed Create example][impl-typed-crud] for import conflict detection; `metadata.MarkAsGone()` handles a missing managed object during Read
 
 **Untyped Implementation (Maintenance Only):**
 - Use direct schema manipulation with proper Azure resource validation
-- Use the [configured service client](./implementation-guide.instructions.md#untyped-client-usage) under `IMPL-WF-006A`
+- Use the [configured service client][impl-untyped-clients] under `IMPL-WF-006A`
 - Handle Azure resource state using `d.Set()` and `d.Get()` patterns
-- See the [untyped Create example](./implementation-guide.instructions.md#untyped-resource-structure-pattern) for the corresponding import check
+- See the [untyped Create example][impl-untyped-resource] for the corresponding import check
 - Implement Azure resource cleanup with proper error handling
 
 **Common Azure Requirements (Both Approaches):**
 - Follow the operations for the registered kind under `IMPL-WF-001A`: data sources implement Read; managed resources implement Create, Read, Delete and, when supported, Update
 - Implement proper state management and drift detection for Azure resources
-- Distinguish [conditional replacement](./implementation-guide.instructions.md#conditional-replacement) from invalid combinations and in-place updates under `IMPL-SCHEMA-020`
+- Distinguish [conditional replacement][impl-replacement] from invalid combinations and in-place updates under `IMPL-SCHEMA-020`
 - Implement proper timeout configurations for Azure long-running operations
 - Use appropriate validation functions for Azure resource properties
 - Handle nested Azure resource configurations properly using `TypeSet`, `TypeList`, and `TypeMap`
@@ -55,7 +55,7 @@ Use `IMPL-WF-001` for new ordinary resources and data sources. For maintenance a
 
 ### Standard CustomizeDiff Pattern
 
-Use the [worked example for typed and untyped resources](./implementation-guide.instructions.md#customizediff-validation-patterns) when a cross-field check depends on the configured values. Confirm the constraint against the target service rather than assuming a dependency from a SKU or region name.
+Use the [worked example for typed and untyped resources][impl-diff] when a cross-field check depends on the configured values. Confirm the constraint against the target service rather than assuming a dependency from a SKU or region name.
 
 ### Azure-Specific CustomizeDiff Use Cases
 - **SKU validation**: Ensure Azure SKU combinations are valid
@@ -67,7 +67,7 @@ Use the [worked example for typed and untyped resources](./implementation-guide.
 
 ### Boolean Comparison Best Practices in CustomizeDiff
 
-See [Boolean Comparison Best Practices in CustomizeDiff](./azure-patterns.instructions.md#boolean-comparison-best-practices-in-customizediff) for the distinction between an old/new boolean predicate and a callback that can inspect the configuration.
+See [Boolean Comparison Best Practices in CustomizeDiff][azure-diff-booleans] for the distinction between an old/new boolean predicate and a callback that can inspect the configuration.
 
 - `CustomizeDiff` validations should be thoroughly tested with acceptance tests to ensure they work correctly:
 - Test invalid configurations that should trigger validation errors
@@ -84,7 +84,7 @@ For comprehensive `CustomizeDiff` testing examples, see [`testing-guidelines.ins
 
 ### Schema Flattening for Improved User Experience
 
-Apply [IMPL-SCHEMA-011] to the inputs users can control, not just the number of SDK fields. Compare the [two HCL shapes](./azure-patterns.instructions.md#schema-flattening-example), then trace [what happens when the last rule is removed](./azure-patterns.instructions.md#implementation-pattern-for-schema-flattening). A wrapper can disappear from Terraform configuration and still be needed in the Azure request.
+Apply [IMPL-SCHEMA-011] to the inputs users can control, not just the number of SDK fields. Compare the [two HCL shapes][azure-flatten-example], then trace [what happens when the last rule is removed][azure-flatten]. A wrapper can disappear from Terraform configuration and still be needed in the Azure request.
 
 ---
 
@@ -102,7 +102,7 @@ Apply [IMPL-SCHEMA-011] to the inputs users can control, not just the number of 
 - **Test Configuration**: Test configurations must use only valid Azure service values
 - **Error Messages**: Validation errors should reference only valid values for the specific service
 
-Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset](./schema-patterns.instructions.md#sdk-enum-helpers-should-be-preferred-when-they-match-reality). An SDK constant from another service or discriminator branch is not evidence that this operation accepts it.
+Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset][schema-enums]. An SDK constant from another service or discriminator branch is not evidence that this operation accepts it.
 
 ## Related Implementation Guidance (On-Demand)
 
@@ -121,5 +121,17 @@ Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset](./schema-p
 ---
 
 [IMPL-SCHEMA-011]: ./implementation-compliance-contract.instructions.md#impl-schema-011
+
+[azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans
+[azure-flatten]: ./azure-patterns.instructions.md#azure-flatten
+[azure-flatten-example]: ./azure-patterns.instructions.md#azure-flatten-example
+[impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-model]: ./implementation-guide.instructions.md#impl-model
+[impl-replacement]: ./implementation-guide.instructions.md#impl-replacement
+[impl-state-writes]: ./implementation-guide.instructions.md#impl-state-writes
+[impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
+[impl-untyped-clients]: ./implementation-guide.instructions.md#impl-untyped-clients
+[impl-untyped-resource]: ./implementation-guide.instructions.md#impl-untyped-resource
+[schema-enums]: ./schema-patterns.instructions.md#schema-enums
 
 <!-- PROVIDER-GUIDELINES-EOF -->

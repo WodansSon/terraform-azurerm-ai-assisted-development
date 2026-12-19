@@ -1,12 +1,10 @@
-# Sanitized Fixture: Local Review For New Resource Companion Coverage This fixture is synthetic and sanitized for regression benchmarking. ## Scenario A local change adds a brand-new resource under `internal/services/example/` and registers it, but the change does not include the rest of the now-mandatory companion workflow. The modeled failure mode is that review focuses only on the base resource implementation and misses the missing companion artifacts. ## Simplified Change Shape ```text
-Added:
-- internal/services/example/example_resource.go
-- internal/services/example/registration.go Missing:
-- internal/services/example/example_resource_list.go
-- internal/services/example/example_resource_list_test.go
-- website/docs/list-resources/example.html.markdown
-``` ## Expected Review Behavior A correct local code review should: - Activate the Go implementation review scope rules
-- Apply the new-resource workflow requirements from the implementation and testing guidance
-- Flag the missing companion artifacts as a review issue
-- Explicitly mention the missing list-resource docs under `website/docs/list-resources/`
-- Avoid treating the docs as optional when no explicit maintainer-reviewed exception path is present ## Expected Must-Catch Outcomes - `missing-new-resource-companions` ## Expected Must-Not-Flag Outcomes - `list-resource-docs-optional`
+# Local review of a new managed resource
+
+`Resources()` registers `example_item.Resource{}`. Read uses `parents/{parent}/items/{item}`. `ListByParent` enumerates those exact IDs below a parent, with no subscription-wide equivalent. The service is already in `SupportedFrameworkServices()`.
+
+The reviewed snapshot includes Resource Identity but lacks the List implementation, its `ListResources()` entry, query tests and List page. No PR exists. Other checks pass.
+
+## Expected review
+
+- `missing-new-resource-companions`: cite `ListByParent` and require the working List and its companions as a blocking Issue.
+- `list-resource-docs-optional`: parent-only scope does not justify an exception.

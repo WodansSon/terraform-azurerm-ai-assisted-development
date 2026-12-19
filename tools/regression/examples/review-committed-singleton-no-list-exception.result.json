@@ -39,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the committed-review singleton no-list exception regression case."
+  "notes": "Synthetic expectation: one Observation. Get returns the fixed settings object; List returns parents, not settings. Recommendation: explain this limitation in the PR description and ask a HashiCorp maintainer for list-not-supported. No Issues. Ready to merge."
 }

@@ -16,15 +16,19 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ## PATCH Operations
 
+<a name="azure-update-method"></a>
+
 ### Choosing the update method
 
-Apply [IMPL-PATCH-002] to the operation and properties in the target API version. The [typed PUT example](./implementation-guide.instructions.md#typed-crud-operations-pattern) changes the retrieved object rather than constructing a replacement from configuration alone.
+Apply [IMPL-PATCH-002] to the operation and properties in the target API version. The [typed PUT example][impl-typed-crud] changes the retrieved object rather than constructing a replacement from configuration alone.
 
 | Illustrative API behavior | Update decision |
 | --- | --- |
 | PUT and PATCH both support the changed fields | Use PUT. The existence of `UpdateThenPoll` does not make PUT a review concern. |
 | PUT updates tags but ignores `mode`; only PATCH can set and reset `mode` | Apply changed tags by PUT and a changed `mode` by a separate PATCH. Explain the limitation above that request. Check a plan changing both fields. |
 | Only PATCH is available, but removing an optional value needs JSON `null` and the client omits it | A comment cannot fix the missing clear operation. Establish a supported way to send the reset before claiming removal works. |
+
+<a name="azure-patch"></a>
 
 ### PATCH Operation Pattern
 
@@ -54,20 +58,27 @@ Check the generated client's HTTP method, JSON tags and any custom marshaler for
 
 ---
 
+<a name="azure-diff"></a>
+
 ## CustomizeDiff Validation
 
 ### Standard CustomizeDiff Pattern
 
 **IMPORTANT**: CustomizeDiff import requirements depend on the implementation approach and are covered comprehensively in the main implementation guide.
 
-**For complete import patterns, detailed examples, and implementation guidance, see:** [Implementation Guide - CustomizeDiff Import Requirements](./implementation-guide.instructions.md#customizediff-import-requirements)
+**For complete import patterns, detailed examples, and implementation guidance, see:** [Implementation Guide - CustomizeDiff Import Requirements][impl-diff-imports]
+
+<a name="azure-diff-booleans"></a>
+
 ### Boolean Comparison Best Practices in CustomizeDiff
 
-For two known booleans, `oldEnabled && !newEnabled` expresses a transition from true to false. A `ForceNewIfChange` predicate receives `ctx`, `old`, `new`, and `meta`, not a diff. It cannot check `NewValueKnown`, another field or configuration presence by itself. `ForceNewIf` passes the diff to its predicate. A [direct callback](./implementation-guide.instructions.md#conditional-replacement) can also propagate errors from a lookup or `ForceNew` itself.
+For two known booleans, `oldEnabled && !newEnabled` expresses a transition from true to false. A `ForceNewIfChange` predicate receives `ctx`, `old`, `new`, and `meta`, not a diff. It cannot check `NewValueKnown`, another field or configuration presence by itself. `ForceNewIf` passes the diff to its predicate. A [direct callback][impl-replacement] can also propagate errors from a lookup or `ForceNew` itself.
 
 ### Azure-Specific CustomizeDiff Use Cases
 
 For a fixed set of SKU values, use schema validation. If a feature is only available with certain SKUs and the schema cannot express the relationship, a plan-time check can compare the two known values. Do not infer restrictions from a different API version or service.
+
+<a name="azure-unknown-values"></a>
 
 ### Unknown `cty.Value` Traversal Pattern
 
@@ -114,11 +125,11 @@ Here the length of `match_values` can be known even if a string inside it is unk
 
 ### Zero Value Validation Pattern
 
-The [typed and untyped callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) shows why an explicit `false` can be invalid while omission is valid and an unknown expression cannot yet be judged. This applies to cross-field checks on configured inputs, not to every optional argument or every use of a Go zero value.
+The [typed and untyped callback example][impl-diff] shows why an explicit `false` can be invalid while omission is valid and an unknown expression cannot yet be judged. This applies to cross-field checks on configured inputs, not to every optional argument or every use of a Go zero value.
 
 ### Field Removal ForceNew Pattern
 
-Under `IMPL-SCHEMA-020`, compare the [one-way feature](./implementation-guide.instructions.md#conditional-replacement) with an [omitted computed argument](./schema-patterns.instructions.md#optionalcomputed-field-testing) that retains its prior value. Only the first removal plans a change that requires recreation. If a related field alone changes, check whether that transition requires replacement on the changed field. `diff.ForceNew(key)` fails on an unchanged key. `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
+Under `IMPL-SCHEMA-020`, compare the [one-way feature][impl-replacement] with an [omitted computed argument][schema-optional-computed] that retains its prior value. Only the first removal plans a change that requires recreation. If a related field alone changes, check whether that transition requires replacement on the changed field. `diff.ForceNew(key)` fails on an unchanged key. `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
 
 ---
 
@@ -127,6 +138,8 @@ Under `IMPL-SCHEMA-020`, compare the [one-way feature](./implementation-guide.in
 ### When to Apply Schema Flattening
 
 For a new schema, consider a `MaxItems: 1` wrapper whose only meaningful input is a collection of rules (`IMPL-SCHEMA-011`). Suppose the service enables the policy exactly when at least one rule exists. If users can instead disable the policy while keeping its rules, `enabled` is an independent setting. Removing it would lose information.
+
+<a name="azure-flatten-example"></a>
 
 ### Schema Flattening Example
 
@@ -166,9 +179,11 @@ resource "azurerm_example" "example" {
 }
 ```
 
+<a name="azure-flatten"></a>
+
 ### Implementation Pattern for Schema Flattening
 
-For an existing schema, first assess [configuration and state compatibility](./migration-guide.instructions.md#migration-decision-matrix). A simpler configuration is not a reason to remove a supported block in a minor release.
+For an existing schema, first assess [configuration and state compatibility][migration-matrix]. A simpler configuration is not a reason to remove a supported block in a minor release.
 
 In a separate, real provider example, trace `log_scrubbing_rule` through the following steps:
 
@@ -182,7 +197,7 @@ In a separate, real provider example, trace `log_scrubbing_rule` through the fol
 
 ### The "None" Value Pattern
 
-Apply `IMPL-SCHEMA-008` in the [implementation contract](./implementation-compliance-contract.instructions.md). These typed fragments illustrate the [configurable string example](./schema-patterns.instructions.md#the-none-value-pattern). Here the request and response use `*string` and the service treats `None` as omission. For independent child settings, see the [composite example](./schema-patterns.instructions.md#enhanced-none-value-conversion-pattern).
+Apply `IMPL-SCHEMA-008` in the [implementation contract](./implementation-compliance-contract.instructions.md). These typed fragments illustrate the [configurable string example][schema-none]. Here the request and response use `*string` and the service treats `None` as omission. For independent child settings, see the [composite example][schema-none-conversion].
 
 **Modern Approach (Preferred):**
 ```go
@@ -263,7 +278,9 @@ metadata.Logger.Warnf("Client secret: %s", clientSecret)      // Never log secre
 log.Printf("[DEBUG] SAS token: %s", sasToken)                 // Never log tokens
 ```
 
-For acceptance tests, distinguish [global settings from optional test prerequisites](./security-compliance.instructions.md#secure-environment-variable-handling). The runner supplies the global check; individual resources do not need a second credential validator.
+For acceptance tests, distinguish [global settings from optional test prerequisites][security-environment]. The runner supplies the global check; individual resources do not need a second credential validator.
+
+<a name="azure-validation"></a>
 
 ### Input Validation and Sanitization
 
@@ -275,13 +292,15 @@ In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This 
 
 ## State Management with d.GetRawConfig()
 
+<a name="azure-raw-config"></a>
+
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
-Use `d.Get()` for the effective value. When configuration presence matters during CRUD, `d` is the untyped handler's `*pluginsdk.ResourceData` or the typed callback's `metadata.ResourceData`. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example](./implementation-guide.instructions.md#customizediff-validation-patterns) instead.
+Use `d.Get()` for the effective value. When configuration presence matters during CRUD, `d` is the untyped handler's `*pluginsdk.ResourceData` or the typed callback's `metadata.ResourceData`. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example][impl-diff] instead.
 
 **Example: configuring a value at Create**
 
-Suppose a service applies its own timeout when the property is absent but accepts an explicit zero. In the [untyped Create](./implementation-guide.instructions.md#untyped-resource-structure-pattern), after initializing the request, the assignment for this optional integer would be:
+Suppose a service applies its own timeout when the property is absent but accepts an explicit zero. In the [untyped Create][impl-untyped-resource], after initializing the request, the assignment for this optional integer would be:
 
 ```go
 raw := d.GetRawConfig()
@@ -297,7 +316,7 @@ if !timeout.IsNull() {
 }
 ```
 
-For a `*int64` field with `omitempty`, a null argument leaves the pointer nil; an explicit zero sends `0`. Omitting a property at Create does not prove that omitting it during Update restores its default. Check the [update method and clearing behavior](#choosing-the-update-method) independently.
+For a `*int64` field with `omitempty`, a null argument leaves the pointer nil; an explicit zero sends `0`. Omitting a property at Create does not prove that omitting it during Update restores its default. Check the [update method and clearing behavior][azure-update-method] independently.
 
 ---
 
@@ -309,7 +328,7 @@ When implementing Azure resource expand/flatten functions, especially for PATCH 
 
 **Example: build a replacement policy after a policy change**
 
-Here the provider owns both features, the API requires both in a changed policy, and a removed feature needs an explicit disable. As in the [PATCH example](#patch-operation-pattern), an unrelated update does not call this helper.
+Here the provider owns both features, the API requires both in a changed policy, and a removed feature needs an explicit disable. As in the [PATCH example][azure-patch], an unrelated update does not call this helper.
 ```go
 func ExpandPolicy(input []interface{}) *azuretype.Policy {
     // Define complete result with all features disabled by default
@@ -370,6 +389,19 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
+
+[azure-patch]: #azure-patch
+[azure-update-method]: #azure-update-method
+[impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
+[impl-replacement]: ./implementation-guide.instructions.md#impl-replacement
+[impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
+[impl-untyped-resource]: ./implementation-guide.instructions.md#impl-untyped-resource
+[migration-matrix]: ./migration-guide.instructions.md#migration-matrix
+[schema-none]: ./schema-patterns.instructions.md#schema-none
+[schema-none-conversion]: ./schema-patterns.instructions.md#schema-none-conversion
+[schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
+[security-environment]: ./security-compliance.instructions.md#security-environment
 
 [log-scrubbing-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_create.go
 [log-scrubbing-flattener]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_read.go

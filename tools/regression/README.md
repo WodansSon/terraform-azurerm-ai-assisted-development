@@ -125,7 +125,7 @@ pwsh -NoProfile -File ./tools/regression/build-regression-test.ps1 -SpecPath ./t
 
 That flow lets contributors author one HCL test spec under `tools/regression/test/` while the harness tool generates the internal case, fixture, and draft result artifacts automatically.
 
-For local and committed reviews, the builder defaults `expectedTools.azproviderlint` to `run` when `changed_files` includes a Go path under `internal/`, including tests. Otherwise it defaults to `not-applicable`. PR drafting never runs review lint. Before promotion, [check the expectation](../../docs/AI_REGRESSION_HARNESS.md#provider-lint-expectations) against the fixture: paths alone cannot identify deletion-only changes, pure renames, or unavailable drivers. Record the observed invocation in `toolExecution.azproviderlint`, separately from the rendered status.
+For local and committed reviews, the builder defaults `expectedTools.azproviderlint` to `run` when `changed_files` includes a Go path under `internal/`, including tests. Otherwise it defaults to `not-applicable`. PR drafting never runs review lint. Before promotion, [check the expectation][regression-provider-lint] against the fixture: paths alone cannot identify deletion-only changes, pure renames, or unavailable drivers. Record the observed invocation in `toolExecution.azproviderlint`, separately from the rendered status.
 
 The HCL surface is intentionally shaped to feel closer to a Terraform acceptance test than a raw manifest:
 
@@ -338,3 +338,5 @@ pwsh -NoProfile -File ./tools/regression/clean-regression-runs.ps1 -Latest
 ```
 
 The repository also includes a report-only CI workflow at `.github/workflows/regression-harness-validation.yml` that shells through `tools/validate-ai-toolkit.ps1 -SkipUpstreamDrift` and publishes the latest generated regression reports as workflow artifacts.
+
+[regression-provider-lint]: ../../docs/AI_REGRESSION_HARNESS.md#regression-provider-lint

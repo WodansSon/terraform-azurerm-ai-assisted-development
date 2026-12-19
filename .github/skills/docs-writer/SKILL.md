@@ -15,6 +15,8 @@ Do not duplicate drift-prone canonical-source lists in this skill.
 ## Mandatory: read the entire skill
 Read this skill to EOF and verify `DOCS-WRITER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
+<a name="docs-writer-preflight"></a>
+
 ## Preflight checklist (hard stop; do not proceed on partial reads)
 
 Before you start an audit or edit, you MUST complete this checklist. If you cannot truthfully complete it (for example because the UI only loaded part of this skill), you MUST stop and request the remaining context.
@@ -44,6 +46,7 @@ Use this skill when working on Terraform AzureRM provider documentation pages un
 - `website/docs/list-resources/*.html.markdown` (list resources)
 - `website/docs/ephemeral-resources/*.html.markdown` (ephemeral resources)
 - `website/docs/functions/*.html.markdown` (provider-defined functions)
+- `internal/provider/function/*/documentation/examples/*.tf` (function example inputs)
 - Versioned upgrade guide entries for resource and data source transitions (`DOCS-DEPR-003`, `DOCS-DEPR-004`). Edit the verified guide in place. Skip reference-page structure, ordering, and scaffolding for the guide itself.
 
 Your goal is to produce docs that match provider conventions and stay consistent with the actual Terraform schema.
@@ -57,7 +60,7 @@ When this skill is invoked, you must still:
 - add missing required notes where the contract permits them (for example resource field notes and example-adjacent notes), and enforce the data source no-field-notes rule
 - enforce the list-resource doc-type rules when the page lives under `website/docs/list-resources/`, including the list-resource title/summary shape, `Argument Reference` heading, list query examples, and no-import behavior
 - enforce the ephemeral-resource doc-type rules when the page lives under `website/docs/ephemeral-resources/`, including the `Ephemeral:` title, Terraform 1.10 support note, `Argument Reference` heading, `ephemeral` examples, and no-import behavior
-- enforce the function doc-type rules when the page lives under `website/docs/functions/`, including the `Function:` title, Terraform 1.8/provider 4.0 support note, `Signature` and `Arguments` sections, and `provider::azurerm::<name>(...)` examples
+- for a function page or example input, resolve the registered function and documentation workflow under `DOCS-EVID-003` before editing
 
 Do not require the user to explicitly ask for these checks.
 
@@ -81,7 +84,7 @@ After editing a docs page:
 
 - compare the finished bullets, notes, and HCL against the same public behavior established before editing, including exact keys and any removal or persistence claims
 - re-check prose and enum lists for Oxford commas under `DOCS-WORD-005`
-- compare the final argument sequence with the verified ID mapping under `DOCS-ARG-002` and `DOCS-ARG-010` ([worked examples](../../instructions/documentation-guidelines.instructions.md#field-ordering-standards)). Check top-level attributes and each block independently.
+- compare the final argument sequence with the verified ID mapping under `DOCS-ARG-002` and `DOCS-ARG-010` ([worked examples][docs-field-order]). Check top-level attributes and each block independently.
 - re-check note markers and placement
 - re-check the finished example against its page type, including the resource dependency chain or the data source output expression. Verify fences, secrets, values, and key casing against the applicable evidence.
 - re-check import ID shape from implementation evidence when the page has an import section
@@ -116,7 +119,7 @@ Use this to avoid missing common compliance breakpoints. The authoritative detai
 - Structure + frontmatter: `DOCS-FM-*`, `DOCS-STRUCT-*`
 - List-resource doc type rules: list-resource title/summary/sections/intro lines via `DOCS-FM-*`, `DOCS-STRUCT-*`, and `DOCS-FMT-*`
 - Ephemeral-resource doc type rules: ephemeral title/summary/support-note/sections via `DOCS-FM-*`, `DOCS-STRUCT-*`, and `DOCS-FMT-*`
-- Function doc type rules: function title/summary/support-note/sections via `DOCS-FM-*`, `DOCS-STRUCT-*`, and `DOCS-FMT-*`
+- Function introduction and result: `DOCS-FM-010`, `DOCS-STRUCT-008`, `DOCS-ARG-013`
 - Arguments parity + ordering + shape: `DOCS-ARG-*`, `DOCS-SHAPE-*` (including bullet split via `DOCS-ARG-011`)
 - Bullet split trigger (mandatory; prevents false positives and misses): evaluate concision by content, not sentence count. Keep the field definition and applicable standard `Possible values`, range/constraint, `Defaults to`, and ForceNew sentences in the bullet. In resource docs, split only identified supplemental caveats, setup instructions, rationale, examples, external guidance, conditional requirements, or extended explanation into an inline note per `DOCS-ARG-011` + `DOCS-NOTE-003`; in data source docs, keep the bullet short and field-definitional instead of adding a field-level note.
 - List-resource query arguments follow the same concise, field-definitional rule as data source query fields; do not add field-level note blocks.
@@ -145,10 +148,16 @@ These procedures exist to keep `/docs-writer` aligned with `/code-review-docs` a
 
 ### Match the documented behavior before drafting
 
-- Apply `DOCS-EVID-002` using [Tracing public behavior](../../instructions/documentation-guidelines.instructions.md#tracing-public-behavior). Resolve public paths and any release transition before copying keys into prose or HCL.
+- Apply `DOCS-EVID-002` using [Tracing public behavior][docs-behavior]. Resolve public paths and any release transition before copying keys into prose or HCL.
 - For a deprecation or breaking change, identify the affected object, release, and required documentation under `DOCS-DEPR-003`. Check both the current page and the actual guide entry even when only one file was supplied. Update both where needed and authorized. If scope excludes a required edit or evidence is missing, state the outstanding path or evidence and rule rather than claiming completion.
-- Follow [the paired example](../../instructions/documentation-guidelines.instructions.md#deprecation-and-breaking-change-documentation). After applying `DOCS-DEPR-001` and `DOCS-DEPR-002`, search the page for stale uses of the old path and verify the replacement in context. Check each migration against `DOCS-DEPR-004` without duplicating entries.
+- Follow [the paired example][docs-migrations]. After applying `DOCS-DEPR-001` and `DOCS-DEPR-002`, search the page for stale uses of the old path and verify the replacement in context. Check each migration against `DOCS-DEPR-004` without duplicating entries.
 - Check defaults, removal, units, supported choices, and any sensitive or write-only fields under `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Follow the relevant mappings for block presence and exported values. Keep implementation details out of the page.
+
+### Provider-defined functions
+
+- Trace `Functions()` to `Metadata`, `Definition`, and `Run` under `DOCS-EVID-003`. Compare the [function inputs and output][docs-functions] even when the request names only the page or a single example.
+- On generated revisions, correct authorized description and `.tf` inputs, not the public API to fit stale prose. If a needed change is outside scope, identify it. Verify the generation command before use. If regeneration cannot be completed, identify the outstanding page and reason rather than claiming it is current.
+- Compare the resulting introduction, `terraform` examples, signature, numbered arguments, and any object `Return Type` with the sources under `DOCS-STRUCT-008`, `DOCS-EX-025`, and `DOCS-ARG-013`. On handwritten revisions apply the legacy title, support note, and fences instead.
 
 ### CustomizeDiff / diff-time constraint extraction (follow the chain)
 When auditing or updating docs notes for conditional requirements:
@@ -160,14 +169,14 @@ When auditing or updating docs notes for conditional requirements:
 
 ### Import ID for a managed resource
 
-Use the [import evidence procedure](../../instructions/documentation-guidelines.instructions.md#import-example-correctness-mandatory) to identify the CLI input accepted by the registered importer (`DOCS-IMP-001`). If it cannot be proven from the checkout, identify the missing evidence instead of drafting a guessed command (`DOCS-EVID-001`).
+Use the [import evidence procedure][docs-import] to identify the CLI input accepted by the registered importer (`DOCS-IMP-001`). If it cannot be proven from the checkout, identify the missing evidence instead of drafting a guessed command (`DOCS-EVID-001`).
 
 ### Writing and repairing examples
 
 For new and existing examples:
 - Check each block against its own schema. Trace references and Terraform meta-arguments separately under `DOCS-EX-017` and `DOCS-EX-021`.
-- For [resource examples](../../instructions/documentation-guidelines.instructions.md#resource-examples), resolve the basic scenario through its helpers under `DOCS-EX-003`. Adapt the setup for readers and check every reference after replacing test values and labels.
-- For [data source examples](../../instructions/documentation-guidelines.instructions.md#data-source-examples), apply `DOCS-EX-022`. Identify the lookup inputs and a safe returned value, then trace the final `output` back to the declared instance. Preserve a valid result instead of replacing it with a preferred attribute.
+- For [resource examples][docs-resource-example], resolve the basic scenario through its helpers under `DOCS-EX-003`. Adapt the setup for readers and check every reference after replacing test values and labels.
+- For [data source examples][docs-lookup-example], apply `DOCS-EX-022`. Identify the lookup inputs and a safe returned value, then trace the final `output` back to the declared instance. Preserve a valid result instead of replacing it with a preferred attribute.
 - Do not delete an `Example*` section or remove a fenced Terraform configuration block as a remediation (see `DOCS-EX-012`).
 - If an existing example contains `depends_on = [...]`, preserve it verbatim and add any missing referenced declarations rather than weakening/removing `depends_on` entries (see `DOCS-EX-004`).
 - Preserve any example-adjacent notes that describe sequencing/validation requirements; if the example changes, update the note to remain accurate and evidence-based rather than deleting it (see `DOCS-EX-018`).
@@ -177,10 +186,10 @@ For new and existing examples:
 The AzureRM provider repo has a website scaffold tool which can generate a baseline `website/docs/**` page from the registered schema.
 
 Mandatory policy:
-- **Default behavior:** when updating/fixing an existing docs page, edit the existing file in place. Do NOT run scaffolding.
+- **Default behavior:** edit existing handwritten pages in place. Do NOT run scaffolding.
 - **Use scaffolding only when creating a brand-new docs page from scratch**, meaning the target docs file does not already exist under `website/docs/r/**` or `website/docs/d/**`.
 - Also allow scaffolding when (and only when) the user explicitly asks for a scaffold/dry-run baseline to compare (see Testing mode).
-- **List-resource, ephemeral-resource, and function docs are manual:** do not treat the standard website scaffold tool as the default path for `website/docs/list-resources/**`, `website/docs/ephemeral-resources/**`, or `website/docs/functions/**` pages.
+- List and ephemeral pages are manual. For functions follow `DOCS-EVID-003`. None of these page types use the standard website scaffold.
 
 Guardrails:
 - Never use scaffolding as part of an audit-only workflow. Audits should be static, evidence-based reviews.
@@ -219,5 +228,13 @@ Rules (mandatory):
 
 Validation reporting (no false claims):
 - Never claim a command "passes" unless you actually ran it and saw a successful exit.
+
+[docs-behavior]: ../../instructions/documentation-guidelines.instructions.md#docs-behavior
+[docs-field-order]: ../../instructions/documentation-guidelines.instructions.md#docs-field-order
+[docs-functions]: ../../instructions/documentation-guidelines.instructions.md#docs-functions
+[docs-import]: ../../instructions/documentation-guidelines.instructions.md#docs-import
+[docs-lookup-example]: ../../instructions/documentation-guidelines.instructions.md#docs-lookup-example
+[docs-migrations]: ../../instructions/documentation-guidelines.instructions.md#docs-migrations
+[docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example
 
 <!-- DOCS-WRITER-SKILL-EOF -->

@@ -43,6 +43,8 @@ Key takeaways from that guidance:
 - No silent movement of normative rules out of contract files.
 - No prompt removal until replacement behavior is validated.
 
+<a name="toolkit-direction"></a>
+
 ## Current Architectural Direction
 
 The repository is already operating in a contract-first architecture.
@@ -67,22 +69,46 @@ For routed code-review workflows, keep the ownership split explicit:
 
 Standalone documentation review has a different handoff. `code-review-docs` audits the active page, validates and freezes its own findings and invokes `docs-review-presentation` once. The presenter formats the nine-section report, including the conditional patch question, without running a second audit or adding a footer. Local and committed reviews of documentation keep their generic review presenter.
 
+<a name="upstream-authority"></a>
+
 ### Upstream requirements and toolkit examples
 
 HashiCorp's contributing guides and provider configuration are sources for AzureRM requirements. In this toolkit, put the rules Copilot must apply in a contract, and use companion instructions to show what satisfying those rules looks like. A requirement is not optional because its upstream source is called a "guide," and a toolkit example does not create a requirement by itself.
+
+<a name="markdown-links"></a>
 
 ### Choosing a Markdown link style
 
 Keep the raw Markdown easy to read. In `the [vendored SDK transport][sdk-transport] uses a numeric delay`, the reader can follow the sentence without skipping over a commit hash and a vendor path.
 
-- Use [stable rule links](#stable-rule-links) for contract rules. Use reference-style links for GitHub source files, commit-pinned examples, long external URLs and repeated external destinations. Reuse one definition even when the visible link text differs.
+- Use [stable rule links][rule-links] for contract rules. Use reference-style links for GitHub source files, commit-pinned examples, long external URLs and repeated external destinations. Reuse one definition even when the visible link text differs.
 - Apply the same link style to evidence. Cite the source in each rule's evidence bullet, for example `[TeamCity][teamcity-project]`. The [upstream drift checker](../tools/check-upstream-contributor-drift.ps1) resolves references in that file and credits each citing rule, not the definition table.
-- Keep section links, short relative paths and short one-off URLs inline.
-- Keep examples and [Markdown copied outside its source file](../CONTRIBUTING.md#links-copied-outside-their-source-file) self-contained. A reference definition at the bottom of a guide does not travel with a copied excerpt.
+- Use [stable section links][section-links] for local Markdown headings, including navigation within the same file. Keep short file paths without fragments and short one-off external URLs inline.
+- Keep examples and [Markdown copied outside its source file][copied-links] self-contained. A reference definition at the bottom of a guide does not travel with a copied excerpt.
 
-Use descriptive lowercase labels with hyphens for external links. For contributor topics, use the filename without `.md` as the label. At the end of each file, put uppercase rule definitions first and external definitions second, separated by a blank line. Sort each group alphabetically by label and keep the EOF marker last. When converting a link, preserve its visible text and entire destination, including the commit and any line or section fragment.
+Use descriptive lowercase labels with hyphens for external links. For contributor topics, use the filename without `.md` as the label. At the end of each file, put uppercase rule definitions first, local section definitions second, and external definitions last. Sort each group alphabetically by label, separate groups with a blank line, and keep the EOF marker last. Preserve visible text, the intended section, and all external destinations including commit pins and fragments.
 
-The [contract validator](../tools/validate-contracts.ps1) checks both groups in source order, including files with only external references. It reports misplaced, duplicate or unused definitions and repeated external destinations without rewriting the file. Examples in code blocks and inline code do not define or use references.
+The [contract validator](../tools/validate-contracts.ps1) checks these groups in source order. It reports missing or duplicate anchors, incorrect section targets, and misplaced, duplicate, or unused definitions without rewriting the file. Examples in code blocks and inline code do not define or use references.
+
+<a name="section-links"></a>
+
+#### Stable section links
+
+Give each linked section a short, permanent lowercase kebab-case ID. Put a named anchor immediately before the heading in the destination file. Keep the ID when renaming or numbering the heading. For example:
+
+```markdown
+<a name="docs-writer-preflight"></a>
+
+## Preflight checklist (hard stop; do not proceed on partial reads)
+```
+
+Use the ID as the reference label. For a shortcut such as `[docs-writer preflight]`, spaces in the label correspond to hyphens in the ID. Reuse the same definition for different visible text, for example `[failure response][docs-writer preflight]`. In the documentation routing file the definition is:
+
+```markdown
+[docs-writer preflight]: ../skills/docs-writer/SKILL.md#docs-writer-preflight
+```
+
+Within the destination file itself, use just `#docs-writer-preflight` as the destination. If the section moves to another file, move its anchor and update each referring file's definition. Do not substitute a title-derived fragment or create a second ID for a contract rule.
 
 ## Layer Responsibilities
 
@@ -129,6 +155,8 @@ Contract files must contain:
 
 Contracts are the highest-authority repository layer for their domain.
 
+<a name="rule-links"></a>
+
 #### Stable rule links
 
 Link to a rule by its ID, not by its title. A title edit should not break navigation from every guide that cites the rule. Put the lowercase ID in a named anchor immediately above the owning contract's heading, including any letter suffix:
@@ -147,6 +175,8 @@ Use a short reference such as `[IMPL-WF-001B]` or `[package layout][IMPL-WF-001B
 
 Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../tools/validate-contracts.ps1) derives the owner of each ID from the contract headings and checks the mappings. If a rule moves to another contract, move its anchor with it and update one definition per referring file. Keep literal IDs in examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
 
+<a name="workflow-scope"></a>
+
 #### Scope workflow contracts to their consumers
 
 Leaving out `applyTo` can make a specialized contract part of every conversation. In a comparison across 30 fresh VS Code Copilot SDK Chat sessions, even a simple arithmetic question received all nine unscoped review and PR drafting contracts in full. Chat listed the 21 scoped instructions for discovery without including their full text.
@@ -161,13 +191,15 @@ This scopes discovery, not execution. Invoking a skill is not the same as openin
 
 Changing only those nine headers reduced the arithmetic question's initial input from 77,007 to 31,757 tokens (58.8%). Moving all non-routing guidance out of discovery saved only another 2,244 tokens. The trade-off was extra reads during review setup: the first review preflight step took six model calls instead of three. These are measurements from the tested host, not a guarantee for other clients or full reviews. When revisiting targeting, compare both initial context and total input across calls, and check the resulting decisions.
 
+<a name="guidance-loading"></a>
+
 #### Complete reads of selected guidance
 
 The workflow selects the toolkit guidance it needs. Read every required contract, skill, and selected companion in full and verify its file-specific EOF comment before use. Do not expand a guide's links into a mandatory reading list. Reuse verified reads within the same run, never a search hit, an isolated final line, or an earlier run's summary. Stop if a required file cannot be read or verified.
 
 The [maintainer guardrails](../AGENTS.md) apply only in the toolkit source checkout. The installer neither owns nor replaces a provider checkout's `AGENTS.md`. Follow that checkout's instructions on their own terms; never require toolkit markers on provider-owned files. Routing pointers do not need to load contracts on behalf of the skills they invoke.
 
-See the [alignment checklist](AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#1-contract-structure-is-valid) for the validated marker and consumer formats.
+See the [alignment checklist][checklist-contracts] for the validated marker and consumer formats.
 
 #### Routing files
 
@@ -514,3 +546,8 @@ For review workflow changes specifically:
 - Prefer contract edits over companion-guide edits when the change is normative.
 - Update repo-only architecture and rule-reference docs whenever the contract-first model or payload boundaries materially change.
 - Keep the regression harness and one-shot validator in the loop for any customization-layer change that affects prompts, routing, contracts, or maintainer workflow.
+
+[checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
+[copied-links]: ../CONTRIBUTING.md#copied-links
+[rule-links]: #rule-links
+[section-links]: #section-links

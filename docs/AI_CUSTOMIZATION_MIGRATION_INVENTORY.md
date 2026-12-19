@@ -75,7 +75,7 @@ Skill conclusion:
 **Acceptance criteria for repeating the trial:**
 
 - Start with a known flat typed resource in a disposable provider checkout. Give the AI the contributor request and the resource name, not a prepared patch or file-by-file instructions. Retain the starting revision and the diff the AI produces.
-- Verify that the service registers the same Terraform resource type exactly once from its new package. Compare the schema and validators, import and identity behavior, lifecycle methods, existing companions, and test coverage against the starting revision using the [migration walkthrough](../.github/instructions/migration-guide.instructions.md#reviewing-a-flat-to-package-typed-resource-move). The move alone must not change user configuration or persisted state, introduce a state upgrader, or migrate unrelated resources.
+- Verify that the service registers the same Terraform resource type exactly once from its new package. Compare the schema and validators, import and identity behavior, lifecycle methods, existing companions, and test coverage against the starting revision using the [migration walkthrough][migration-package-move]. The move alone must not change user configuration or persisted state, introduce a state upgrader, or migrate unrelated resources.
 - Build the affected packages and run focused tests on the generated result. Record the commands, outcomes, and any tests not run. Documentation checks, a historical upstream migration, or a proposed implementation plan are not substitutes for this authoring run.
 - Exercise the reviewer separately: a behavior-preserving move should produce no layout-related finding. In a copy of that diff, remove a validator with no equivalent check; the review should identify the newly accepted invalid input, not object to the file split.
 
@@ -126,5 +126,7 @@ These are the lowest-risk runtime modernization targets after the current archit
 - Broad style-only cleanup across all companion guides
 
 These should wait until at least one runtime extraction has been completed without regressions.
+
+[migration-package-move]: ../.github/instructions/migration-guide.instructions.md#migration-package-move
 
 [flat-provider-baseline]: https://github.com/hashicorp/terraform-provider-azurerm/commit/2d17425cbcff095afc6e9151b1f69e751c78cb8e

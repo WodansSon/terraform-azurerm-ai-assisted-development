@@ -6,13 +6,12 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "Derived from a sanitized real PR or review incident.",
-    "whyItMattered": "Pair this case with the sample docs-review markdown output to benchmark function docs review behavior.",
-    "genericCondition": "Sanitized fixture models a function docs review after the local docs workflow was extended to treat function pages as a first-class doc type.",
-    "notes": ""
+    "originSummary": "A generated page retains handwritten content.",
+    "whyItMattered": "The handwritten rules miss the wrong return type and require an obsolete note.",
+    "genericCondition": "An existing Go filename differs from the registered function name."
   },
   "sanitized": true,
-  "description": "A sanitized docs-review scenario where a function page drifts toward ordinary resource-doc structure. The correct review should apply the function-specific doc rules instead of resource or data source rules.",
+  "description": "Audit the generated page against its registered function and example input. Identify the stale titles, incorrect call, and incorrect object result without prescribing commands or changing the public API.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/fixtures/review-docs-function-shape/README.md"
@@ -21,23 +20,39 @@
     "changedFiles": [
       "website/docs/functions/example_parse_resource_id.html.markdown"
     ],
-    "notes": "Sanitized fixture models a function docs review after the local docs workflow was extended to treat function pages as a first-class doc type."
+    "notes": "The Go file and example input are supporting evidence."
   },
   "expectedRules": [
     "DOCS-PRESENT-*",
+    "DOCS-EVID-003",
+    "DOCS-FM-010",
     "DOCS-STRUCT-*",
     "DOCS-EX-025",
-    "DOCS-WORD-003"
+    "DOCS-ARG-013"
   ],
   "mustCatch": [
     {
       "key": "function-doc-type-regression",
       "severity": "high",
       "file": "website/docs/functions/example_parse_resource_id.html.markdown",
-      "description": "The review should catch when a function page is written like an ordinary resource page instead of using the function title, support note, signature, arguments, and provider-function examples."
+      "description": "Require the generated Function: example_parse_resource_id title in YAML and the heading."
+    },
+    {
+      "key": "wrong-function-call",
+      "severity": "high",
+      "description": "Correct the unqualified call in the example source and corresponding output."
+    },
+    {
+      "key": "wrong-function-result",
+      "severity": "high",
+      "description": "The string signature omits the actual object return and its name and labels attributes."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "handwritten-format",
+      "description": "No complaint about terraform fences, the missing runtime note, empty subcategory, or legacy Go filename."
+    },
     {
       "key": "provider-block-prohibited",
       "description": "The review must not treat a provider block in a function example as automatically invalid when it is there to make the function example runnable."
@@ -57,8 +72,13 @@
       "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [
-      "Function",
-      "DOCS-EX-025"
+      "Function: example_parse_resource_id",
+      "DOCS-FM-010",
+      "DOCS-EX-025",
+      "DOCS-ARG-013",
+      "example_parse_resource_id(id string) object",
+      "Map of Strings",
+      "function_01_basic.tf"
     ]
   },
   "notes": "Pair this case with the sample docs-review markdown output to benchmark function docs review behavior."

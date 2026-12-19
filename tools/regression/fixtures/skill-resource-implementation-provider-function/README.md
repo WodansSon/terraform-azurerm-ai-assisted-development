@@ -1,9 +1,20 @@
-# Sanitized Fixture: Resource Implementation Provider Function Workflow This fixture is synthetic and sanitized for regression benchmarking. ## Scenario A maintainer or contributor is adding a provider-defined function under `internal/provider/function/`. The change introduces two workflow-relevant drifts: - The implementation is being approached like a service resource instead of a provider-defined function with `Metadata`, `Definition`, and `Run`
-- The contributor has not planned the required companion artifacts such as docs under `website/docs/functions/` and Terraform 1.8-gated unit tests under `internal/provider/function/*_test.go` ## Simplified Code Shape ```go
-func resourceExampleResourceID() *pluginsdk.Resource { return &pluginsdk.Resource{ Read: resourceExampleRead, }
-}
-``` ## Expected Guidance A correct resource-implementation response should: - Load the implementation contract rather than relying on generic Go instincts
-- Require the provider-defined function pattern under `internal/provider/function/`
-- Require `Metadata`, `Definition`, and `Run`
-- Require the companion docs under `website/docs/functions/` and Terraform 1.8-gated unit tests under `internal/provider/function/*_test.go` ## Expected Must-Catch Outcomes - `provider-function-pattern-required`
-- `provider-function-companion-artifacts` ## Expected Must-Not-Flag Outcomes - `service-resource-pattern`
+# Adding a provider-defined function
+
+## Contributor request
+
+Plan `provider::azurerm::example_resource_id(parent, name)`. Both inputs are strings. For `"/parents/one"` and `"blue"`, the result must be `"/parents/one/items/blue"`. Should the implementation read the parent from Azure first?
+
+## Synthetic checkout evidence
+
+- The draft in `internal/provider/function/example_resource_id.go` returns a Plugin SDK resource with a `Read` callback.
+- An existing local ID builder takes `parent` then `name` and returns the required string or a validation error. It does not need provider data.
+- The Framework provider's `Functions()` returns only `providerfunction.NewExampleLabelFunction`. The existing name is `example_label`. No tests or docs are planned for the new function.
+- The checkout generates function pages from the definition and per-function `documentation/examples/*.tf` inputs.
+
+## Expected guidance
+
+- `provider-function-pattern-required`: replace the callback with `ExampleResourceIDFunction` in `package function`, implementing `function.Function`.
+- `direct-function-registration`: append `providerfunction.NewExampleResourceIDFunction` without calling it. Set `Metadata` to the unqualified name `example_resource_id`.
+- `pure-function-signature`: declare and decode `parent` then `name`, use the local builder and set a string result. Propagate decoding, validation and result errors through the function response.
+- `provider-function-companion-artifacts`: supply function and parameter descriptions, a Terraform example input, and the matching generated page. Verify the example result via a Terraform 1.8-gated Framework unit test.
+- `service-resource-pattern`: do not configure an Azure client, check parent existence, change service membership or add managed CRUD.

@@ -27,7 +27,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Show how to preserve registrations during resource migrations, distinguish field renames from state upgrades, and select stable API versions. Check that renamed arguments work as soon as they are available, including explicit false values."
+    "body": "Preserve registrations and List bindings across SDK and package migrations. Reviews flag dropped types and require removing the untyped service entry after the last untyped resource or data source is converted. Distinguish field renames from state upgrades, select stable API versions and check renamed arguments as soon as they are available, including explicit false values."
   },
   {
     "section": "Enhancements",
@@ -117,7 +117,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Register the first typed resource or data source in an existing service without dropping untyped entries or duplicating generated registrations. Catch unreachable Actions, ephemeral resources and functions, and check that List queries return the right objects, identity and state."
+    "body": "Register the first typed resource or data source without dropping untyped entries or duplicating generated registrations. Catch unreachable Actions, functions and ephemeral resources. Check ephemeral type names and client configuration before `Open`, and verify List results, identity and state."
   },
   {
     "section": "Bug Fixes",
@@ -287,7 +287,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Choose the Azure SDK for the operation independently of the Terraform SDK. Check that requests use configured service clients and that shared helpers do not pull in every service."
+    "body": "Choose the Azure SDK independently of the Terraform SDK. Trace each operation through its generated accessor to the configured client, catch missing initialization or discarded errors, and keep shared helpers from pulling in every service."
   },
   {
     "section": "Bug Fixes",
@@ -322,7 +322,7 @@
   {
     "section": "Enhancements",
     "tag": "Contracts",
-    "body": "Keep rule links working when headings change and flag incorrect targets. Check rule and external link tables for alphabetical order, placement, duplicates and unused definitions."
+    "body": "Keep rule and section links working when headings change. Flag missing or duplicate anchors and incorrect targets. Check rule, section and external link tables for alphabetical order, placement, duplicates and unused definitions."
   },
   {
     "section": "Enhancements",
@@ -333,5 +333,30 @@
     "section": "Enhancements",
     "tag": "Upstream Drift",
     "body": "Resolve Markdown reference links where rules cite them, so shared evidence stays traceable without long URLs in the prose."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Review",
+    "body": "Check whether the API can list each new managed resource, even before a PR exists. Missing supported Lists block review. When listing is impossible, explain why and recommend requesting a HashiCorp exception instead."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Name new Action packages after the Terraform type without the `azurerm_` prefix. Reviews recommend correcting package names only for new Actions and block missing invocation tests or documentation."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Keep provider-defined functions independent of Azure configuration and remote calls. Check the registered name, argument order, result and errors against the function signature, documentation and Terraform unit tests."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Documentation",
+    "body": "Write and review generated provider function documentation against its source examples, signature and return types without requiring the old runtime note or handwritten formatting."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Verify generated files against their actual inputs. Reviews catch missing directives and stale outputs without running generators or requiring changes to files that are already correct."
   }
 ]
