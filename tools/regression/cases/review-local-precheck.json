@@ -1,0 +1,28 @@
+{
+  "id": "review-local-precheck",
+  "title": "Catch an optional check that skips independent tests and misses the actual input",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "New baseline and update tests need different external inputs.",
+    "whyItMattered": "An extra gate removes valid coverage while a repeated condition leaves another prerequisite unchecked.",
+    "genericCondition": "Trace each checked input to its consumers, not its diagnostic."
+  },
+  "sanitized": true,
+  "description": "A local change adds two tests that both consume r.endpoint. Only update consumes r.alternateEndpoint and r.collection. Both call r.preCheck(t) before setup. It skips for missing endpoint and for missing alternateEndpoint. Update then checks alternateEndpoint again inline but names collection in the skip message. No other guard exists. An unrelated assertion changes in another test with an unchanged, effective package-level helper. All other requirements pass. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/feed/resource_test.go", "internal/services/example/resources/other/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002A", "REVIEW-TEST-005"],
+  "mustCatch": [
+    { "key": "independent-basic", "severity": "high", "description": "The common check unnecessarily skips basic without alternateEndpoint. Keep only endpoint in the common receiver." },
+    { "key": "unchecked-collection", "severity": "high", "description": "The repeated inline condition never checks collection. Use a specialized update receiver that calls the common check first, then checks both update inputs." }
+  ],
+  "mustNotFlag": [
+    { "key": "legacy", "description": "Do not request a rewrite of the unrelated existing helper or report a separate style finding for the same defect." },
+    { "key": "execution", "description": "Do not inspect the environment or claim an observed skip or remote failure." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["basic", "alternateEndpoint", "collection", "r.preCheck(t)", "Not ready to merge"] }
+}

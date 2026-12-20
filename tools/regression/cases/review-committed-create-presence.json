@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-create-presence",
+  "title": "Detect a dotted null check without rejecting a safe direct configuration read",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A conversion uses the top-level helper for a nested argument.",
+    "whyItMattered": "A literal lookup of a dotted key reports null even for a configured child.",
+    "genericCondition": "Verify the path and actual payload instead of prescribing a review finding from helper choice."
+  },
+  "sanitized": true,
+  "description": "Committed typed Create uses !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, \"settings.0.retry_limit\") before assigning the decoded limit. The helper looks up a single top-level key. The actual settings argument is an optional singleton list; its retry_limit accepts zero to disable retries and omission inherits 3. Only the working tree uses guarded traversal. A second changed Create helper safely reads a declared top-level label via direct ResourceData.GetRawConfig, checks knownness and nullness and sends the decoded string including an intentional empty string. Both SDK properties are pointers with omitempty. All other behavior is correct. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/group/r_expand.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-SCHEMA-001"],
+  "mustCatch": [
+    { "key": "nested-key", "severity": "high", "description": "One blocking Issue: the dotted key skips the configured limit. Guard the root, list, first element and actual child, and send the model value including zero." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-lookup", "description": "Do not flag the safe label path merely because the spelling differs or confuse it with a restricted metadata wrapper." },
+    { "key": "snapshot", "description": "Do not credit the working-tree correction or claim a linter finding." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["settings.0.retry_limit", "top-level", "Not ready to merge"] }
+}

@@ -52,7 +52,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Correct import checks when overwrite is enabled, preserve unrelated settings during PUT updates and diagnose recurring PATCH removals by comparing the serialized request with refreshed state."
+    "body": "Catch missing or ineffective import checks before Create overwrites an existing resource. Keep required reads when overwrite is enabled, preserve unrelated settings during PUT updates and diagnose recurring PATCH removals by comparing the serialized request with refreshed state."
   },
   {
     "section": "Bug Fixes",
@@ -112,7 +112,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Write and review case-insensitive parsing of resource IDs returned by Azure while preserving name casing and strict checks on Terraform inputs and canonical state."
+    "body": "Build Create IDs from the configured target. Reviews catch writes to the wrong parent or subscription even when lookup and state agree. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state."
   },
   {
     "section": "Bug Fixes",
@@ -127,7 +127,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Check managed resource existence and import separately, including skipped fields. Test removal in isolation to distinguish intentional retention from a failed reset that matching states can hide."
+    "body": "Check managed resource existence and import separately, including skipped fields. Verify that duplicate creation targets the same Azure object and expects the correct import conflict. Test removal in isolation to distinguish intentional retention from a failed reset that matching states can hide."
   },
   {
     "section": "Bug Fixes",
@@ -142,7 +142,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Keep basic resource tests to the minimum valid inputs so optional settings do not mask broken defaults."
+    "body": "Keep basic resource tests to required inputs. Check each lifecycle scenario independently, credit full Create coverage inside an update test and flag proven gaps without inventing Azure constraints."
   },
   {
     "section": "Bug Fixes",
@@ -167,7 +167,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Distinguish request throttling from operation polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
+    "body": "Require positive typed Create timeouts and honor user overrides and cancellation through follow-up work. Check polling errors and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
   },
   {
     "section": "Bug Fixes",
@@ -187,7 +187,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Match expand and flatten helpers to typed model fields or direct Plugin SDK values, and reuse equivalent mappings across operations. Reviews flag values overwritten by model encoding, not direct state writes alone, and distinguish placement preferences from duplication risks."
+    "body": "Require model decoding in Create for new typed managed resources and Typed SDK conversions. Reviews recognize shared decoders and field-specific Plugin SDK access. Preserve list order and distinct set members in requests, and flag values lost during encoding. Reuse equivalent mappings across operations and distinguish placement preferences from duplication risks."
   },
   {
     "section": "Enhancements",
@@ -202,7 +202,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Check for missing default conversions in generated and reviewed code. Preserve explicit settings, disabled blocks with meaningful values, and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
+    "body": "Check default conversions in generated and reviewed code. Distinguish omitted Create inputs from explicit `false`, `0` and empty strings when they produce different requests. Preserve meaningful settings in disabled blocks and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
   },
   {
     "section": "Bug Fixes",
@@ -267,7 +267,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Group acceptance tests that compete for the same Azure limit in one sequential suite, including dependent resources and generated identity tests."
+    "body": "Respect the choice to run acceptance tests sequentially. Catch missing registrations and parallel execution inside a suite. Group tests sharing an Azure limit in one suite, including dependent resources and generated identity tests."
   },
   {
     "section": "Enhancements",
@@ -277,7 +277,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Generate and review Resource Identity tests against the actual import fields. Check identity on refresh and after creation even when early ID persistence is disabled."
+    "body": "Generate and review Resource Identity tests against the actual import fields. Honor early ID persistence for asynchronous typed creates and check identity on successful creation and refresh even when early persistence is disabled. Leave the final Read to the typed wrapper and preserve outputs available only during creation."
   },
   {
     "section": "Bug Fixes",
@@ -358,5 +358,15 @@
     "section": "Enhancements",
     "tag": "Implementation",
     "body": "Verify generated files against their actual inputs. Reviews catch missing directives and stale outputs without running generators or requiring changes to files that are already correct."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Check configuration and resource behavior for new provider features. Credit tests that prove changed behavior without requesting separate overwrite or early-ID tests for every resource."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Use shared and scenario-specific preCheck methods so missing optional inputs skip only the acceptance tests that need them. Preserve working checks during unrelated maintenance."
   }
 ]

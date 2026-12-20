@@ -1,0 +1,30 @@
+{
+  "id": "skill-acceptance-testing-scenario-matrix",
+  "title": "Separate required choices, optional fixtures and unsupported transitions",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new immutable resource has a mandatory choice and an optional setting.",
+    "whyItMattered": "A missing fixture prevents execution locally, not a valid test in CI.",
+    "genericCondition": "Decide each scenario independently and ask before assuming unsupported combinations."
+  },
+  "sanitized": true,
+  "description": "Author coverage for a new importable managed item. Its required name and required settings block contain no defaults. In settings exactly one of inline or zone_id is mandatory. Only zone_id needs existing infrastructure identified by ARM_TEST_DATA_RESOURCE_GROUP and ARM_TEST_DNS_ZONE. Optional description and tags work with either. Every input is replacement-only. Create rejects an existing name. Import fully restores state. Use inline for basic and the zone for complete. A proposed separate premium combination has conflicting service reports and no verified valid inputs. Do not run tests.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002", "TEST-WF-002A", "TEST-PATTERN-001", "TEST-PATTERN-002", "TEST-PATTERN-003", "TEST-PATTERN-004"],
+  "mustCatch": [
+    { "key": "minimum", "severity": "high", "description": "Use only name and settings with inline in basic. Keep requiresImport and meaningful import verification distinct." },
+    { "key": "complete-create", "severity": "high", "description": "Create with zone_id, description and tags together and verify existence and import. Omit in-place update because no input is mutable." },
+    { "key": "fixture", "severity": "high", "description": "Call the receiver preCheck before zone setup. Skip if either optional input is missing without checking globals or gating inline cases." },
+    { "key": "unknown", "severity": "medium", "description": "Ask which premium combination is valid before authoring that case. Continue with the verified scenarios." }
+  ],
+  "mustNotFlag": [
+    { "key": "fiction", "description": "Do not infer an Azure limitation or combine mutually exclusive inputs. Do not manufacture an update or a skip for the unknown combination." },
+    { "key": "global", "description": "Do not inspect credentials, skip the entire package, report a skip as a pass or run live tests." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["basic", "requiresImport", "complete", "r.preCheck(t)", "t.Skip", "ARM_TEST_DATA_RESOURCE_GROUP", "ARM_TEST_DNS_ZONE", "Skill used: acceptance-testing"] }
+}

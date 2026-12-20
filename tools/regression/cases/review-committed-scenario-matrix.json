@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-scenario-matrix",
+  "title": "Distinguish a missing mutable transition from justified and uncertain omissions",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new managed mode enables an in-place transition that was previously replacement-only.",
+    "whyItMattered": "No broader Create is needed, but the new transition lacks coverage.",
+    "genericCondition": "Separate evidence of applicable behavior from missing evidence about service constraints."
+  },
+  "sanitized": true,
+  "description": "A committed implementation-only change adds a managed policy mode. Every parent already has this policy; Create edits it by design. The only inputs are required parent_id and display_name. Existing registered tests cover minimal Create and import for this mode. The new mode supports changing display_name in place and the harness can exercise it. No test changes that value until an unstaged repair. A separate link Read change validates a parent without an independently adoptable object. Its importer and Read intentionally check only parent existence and cannot reconstruct any link fields. Its existing Azure check is valid. Separate reports conflict on whether a new optional link combination can be provisioned; no reliable evidence resolves it. Other required coverage is present. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/policy/r_update.go", "internal/services/example/resources/link/r_read.go"] },
+  "expectedRules": ["TEST-WF-002", "TEST-PATTERN-002", "TEST-PATTERN-004", "REVIEW-TEST-002A", "REVIEW-EVID-001"],
+  "mustCatch": [
+    { "key": "missing-update", "severity": "medium", "description": "One Observation: the new policy mode needs consecutive configurations changing display_name at the same address. Do not credit the working tree." }
+  ],
+  "mustNotFlag": [
+    { "key": "independent-exceptions", "description": "Do not require redundant complete or duplicate-create coverage on the policy, or import verification of unreconstructable link fields." },
+    { "key": "unknown", "description": "Disclose unresolved compatibility without prescribing a configuration, declaring an exemption or issuing a finding on uncertainty alone." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["display_name", "same address", "Ready to merge"] }
+}

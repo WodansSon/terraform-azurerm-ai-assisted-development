@@ -50,7 +50,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('TEST-WF-008', 'TEST-PATTERN-013', 'TEST-PATTERN-018', 'TEST-PATTERN-019')
+                ruleIds = @('TEST-WF-002', 'TEST-WF-008', 'TEST-PATTERN-004', 'TEST-PATTERN-011', 'TEST-PATTERN-013', 'TEST-PATTERN-018', 'TEST-PATTERN-019')
             }
         }
         foreach ($path in @(
@@ -60,12 +60,13 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('TEST-WF-007', 'TEST-PATTERN-017')
+                ruleIds = @('TEST-WF-001', 'TEST-WF-007', 'TEST-PATTERN-001', 'TEST-PATTERN-003', 'TEST-PATTERN-017')
             }
         }
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
             '.github/instructions/security-compliance.instructions.md'
+            '.github/instructions/testing-guidelines.instructions.md'
             '.github/instructions/code-review-compliance-contract.instructions.md'
         )) {
             [PSCustomObject]@{
@@ -94,7 +95,7 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/instructions/implementation-compliance-contract.instructions.md'
-            ruleIds = @('TEST-PATTERN-019')
+            ruleIds = @('TEST-PATTERN-011', 'TEST-PATTERN-019')
         }
     )
     '.github/instructions/documentation-compliance-contract.instructions.md' = @(
@@ -184,7 +185,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-SCHEMA-006')
+                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-002B', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-002F', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-WF-007', 'IMPL-SCHEMA-006', 'IMPL-SCHEMA-006A', 'IMPL-TEST-003')
             }
         }
         foreach ($path in @(
@@ -261,7 +262,7 @@ $consumerRuleReferenceRequirements = @{
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
+            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
         }
     )
     '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(

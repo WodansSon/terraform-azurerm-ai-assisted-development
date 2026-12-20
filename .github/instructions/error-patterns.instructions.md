@@ -103,7 +103,7 @@ if err := poller.PollUntilDone(ctx); err != nil {
 return nil
 ```
 
-Compare the [upstream examples][provider-error-examples]. The missing deadline breaks a provider guarantee. An expired deadline during the wait does not. Do not add a deadline check to every operation or repeat the wait after a helper that already polls (`IMPL-WF-007`). A caller that already supplies the operation and ID needs only the missing phase from its helper.
+Compare the [upstream examples][provider-error-examples]. The missing deadline breaks a provider guarantee. An expired deadline during the wait does not. Do not add a deadline check to every operation. If a service check follows an SDK wait, distinguish which call failed (`IMPL-WF-007`). A caller that already supplies the operation and ID needs only the missing phase from its helper.
 
 In a [Framework List][perf-memory], the diagnostic summary can carry `internal-error` while the detail explains the missing deadline. Do not repeat the prefix in the detail or replace a required diagnostic with a bare Go return.
 

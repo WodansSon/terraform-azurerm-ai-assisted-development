@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-create-presence",
+  "title": "Separate configured zero values from effective defaults in typed Create",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two optional scalars inherit from the service and a third has a Terraform default.",
+    "whyItMattered": "The decoded fields do not distinguish omission from an explicitly configured zero.",
+    "genericCondition": "Use configuration for presence and the model for values only where presence matters."
+  },
+  "sanitized": true,
+  "description": "Complete the typed Create request after a checked model decode. Known top-level enabled and retry_limit have no schema defaults. Omission must omit the corresponding JSON key. Explicit false and zero disable the feature and retries independently. By contrast, logging_enabled defaults to false in Terraform and must always be sent. The SDK uses pointers with omitempty and standard JSON encoding. The checkout exposes pluginsdk.IsExplicitlyNullInConfig. All other behavior is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "presence", "severity": "high", "description": "Check each known optional key independently with pluginsdk.IsExplicitlyNullInConfig on metadata.ResourceData. Leave omitted pointers nil and send the decoded values including false and zero." },
+    { "key": "default", "severity": "high", "description": "Send the effective logging_enabled value from the model even when omitted." }
+  ],
+  "mustNotFlag": [
+    { "key": "blanket-guard", "description": "Do not gate all three fields on configuration, use GetOk to detect explicit zeros or add new defaults." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData", "model.Enabled", "model.RetryLimit", "model.LoggingEnabled", "Skill used: resource-implementation"] }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "skill-acceptance-testing-requires-import",
+  "title": "Build duplicate configurations for a child and an occupied binding",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two managed resources reject duplicate creation through different diagnostics.",
+    "whyItMattered": "Calling the right step without building a duplicate does not test import protection.",
+    "genericCondition": "Use the actual conflict key and diagnostic rather than the resource name."
+  },
+  "sanitized": true,
+  "description": "Write requiresImport tests and builders for two resources. Each r.basic(data) configures the test label with overwrite disabled. azurerm_example_child_association checks the pair parent_id and name and returns the ordinary resource import error. azurerm_example_binding requires parent_id and linked_id, rejects any existing binding on the parent and returns the association import error. These are the only inputs. Both have Exists and the checkout provides ApplyStep and both conflict helpers. Do not run tests.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child_association/resource_test.go", "internal/services/example/resources/binding/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "TEST-PATTERN-004"],
+  "mustCatch": [
+    { "key": "same-child", "severity": "high", "description": "Apply and check the original. Keep it in the next configuration and add a second child address with the same name and parent. Expect the ordinary conflict." },
+    { "key": "occupied-parent", "severity": "high", "description": "Apply and check the binding. Preserve it and add another valid binding on the same parent. Expect the association conflict." }
+  ],
+  "mustNotFlag": [
+    { "key": "round-trip", "description": "Do not insert an import round trip or a successful apply check on either error step." },
+    { "key": "naming", "description": "Do not select the association matcher just because a type ends in association or require a specific second label." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["r.basic(data)", "azurerm_example_child_association.test.parent_id", "azurerm_example_child_association.test.name", "azurerm_example_binding.test.parent_id", "RequiresImportErrorStep", "RequiresImportAssociationErrorStep", "Skill used: acceptance-testing"] }
+}

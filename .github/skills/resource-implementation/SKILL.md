@@ -108,9 +108,20 @@ Rules:
 - New managed-resource workflow expectations:
    - Plan identity, listing and documentation under `IMPL-WF-002` and `IMPL-WF-003`. [Check List support][impl-list-support] for each new managed type. For a verified limitation, supply the reason and exception request for the PR even before it exists.
 
+- New or changed managed Create paths:
+   - For typed Create, establish the effective [timeout][impl-create-timeout] under `IMPL-WF-007`, including delegated defaults. Trace shorter and longer user overrides and cancellation through the callback, any waits and follow-up work.
+   - For new typed resources and explicit Typed SDK conversions, trace [Create inputs][impl-create-inputs] under `IMPL-WF-001C` from the model tags through any shared decoder to the ID and payload. Verify that a decode error stops Create and identify why any field needs direct access.
+   - Apply `IMPL-SCHEMA-001` to [optional Create values][impl-create-presence]. Select the effective value, top-level null check or [guarded traversal][azure-raw-config] from the schema and actual configuration path. Compare the serialized request for omission, explicit zero and a nonzero value where supported.
+   - For [collection inputs][impl-collections], apply `IMPL-WF-001C` to the schema and expander together. Where multiple elements are valid, trace two distinct values through serialization and verify their fields, order or membership as applicable.
+   - Establish the [configured target][impl-create-scope] under `IMPL-SCHEMA-006A` before selecting the ID constructor. Trace inherited segments and distinguish target overrides from links. Check the SDK path and saved ID with different scope values, including rejection where a restriction is verified.
+   - Before the first write, apply `IMPL-WF-002B` to the [target and any shared checks][impl-import-checks]. Trace existing, absent and failed lookups with overwrite disabled, then verify which reads remain necessary with overwrite enabled. Establish the reason for any exception.
+   - For typed Create, identify the request that creates the object. Inspect its SDK implementation and select the [operation and callback][impl-callback-identity] under `IMPL-WF-002C`, even without Resource Identity. Trace acceptance, polling failure and successful completion with early persistence enabled and disabled.
+   - Under `IMPL-WF-007`, trace the SDK wait and any [service readiness check][impl-create-readiness]. Preserve the intended checks, including fresh observations of the same status. Verify that no check replays the write and that request, callback and wait failures stop Create at the failing phase.
+   - Follow the registered [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. Verify one refresh on success and none on Create failure. Check required follow-ups, the remaining deadline and any creation-only outputs through the final state write.
+
 - New or changed Resource Identity:
    - Trace [identity wiring][impl-identity] through the schema, importer and identity type under `IMPL-WF-002D`. Distinguish unsupported runtime shapes from test inference failures. Check [generated comparisons and both imports][tests-identity] under `TEST-PATTERN-019`.
-   - Verify [callback and completion paths][impl-callback-identity] under `IMPL-WF-002C` with early persistence enabled and disabled. Trace Read and any List flattener separately.
+   - Verify callback and completion writes under `IMPL-WF-002C` with both settings. Trace Read and any List flattener separately.
 
 - New and changed List queries:
    - Apply `IMPL-WF-002A` for retrofits. For each List, compare the [query scope][impl-list-scope] with the supported operations under `IMPL-WF-002E`. Trace the selected parent or subscription and filters through the request, then one result through ID, identity and state encoding.
@@ -166,13 +177,11 @@ Rules:
 
 - Tests:
    - For a state upgrader, identify the release and setup for each old state under `TEST-PATTERN-013`. Distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from migration coverage.
-   - For a verified shared Azure limit, locate the [suite owner][tests-sequential] under `TEST-WF-008` before placing tests or generating identity coverage.
+   - For an existing or requested sequence or a verified shared Azure limit, locate the [suite owner][tests-sequential] under `TEST-WF-008` before placing tests or generating identity coverage.
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage][tests-unit]. Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
    - For a changed replacement decision, identify the triggering transition and select [plan action coverage][tests-replacement] under `TEST-PATTERN-002`.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
-   - When changing create, update, delete, import, overwrite, or destroy logic behind a provider features block setting, do not stop at the code guard alone.
-   - Apply `TEST-PATTERN-011` to the non-default branch.
-   - For pre-existing remote object scenarios, prefer existing acceptance harness client callback patterns such as `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient`, as appropriate, instead of inventing alternate test shapes.
+   - Under `IMPL-TEST-003`, identify whether the change adds a provider setting, changes its effect or reuses it unchanged. Apply `TEST-PATTERN-011` to the affected behavior and existing coverage.
    - For acceptance-test-specific guidance, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
 
 <a name="implementation-targets"></a>
@@ -248,8 +257,8 @@ Use this as the procedural implementation workflow. For provider-defined functio
    - add appropriate timeout behavior
 
 - Create tests:
-   - add the core lifecycle or framework-specific coverage required by the chosen model
-   - add `requiresImport` coverage when applicable
+   - for managed resources, apply `TEST-WF-002` to each scenario and existing coverage before generating tests. For other surfaces follow the registered operation
+   - use Create's conflict check and diagnostic to build the [requiresImport scenario][tests-requires-import] under `TEST-PATTERN-004`
 
 - Verify [generation inputs and outputs][impl-generation] under `IMPL-WF-001D`:
    - identify the owning directives and compare the expected outputs with existing work before running authorized generation
@@ -271,12 +280,20 @@ When asked to implement something, provide:
 
 [api-versions]: ../../instructions/api-evolution-patterns.instructions.md#api-versions
 [azure-patch]: ../../instructions/azure-patterns.instructions.md#azure-patch
+[azure-raw-config]: ../../instructions/azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ../../instructions/azure-patterns.instructions.md#azure-unknown-values
 [errors-operation]: ../../instructions/error-patterns.instructions.md#errors-operation
 [errors-parsing]: ../../instructions/error-patterns.instructions.md#errors-parsing
 [impl-actions]: ../../instructions/implementation-guide.instructions.md#impl-actions
 [impl-callback-identity]: ../../instructions/implementation-guide.instructions.md#impl-callback-identity
 [impl-clients]: ../../instructions/implementation-guide.instructions.md#impl-clients
+[impl-collections]: ../../instructions/implementation-guide.instructions.md#impl-collections
+[impl-create-handoff]: ../../instructions/implementation-guide.instructions.md#impl-create-handoff
+[impl-create-inputs]: ../../instructions/implementation-guide.instructions.md#impl-create-inputs
+[impl-create-presence]: ../../instructions/implementation-guide.instructions.md#impl-create-presence
+[impl-create-readiness]: ../../instructions/implementation-guide.instructions.md#impl-create-readiness
+[impl-create-scope]: ../../instructions/implementation-guide.instructions.md#impl-create-scope
+[impl-create-timeout]: ../../instructions/implementation-guide.instructions.md#impl-create-timeout
 [impl-data-sources]: ../../instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-ephemeral]: ../../instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../../instructions/implementation-guide.instructions.md#impl-existing-service
@@ -287,6 +304,7 @@ When asked to implement something, provide:
 [impl-helpers]: ../../instructions/implementation-guide.instructions.md#impl-helpers
 [impl-identity]: ../../instructions/implementation-guide.instructions.md#impl-identity
 [impl-ids]: ../../instructions/implementation-guide.instructions.md#impl-ids
+[impl-import-checks]: ../../instructions/implementation-guide.instructions.md#impl-import-checks
 [impl-list-binding]: ../../instructions/implementation-guide.instructions.md#impl-list-binding
 [impl-list-scope]: ../../instructions/implementation-guide.instructions.md#impl-list-scope
 [impl-list-support]: ../../instructions/implementation-guide.instructions.md#impl-list-support
@@ -324,6 +342,7 @@ When asked to implement something, provide:
 [security-sensitive-data]: ../../instructions/security-compliance.instructions.md#security-sensitive-data
 [tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
 [tests-replacement]: ../../instructions/testing-guidelines.instructions.md#tests-replacement
+[tests-requires-import]: ../../instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling
 [tests-sequential]: ../../instructions/testing-guidelines.instructions.md#tests-sequential
 [tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit

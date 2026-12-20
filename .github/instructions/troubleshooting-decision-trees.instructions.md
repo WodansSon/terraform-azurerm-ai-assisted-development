@@ -28,7 +28,7 @@ Identify the method, endpoint and operation phase before changing timing. A slow
 
 For a missing deadline, trace the [operation context][errors-timeouts] back to the caller. Increasing the polling interval cannot supply a deadline. For a timeout, inspect the last service response and check whether a terminal state was treated as pending.
 
-Under `IMPL-WF-007`, check whether the client already waited, returned a ready-to-use poller or needs a distinct service check. See the [poller integration examples][poller-integration] for the two explicit wait paths. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
+Under `IMPL-WF-007`, trace the SDK wait and any later service checks separately. Compare what each call observed with the failing operation, even when both checks use the same status. See the [poller integration examples][poller-integration]. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
 
 ### Resource State Drift
 

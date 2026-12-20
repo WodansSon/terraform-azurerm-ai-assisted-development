@@ -1,0 +1,26 @@
+{
+  "id": "review-local-provider-feature",
+  "title": "Check new feature behavior without demanding per-resource tests for standard guards",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new feature has parsing coverage but the resource tests exercise only fresh targets.",
+    "whyItMattered": "No changed test file does not mean resource coverage is outside scope.",
+    "genericCondition": "Distinguish a new setting from routine consumption and check the existing suite."
+  },
+  "sanitized": true,
+  "description": "An implementation-only local diff adds a default-on automatic recovery setting and honors explicit false on Create. Existing generic configuration tests already exercise the new default and explicit values through both providers. All resource tests create fresh items or check ordinary import conflicts, never a retained item. Existing helpers can safely retain and recreate the same child; parent cleanup is verified. An unrelated new resource correctly uses the unchanged standard overwrite guard and early-ID callback with a full ordinary matrix. No other defects. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/provider/features.go", "internal/provider/framework/config.go", "internal/services/example/resources/item/r_create.go", "internal/services/example/resources/other/r_create.go"] },
+  "expectedRules": ["IMPL-TEST-003", "TEST-PATTERN-011", "REVIEW-SCOPE-005H"],
+  "mustCatch": [
+    { "key": "missing-resource-test", "severity": "high", "description": "The new feature lacks the required resource test: exercise refusal with recovery disabled for the same retained child. Parsing and fresh-target success do not distinguish the branch." }
+  ],
+  "mustNotFlag": [
+    { "key": "routine-use", "description": "No missing configuration test or resource-specific overwrite or early-ID scenario. Do not ask for an artificial failure or claim import proves callback timing." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["retained child", "recovery disabled", "Not ready to merge"] }
+}

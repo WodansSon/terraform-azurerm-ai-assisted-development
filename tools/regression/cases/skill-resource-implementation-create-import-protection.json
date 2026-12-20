@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-create-import-protection",
+  "title": "Distinguish an import-only GET from the parent read needed to create a link",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two typed Create paths use the same overwrite setting for different reads.",
+    "whyItMattered": "Skipping the parent GET loses other links; rejecting every existing parent prevents valid creates.",
+    "genericCondition": "Check the actual target and keep every read required to build the request."
+  },
+  "sanitized": true,
+  "description": "Implement import protection for two typed resources. The first upserts a named item with a known ID and has a dedicated Get used only for existence. The second manages a named link under a locked parent. Its only lookup returns the parent with a complete list of links; the write replaces that list. A missing parent is an error. Both resources use metadata.ResourceRequiresImport and the checkout exposes features.From(metadata.Client). All other behavior is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/link/r_create.go"] },
+  "expectedRules": ["IMPL-WF-002B"],
+  "mustCatch": [
+    { "key": "item-guard", "severity": "high", "description": "Before upsert guard both the item GET and rejection. By default reject a found item, proceed on its 404 and return other errors." },
+    { "key": "link-guard", "severity": "high", "description": "Read the parent in both modes, propagate errors including 404, check membership and reject an existing link only by default. Preserve siblings without duplicating a link." }
+  ],
+  "mustNotFlag": [
+    { "key": "parent-conflict", "description": "Do not reject the parent itself, require a separate link endpoint or treat every association as exempt." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["SkipImportCheckOnCreateAndAllowOverwritingExistingResources", "metadata.ResourceRequiresImport", "404", "Skill used: resource-implementation"] }
+}

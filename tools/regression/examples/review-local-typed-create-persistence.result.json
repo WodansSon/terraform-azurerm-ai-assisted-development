@@ -1,0 +1,17 @@
+{
+  "caseId": "review-local-typed-create-persistence",
+  "runId": "sample-local-typed-create-persistence-001",
+  "timestampUtc": "2026-12-20T03:26:00Z",
+  "task": "code-review-local-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["early-id-bypass"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: one blocking Issue. The staged helper passes nil even with early persistence enabled. A failed poll after acceptance skips the caller's final ID write. Restore CreateCallbackThenPoll with metadata.SetIDCallback(&id) and keep the successful completion write. No change to the synchronous call or identity support. Not ready to merge."
+}

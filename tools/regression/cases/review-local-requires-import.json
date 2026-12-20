@@ -1,0 +1,27 @@
+{
+  "id": "review-local-requires-import",
+  "title": "Detect a duplicate under the wrong parent even when the error matches",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A changed builder uses the original name but a different parent containing its own child of that name.",
+    "whyItMattered": "An import diagnostic for another child of the same type satisfies the standard matcher.",
+    "genericCondition": "Compare effective scope independently of the expected error."
+  },
+  "sanitized": true,
+  "description": "The local child test uses ApplyStep on azurerm_example_child.test under parent A. The setup also manages an identically named child under distinct parent B. A helper-only change retains both and adds azurerm_example_child.copy pointing at B, not A. Create checks parent_id and name with overwrite disabled. RequiresImportErrorStep checks the ordinary conflict and type but not the ID. A separate valid test uses a custom builder with an extra argument, retains the original, duplicates the correct target under label other and sets ExpectError to acceptance.RequiresImportError(data.ResourceType). No other defects. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-004", "REVIEW-TEST-002"],
+  "mustCatch": [
+    { "key": "wrong-parent", "severity": "high", "description": "One Issue: the copy can conflict with the child under B without exercising the tested child under A. Reuse the tested parent_id." }
+  ],
+  "mustNotFlag": [
+    { "key": "explicit-step", "description": "Credit the custom builder and explicit matcher. Do not require the import label, an ID-specific regex or an ImportStep." },
+    { "key": "double-count", "description": "Do not also report an absent scenario or an implementation defect." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent B", "azurerm_example_child.test.parent_id", "Not ready to merge"] }
+}

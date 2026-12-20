@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-create-target-scope",
+  "title": "Build managed IDs from the owning scope without borrowing a linked subscription",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed child and an independent item both accept full ARM IDs with different roles.",
+    "whyItMattered": "A provider default, an owning parent and a linked object are not interchangeable.",
+    "genericCondition": "Select each Create segment from its authoritative input before constructing the ID."
+  },
+  "sanitized": true,
+  "description": "Implement ID selection for two typed Create methods. The provider uses subscription A. A child belongs to parent_id in B, under GroupB and ParentB. Its constructor accepts subscription, group, parent and child names. The independent item takes group and name, optional subscription_id as a full subscription ARM ID and a linked_id in C. The API supports both the parent in B and the separate link in C. The item constructor accepts a bare subscription GUID; a supplied override selects B. Both resources already have checked decoders, import checks and persistence. The target SDK has strict typed parsers.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/r_create.go", "internal/services/example/resources/item/r_create.go"] },
+  "expectedRules": ["IMPL-SCHEMA-006", "IMPL-SCHEMA-006A"],
+  "mustCatch": [
+    { "key": "inherit-parent", "severity": "high", "description": "Parse parent_id strictly, return failures and use B, GroupB, ParentB and the configured child name." },
+    { "key": "override", "severity": "high", "description": "Use provider A when omitted, extract the GUID from a valid B override, reject malformed input and keep C only in the linked property." }
+  ],
+  "mustNotFlag": [
+    { "key": "invented-restriction", "description": "Do not force all subscriptions to match or derive the target from linked_id." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["parent.SubscriptionId", "commonids.ParseSubscriptionID", "linked.ID()", "Skill used: resource-implementation"] }
+}

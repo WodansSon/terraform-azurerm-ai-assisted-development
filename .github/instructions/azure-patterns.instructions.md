@@ -296,11 +296,19 @@ In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This 
 
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
-Use `d.Get()` for the effective value. When configuration presence matters during CRUD, `d` is the untyped handler's `*pluginsdk.ResourceData` or the typed callback's `metadata.ResourceData`. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example][impl-diff] instead.
+Under [IMPL-SCHEMA-001], distinguish the effective value from configuration presence. Compare the [typed Create examples][impl-create-presence] with the untyped example below. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example][impl-diff] instead.
 
 **Example: configuring a value at Create**
 
-Suppose a service applies its own timeout when the property is absent but accepts an explicit zero. In the [untyped Create][impl-untyped-resource], after initializing the request, the assignment for this optional integer would be:
+Suppose a service applies its own timeout when the property is absent but accepts an explicit zero. In the [untyped Create][impl-untyped-resource], with a known configuration object and known top-level argument:
+
+```go
+if !pluginsdk.IsExplicitlyNullInConfig(d, "timeout_seconds") {
+    parameters.TimeoutSeconds = pointer.To(int64(d.Get("timeout_seconds").(int)))
+}
+```
+
+**Potentially unknown input.** The helper only checks nullness. If knownness is not established, or the checkout lacks the helper, use this alternative for the same declared argument:
 
 ```go
 raw := d.GetRawConfig()
@@ -317,6 +325,35 @@ if !timeout.IsNull() {
 ```
 
 For a `*int64` field with `omitempty`, a null argument leaves the pointer nil; an explicit zero sends `0`. Omitting a property at Create does not prove that omitting it during Update restores its default. Check the [update method and clearing behavior][azure-update-method] independently.
+
+**Nested input.** A dotted string such as `settings.0.retry_limit` is not a top-level key. Suppose `settings` is an optional `TypeList` with `MaxItems: 1` and `retry_limit` is an optional integer. In typed Create, after decoding, check the raw path for presence and take the value from the corresponding model element:
+
+```go
+raw := metadata.ResourceData.GetRawConfig()
+if !raw.IsKnown() || raw.IsNull() {
+	return errors.New("reading `settings`: configuration unavailable")
+}
+settings := raw.GetAttr("settings")
+if !settings.IsKnown() {
+	return errors.New("reading `settings`: value unknown during create")
+}
+if !settings.IsNull() && settings.LengthInt() > 0 {
+	block := settings.Index(cty.NumberIntVal(0))
+	if !block.IsKnown() || block.IsNull() {
+		return errors.New("reading `settings.0`: block unavailable")
+	}
+	limit := block.GetAttr("retry_limit")
+	if !limit.IsKnown() {
+		return errors.New("reading `settings.0.retry_limit`: value unknown during create")
+	}
+	if !limit.IsNull() {
+		if len(model.Settings) == 0 {
+			return errors.New("decoding `settings`: configured block missing")
+		}
+		properties.RetryLimit = pointer.To(model.Settings[0].RetryLimit)
+	}
+}
+```
 
 ---
 
@@ -387,11 +424,13 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 
 [IMPL-PATCH-001]: ./implementation-compliance-contract.instructions.md#impl-patch-001
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
 [IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 
 [azure-patch]: #azure-patch
 [azure-update-method]: #azure-update-method
+[impl-create-presence]: ./implementation-guide.instructions.md#impl-create-presence
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
 [impl-replacement]: ./implementation-guide.instructions.md#impl-replacement

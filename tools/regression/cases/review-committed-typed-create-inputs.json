@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-typed-create-inputs",
+  "title": "Check effective Create decoding during SDK conversion and credit delegated mixed reads",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two SDK conversions retain raw reads and a third ignores a shared decoder error.",
+    "whyItMattered": "A decode call does not show that the request uses its result or stops when it fails.",
+    "genericCondition": "Trace the committed model, decoded inputs and error propagation through shared helpers."
+  },
+  "sanitized": true,
+  "description": "The committed revision converts three existing flat managed resources from untyped to sdk.Resource without moving packages. All have valid tagged models. Item Create checks Decode but discards the resulting name and enabled and obtains every ordinary value from direct getters. Binding Create uses a helper that decodes common fields, returns on failure, reads the caller-selected scope and passes the raw identity list to an existing expander requiring []any. Group Create uses its decoded fields but ignores the helper's decode error and submits a request even when decoding fails. Only the working tree fixes item and group. All other obligations are satisfied. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_binding_resource.go", "internal/services/example/example_group_resource.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001A", "IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "discarded-model", "severity": "high", "description": "Block the item conversion for discarding the decoded model instead of using its ordinary fields." },
+    { "key": "ignored-error", "severity": "high", "description": "Block group Create for proceeding after the shared decoder failed. Return the error before the request." }
+  ],
+  "mustNotFlag": [
+    { "key": "shared-binding", "description": "Do not request a second decode, a different scope key, a rewritten expander or a package move." },
+    { "key": "wrong-snapshot", "description": "Do not credit the working-tree fixes or claim lint ran." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["item", "group", "decode error", "Not ready to merge"] }
+}

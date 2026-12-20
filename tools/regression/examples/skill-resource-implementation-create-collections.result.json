@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-create-collections",
+  "runId": "sample-implementation-create-collections-001",
+  "timestampUtc": "2026-12-20T05:19:00Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["ordered-targets", "distinct-members", "primitive-modes"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 3, "total": 3 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: keep the guarded configuration lookup. Leave empty targets nil. Iterate over the decoded targets in order and assign each name, pointer.To(target.Enabled) and pointer.To(target.Priority), including false and priority 0 on the second target. Map each set member as a pair, retaining team in both east and west in either order. Append serviceapi.Mode(mode) for each string so A, B, A survives.\nSkill used: resource-implementation"
+}

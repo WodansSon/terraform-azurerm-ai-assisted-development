@@ -1,0 +1,26 @@
+{
+  "id": "review-local-create-handoff",
+  "title": "Catch a delegated lifecycle Read without rejecting prerequisite requests",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper used only by typed Create adds an explicit refresh.",
+    "whyItMattered": "The registered wrapper refreshes again when the helper succeeds.",
+    "genericCondition": "Count lifecycle calls through the registered handler rather than counting GET requests."
+  },
+  "sanitized": true,
+  "description": "A staged helper-only edit replaces return nil with return r.Read().Func(ctx, metadata) at the end of typed Create. The caller returns the helper result. The registered wrapper calls the same Read when Create succeeds, using the remaining Create deadline. Before that return, the helper uses a required GET to obtain a revision for activation and saves a computed output that Read correctly retains. An unrelated changed untyped Create has no wrapper and returns its explicit Read result once. All other checks pass. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_helpers.go", "internal/services/example/resources/group/r_create.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002F"],
+  "mustCatch": [
+    { "key": "double-read", "severity": "high", "description": "One blocking Issue: the helper and wrapper both invoke lifecycle Read on success. Restore return nil after the checked follow-up work." }
+  ],
+  "mustNotFlag": [
+    { "key": "required-work", "description": "Keep the required GET and state write. Do not flag the untyped explicit Read or demand a separate timeout." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["r.Read().Func", "wrapper", "return nil", "Not ready to merge"] }
+}

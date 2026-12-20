@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-create-timeout",
+  "title": "Distinguish a detached settings request from a bounded readiness check",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Independent committed edits introduce a negative default and restart a follow-up timeout.",
+    "whyItMattered": "A valid initial deadline does not protect a request detached from its context.",
+    "genericCondition": "Trace the default and the effective context for each operation independently."
+  },
+  "sanitized": true,
+  "description": "Committed typed Item Create replaces its 30-minute default with -time.Minute. The wrapper applies that duration through context.WithTimeout unless overridden. Separately Group Create keeps its verified 90-minute default and bounds a readiness check with context.WithTimeout(ctx, 2*time.Minute), releasing it correctly. Its changed settings helper uses context.WithTimeout(context.Background(), 90*time.Minute) for CreateOrUpdateThenPoll instead of its supplied ctx. Terraform can cancel or set a shorter or longer timeout. Only working-tree changes restore Item's default and pass ctx to the settings client. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/group/r_create.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "negative-default", "severity": "high", "description": "Block Item's negative timeout because the default Create context expires immediately. Restore its previous positive duration." },
+    { "key": "detached-follow-up", "severity": "high", "description": "Block the independent settings timer that ignores user cancellation and the remaining deadline. Pass the original ctx through the request and poll." }
+  ],
+  "mustNotFlag": [
+    { "key": "bounded-child", "description": "Do not flag the readiness child context or the established 90-minute default, and do not credit working-tree repairs." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["-time.Minute", "context.Background()", "CreateOrUpdateThenPoll(ctx,", "Not ready to merge"] }
+}

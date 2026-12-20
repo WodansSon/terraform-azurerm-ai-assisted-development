@@ -1,0 +1,27 @@
+{
+  "id": "review-local-typed-create-persistence",
+  "title": "Catch disabled early ID persistence in a typed resource without Resource Identity",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper-only edit bypasses an enabled provider setting.",
+    "whyItMattered": "The resource still records the ID on success, masking the failure path.",
+    "genericCondition": "Check typed Create even without an identity declaration or a callback in the new code."
+  },
+  "sanitized": true,
+  "description": "An existing flat typed resource legitimately lacks Resource Identity. A staged helper change replaces the asynchronous creating request with CreateThenPoll(ctx, id, payload). The SDK delegates to CreateCallbackThenPoll with nil. The prior helper passed metadata.SetIDCallback(&id), enabled only by PersistIDOnCreateBeforePollingForCompletion. The accepted request can fail during polling. No other code writes the ID before polling. The unchanged caller propagates errors and calls metadata.SetID(id) on success. A separate synchronous request has no poller. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/example_item_helpers.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002C"],
+  "mustCatch": [
+    { "key": "early-id-bypass", "severity": "high", "description": "One blocking Issue: the helper drops early ID persistence on an accepted creation that fails during polling. Restore the provider ID callback." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-identity", "description": "Do not require an identity retrofit or another completion write." },
+    { "key": "synchronous", "description": "Do not request a callback on the synchronous operation." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["CreateCallbackThenPoll", "metadata.SetIDCallback(&id)", "Not ready to merge"] }
+}

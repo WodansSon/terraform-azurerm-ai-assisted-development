@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-create-collections",
+  "title": "Choose typed Create expansion by schema rather than slice shape",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The same model contains a singleton, ordered blocks, set members and primitive list values.",
+    "whyItMattered": "Copying the singleton expansion would lose later configured values.",
+    "genericCondition": "Use the accepted cardinality and element type to choose the mapping."
+  },
+  "sanitized": true,
+  "description": "Complete a typed Create after checked decoding. The existing configuration block is optional with MaxItems: 1 and guarded indexing. Optional target accepts up to five ordered blocks; the SDK expects a slice with string name and pointer enabled and priority. Omit an empty list. The second target is disabled with priority 0. Required member is a TypeSet of name and region pairs. Both (team, east) and (team, west) are valid. Required modes is a TypeList of validated strings accepting A, B, A; the SDK expects []serviceapi.Mode in that order. All other behavior is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go"] },
+  "expectedRules": ["IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "ordered-targets", "severity": "high", "description": "Expand every target in order, including non-nil pointers for false and 0 on the second element. Leave empty targets omitted." },
+    { "key": "distinct-members", "severity": "high", "description": "Preserve both name and region for every distinct member without relying on configuration order." },
+    { "key": "primitive-modes", "severity": "high", "description": "Convert each primitive string to the SDK mode and preserve order and duplicates." }
+  ],
+  "mustNotFlag": [
+    { "key": "singleton", "description": "Keep the guarded singleton lookup. Do not change any schema or require raw Plugin SDK access for decoded slices." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["false", "priority 0", "east", "west", "serviceapi.Mode", "A, B, A", "Skill used: resource-implementation"] }
+}

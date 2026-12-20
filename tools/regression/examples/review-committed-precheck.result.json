@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-precheck",
+  "runId": "sample-committed-precheck-001",
+  "timestampUtc": "2026-12-20T07:24:00Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["inline-duplication"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: one Issue for newly duplicated inline guards in basic and complete. Call r.preCheck(t) before setup in both. The specialized certificate method and unchanged flag helper are valid. Not ready to merge."
+}

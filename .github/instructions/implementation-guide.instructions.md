@@ -517,7 +517,7 @@ The standalone lookup needs no `resource.go`. Placing that new lookup in `servic
 
 These are methods of the same resource in the [two layouts above][impl-typed-resource], not two SDKs. `serviceclient` and `servicenametype` stand for the service client and generated resource SDK in the target checkout. The illustrative API accepts a string location, pointer-valued properties and a pointer to a map of string tags; check the real client's shapes before adapting these bodies.
 
-**Create:** `r_create.go` on `Resource`, or `service_name_resource.go` on `ServiceNameResource`. `IMPL-WF-002B` gates only the import-conflict lookup.
+**Create:** `r_create.go` on `Resource`, or `service_name_resource.go` on `ServiceNameResource`. Set the [Create timeout][impl-create-timeout] and decode the [Create inputs][impl-create-inputs] before building the ID and request. The upsert could overwrite an existing object, so check the same ID first. Here the GET serves [only the import check][impl-import-checks] under `IMPL-WF-002B`. This operation is asynchronous and the resource has default Resource Identity. See [other Create paths][impl-callback-identity] under `IMPL-WF-002C`.
 
 ```go
 func (r Resource) Create() sdk.ResourceFunc {
@@ -553,7 +553,7 @@ func (r Resource) Create() sdk.ResourceFunc {
                 Tags: &model.Tags,
             }
 
-            if err := client.CreateOrUpdateThenPoll(ctx, id, properties); err != nil {
+            if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, properties, metadata.SetIDAndIdentityCallback(&id)); err != nil {
                 return fmt.Errorf("creating %s: %+v", id, err)
             }
 
@@ -769,6 +769,288 @@ func resourceServiceNameCreate(d *pluginsdk.ResourceData, meta any) error {
 }
 ```
 
+<a name="impl-create-timeout"></a>
+
+### Setting the typed Create timeout
+
+**Ordinary Create.** The [typed example][impl-typed-crud] sets `Timeout: 30 * time.Minute` under [IMPL-WF-007]. The wrapper passes a pointer to this duration. Leaving it out supplies a pointer to zero, so without a user override the callback receives an already expired context.
+
+**Service-specific default.** This resource already allows 90 minutes for provisioning. Its existing `r.create` callback takes `ctx` and `metadata`. Keep the default when moving the code, even if another resource uses 30 minutes:
+
+```go
+func (r Resource) Create() sdk.ResourceFunc {
+	return sdk.ResourceFunc{
+		Timeout: 90 * time.Minute,
+		Func:    r.create,
+	}
+}
+```
+
+**Shorter prerequisite.** Suppose a readiness check has a two-minute limit before a required settings update. In the callback, after saving ID and identity, bound only that check:
+
+```go
+checkCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+err := client.CheckReady(checkCtx, id)
+cancel()
+if err != nil {
+	return fmt.Errorf("checking readiness of %s: %+v", id, err)
+}
+
+if err := client.CreateOrUpdateThenPoll(ctx, id, settings); err != nil {
+	return fmt.Errorf("updating settings for %s: %+v", id, err)
+}
+return nil
+```
+
+With 40 seconds left in Create, the check has at most 40 seconds. With a two-hour user override, the update and [wrapper Read][impl-create-handoff] share the remaining time, not a fresh 90 minutes. Deriving the check from `context.Background()` would lose both the parent deadline and cancellation.
+
+<a name="impl-create-inputs"></a>
+
+### Decoding typed Create inputs
+
+For a new managed resource or an explicit conversion to the Typed SDK, pair the [tagged model and `ModelObject()`][impl-typed-resource] with the [Create method][impl-typed-crud] under [IMPL-WF-001C]. A conversion in the flat layout uses the same pattern. The method returns on a decode failure and uses `model.Name` in the ID and `model.Enabled` in the payload, including `false`. Declaring the model for Read or decoding it and ignoring the result would not do that.
+
+**Shared Create.** Two resources use different required scope keys. Each resource's full model includes its own scope. The shared helper decodes the common fields and reads only the scope by the key supplied by the caller:
+
+```go
+type CommonCreateModel struct {
+	Name    string `tfschema:"name"`
+	Enabled bool   `tfschema:"enabled"`
+}
+
+func createInputs(metadata sdk.ResourceMetaData, scopeKey string) (CommonCreateModel, string, error) {
+	var model CommonCreateModel
+	if err := metadata.Decode(&model); err != nil {
+		return CommonCreateModel{}, "", fmt.Errorf("decoding: %+v", err)
+	}
+
+	return model, metadata.ResourceData.Get(scopeKey).(string), nil
+}
+```
+
+In the Create callback for the resource with `parent_id`, parse the selected parent and pass its canonical scope to the generated constructor. The other caller supplies its own schema key and uses the matching parser. Neither repeats the decode:
+
+```go
+model, scope, err := createInputs(metadata, "parent_id")
+if err != nil {
+	return err
+}
+parent, err := serviceapi.ParseParentID(scope)
+if err != nil {
+	return err
+}
+id := serviceapi.NewScopedItemID(parent.ID(), model.Name)
+properties := serviceapi.ItemProperties{Enabled: pointer.To(model.Enabled)}
+```
+
+**Existing raw expander.** In a conversion where the identity helper expects a Plugin SDK list and the request accepts its result, keep that input outside the decoded model. Here `properties` already contains the ordinary model fields:
+
+```go
+identityValue, err := identity.ExpandLegacySystemAndUserAssignedMap(metadata.ResourceData.Get("identity").([]any))
+if err != nil {
+	return fmt.Errorf("expanding identity: %+v", err)
+}
+properties.Identity = identityValue
+```
+
+**Write-only input.** For a `*string` request field with an optional [write-only alternative][schema-write-only], the ordinary password has already been mapped if configured. A null write-only value leaves it intact. Create does not wait for a version change:
+
+```go
+value, err := pluginsdk.GetWriteOnly(metadata.ResourceData, "password_wo", cty.String)
+if err != nil {
+	return err
+}
+if !value.IsNull() {
+	properties.Password = pointer.To(value.AsString())
+}
+```
+
+<a name="impl-create-presence"></a>
+
+### Preserving optional values in Create
+
+**Effective values.** In the [typed Create][impl-typed-crud], `enabled` defaults to `false`, so `pointer.To(model.Enabled)` correctly sends `false` even on omission. For a required integer `count` that accepts zero and an optional `size` validated with `IntAtLeast(1)` and no default, the assignments differ:
+
+```go
+properties.Count = pointer.To(model.Count)
+if model.Size != 0 {
+	properties.Size = pointer.To(model.Size)
+}
+```
+
+**Presence matters.** In this separate example, omission lets the service choose, but `false` disables a feature and `0` disables retries. Both top-level arguments are optional without schema defaults. After [decoding][impl-create-inputs], the root object and both field values are known at apply time. Under [IMPL-SCHEMA-001], check presence separately for each key:
+
+```go
+if !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, "enabled") {
+	properties.Enabled = pointer.To(model.Enabled)
+}
+if !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, "retry_limit") {
+	properties.RetryLimit = pointer.To(model.RetryLimit)
+}
+```
+
+For a fresh request with `*bool` and `*int64` fields tagged `omitempty` and standard JSON encoding:
+
+| Configuration | Serialized properties |
+| --- | --- |
+| Both omitted or null | `{}` |
+| Only `enabled = false` | `{"enabled":false}` |
+| Only `retry_limit = 0` | `{"retryLimit":0}` |
+| Both explicit | `{"enabled":false,"retryLimit":0}` |
+
+Unconditional pointers would override the service on omission. Testing `model.Enabled` or `model.RetryLimit != 0` would drop explicit settings. Check the actual SDK marshaler. See [untyped and nested Create examples][azure-raw-config] when the input path differs.
+
+<a name="impl-create-scope"></a>
+
+### Choosing the Create target
+
+Under [IMPL-SCHEMA-006A], start with the configured object, not the first subscription available to the client. These are alternative excerpts after decoding. `serviceapi` represents the target SDK. Use the [normal input parser][impl-ids] for configured ARM IDs.
+
+**Provider scope and a separate link.** In the [ordinary Create][impl-typed-crud], the group and name identify the target within the provider subscription. Suppose the API also accepts a linked object in another subscription. Only the link property uses that object's ID:
+
+```go
+id := serviceapi.NewItemID(account.From(metadata.Client).SubscriptionId, model.ResourceGroup, model.Name)
+linked, err := serviceapi.ParseLinkedID(model.LinkedId)
+if err != nil {
+	return err
+}
+properties.LinkedId = pointer.To(linked.ID())
+```
+
+**Configured parent.** Here `parent_id` supplies the subscription, group and parent name. Only the last segment comes from the child. For an SDK that takes a single scope string instead, see the [shared Create caller][impl-create-inputs].
+
+```go
+parent, err := serviceapi.ParseParentID(model.ParentId)
+if err != nil {
+	return err
+}
+id := serviceapi.NewChildID(parent.SubscriptionId, parent.ResourceGroupName, parent.ParentName, model.Name)
+```
+
+With provider A and an accepted parent in B, substituting A in the constructor redirects the child to A. The [import check][impl-import-checks], request and [persistence writes][impl-callback-identity] can all agree and still target the wrong child.
+
+**Verified restriction.** Only if this operation requires the parent to be in the provider subscription, insert this check after parsing and before using the parent. Compare the subscription GUIDs, not the whole ARM IDs:
+
+```go
+if !strings.EqualFold(parent.SubscriptionId, account.From(metadata.Client).SubscriptionId) {
+	return errors.New("`parent_id` must be in the provider subscription")
+}
+```
+
+**Explicit target override.** This separate resource accepts an optional full subscription ARM ID. Omission selects the provider subscription. A malformed override returns an error rather than falling back:
+
+```go
+subscriptionId := account.From(metadata.Client).SubscriptionId
+if model.SubscriptionId != "" {
+	scope, err := commonids.ParseSubscriptionID(model.SubscriptionId)
+	if err != nil {
+		return err
+	}
+	subscriptionId = scope.SubscriptionId
+}
+id := serviceapi.NewItemID(subscriptionId, model.ResourceGroup, model.Name)
+```
+
+**Virtual resource.** Here the endpoint operates on the parent and the complete Terraform ID is the parent ID. Use this value in the [virtual identity example][impl-callback-identity], without inventing a child segment:
+
+```go
+parent, err := serviceapi.ParseParentID(model.ParentId)
+if err != nil {
+	return err
+}
+id := *parent
+```
+
+**No subscription segment.** The shared management group constructor takes the group identifier alone:
+
+```go
+id := commonids.NewManagementGroupID(model.GroupId)
+```
+
+<a name="impl-import-checks"></a>
+
+### Import checks before Create
+
+The [typed][impl-typed-crud] and [untyped][impl-untyped-resource] examples above guard both the GET and the import error. With overwrite disabled, a target 404 permits creation. A 403 or transport error stops it. An existing object requires import before any write. The following examples apply `IMPL-WF-002B` when the lookup serves a different purpose or lives elsewhere.
+
+**Shared check.** Suppose several typed resources use the same scoped client and ID type. Their existing helper checks the requested ID and returns the conflict for the calling Terraform type:
+
+```go
+func checkImportConflict(ctx context.Context, metadata sdk.ResourceMetaData, resourceType string, id servicenametype.ServiceNameId) error {
+	if !features.From(metadata.Client).SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
+		client := serviceclient.From(metadata.Client).ResourceClient
+		existing, err := client.Get(ctx, id)
+		if err != nil && !response.WasNotFound(existing.HttpResponse) {
+			return fmt.Errorf("checking for presence of existing %s: %+v", id, err)
+		}
+		if !response.WasNotFound(existing.HttpResponse) {
+			return metadata.ResourceRequiresImport(resourceType, id)
+		}
+	}
+	return nil
+}
+```
+
+Replace the inline check in typed Create with this call before the write. A second GET would duplicate the helper's work:
+
+```go
+if err := checkImportConflict(ctx, metadata, r.ResourceType(), id); err != nil {
+	return err
+}
+```
+
+**Required parent read.** Here `id` identifies a link under `parentID`. With the parent lock held, the GET returns a fully writable model with a complete, case-sensitive `[]string` of link names. A missing parent is an error, not evidence that creation can proceed. Keep the GET in both modes and preserve unrelated links:
+
+```go
+parent, err := client.Get(ctx, parentID)
+if err != nil {
+	return fmt.Errorf("retrieving %s: %+v", parentID, err)
+}
+if parent.Model == nil || parent.Model.Properties == nil {
+	return fmt.Errorf("retrieving %s: missing parent properties", parentID)
+}
+
+links := parent.Model.Properties.Links
+if slices.Contains(links, id.LinkName) {
+	if !features.From(metadata.Client).SkipImportCheckOnCreateAndAllowOverwritingExistingResources {
+		return metadata.ResourceRequiresImport(r.ResourceType(), id)
+	}
+} else {
+	parent.Model.Properties.Links = append(links, id.LinkName)
+	if _, err := client.CreateOrUpdate(ctx, parentID, *parent.Model); err != nil {
+		return fmt.Errorf("creating %s: %+v", id, err)
+	}
+}
+
+metadata.SetID(id)
+return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
+```
+
+**Verified exception.** In this API every parent starts with the setting and Delete restores its default. Rejecting an existing setting would reject every valid Create. This checkout uses a reasoned `AZR024` exception on the reported method. The synchronous PUT replaces the complete setting, not the parent:
+
+```go
+func (r Resource) Create() sdk.ResourceFunc { // azignore:AZR024 - every parent has this setting; Create changes its value
+	return sdk.ResourceFunc{
+		Timeout: 30 * time.Minute,
+		Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
+			var model SettingModel
+			if err := metadata.Decode(&model); err != nil {
+				return fmt.Errorf("decoding: %+v", err)
+			}
+
+			client := serviceclient.From(metadata.Client).SettingsClient
+			id := servicenametype.NewSettingID(model.ParentID, model.Name)
+			if _, err := client.CreateOrUpdate(ctx, id, servicenametype.Setting{Value: model.Value}); err != nil {
+				return fmt.Errorf("setting %s: %+v", id, err)
+			}
+
+			metadata.SetID(id)
+			return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
+		},
+	}
+}
+```
+
 <a name="impl-identity"></a>
 
 ### Resource Identity wiring
@@ -787,14 +1069,16 @@ Pass that same type to each identity writer, for example `pluginsdk.SetResourceI
 
 <a name="impl-callback-identity"></a>
 
-### Callback-Based Create Pattern For Resource Identity
+### Choosing the Create operation and callback
 
-Under `IMPL-WF-002C`, the early callback and successful completion protect different paths. When early persistence is enabled, the callback records both values before polling. When disabled, the callback can be nil. These alternatives replace the request and completion in the Create examples above for a default identity:
+In the [typed Create example][impl-typed-crud], plain `CreateOrUpdateThenPoll` would pass a nil callback even when the user enabled `persist_id_on_create_before_polling_for_completion`. The provider callback records the ID and identity after acceptance, before a polling failure can interrupt Create. When disabled, the provider returns nil. The successful completion writes still run in either case, before any [separate readiness check][impl-create-readiness] and the [handoff to Read][impl-create-handoff].
 
-For typed resources:
+These alternatives show the request through successful completion under `IMPL-WF-002C`. Each uses a typed ID value, not a pointer. Check the actual client signature and identity declaration before adapting a block.
+
+**Synchronous Create with default identity.** The request returns a response and an error. No poller is involved.
 
 ```go
-if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, properties, metadata.SetIDAndIdentityCallback(&id)); err != nil {
+if _, err := client.CreateOrUpdate(ctx, id, properties); err != nil {
 	return fmt.Errorf("creating %s: %+v", id, err)
 }
 
@@ -802,7 +1086,140 @@ metadata.SetID(id)
 return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
 ```
 
-For untyped resources:
+**Asynchronous Create without Resource Identity.** This existing resource tracks only the Terraform ID. This is not an exception to `IMPL-WF-002` for new resources.
+
+```go
+if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, properties, metadata.SetIDCallback(&id)); err != nil {
+	return fmt.Errorf("creating %s: %+v", id, err)
+}
+
+metadata.SetID(id)
+return nil
+```
+
+**Asynchronous Create with virtual identity.** Here `id` is the complete parent ID. Use the resource's declared identity type for both writes.
+
+```go
+if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, properties, metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType())); err != nil {
+	return fmt.Errorf("creating %s: %+v", id, err)
+}
+
+metadata.SetID(id)
+return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id, r.IdentityType())
+```
+
+**Multiple requests with default identity.** The same endpoint accepts three different payloads. Only deployment creates the object. Validation cannot establish the ID, and a later settings failure must not prevent either completion write.
+
+```go
+if err := client.CreateOrUpdateThenPoll(ctx, id, validation); err != nil {
+	return fmt.Errorf("validating %s: %+v", id, err)
+}
+
+if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, deployment, metadata.SetIDAndIdentityCallback(&id)); err != nil {
+	return fmt.Errorf("creating %s: %+v", id, err)
+}
+
+metadata.SetID(id)
+if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id); err != nil {
+	return err
+}
+
+if err := client.CreateOrUpdateThenPoll(ctx, id, settings); err != nil {
+	return fmt.Errorf("updating settings for %s: %+v", id, err)
+}
+return nil
+```
+
+**Asynchronous client without a callback helper.** This example applies only when the request returns an accepted operation with a poller, the ID is already known and the provider supplies the optional callback. If the client waits internally, invoking the callback after it returns is too late.
+
+```go
+result, err := client.CreateOrUpdate(ctx, id, properties)
+if err != nil {
+	return fmt.Errorf("creating %s: %+v", id, err)
+}
+
+if callback := metadata.SetIDAndIdentityCallback(&id); callback != nil {
+	if err := callback(); err != nil {
+		return err
+	}
+}
+
+if err := result.Poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("polling for creation of %s: %+v", id, err)
+}
+
+metadata.SetID(id)
+return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
+```
+
+<a name="impl-create-readiness"></a>
+
+### Waiting for service readiness after Create
+
+Suppose the developer has observed that the service can still report `Configuring` after the SDK reports success. This implementation uses the service's existing GET poller to confirm `Ready` under [IMPL-WF-007]. It checks after one minute, treats only `Configuring` as pending and returns an error on failure or cancellation.
+
+```go
+if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, properties, metadata.SetIDAndIdentityCallback(&id)); err != nil {
+	return fmt.Errorf("creating %s: %+v", id, err)
+}
+
+metadata.SetID(id)
+if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id); err != nil {
+	return err
+}
+
+readiness := custompollers.NewReadinessPoller(client, id, serviceapi.ReadinessStateReady, []serviceapi.ReadinessState{
+	serviceapi.ReadinessStateConfiguring,
+})
+poller := pollers.NewPoller(readiness, time.Minute, pollers.DefaultNumberOfDroppedConnectionsToAllow)
+if err := poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("waiting for %s to become ready: %+v", id, err)
+}
+return nil
+```
+
+The first helper identifies request, callback and provisioning failures. The second wait makes a fresh observation using the remaining Create deadline. The same code applies if the SDK also saw `Ready` but the service can report it prematurely. The GET does not resubmit the write. The [ordinary typed example][impl-typed-crud] has no follow-up wait; neither pattern is a reason to change the other.
+
+<a name="impl-create-handoff"></a>
+
+### Handing off from Create to Read
+
+**Typed Create.** In the [synchronous example][impl-callback-identity], returning the identity setter's result finishes Create. On success the wrapper calls Read once with the remaining Create time and returns its result. On failure it skips Read. Returning `r.Read().Func(ctx, metadata)` instead of success would run the same refresh twice on the successful path ([IMPL-WF-002F]).
+
+**Required follow-up.** Suppose activation needs the newly created revision and returns a non-sensitive computed `creation_reference` that GET never returns. After the ID and identity writes, this GET supplies activation, not Terraform's final refresh. Here `model` is the decoded `ServiceNameResourceModel` and activation is synchronous:
+
+```go
+current, err := client.Get(ctx, id)
+if err != nil {
+	return fmt.Errorf("retrieving %s for activation: %+v", id, err)
+}
+if current.Model == nil || current.Model.Revision == nil {
+	return fmt.Errorf("retrieving %s for activation: `revision` was missing", id)
+}
+
+result, err := client.Activate(ctx, id, *current.Model.Revision)
+if err != nil {
+	return fmt.Errorf("activating %s: %+v", id, err)
+}
+if result.Model == nil || result.Model.CreationReference == nil {
+	return fmt.Errorf("activating %s: `creation_reference` was missing", id)
+}
+
+model.CreationReference = *result.Model.CreationReference
+return metadata.Encode(&model)
+```
+
+In [typed Read][impl-typed-crud], build `state` from the current response as usual. Before the final identity write and encode, carry over only the creation reference. A fresh import has no saved reference:
+
+```go
+var previous ServiceNameResourceModel
+if err := metadata.Decode(&previous); err != nil {
+	return fmt.Errorf("decoding: %+v", err)
+}
+state.CreationReference = previous.CreationReference
+```
+
+**Untyped Create with default identity.** Without the typed wrapper the caller invokes Read explicitly:
 
 ```go
 if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, parameters, sdk.SetIDAndIdentityCallback(meta, &id, d)); err != nil {
@@ -816,7 +1233,7 @@ if err := pluginsdk.SetResourceIdentityData(d, &id); err != nil {
 return resourceServiceNameRead(d, meta)
 ```
 
-For a virtual identity the corresponding typed callback is `metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType())`. Check the actual helper in the checkout. The [typed Read][impl-typed-crud] writes identity independently of Create. In the untyped Read, after a successful lookup and state mapping, return `pluginsdk.SetResourceIdentityData(d, id)` with the parsed ID pointer. A not-found path that clears the ID returns before this write.
+The [typed Read][impl-typed-crud] writes identity independently of Create. In the untyped Read, after a successful lookup and state mapping, return `pluginsdk.SetResourceIdentityData(d, id)` with the parsed ID pointer. A not-found path that clears the ID returns before this write.
 
 <a name="impl-import"></a>
 
@@ -982,7 +1399,7 @@ Apply `IMPL-CODE-001` before removing a comment. Preserve required explanations 
 
 ### Pointer Package Usage
 
-Use the [provider's pointer helpers][pointer-helpers]. `pointer.To` preserves an explicit zero or `false`. `pointer.From` returns the type's zero value for a nil pointer.
+Use the [provider's pointer helpers][pointer-helpers]. `pointer.To` preserves an explicit zero or `false`, but it cannot determine [whether the argument was configured][impl-create-presence]. `pointer.From` returns the type's zero value for a nil pointer.
 
 ```go
 request.Enabled = pointer.To(false)
@@ -1186,7 +1603,7 @@ Keep the validator inline when:
 
 #### Expand/Flatten Function Patterns
 
-Choose the mapping from the caller under [IMPL-WF-001C]. These are **alternatives** for the same hypothetical block, not two implementations to add to one resource. See [helper ownership][impl-helpers] for reuse.
+Choose the mapping from the caller under [IMPL-WF-001C]. The next two examples are **alternatives** for the same singleton block, not two implementations to add to one resource. Compare [repeatable and primitive inputs][impl-collections] and see [helper ownership][impl-helpers] for reuse.
 
 - `configuration` is an optional `TypeList` with `MaxItems: 1`. A configured block requires `logging_enabled` (`TypeBool`) and `priority` (`TypeInt`, 0 to 100). Both `false` and `0` must reach the request.
 - Assume `serviceapi.Configuration` has `LoggingEnabled *bool` and `Priority *int64`. In this example only, missing child values on Read mean `false` and `0`, and returned priorities fit in `int`. Verify those assumptions before using `pointer.From` or narrowing a number.
@@ -1264,7 +1681,77 @@ func flattenServiceConfiguration(input *serviceapi.Configuration) []any {
 }
 ```
 
-Index zero is sufficient only for a singleton. For repeated blocks, map every applicable element. A direct `TypeSet` lookup returns `*pluginsdk.Set`; use its `List()` when a helper needs a slice, without relying on configuration order. A primitive collection has no block maps.
+<a name="impl-collections"></a>
+
+##### Expanding collections in Create
+
+Under [IMPL-WF-001C], the `MaxItems: 1` constraint above makes the guarded `input[0]` sufficient. The following typed inputs also decode to slices, but each accepts multiple values.
+
+```go
+type CollectionModel struct {
+	Targets []TargetModel `tfschema:"target"`
+	Members []MemberModel `tfschema:"member"`
+	Modes   []string      `tfschema:"modes"`
+}
+
+type MemberModel struct {
+	Name   string `tfschema:"name"`
+	Region string `tfschema:"region"`
+}
+```
+
+**Ordered blocks.** In the [shared target example][impl-helpers], `target` is an optional `TypeList` accepting up to five blocks. Each requires `name`, `enabled` and `priority`. The SDK accepts a slice with `omitempty`; here an empty list on Create means omission.
+
+```go
+type TargetModel struct {
+	Name     string `tfschema:"name"`
+	Enabled  bool   `tfschema:"enabled"`
+	Priority int64  `tfschema:"priority"`
+}
+
+func expandTargets(input []TargetModel) []serviceapi.Target {
+	if len(input) == 0 {
+		return nil
+	}
+
+	targets := make([]serviceapi.Target, 0, len(input))
+	for _, target := range input {
+		targets = append(targets, serviceapi.Target{
+			Name:     target.Name,
+			Enabled:  pointer.To(target.Enabled),
+			Priority: pointer.To(target.Priority),
+		})
+	}
+	return targets
+}
+```
+
+With `properties.Targets = expandTargets(model.Targets)`, inputs `("first", true, 5)` and `("second", false, 0)` must reach the request in that order. Test the second block's values, not just the count: appending `input[0]` twice would also produce two entries.
+
+**Unordered blocks.** A required `member` `TypeSet` identifies each member by its `name` and `region` together. The decoder supplies `model.Members` as a slice of tagged blocks. The API accepts the members in any order:
+
+```go
+properties.Members = make([]serviceapi.Member, 0, len(model.Members))
+for _, member := range model.Members {
+	properties.Members = append(properties.Members, serviceapi.Member{
+		Name:   member.Name,
+		Region: member.Region,
+	})
+}
+```
+
+`("team", "east")` and `("team", "west")` must both survive. A map keyed only by name would lose one. Reversing the input order or repeating an identical member does not change membership. For a direct Plugin SDK read, `d.Get("member").(*pluginsdk.Set).List()` supplies raw elements in hash order, not configuration order.
+
+**Primitive values.** A required `modes` `TypeList` has string elements validated against the supported SDK values. Here `model.Modes` is `[]string` and the API expects `[]serviceapi.Mode` in the supplied order:
+
+```go
+properties.Modes = make([]serviceapi.Mode, 0, len(model.Modes))
+for _, mode := range model.Modes {
+	properties.Modes = append(properties.Modes, serviceapi.Mode(mode))
+}
+```
+
+For an API that accepts repeated modes, `["A", "B", "A"]` stays `["A", "B", "A"]`. No element is a block map.
 
 <a name="impl-state-writes"></a>
 
@@ -1288,7 +1775,7 @@ Here `Encode` writes only `name`. The direct write survives, including the empty
 
 ### Resource ID Management
 
-The [typed CRUD example][impl-typed-crud] builds the ID in Create and parses canonical state in Read. The client takes a typed ID in `client.Get(ctx, *id)`. An ID returned by that call needs case-insensitive parsing even when it represents the same type (`IMPL-SCHEMA-006`).
+The [typed CRUD example][impl-typed-crud] builds the ID from the [Create target][impl-create-scope] and parses canonical state in Read. The client takes a typed ID in `client.Get(ctx, *id)`. An ID returned by that call needs case-insensitive parsing even when it represents the same type (`IMPL-SCHEMA-006`).
 
 For example, suppose the same resource also exposes a linked object of its own type. In Read, `metadata.ResourceData.Id()` is canonical Terraform state, while `props.LinkedResourceId` came from Azure. Keep the two IDs separate:
 
@@ -1370,7 +1857,7 @@ For import, follow the registered validator or custom importer. Do not retry rej
 ### Service Packages, Features Block Changes, and List Resources
 
 - For a new service, follow the [provider registration and generation example][impl-registration].
-- New provider feature flags must be wired through `internal/features`, `internal/provider`, `internal/provider/framework`, their respective tests, and the target resource behavior.
+- For a new provider feature, follow the setting through `internal/features`, `internal/provider`, `internal/provider/framework` and the target resource. Under `IMPL-TEST-003`, compare [configuration and resource coverage][tests-feature-flags] with routine use of an existing feature.
 - For new managed resources, check [List support][impl-list-support] alongside the identity and documentation obligations under `IMPL-WF-002` and `IMPL-WF-003`.
 - For an existing parent, apply `IMPL-WF-002A` to the retrofit, including Terraform 1.14 query tests and List docs. Check [query scope][impl-list-scope] separately from registration.
 - For [IMPL-WF-004], follow the [ephemeral factory][impl-ephemeral]. In a resource package, `ephemeral.go` and `ephemeral_test.go` can sit beside `list.go` and `list_test.go`. A flat service can instead use `*_ephemeral.go` and `*_ephemeral_test.go`. Check the ephemeral page under `website/docs/ephemeral-resources/` and the Terraform 1.10 tests under `TEST-WF-004`.
@@ -1627,15 +2114,20 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 
 [IMPL-CODE-003]: ./implementation-compliance-contract.instructions.md#impl-code-003
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
+[IMPL-SCHEMA-006A]: ./implementation-compliance-contract.instructions.md#impl-schema-006a
 [IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
+[IMPL-WF-002F]: ./implementation-compliance-contract.instructions.md#impl-wf-002f
 [IMPL-WF-004]: ./implementation-compliance-contract.instructions.md#impl-wf-004
 [IMPL-WF-004A]: ./implementation-compliance-contract.instructions.md#impl-wf-004a
 [IMPL-WF-005]: ./implementation-compliance-contract.instructions.md#impl-wf-005
+[IMPL-WF-007]: ./implementation-compliance-contract.instructions.md#impl-wf-007
 
 [azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans
 [azure-patch]: ./azure-patterns.instructions.md#azure-patch
+[azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [clarity-comments]: ./code-clarity-enforcement.instructions.md#clarity-comments
@@ -1645,7 +2137,15 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [errors-typed]: ./error-patterns.instructions.md#errors-typed
 [errors-wrapping]: ./error-patterns.instructions.md#errors-wrapping
 [impl-actions]: #impl-actions
+[impl-callback-identity]: #impl-callback-identity
 [impl-clients]: #impl-clients
+[impl-collections]: #impl-collections
+[impl-create-handoff]: #impl-create-handoff
+[impl-create-inputs]: #impl-create-inputs
+[impl-create-presence]: #impl-create-presence
+[impl-create-readiness]: #impl-create-readiness
+[impl-create-scope]: #impl-create-scope
+[impl-create-timeout]: #impl-create-timeout
 [impl-data-sources]: #impl-data-sources
 [impl-diff]: #impl-diff
 [impl-ephemeral]: #impl-ephemeral
@@ -1656,6 +2156,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-id-parsers]: #impl-id-parsers
 [impl-ids]: #impl-ids
 [impl-import]: #impl-import
+[impl-import-checks]: #impl-import-checks
 [impl-list-binding]: #impl-list-binding
 [impl-list-scope]: #impl-list-scope
 [impl-list-support]: #impl-list-support
@@ -1674,7 +2175,9 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [schema-enums]: ./schema-patterns.instructions.md#schema-enums
 [schema-order]: ./schema-patterns.instructions.md#schema-order
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
+[schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
 [tests-consistency]: ./testing-guidelines.instructions.md#tests-consistency
+[tests-feature-flags]: ./testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-import-step]: ./testing-guidelines.instructions.md#tests-import-step
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential

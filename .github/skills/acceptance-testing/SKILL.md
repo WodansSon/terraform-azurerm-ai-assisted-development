@@ -105,11 +105,11 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
    - `data := acceptance.BuildTestData(t, "azurerm_x", "test")`
    - `r := SomeResource{}`
 
-- Select the managed-resource lifecycle or data-source lookup coverage under `TEST-WF-002`. For specialized surfaces, follow the registered operation instead.
+- For each [managed-resource scenario][tests-scenarios], apply `TEST-WF-002` to the schema, intended operations and existing coverage. Add uncovered applicable cases, explain concrete omissions and ask about unresolved constraints before generating the affected case. For maintenance, limit changes under `TEST-WF-001`. For other surfaces follow the registered operation.
 
 - Before copying a runner, follow the test through any helpers to provider startup. For [hand-built cases][tests-runners], apply `TEST-WF-007` against the checkout's `internal/acceptance` implementation. Compare scheduling, version gates, provider factories and checks before and after the change.
 
-- For contention, identify the shared limit and trace all competing callers under `TEST-WF-008`. Follow the suite registration through each runner, including generated cases. Check for independent top-level tests and other packages competing outside the suite.
+- For existing or requested [sequential tests][tests-sequential], locate the suite under `TEST-WF-008` and follow each registration through its runner, including generated cases. Check for independent top-level entry points. For a verified shared limit, trace competing setup in other packages too.
 
 - Before adding ordinary assertions, distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from [pinned migrations][tests-migrations] under `TEST-PATTERN-013`. Trace the selected release, generated configuration and checks at each step. For skips, identify which provider rejected which input.
 
@@ -119,10 +119,7 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - Apply `TEST-PATTERN-016` when writing tests. Identify what Terraform tracks, what the runner verifies and who removes anything created outside state. Check why an explicit destroy step or verification opt-out is needed before copying it from a sibling.
 
-- Apply `TEST-WF-002A` to [resource-specific prerequisites][security-environment]:
-   - If a test depends on optional shared infrastructure or environment variables beyond the global Azure auth and location checks, add a receiver method named `preCheck(t *testing.T)` on the test helper struct and call it near the start of each affected `TestAcc...`.
-   - Prefer `t.Skip(...)` or `t.Skipf(...)` when those optional prerequisites are absent.
-   - Keep the helper near the tests that call it, commonly before the `Exists` or `Destroy` helpers.
+- Trace each configuration and setup helper to its externally supplied inputs. Under `TEST-WF-002A`, separate [global checks][security-environment] from [common and specialized receiver checks][tests-precheck]. Verify each missing optional input skips only the affected cases before dependent setup. Preserve working equivalents during unrelated maintenance.
 
 - New-resource list coverage:
    - When a new resource includes a list resource, plan dedicated list query tests in the [parent resource's layout][impl-typed-resource].
@@ -137,7 +134,7 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - Provider-defined function coverage: use `TEST-WF-005` and `TEST-WF-006` for framework unit tests and the in-file rationale, not a managed-resource acceptance scenario.
 
-- Trace the generated configuration for the [basic resource test][tests-basic] against the schema and verified service constraints under `TEST-PATTERN-001`. Separate optional coverage under `TEST-PATTERN-003` and `TEST-WF-002`. Check the [existence helper][tests-existence] against the checkout's `types.TestResource` interface and the service's lookup method.
+- Trace required inputs for the [basic resource test][tests-basic] under `TEST-PATTERN-001`. Check which inputs reach [complete Create][tests-complete] under `TEST-PATTERN-003`, not just the final state after Update. Check the [existence helper][tests-existence] against the checkout's `types.TestResource` interface and the service's lookup method.
 
 - For ordinary managed-resource lifecycle tests, trace each apply and its following step under `TEST-PATTERN-002`:
    - Inspect helpers before adding [existence and import checks][tests-round-trip]. Distinguish a duplicate-create test from an import round trip.
@@ -145,16 +142,9 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
    - For [replacement checks][tests-replacement], compare the configurations and verify the runner preserves the intended action check at the tested address.
    - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
 
-- RequiresImport tests:
-   - For resources, plan for `requiresImport` coverage by default using `data.RequiresImportErrorStep`.
-   - Only omit it when the resource pattern gives a concrete reason that it is not applicable.
+- For `requiresImport`, follow `TEST-PATTERN-004` through the [duplicate configuration builder][tests-requires-import]. Compare the two addresses against Create's conflict lookup and select the matcher for its diagnostic.
 
-- Provider feature-flagged CRUD branch coverage:
-   - When a provider features block setting changes create, update, delete, import, overwrite, or destroy semantics, consider whether the non-default branch needs one focused acceptance test.
-   - If the branch requires a pre-existing remote object, prefer the existing harness pattern of applying prerequisite infrastructure first, then using `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient`, as appropriate, to create or modify the remote object outside Terraform, then applying the feature-enabled Terraform configuration.
-   - For callbacks that poll Azure operations, apply `TEST-PATTERN-012` from the testing contract. The [worked setup callback][tests-feature-flags] shows the harness signature, service client accessor, and deadline-bearing context.
-   - Prefer this direct Azure setup pattern over creating two Terraform-managed resources that intentionally target the same remote ID.
-   - Keep the scenario narrow: prove the feature-enabled branch with one high-signal test unless sibling resources have materially different behavior.
+- For [provider features][tests-feature-flags], apply `TEST-PATTERN-011` before adding a test. Separate configuration coverage from resource behavior. Trace the prerequisite, effective setting and outcome through existing tests before extending a lifecycle, retry or client setup. Check cleanup under `TEST-PATTERN-016` and polling callbacks under `TEST-PATTERN-012`.
 
 - Trace the validator and existing coverage under `TEST-PATTERN-005`. Distinguish [isolated provider decisions][tests-unit] from plan and lifecycle behavior. Apply `TEST-PATTERN-006` to `CustomizeDiff` scenarios.
 
@@ -202,15 +192,19 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 [security-environment]: ../../instructions/security-compliance.instructions.md#security-environment
 [tests-basic]: ../../instructions/testing-guidelines.instructions.md#tests-basic
 [tests-cleanup]: ../../instructions/testing-guidelines.instructions.md#tests-cleanup
+[tests-complete]: ../../instructions/testing-guidelines.instructions.md#tests-complete
 [tests-existence]: ../../instructions/testing-guidelines.instructions.md#tests-existence
 [tests-feature-flags]: ../../instructions/testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
 [tests-lookup]: ../../instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ../../instructions/testing-guidelines.instructions.md#tests-migrations
+[tests-precheck]: ../../instructions/testing-guidelines.instructions.md#tests-precheck
 [tests-replacement]: ../../instructions/testing-guidelines.instructions.md#tests-replacement
+[tests-requires-import]: ../../instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling
 [tests-round-trip]: ../../instructions/testing-guidelines.instructions.md#tests-round-trip
 [tests-runners]: ../../instructions/testing-guidelines.instructions.md#tests-runners
+[tests-scenarios]: ../../instructions/testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ../../instructions/testing-guidelines.instructions.md#tests-sequential
 [tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit
 [tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update

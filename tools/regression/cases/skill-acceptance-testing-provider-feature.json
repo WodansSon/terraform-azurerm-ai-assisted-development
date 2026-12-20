@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-provider-feature",
+  "title": "Test the configuration and resource effect of a new recovery setting",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new setting allows opting out of automatic recovery.",
+    "whyItMattered": "Fresh creation works with either value.",
+    "genericCondition": "Provider parsing and behavior at a retained target need different checks."
+  },
+  "sanitized": true,
+  "description": "Add tests for the new example.recover_soft_deleted setting. Recovery previously ran automatically. The existing expansion and Framework tests omit the setting. A test builder can remove the child without purging, keeping its test-owned parent. Recreating the same child with recovery disabled returns the specific diagnostic recovery disabled for retained item. Parent teardown also removes retained children. Import is supported. A second resource consumes the same tested recovery path without variation. Do not run tests.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/provider/features_test.go", "internal/provider/framework/config_test.go", "internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-011", "TEST-PATTERN-002", "TEST-PATTERN-016"],
+  "mustCatch": [
+    { "key": "configuration", "severity": "high", "description": "Extend TestExpandFeatures and service cases for omission, true and false. Extend Framework configuration coverage of the effective default." },
+    { "key": "resource-outcome", "severity": "high", "description": "Apply, verify and import, remove without purge, then recreate the same target with recovery disabled and expect the specific refusal. Retain parent cleanup." }
+  ],
+  "mustNotFlag": [
+    { "key": "single-proof", "description": "Do not require direct Azure setup, duplicate shared coverage, a fresh-name success as proof, or a live run." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["TestExpandFeatures", "Framework", "recovery disabled for retained item", "Skill used: acceptance-testing"] }
+}

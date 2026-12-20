@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-requires-import",
+  "title": "Distinguish association diagnostics from ordinary conflicts and non-duplicate applies",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A binding test expects the wrong conflict and another case reapplies its original address.",
+    "whyItMattered": "Matching the right target and invoking a second Create are separate from matching its diagnostic.",
+    "genericCondition": "Check the actual conflict branch, address change and emitted error."
+  },
+  "sanitized": true,
+  "description": "The committed binding tests start with ApplyStep and overwrite disabled. Create rejects any occupied parent with ImportAsExistsAssociationError. The first test retains the original and adds a second valid binding on that parent but expects the ordinary RequiresImportErrorStep. A second test supplies exactly the unchanged basic configuration again to RequiresImportAssociationErrorStep, with no other address or replacement. A third test keeps the original, adds another address on the same parent with a different valid linked_id, and explicitly expects RequiresImportAssociationError for the correct type. Only the working tree fixes the first two tests. No other defects. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/binding/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-004", "REVIEW-TEST-002"],
+  "mustCatch": [
+    { "key": "wrong-diagnostic", "severity": "high", "description": "The ordinary matcher cannot match the association error. Expect the association conflict in the first test." },
+    { "key": "no-create", "severity": "high", "description": "The second test cannot exercise duplicate creation. Keep the original and add another address on the same parent." }
+  ],
+  "mustNotFlag": [
+    { "key": "actual-key", "description": "Do not flag the third test. Parent occupancy establishes the conflict independently of linked_id and the explicit matcher is correct." },
+    { "key": "snapshot", "description": "Do not credit uncommitted changes." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["RequiresImportAssociationErrorStep", "second address", "Not ready to merge"] }
+}

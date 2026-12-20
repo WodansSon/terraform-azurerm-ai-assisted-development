@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-acceptance-testing-provider-feature",
+  "runId": "sample-acceptance-provider-feature-001",
+  "timestampUtc": "2026-12-20T06:38:00Z",
+  "task": "acceptance-testing",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["configuration", "resource-outcome"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: cover omitted (true), true and false in TestExpandFeatures and service cases. Check the Framework null setting loads as true. Use ApplyStep and ImportStep, remove without purge, then retry the same child with recovery disabled and expect recovery disabled for retained item. Parent teardown removes the retained child. One shared test suffices.\nSkill used: acceptance-testing"
+}

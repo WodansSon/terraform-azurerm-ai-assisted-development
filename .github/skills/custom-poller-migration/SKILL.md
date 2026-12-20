@@ -146,7 +146,7 @@ if err := resp.Poller.PollUntilDone(ctx); err != nil {
 }
 ```
 
-Inspect `ThenPoll` and `CallbackThenPoll` helpers before replacing them. If they already wait, preserve that wait and any ID and identity callback (`IMPL-WF-002C`). A separate replication check is justified only if it tests a different completion condition.
+Inspect `ThenPoll` and `CallbackThenPoll` helpers before replacing them. Preserve the SDK wait and any ID and identity callback (`IMPL-WF-002C`). Under `IMPL-WF-007`, carry forward the service's follow-up checks, timing and error behavior even when they observe the same status as the SDK.
 
 ## Output expectation
 

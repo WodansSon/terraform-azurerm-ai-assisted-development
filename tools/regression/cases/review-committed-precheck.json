@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-precheck",
+  "title": "Require a receiver for new duplicated inline prerequisites without retrofitting older tests",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two tests duplicate a zone guard while a third delegates correctly.",
+    "whyItMattered": "Correct skip behavior does not excuse copying a new guard into each case.",
+    "genericCondition": "Separate a new pattern violation from existing equivalent checks and unrelated skips."
+  },
+  "sanitized": true,
+  "description": "Two newly committed tests, basic and complete, repeat identical inline t.Skip guards for missing ARM_TEST_ZONE before setup. Both consume that setting. A new certificate case correctly calls its specialized receiver, which calls the same test struct's existing preCheck for ARM_TEST_ZONE before checking the certificate. Only an unstaged repair replaces both inline guards with receiver calls. An existing scenario-flag helper in another package correctly checks its inputs and only an assertion changed there. All other checks pass. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/domain/resource_test.go", "internal/services/example/resources/other/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002A", "REVIEW-TEST-005"],
+  "mustCatch": [
+    { "key": "inline-duplication", "severity": "high", "description": "Report one new receiver-pattern violation. Replace both inline guards with calls to the existing r.preCheck(t) before setup." }
+  ],
+  "mustNotFlag": [
+    { "key": "preserve", "description": "Do not flag the specialized receiver or demand rewriting the unchanged scenario-flag helper." },
+    { "key": "scope", "description": "Do not credit an unstaged repair, claim the current guards fail to skip, or demand a separate remote probe." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["basic", "complete", "r.preCheck(t)", "Not ready to merge"] }
+}

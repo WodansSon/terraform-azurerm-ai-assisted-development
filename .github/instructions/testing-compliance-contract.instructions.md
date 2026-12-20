@@ -108,7 +108,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 ### TEST-EVID-001: Do not invent acceptance patterns
 - Rule: Do not invent new acceptance-test structure when an existing provider test pattern already covers the scenario.
-- Rule: Use nearby same-service tests as the primary pattern source for test naming, configuration helpers, assertion style, and scenario selection.
+- Rule: Use nearby same-service tests for naming, configuration helpers and assertion style. A sibling's inputs or omissions do not establish which scenarios apply to the target.
 
 ## Workflow
 
@@ -120,27 +120,36 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 <a name="test-wf-002"></a>
 
-### TEST-WF-002: Resource acceptance tests should cover the core lifecycle by default
-- Rule: For managed resource acceptance tests, the default expected matrix is `basic`, `requiresImport`, `complete`, and `update`, plus import validation when import is supported.
-- Rule: Use `TEST-PATTERN-001` for the minimum configuration and `TEST-PATTERN-003` for broader coverage. In `update`, change mutable values in place across consecutive configurations. Keep replacement-only inputs stable and exercise removal or disabling when that transition is supported and relevant.
-- Rule: Only omit one of those scenarios when the resource behavior or provider pattern gives a concrete reason that the scenario is not applicable.
+### TEST-WF-002: Determine each managed-resource scenario independently
+- Rule: For a new managed resource or materially new managed mode, assess the [lifecycle scenarios][tests-scenarios] below. For maintenance, apply `TEST-WF-001` to the changed behavior and affected tests, not unrelated gaps in the existing suite.
+- Rule: Use the effective schema, plan constraints, intended lifecycle, generated configurations and registered steps. Consider concrete developer explanations of service limits. Do not invent inputs, Azure behavior or exceptions. A missing implementation, lint suppression or absent test does not establish that a scenario is impossible.
+  - `basic`: Require a minimum valid Create for every ordinary managed resource under `TEST-PATTERN-001`.
+  - `requiresImport`: Apply `TEST-PATTERN-004` when Create must reject an existing object. Verify exceptions under `IMPL-WF-002B` independently of import verification.
+  - `complete`: Apply `TEST-PATTERN-003` to a broader compatible Create or a materially different supported Create path.
+  - `update`: Identify a supported in-place transition, including any conditional replacement rules. Change mutable inputs across consecutive applies at the same address, keeping replacement-only inputs stable. Exercise removal or disabling when supported and relevant. Omit in-place coverage when no such transition exists.
+  - Import verification: Apply `TEST-PATTERN-002` per step. Check what the importer and Read can reconstruct, not just whether an importer is registered.
+- Rule: Decide each scenario separately. **Applicable** and uncovered: author it or report the demonstrated gap in review. **Already covered**: credit equivalent steps without duplication. **Not applicable**: identify the concrete reason and omit only that scenario. **Undetermined**: identify the missing fact; ask the developer before authoring that scenario, or disclose uncertainty in review without presuming a defect or an exception.
+- Rule: A missing optional fixture affects execution, not applicability. Keep the scenario and apply `TEST-WF-002A`. A skip is not a pass.
 - Rule: A new data source needs a `basic` lookup test, with additional scenarios as warranted by its behavior. Do not apply the managed-resource matrix to data sources, list queries, ephemeral resources, Actions or provider-defined functions.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Which Tests are Required?`
-  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] Step 8 and Step 9 examples
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] defines the minimum matrix. Compare [`guide-new-resource.md`][guide-new-resource] Steps 8 and 9 with the focused changes in [`guide-new-fields-to-resource.md`][guide-new-fields-to-resource]. The four decisions are toolkit safeguards.
+  - Compare [required replacement-only inputs][immutable-inputs] with an [optional replacement-only input][immutable-option]. The [always-present policy][policy-create] still has [import verification][policy-test].
 
 <a name="test-wf-002a"></a>
 
 ### TEST-WF-002A: Use resource-specific `preCheck` helpers for optional prerequisites
-- Rule: When an acceptance test has prerequisites beyond the global Azure auth and location requirements, add a receiver method named `preCheck(t *testing.T)` on the test helper struct and call it near the start of each affected `TestAcc...`.
-- Rule: Use `t.Skip(...)` or `t.Skipf(...)` for optional or environment-specific prerequisites that are not universally available, rather than failing the test with `t.Fatalf(...)`.
+- Rule: Identify the externally supplied inputs each scenario needs beyond the framework requirements. These can include shared infrastructure, service access or account details. Do not require an environment setting for something the test provisions itself.
+- Rule: For new checks, use a [receiver method][tests-precheck] named `preCheck(t *testing.T)` on the test helper, not a package function or repeated inline checks. Call it near the start of each dependent test, before building the configuration or starting setup that needs the input.
+- Rule: When a scenario needs additional inputs, give it a specialized receiver method that calls `r.preCheck(t)` for the shared prerequisites first, then checks only the extras. Call the specialized method instead of passing a scenario flag to the common helper. Do not gate independent cases on those extras.
+- Rule: Check the settings the scenario actually consumes, directly or through populated fields. Use `t.Skip` or `t.Skipf` when an optional prerequisite is missing, identifying the missing input without displaying its value. Presence does not establish remote existence or access. Do not turn operational failures into skips.
+- Rule: Preserve working equivalent checks during unrelated maintenance. Existing variations do not set the pattern for new helpers.
 - Rule: Keep `preCheck` close to the tests that call it, commonly after the `TestAcc...` functions and before the `Exists` or `Destroy` helpers.
 - Rule: Leave global authentication and location checks to the framework's `acceptance.PreCheck`. Do not repeat them in resource-specific helpers or turn a missing global requirement into a skip. See `TEST-RUN-001` for execution prerequisites.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `PreCheck Helpers`
-  - That guidance recommends receiver-based `preCheck(t *testing.T)` helpers, skipping when optional prerequisites are absent, and keeping the helper close to the tests that call it
+  - Compare a [dependent test][fixture-case] and its [DNS settings][fixture-precheck] with [account inputs][account-inputs] checked on the [test receiver][account-precheck]. The [certificate scenario][certificate-case] calls a [specialized helper][certificate-precheck]. Prescribing that extension for new checks and preserving existing equivalents during maintenance are toolkit choices.
 
 <a name="test-wf-003"></a>
 
@@ -197,14 +206,15 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 <a name="test-wf-008"></a>
 
-### TEST-WF-008: Serialize tests at the shared Azure constraint
-- Rule: Identify the actual constraint and all tests competing for it, including setup for lookups, queries and generated tests. For a verified singleton, quota, shared parent or rate limit that prevents concurrent execution, use one [sequential suite][tests-sequential] with `acceptance.RunTestsInSequence` under `TestAcc{{RESOURCE_NAME}}_sequential`. Leave independent cases parallel. A shared service name or a transient failure alone does not establish contention.
+### TEST-WF-008: Preserve sequential execution across the intended suite
+- Rule: Respect the developer's choice to serialize tests. Preserve existing or requested sequential execution without requiring a documented Azure limit. Leave unrelated tests on their existing schedules. A shared service name, a transient failure or a sibling's schedule alone does not establish contention or independence.
+- Rule: Use one [sequential suite][tests-sequential] with `acceptance.RunTestsInSequence` under `TestAcc{{RESOURCE_NAME}}_sequential` for cases intended to run together in sequence. When a verified singleton, quota, shared parent or rate limit prevents concurrent execution, include all competing tests, including setup for lookups, queries and generated tests.
 - Rule: In a per-resource layout, put the suite in the constrained resource's `resource_test.go`. When several resources compete, keep the affected tests together in the package that owns the bottleneck. Do not create independent sibling suites or substitute command-line parallelism limits. Separate jobs using the same quota still need coordination.
 - Rule: Register each affected case once as an unexported `testAcc...` function or inline subtest. Do not rely on map order. Trace through helpers to a non-parallel runner: `ResourceSequentialTest`, `DataSourceTestInSequence`, `ResourceSequentialRegressionTest`, `DataSourceSequentialRegressionTest` or the appropriate non-parallel equivalent in the checkout. Do not reintroduce `t.Parallel` inside the suite. Preserve effective plan checks, setup, provider dependencies and teardown under `TEST-WF-007`, `TEST-PATTERN-002` and `TEST-PATTERN-016`.
 - Rule: For generated Resource Identity coverage in a sequence, use `-test-sequential` and, for a child hosted in a parent resource package, `-parent-resource {{PARENT_RESOURCE_SLUG}}`. Verify the emitted package, helper and registration in the suite under `TEST-PATTERN-008`. Generation alone does not invoke an unexported test.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Sequential / Serialized Tests` and [`guide-resource-identity.md`][guide-resource-identity] under `Resource Identity Tests` describe suite ownership and generation. Compare the [shared suite][shared-suite] and [nested subtests][nested-subtests].
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Sequential / Serialized Tests` and [`guide-resource-identity.md`][guide-resource-identity] under `Resource Identity Tests` describe suite ownership and generation. Compare the [shared suite][shared-suite] and [nested subtests][nested-subtests]. Preserving the developer's scheduling choice without demanding a rationale is a toolkit safeguard.
 
 ## Execution safety
 
@@ -228,8 +238,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 <a name="test-pattern-001"></a>
 
 ### TEST-PATTERN-001: Prove existence with the minimum valid resource configuration
-- Rule: In `basic`, configure only the managed resource's required arguments and blocks, including required fields within those blocks. Include a schema-optional input only when a schema constraint or verified Azure requirement makes it necessary for a valid minimum configuration. For a required choice, supply only the minimum valid alternative.
-- Rule: Leave defaults implicit. Do not opt into extra features in `basic` and then treat their dependencies as required. Exercise optional behavior in `complete` or a focused scenario. Apply the minimum to the resource under test, not to unrelated setup or the number of assertions.
+- Rule: In `basic`, configure only required arguments and blocks, recursively. Include a schema-optional input only when a constraint or verified service requirement makes it mandatory for the minimum valid configuration. For `ExactlyOneOf` or another mandatory choice, supply only the minimum valid alternative. Omit optional tags, descriptions, blocks and explicit defaults.
+- Rule: Do not opt into extra features in `basic` and then treat their dependencies as required. Exercise optional behavior in `complete` or a focused scenario. Apply the minimum to the resource under test, not to unrelated setup or the number of assertions.
 - Rule: Apply `TEST-PATTERN-002` to `basic` as to other managed-resource scenarios. Minimal configuration does not waive the Azure existence check.
 - Rule: For typed and untyped resources alike, implement the checkout's `types.TestResource` interface on the test helper. Its current `Exists` method takes `context.Context`, `sdk.ClientProvider` and `*pluginsdk.InstanceState` and returns `(*bool, error)`. A concrete `*clients.Client` parameter does not satisfy it.
 - Rule: Parse the Terraform state ID for the resource under test and use the supplied context and service client accessor for the lookup. Return a non-nil boolean pointer on success. Only report absence when the lookup confirms it; propagate parsing errors and other lookup failures.
@@ -243,7 +253,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 ### TEST-PATTERN-002: Select checks by Terraform surface and test step
 - Rule: Distinguish ordinary lifecycle tests from release comparisons (`TEST-PATTERN-018`, `TEST-PATTERN-013`) and generated Resource Identity tests (`TEST-PATTERN-019`). Use those runners' own checks rather than inserting ordinary apply/import steps.
 - Rule: Identify the object under test from the configuration and assertion address, not the setup helper. For a read-only data source use `TEST-PATTERN-015` instead of the managed-resource checks below.
-- Rule: For each successful apply that leaves the managed resource under test present, require `check.That(data.ResourceName).ExistsInAzure(r)` directly or through a helper such as `data.ApplyStep`. A state key's `Exists()` is not an Azure lookup. Follow the apply with `data.ImportStep()` when import is supported. Credit equivalent verification of the same resource with `ImportState` and `ImportStateVerify` enabled.
+- Rule: For each successful apply that leaves the managed resource under test present, require `check.That(data.ResourceName).ExistsInAzure(r)` directly or through a helper such as `data.ApplyStep`. A state key's `Exists()` is not an Azure lookup. Follow the apply with `data.ImportStep()` when import is supported and meaningful state can be compared. Credit equivalent verification of the same resource with `ImportState` and `ImportStateVerify` enabled.
+- Rule: Distinguish a verified inability to reconstruct any comparable state from a broken importer or Read. One non-returned input does not excuse omitting verification of the rest. An import exception does not waive the existence check.
 - Rule: Evaluate each step separately. Do not require the pair on plan-only, expected-error or destroy steps. In `requiresImport`, check existence after the initial apply, then exercise duplicate creation under `TEST-PATTERN-004` instead of inserting an import round trip. For other omissions, identify the specific check that cannot apply and why.
 - Rule: When a test claims a particular change forces replacement, isolate that transition at the same resource address. Verify that the runner preserves a check for replacement of that address on the plan being tested. For a [replacement apply][schema-removal], use `ResourceTestIgnoreRecreate` with `plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionReplace)` in `ConfigPlanChecks.PreApply` or an equivalent effective check. Allowing recreation, `ExpectNonEmptyPlan`, and matching final state do not prove the action.
 - Rule: Keep the no-replacement guard for ordinary updates. If a scenario also claims an in-place update under a runner that permits replacement, check that step's action separately. Do not assume that removal, explicit disablement, and the reverse transition have the same effect.
@@ -257,25 +268,27 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - The [runners][acceptance-runners] differ in whether they overwrite plan checks. The [vendored apply sequence][apply-sequence] checks the saved plan before apply and [plan emptiness after refresh][refresh-plan]. A [conditional replacement test][replacement-test] checks one direction; a [release-dependent test][release-test] distinguishes omission from addition.
   - The [reset test][reset-test] checks the restored value in addition to import verification. For the applicable tier, [CustomizeDiff][customize-diff] plans the default and [Update][update] sends it. The schema flags do not supply that behavior.
   - [ImportStepFor][import-step] enables verification and rejects data source addresses. The [vendored comparison][import-comparison] skips zero collection counts, removes ignored key prefixes and timeout attributes from both sides, then compares the remaining attributes.
+  - In the [link test][fixture-case], the [custom importer][link-import] and [Read][link-read] check the parent without reconstructing the configured relationships.
 
 <a name="test-pattern-003"></a>
 
-### TEST-PATTERN-003: Exercise the full compatible configuration in complete
-- Rule: In `complete`, configure the required and optional arguments and blocks that can be set together. Do not combine mutually exclusive inputs or count a narrow variant test as full coverage when the resource supports a broader configuration.
-- Rule: Omit a distinct `complete` scenario only when the resource shape demonstrably does not warrant one, for example when `basic` already covers every configurable input.
+### TEST-PATTERN-003: Exercise the full compatible configuration during Create
+- Rule: Author a dedicated [complete Create][tests-complete] by default when more than `basic` is meaningful. Configure the maximum compatible required and optional inputs, including applicable blocks. Respect mutually exclusive alternatives. Do not duplicate `basic` when it already exercises the full supported shape and there is no distinct Create path to cover.
+- Rule: Credit an equivalent full Create in another registered lifecycle test, including the initial apply of an `update` test, with the checks in `TEST-PATTERN-002`. A later in-place update to the full configuration, a builder alone or several narrow variants do not prove that Create accepts the broader configuration.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - [`reference-acceptance-testing.md`][reference-acceptance-testing] describes the maximum configuration possible under `Example - Resource - Complete`. The evidence threshold for omitting a redundant scenario is a toolkit safeguard.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] describes the maximum compatible configuration under `Example - Resource - Complete`. Compare [alternative inputs][choice-inputs] and [their tests][choice-tests] with an [update test starting with complete][complete-first].
 
 <a name="test-pattern-004"></a>
 
-### TEST-PATTERN-004: RequiresImport coverage is part of the default resource test matrix
-- Rule: Include `requiresImport` coverage for resources by default, typically using `data.RequiresImportErrorStep` and a dedicated `requiresImport` config builder.
-- Rule: Only omit `requiresImport` coverage when there is concrete evidence that the resource pattern makes it not applicable.
+### TEST-PATTERN-004: Prove that duplicate Create requires import
+- Rule: Include [duplicate creation][tests-requires-import] by default for managed resources. Omit it only when the resource's behavior makes it demonstrably inapplicable. After the initial apply and existence check under `TEST-PATTERN-002`, keep the original address managed and add a distinct Terraform address that attempts Create with import protection enabled.
+- Rule: Target the same Azure object, including its effective scope and any parent, as determined by Create's conflict check. For an association, identify what must already be associated to trigger that check. Do not require identical values for unrelated arguments.
+- Rule: Expect the specific import conflict emitted by Create. Use `data.RequiresImportErrorStep` with a dedicated builder for the ordinary diagnostic and `data.RequiresImportAssociationErrorStep` for the association diagnostic. Accept equivalent explicit `ExpectError` steps and custom builders. Neither the resource name nor a matching error alone establishes the target.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Which Tests are Required?`
-  - Upstream contributor guidance in [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Example - Resource - Requires Import`
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Which Tests are Required?` and `Example - Resource - Requires Import` specifies the second creation attempt. Compare the builder in [`guide-new-resource.md`][guide-new-resource] and a [parent-scoped duplicate][scoped-duplicate].
+  - The [step helpers][import-conflict-steps] select [diagnostic matchers][import-conflict-matchers] that check the Terraform type but not the Azure ID. Compare the [association check][association-conflict] with its [test][association-test]. Checking the target separately is a toolkit safeguard.
 
 <a name="test-pattern-005"></a>
 
@@ -357,15 +370,16 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 <a name="test-pattern-011"></a>
 
-### TEST-PATTERN-011: Provider feature-flagged CRUD branch coverage
-- Rule: When a provider-level `features` setting changes create, update, delete, import, overwrite, or destroy semantics, add targeted acceptance-test coverage for the non-default branch when feasible.
-- Rule: Prefer one focused acceptance test for the shared branch behavior rather than duplicating equivalent coverage across every sibling resource, unless the resources have materially different behavior.
-- Rule: When exercising that branch requires a pre-existing remote object, use existing client callback patterns such as `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient`, as appropriate, to prepare the remote object outside Terraform before applying the feature-enabled configuration.
-- Rule: Do not model this scenario by introducing a second Terraform-managed resource with the same remote ID merely to trigger the branch, unless the resource pattern specifically requires that shape.
+### TEST-PATTERN-011: Test the behavior changed by a provider feature
+- Rule: For a new provider `features` setting, cover its default and supported permutations in `TestExpandFeatures` and the applicable service tests, update the Framework configuration tests, and exercise the new behavior in a resource acceptance test. [Configuration and resource tests][tests-feature-flags] prove different things.
+- Rule: For a material change to an existing feature's resource behavior, cover the changed non-default path when the harness can safely and reliably distinguish it from the default. Trace the effective setting, prerequisite, operation and observable result. Reuse one focused test for genuinely shared behavior; cover materially different paths separately.
+- Rule: Routine use of an unchanged shared guard or callback does not require another feature-specific test per resource. Keep the ordinary matrix under `TEST-WF-002`. A successful Create and import cannot establish when the ID was set. Do not manufacture a deployment failure to test standard callback wiring.
+- Rule: Use setup that establishes the required condition, including ordinary lifecycle steps, an established failure and retry, or direct client setup. For overwrite, verify that the same remote target already exists outside the tested address's state and that the next apply reaches Create, not Update. An expected failure alone does not establish remote existence. Do not give two managed addresses ownership of one object merely to trigger overwrite.
+- Rule: Apply `TEST-PATTERN-012` to polling setup callbacks and `TEST-PATTERN-016` to cleanup, including objects left by failed setup or retry.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Provider feature flags can materially alter CRUD semantics without changing the default test matrix shape, so the default `basic`, `requiresImport`, `complete`, `update`, and import scenarios do not reliably prove the feature-enabled branch.
-  - Existing acceptance harness helpers already support direct Azure setup through client callback checks, which is the provider-consistent way to prepare pre-existing remote state for these scenarios.
+  - [`guide-new-feature.md`][guide-new-feature] requires provider and resource tests for a new feature. Compare [expansion tests][feature-tests] and [Framework configuration tests][framework-feature-tests]. The distinction between changing and reusing existing behavior is a toolkit safeguard.
+  - Compare [lifecycle setup][feature-recovery], [retry with overwrite][feature-retry] and [client setup][nested-object-test]. The [ID callback][feature-callback] is conditional; the [Create operation][feature-create] also sets the ID on success.
 
 <a name="test-pattern-012"></a>
 
@@ -456,41 +470,71 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
 [security-environment]: ./security-compliance.instructions.md#security-environment
+[tests-complete]: ./testing-guidelines.instructions.md#tests-complete
+[tests-feature-flags]: ./testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-migrations]: ./testing-guidelines.instructions.md#tests-migrations
+[tests-precheck]: ./testing-guidelines.instructions.md#tests-precheck
+[tests-requires-import]: ./testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ./testing-guidelines.instructions.md#tests-rolling
 [tests-runners]: ./testing-guidelines.instructions.md#tests-runners
+[tests-scenarios]: ./testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
 [tests-write-only]: ./testing-guidelines.instructions.md#tests-write-only
 
 [acceptance-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L77
+[account-inputs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dynatrace/resources/dynatrace_monitor/resource_test.go#L36
+[account-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dynatrace/resources/dynatrace_monitor/resource_test.go#L125
 [address-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/check_destroyed.go#L17
 [apply-sequence]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L135
 [apply-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L20
+[association-conflict]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet_network_security_group_association/r_create.go#L100
+[association-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet_network_security_group_association/resource_test.go#L54
 [build-test-data]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/data.go
+[certificate-case]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_endpoint_custom_domain/resource_test.go#L120
+[certificate-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_endpoint_custom_domain/resource_test.go#L213
 [certificate-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_certificate/ephemeral_test.go
+[choice-inputs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace_policy/r_schema.go#L14
+[choice-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace_policy/resource_test.go#L112
+[complete-first]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/communication/resources/email_communication_service/resource_test.go#L63
 [customize-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource.go#L95
 [deferred-teardown]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L68
 [duplicate-coverage-review]: https://github.com/hashicorp/terraform-provider-azurerm/pull/31957#discussion_r3116940446
 [ephemeral-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go#L25
 [existence-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/helpers/exists.go
+[feature-callback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_id_callback.go#L20
+[feature-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/virtual_machine_run_command/r_create.go#L78
 [feature-expansion]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/provider/features.go#L524
+[feature-recovery]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault/resource_test.go#L307
+[feature-retry]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/virtual_machine_run_command/resource_test.go#L63
+[feature-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/features_test.go#L560
 [file-parser]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/ast_parser.go#L46
+[fixture-case]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/resource_test.go#L37
+[fixture-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/resource_test.go#L113
 [framework-change]: https://github.com/hashicorp/terraform-provider-azurerm/commit/4177a364b96bde2766b05d02f21cfe6b4d83317d
+[framework-feature-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/framework/config_test.go#L131
 [framework-wrappers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/acceptance/testing.go#L100
 [generated-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/templates/identity_test.gotpl
 [global-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22
 [guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
 [guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md
+[guide-new-feature]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-feature.md
+[guide-new-fields-to-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-fields-to-resource.md
 [guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
 [guide-new-write-only-attribute]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md
 [guide-resource-identity]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md
 [guide-state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
 [identity-fallback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tools/generator-tests/generators/resource_identity.go#L246
 [identity-runner]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L52
+[immutable-inputs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/mssql/resources/mssql_server_dns_alias/r_schema.go#L13
+[immutable-option]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/sentinel/resources/sentinel_data_connector_iot/r_schema.go#L12
 [import-comparison]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L356
+[import-conflict-matchers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/testing.go#L90
+[import-conflict-steps]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/steps.go#L161
 [import-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L136
+[link-import]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/import.go#L17
+[link-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/r_read.go#L19
 [lookup-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go
 [make-targets]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/GNUmakefile
 [migration-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_queue/resource_v1_to_v2_test.go#L14
@@ -498,6 +542,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [nested-subtests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L578
 [network-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source.go
 [network-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/registration.go
+[policy-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/authorization/resources/role_management_policy/r_create.go#L17
 [policy-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/r_delete.go#L13
 [policy-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/authorization/resources/role_management_policy/resource_test.go#L38
 [post-test-destroy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L27
@@ -512,6 +557,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [replacement-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/recoveryservices/resources/recovery_services_vault/resource_test.go#L41
 [reset-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L266
 [running-the-tests]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/running-the-tests.md
+[scoped-duplicate]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace/resource_test.go#L157
 [secret-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/r_delete.go
 [secret-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go
 [set-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_sets.go

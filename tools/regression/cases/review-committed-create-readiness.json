@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-create-readiness",
+  "title": "Respect a repeated status check but block a swallowed polling failure",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "After SDK success, a committed Create checks the same status again and ignores an error.",
+    "whyItMattered": "The error path is defective regardless of why the developer chose a second check.",
+    "genericCondition": "Check how a wait is implemented without inferring redundancy from matching status values."
+  },
+  "sanitized": true,
+  "description": "In the committed typed Create, the SDK callback helper waits for Succeeded and identifies request, callback and polling failures. The caller wraps these as creating the item and saves ID and identity on success. A service poller then uses the same context to GET the same status again, targeting Succeeded. No explanation or runtime trace is supplied. The caller logs the poller's terminal error and returns nil. Only the working tree returns the error. All other behavior is correct. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-ERR-001", "REVIEW-COORD-004", "REVIEW-SCOPE-005G", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "lost-readiness-error", "severity": "high", "description": "One blocking Issue: return the terminal error instead of logging it and reporting success, so the wrapper does not refresh after a failed Create." }
+  ],
+  "mustNotFlag": [
+    { "key": "repeated-status", "description": "Do not flag the second Succeeded check, request justification or recommend removal on the strength of SDK success or matching status alone. A GET does not repeat the write." },
+    { "key": "scope", "description": "Credit the SDK diagnostics. Do not count the resulting refresh separately or credit the working-tree fix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["GET", "terminal error", "Not ready to merge"] }
+}

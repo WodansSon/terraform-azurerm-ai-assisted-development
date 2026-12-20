@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-typed-create-persistence",
+  "runId": "sample-committed-typed-create-persistence-001",
+  "timestampUtc": "2026-12-20T03:26:00Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["deployment-bypass"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: one blocking Issue in committed deployment. The nil callback loses both values if polling fails with early persistence enabled. Use CreateOrUpdateCallbackThenPoll with metadata.SetIDAndIdentityCallback(&id) for deployment only. Keep successful completion writes, validation and the later update. The other client preserves both settings without a built-in callback helper. The local repair does not count. Not ready to merge."
+}

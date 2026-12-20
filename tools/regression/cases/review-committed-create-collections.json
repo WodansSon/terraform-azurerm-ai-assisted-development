@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-create-collections",
+  "title": "Detect repeated first values and collapsed set members in committed expanders",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two independent expander changes duplicate a list element and merge distinct set members.",
+    "whyItMattered": "An unchanged length can hide data loss, while legitimate set deduplication changes length.",
+    "genericCondition": "Compare actual element values and set identity, not counts or set positions."
+  },
+  "sanitized": true,
+  "description": "Only the committed Create expanders changed. The modes helper loops over a primitive TypeList but appends serviceapi.Mode(input[0]) each time. The API requires the configured sequence A, B, A. The member helper builds a map keyed only by name before sending the values. The TypeSet and API distinguish members by name and region together; team in east and team in west are both configured and valid. The SDK already collapses identical pairs and lists set members in hash order. Only the working tree fixes both helpers. All other behavior is correct. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_expand.go"] },
+  "expectedRules": ["IMPL-WF-001C", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "repeated-first", "severity": "high", "description": "Block A, A, A instead of A, B, A. Convert the current primitive element, not input[0]." },
+    { "key": "collapsed-members", "severity": "high", "description": "Block the name-only map that drops one of the two team regions. Preserve both distinct pairs." }
+  ],
+  "mustNotFlag": [
+    { "key": "set-semantics", "description": "Do not require configuration order for a set or flag deduplication of identical pairs. Do not assume which region survives or credit the working-tree fixes." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["A, A, A", "A, B, A", "east", "west", "Not ready to merge"] }
+}

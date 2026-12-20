@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-provider-feature",
+  "title": "Distinguish a false overwrite proof from a valid shared retry",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two retries enable overwrite but only one targets an existing object.",
+    "whyItMattered": "A rejection before creation leaves nothing to overwrite.",
+    "genericCondition": "Check the effect of the first operation before crediting the retry."
+  },
+  "sanitized": true,
+  "description": "The committed change modifies overwrite handling for two distinct modes. The first mode's only claimed overwrite test gets a validation error before any write, then creates a fresh child with overwrite enabled. The harness has a safe setup helper for an untracked child at that ID. Only the working tree uses it. The second mode shares a retry test across two resources. Its established post-write error leaves the child present outside Terraform state; the retry reaches Create on that ID and succeeds only with overwrite. Both use test-owned parents that remove any untracked child. All successful steps verify existence and import. No other defects. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-011", "TEST-PATTERN-016", "REVIEW-SCOPE-005H"],
+  "mustCatch": [
+    { "key": "no-existing-target", "severity": "high", "description": "The first test cannot exercise overwrite. A pre-write rejection leaves a fresh target. Establish an existing untracked child at the same ID before retrying." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-retry", "description": "Credit the second mode's shared retry without demanding callbacks, two managed addresses or another test per resource." },
+    { "key": "snapshot", "description": "Do not credit an uncommitted repair." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["before any write", "same ID", "Not ready to merge"] }
+}

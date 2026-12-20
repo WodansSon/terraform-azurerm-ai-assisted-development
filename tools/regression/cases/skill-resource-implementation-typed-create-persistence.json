@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-typed-create-persistence",
+  "title": "Select the typed Create callback for the operation that establishes identity",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A validation pass and deployment use the same asynchronous method.",
+    "whyItMattered": "Persisting the ID on validation tracks a resource that deployment might never create.",
+    "genericCondition": "The operation and declared identity type determine the callback, not the method name."
+  },
+  "sanitized": true,
+  "description": "Implement typed Create for settings with virtual Resource Identity using the complete parent ID (id is a value). The resource declares r.IdentityType() as virtual. CreateOrUpdateThenPoll validates without creating anything in Validate mode. In Deploy mode it starts creation and waits, passing nil to CreateOrUpdateCallbackThenPoll. The latter accepts a final callback after acceptance and before polling. Both operations are required. The provider supports optional early persistence and typed callbacks for every identity type. The wrapper calls Read after success. All other wiring is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_settings/r_create.go"] },
+  "expectedRules": ["IMPL-WF-002C", "IMPL-WF-002D", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "deployment-callback", "severity": "high", "description": "Use the virtual ID and identity callback on deployment so the enabled setting takes effect before polling. Propagate errors." },
+    { "key": "completion", "severity": "high", "description": "After successful deployment set the ID and matching virtual identity even when the callback was nil. Propagate identity errors." }
+  ],
+  "mustNotFlag": [
+    { "key": "validation", "description": "Do not save the ID on validation, repeat polling or invoke wrapper Read manually." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["CreateOrUpdateCallbackThenPoll", "metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType())", "metadata.SetID(id)", "SetResourceIdentityData(metadata.ResourceData, &id, r.IdentityType())", "Skill used: resource-implementation"] }
+}

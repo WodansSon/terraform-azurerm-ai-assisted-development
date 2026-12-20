@@ -1,0 +1,26 @@
+{
+  "id": "review-local-create-import-protection",
+  "title": "Block unprotected adoption without demanding a check on an always-present setting",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A local Create rewrite deletes the only check before an upsert.",
+    "whyItMattered": "The importer still works but does not prevent overwriting an unmanaged object.",
+    "genericCondition": "Verify missing protection even if there is no lint report or check in the new code."
+  },
+  "sanitized": true,
+  "description": "The unstaged typed item Create replaces a helper with a direct upsert. The named item has its own GET and can exist independently. With default settings the new code writes an existing item without any lookup or rejection. The wrapper only invokes Read after success. The importer is correct. A second changed typed Create updates a setting that the API provisions for every parent. Delete resets the value, and its AZR024 exception states the verified reason. No other changes affect either behavior. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/setting/r_create.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002B"],
+  "mustCatch": [
+    { "key": "missing-guard", "severity": "high", "description": "One blocking Issue on item Create: restore the target lookup and import conflict before the upsert unless overwrite is enabled." }
+  ],
+  "mustNotFlag": [
+    { "key": "inherent-setting", "description": "Do not require import on every setting Create or invent an analyzer diagnostic." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["metadata.ResourceRequiresImport", "overwrite", "Not ready to merge"] }
+}

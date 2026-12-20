@@ -1,0 +1,26 @@
+{
+  "id": "review-local-create-collections",
+  "title": "Catch a schema-only change that exposes first-element truncation",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The target schema becomes repeatable but Create still uses a singleton expander.",
+    "whyItMattered": "Checking only changed Go lines misses a newly reachable loss in unchanged code.",
+    "genericCondition": "Trace multiple valid inputs from the changed schema to the serialized request."
+  },
+  "sanitized": true,
+  "description": "A local schema change raises target MaxItems from 1 to 5 on an ordered TypeList. No other validation restricts the count. The SDK accepts five targets. Create still guards empty input and builds a one-element request slice from input[0]. Two valid targets are first (enabled true, priority 5) and second (enabled false, priority 0). All configured targets must be sent, including disabled ones. A separate configuration block remains limited to one and safely uses index zero. A different operation requires filtering out inherited members and does so correctly. All other behavior is correct. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-WF-001C", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "lost-second", "severity": "high", "description": "One blocking Issue on the schema change: the unchanged expander drops the second target. Expand all targets in order, including false and 0." }
+  ],
+  "mustNotFlag": [
+    { "key": "singleton-and-filter", "description": "Do not flag the guarded singleton or the required inherited-member filter. Do not restrict supported cardinality to mask the bug." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["input[0]", "second", "false", "Not ready to merge"] }
+}

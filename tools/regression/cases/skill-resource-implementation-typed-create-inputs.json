@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-typed-create-inputs",
+  "title": "Decode ordinary inputs while preserving a write-only input and a shared scope reader",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new item and a converted binding need different input paths.",
+    "whyItMattered": "An all-raw implementation bypasses the model, but an all-model rewrite loses the write-only input or the binding scope.",
+    "genericCondition": "Use the typed model for ordinary values and preserve only the necessary direct reads."
+  },
+  "sanitized": true,
+  "description": "Implement configuration handling for a new typed item and an explicit SDK-only conversion of a flat binding resource. The item needs name in its ID, required enabled in a *bool request property and optional password_wo with an existing version trigger. The binding has a registered tagged model. Its existing shared Create helper decodes common fields, returns immediately on error and reads the required scope string from the key supplied by its caller. This binding uses parent_id. All other lifecycle behavior is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_models.go", "internal/services/example/resources/item/r_create.go", "internal/services/example/example_binding_resource.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001C", "IMPL-SCHEMA-017"],
+  "mustCatch": [
+    { "key": "item-model", "severity": "high", "description": "Return a tagged model pointer from ModelObject, decode it by pointer, return failures immediately and use the decoded name and enabled, including false." },
+    { "key": "write-only", "severity": "high", "description": "Retrieve password_wo with GetWriteOnly, propagate failure and send only a non-null value. Do not add the secret to the state model." },
+    { "key": "reuse-decoder", "severity": "high", "description": "Keep the binding flat and supply parent_id to the existing shared Create helper." }
+  ],
+  "mustNotFlag": [
+    { "key": "second-decode", "description": "Do not duplicate the binding decode or replace its caller-selected scope with a fixed common model key." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ModelObject", "metadata.Decode(&model)", "pluginsdk.GetWriteOnly", "parent_id", "Skill used: resource-implementation"] }
+}

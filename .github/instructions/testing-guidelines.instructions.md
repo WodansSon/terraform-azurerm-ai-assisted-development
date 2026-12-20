@@ -27,7 +27,7 @@ For ordinary lifecycle tests, choose checks by the object under test, even when 
 
 | Successful step | What the test checks |
 | --- | --- |
-| Managed resource apply | `ExistsInAzure(r)` checks the remote object. `data.ImportStep()` then compares imported and prior state when import is supported. No routine per-field checklist. |
+| Managed resource apply | `ExistsInAzure(r)` checks the remote object. `data.ImportStep()` then compares imported and prior state when import supports a meaningful comparison. No routine per-field checklist. |
 | [Data source read][tests-lookup] | Explicit `check.That(data.ResourceName).Key(...)` assertions check the returned state at `data.azurerm_example.test`. No `ExistsInAzure` or import step for the lookup. |
 
 **Recommended Pattern - ExistsInAzure Check:**
@@ -102,7 +102,7 @@ acceptance.Test(t, resource.TestCase{
 
 ### Sequential acceptance suites
 
-Suppose provisioning two children at once would exceed a shared parent's quota. Under `TEST-WF-008` in the [testing contract](./testing-compliance-contract.instructions.md), extend the suite in the **parent's** test package. If only one resource is constrained, its own `resource_test.go` hosts the suite. This excerpt includes a generated child identity case and an ordinary parent case:
+Suppose the developer wants the child cases to run in the parent's existing sequence. Under `TEST-WF-008` in the [testing contract](./testing-compliance-contract.instructions.md), extend the suite in the **parent's** test package. The registration and runners are the same whether the parent has a documented quota or the developer supplied no reason. For a single resource's own sequence, use its `resource_test.go`.
 
 ```go
 func TestAccParent_sequential(t *testing.T) {
@@ -150,7 +150,7 @@ func testAccChildDataSource_basic(t *testing.T) {
 }
 ```
 
-- The parent case also runs non-parallel. Each case supplies its own prerequisites: the maps do not promise that `Parent` runs first. An exported `TestAccChild_basic` would also run outside the suite.
+- The parent case also runs non-parallel. Each case supplies its own prerequisites: the maps do not promise that `Parent` runs first. An exported `TestAccChild_basic` would also run outside the suite. Changing only its runner to `ResourceTest` would call `t.Parallel()` inside the group.
 - For the child identity case, add `-test-sequential -parent-resource parent` to the child's existing generator directive. Check that the generated function is in the parent test package and registered above. The parent flag selects the host package, not a Terraform ID field.
 - The lookup creates a child with `mode = "Standard"` during setup. Its [assertion][tests-lookup] targets the data source. A separate release comparison for that lookup uses `data.DataSourceSequentialRegressionTest(t, steps, "")`.
 - Unlike `ResourceTest`, this checkout's `ResourceSequentialTest` passes through the supplied steps. When moving an update test, preserve its [plan protection][tests-replacement], for example with `plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate)` in `ConfigPlanChecks.PreApply` on a known update.
@@ -226,7 +226,7 @@ If only an import could write the old form, use `ResourceRegressionAdditionalSte
 - **Test function names**: Use underscores for logical separation (`_featureGroup_scenario`)
 - **Helper function names**: Use camelCase following Go naming conventions for unexported functions
 
-For example, `TestAccExample_basic` uses `r.basic(data)` for the minimum configuration. A separate `TestAccExample_basic_withTags` can use `r.withTags(data)` to exercise optional tags. The helper returns Terraform configuration; the test runs it and checks the result.
+For example, `TestAccExample_basic` uses `r.basic(data)` for the minimum configuration. A separate `TestAccExample_withTags` can use `r.withTags(data)` to exercise optional tags. The helper returns Terraform configuration; the test runs it and checks the result.
 
 ### Config Helper Composition
 
@@ -378,22 +378,7 @@ func TestAccResourceName_effectiveMode(t *testing.T) {
 }
 ```
 
-**RequiresImport Test:**
-```go
-func TestAccResourceName_requiresImport(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_resource_name", "test")
-    r := ResourceNameResource{}
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        {
-            Config: r.basic(data),
-            Check: acceptance.ComposeTestCheckFunc(
-                check.That(data.ResourceName).ExistsInAzure(r),
-            ),
-        },
-        data.RequiresImportErrorStep(r.requiresImport),
-    })
-}
-```
+For duplicate creation, use the [requiresImport test and configuration builder][tests-requires-import] rather than an import round trip.
 
 ### **Azure Testing Best Practices**
 - Be aware that acceptance tests create real Azure resources
@@ -458,16 +443,78 @@ CustomizeDiff validations are essential for enforcing Azure API constraints and 
 
 ### Provider Feature-Flagged CRUD Branch Coverage
 
-When a provider-level `features` setting changes create, update, delete, import, overwrite, or destroy semantics, the default lifecycle matrix may leave the non-default branch unproven even when `basic`, `requiresImport`, `complete`, `update`, and import coverage are already present.
+Under `TEST-PATTERN-011`, start with what changed. A new resource using the standard overwrite guard still needs its applicable [duplicate Create test][tests-requires-import], not a separate overwrite scenario just for using the guard. A successful Create followed by import looks the same whether the early-ID callback ran or only the completion write ran.
 
-A practical high-signal pattern is:
+**New setting: provider configuration.** Suppose `example.recover_soft_deleted` preserves automatic recovery by default. Extend the omitted, enabled and disabled cases in `TestExpandFeatures` and the service table. This focused service example shows why explicit `false` matters:
 
-- apply prerequisite infrastructure first
-- use `CheckWithClientForResource`, `CheckWithClientWithoutResource`, or `CheckWithClient`, as appropriate, to create or modify the pre-existing remote object outside Terraform
-- apply the feature-enabled configuration that exercises the non-default branch
-- verify overwrite, adoption, or the equivalent changed-branch behavior with one focused proof point, such as a changed field that would fail without the feature-enabled path
+```go
+// An omitted recovery setting must preserve automatic recovery without overriding explicit false.
+func TestExpandFeaturesExample(t *testing.T) {
+	for _, tc := range []struct {
+		block map[string]any
+		want  bool
+	}{
+		{map[string]any{}, true},
+		{map[string]any{"recover_soft_deleted": true}, true},
+		{map[string]any{"recover_soft_deleted": false}, false},
+	} {
+		input := []any{map[string]any{"example": []any{tc.block}}}
+		if got := expandFeatures(input).Example.RecoverSoftDeleted; got != tc.want {
+			t.Errorf("recovery for %v: got %t, want %t", tc.block, got, tc.want)
+		}
+	}
+}
+```
 
-**Generalized Pattern:**
+In the Framework configuration test, extend the existing service object in `defaultFeaturesList` with `"recover_soft_deleted": basetypes.NewBoolNull()`. After `Load`, check the effective default alongside the other service settings:
+
+```go
+if !client.Features.Example.RecoverSoftDeleted {
+	t.Error("expected automatic recovery when the setting is omitted")
+}
+```
+
+**Resource behavior through lifecycle steps.** Neither configuration check proves recovery. Here `recoveryDisabled` sets `recover_soft_deleted = false`. `softDelete` removes only the child from configuration while retaining its parent and disabling purge. Reusing the same name and parent now exercises the refusal instead of automatic recovery:
+
+```go
+func TestAccExample_recoveryDisabled(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_example", "test")
+	r := ExampleResource{}
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.recoveryDisabled, r),
+		data.ImportStep(),
+		{Config: r.softDelete(data)},
+		{
+			Config:      r.recoveryDisabled(data),
+			ExpectError: regexp.MustCompile("cannot recover the soft-deleted item while recovery is disabled"),
+		},
+	})
+}
+```
+
+Use the actual provider diagnostic. Applying `recoveryDisabled` to a fresh name alone would succeed in either mode. In this example, deleting the test-owned parent also removes retained children. Verify that behavior for the service or provide separate [cleanup][tests-cleanup].
+
+**Overwrite through an established retry.** Suppose a service reports a specific execution failure after creating the child. In this scenario the child is known to remain in Azure, the first apply saves no child ID, and the test-owned parent covers cleanup even if the retry fails. `retryWithOverwrite` keeps the same address, parent and name, fixes the command and sets `skip_import_check_on_create_and_allow_overwriting_existing_resources = true`. Without overwrite, Create would return an import conflict.
+
+```go
+func TestAccExample_retryWithOverwrite(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_example", "test")
+	r := ExampleResource{}
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		{
+			Config:      r.failingCommand(data),
+			ExpectError: regexp.MustCompile("failed to execute command"),
+		},
+		data.ApplyStep(r.retryWithOverwrite, r),
+		data.ImportStep(),
+	})
+}
+```
+
+If the first request was rejected before creation, the retry could succeed without overwrite. If Terraform already tracks the object, trace the planned action before counting the retry as Create coverage. Do not introduce a failure just to exercise an unchanged feature.
+
+**Direct client setup.** When a prerequisite supplies the parent ID, create a test-owned child outside Terraform with a distinguishable initial value. Apply the configuration against that same child and check the changed field. Trace cleanup even if adoption fails.
+
 ```go
 func TestAcc{{RESOURCE_NAME}}_featureFlaggedBranch(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_{{RESOURCE_SLUG}}", "test")
@@ -533,7 +580,7 @@ Use the helper variants this way:
 - **Missing deadline:** In the example above, `client.CreateOrUpdateThenPoll(ctx, id, payload)` would pass the unbounded callback context through if the provider did not supply a deadline. Passing `pollCtx` instead adds a deadline without losing parent cancellation or extending an earlier deadline.
 - **Subscription quota exhausted:** A longer timeout does not free capacity. When tests compete for the same quota, use a [shared sequential suite][tests-sequential]. `-parallel=1` affects one test binary and `-p=1` limits packages for one invocation. Neither changes suite ownership or coordinates independent jobs.
 
-Prefer this direct Azure setup pattern over creating two Terraform-managed resources that intentionally target the same remote ID. Keep the scenario narrow and usually prove the shared branch behavior with one focused test unless sibling resources differ materially.
+Unlike [duplicate Create][tests-requires-import], an overwrite test expects the second operation to succeed. Keep one managed owner for the target.
 
 **Comprehensive Test Coverage:**
 ```go
@@ -598,7 +645,68 @@ Compare the [field removal test][schema-removal] with the [in-place update][test
 
 In the [basic existence and import example][tests-round-trip], `r.basic(data)` supplies only required arguments and blocks (`TEST-PATTERN-001`). For example, if only `name` and `location` are required, omit optional `tags` and leave `mode` unset even if its default is known. The test can still assert the default.
 
-If the schema requires exactly one of two otherwise optional inputs, include one. If an extra block is required only when opting into `Premium`, leave both the mode and block out of `basic` and test them together in `complete` or a focused test.
+Suppose the resource requires `name` and exactly one of `content` or `source_url`. `description` is optional. A required choice is not an optional feature. The prerequisite configuration returned by `r.template(data)` is separate from the resource under test.
+
+```go
+func (r DocumentResource) basic(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_document" "test" {
+  name    = "acctest-%d"
+  content = "example"
+}
+`, r.template(data), data.RandomInteger)
+}
+```
+
+If an extra block is required only when opting into `Premium`, leave both the mode and block out of `basic`. A sibling setting `Premium` does not establish a requirement here.
+
+<a name="tests-complete"></a>
+
+### Complete Create and equivalent coverage
+
+For the same document, the other source selects a different Create path. Here `r.template(data)` provides a reachable, test-owned source. Add the compatible optional description without also setting `content` (`TEST-PATTERN-003`).
+
+```go
+func TestAccDocument_complete(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_document", "test")
+	r := DocumentResource{}
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.complete, r),
+		data.ImportStep(),
+	})
+}
+
+func (r DocumentResource) complete(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_document" "test" {
+  name        = "acctest-%d"
+  source_url  = azurerm_document_source.test.url
+  description = "initial"
+}
+`, r.template(data), data.RandomInteger)
+}
+```
+
+Alternatively, suppose an existing test starts with the same full configuration and `r.updated` changes only the mutable description. The first apply proves complete Create, the second proves Update. Do not add the standalone test above as well.
+
+```go
+func TestAccDocument_update(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_document", "test")
+	r := DocumentResource{}
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.complete, r),
+		data.ImportStep(),
+		data.ApplyStep(r.updated, r),
+		data.ImportStep(),
+	})
+}
+```
+
+By contrast, if an in-place transition starts with `basic` and only reaches `complete` on Update, the initial Create never receives the full configuration. The [rolling comparison][tests-rolling] using `r.complete` is not a substitute either.
 
 <a name="tests-update"></a>
 
@@ -720,22 +828,70 @@ update := resource.ConfigPlanChecks{
 
 An update plan and a saved trigger do not prove the service received the new value. For example, if the service exposes a revision that changes only on rotation, compare that revision rather than asserting a secret in state.
 
-### Resource Requires Import Test
+<a name="tests-requires-import"></a>
+
+### Duplicate Create requires import
+
+Under `TEST-PATTERN-004`, suppose Create checks for an existing child by parent ID and name. Here `r.basic(data)` configures `azurerm_child.test` with those two arguments and leaves overwrite disabled. `ApplyStep` checks that address in Azure. The second configuration keeps it and adds `azurerm_child.import`:
+
 ```go
-func TestAcc{{RESOURCE_NAME}}_requiresImport(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_{{RESOURCE_SLUG}}", "test")
-    r := {{RESOURCE_HELPER}}{}
+func TestAccChild_requiresImport(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_child", "test")
+	r := ChildResource{}
 	data.ResourceTest(t, r, []acceptance.TestStep{
-		{
-			Config: r.basic(data),
-			Check: acceptance.ComposeTestCheckFunc(
-				check.That(data.ResourceName).ExistsInAzure(r),
-			),
-		},
+		data.ApplyStep(r.basic, r),
 		data.RequiresImportErrorStep(r.requiresImport),
 	})
 }
+
+func (r ChildResource) requiresImport(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_child" "import" {
+  name      = azurerm_child.test.name
+  parent_id = azurerm_child.test.parent_id
+}
+`, r.basic(data))
+}
 ```
+
+The matcher checks the diagnostic and Terraform type, not the Azure ID. Reusing just the name under a different parent would test another child. The label `import` has no special meaning. This explicit second step is equivalent and also works with a builder that needs additional arguments:
+
+```go
+data.ResourceTest(t, r, []acceptance.TestStep{
+	data.ApplyStep(r.basic, r),
+	{
+		Config:      r.requiresImport(data),
+		ExpectError: acceptance.RequiresImportError(data.ResourceType),
+	},
+})
+```
+
+**Association conflict.** Suppose Create rejects any existing binding on the parent and returns `tf.ImportAsExistsAssociationError`. The parent identifies the occupied binding. Here the builder also reuses the linked ID to supply a valid input. If Create instead returns the ordinary resource diagnostic, use the ordinary matcher even for a type named `association`.
+
+```go
+func TestAccBinding_requiresImport(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_binding", "test")
+	r := BindingResource{}
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.basic, r),
+		data.RequiresImportAssociationErrorStep(r.requiresImport),
+	})
+}
+
+func (r BindingResource) requiresImport(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_binding" "duplicate" {
+  parent_id = azurerm_binding.test.parent_id
+  linked_id = azurerm_binding.test.linked_id
+}
+`, r.basic(data))
+}
+```
+
 ---
 
 ## Data Source Testing Patterns
@@ -799,20 +955,115 @@ data "azurerm_{{DATA_SOURCE_SLUG}}" "test" {
 
 <a name="tests-scenarios"></a>
 
-### Test Case Consolidation Guidelines
+### Selecting managed-resource scenarios
 
-**Managed resource scenarios (`TEST-WF-002`):**
-- **Basic Test**: Configure only required arguments and blocks, including any [conditional requirements needed for a valid minimum][tests-basic].
-- **Complete Test**: Exercise required and optional arguments and blocks that can be configured together.
-- **Update Test**: Change mutable values in place and verify removal or disabling where applicable.
-- **Import Validation**: Check the [import round trip][tests-round-trip] when import is supported.
-- **RequiresImport Test**: Import conflict detection for resources by default; only omit it when the resource pattern gives a concrete reason it is not applicable
+Apply `TEST-WF-002` to each scenario, not the file name or number of functions. For example:
+
+| Verified inputs and behavior | Decision |
+| --- | --- |
+| Only `name` and `parent_id`, both required and replacement-only | The [minimum Create][tests-basic] is already maximal. No separate `complete` or in-place `update`. Keep [duplicate creation][tests-requires-import] and [import verification][tests-round-trip] when applicable. |
+| Add an optional replacement-only `scope_id` | Exercise the explicit scope in [complete Create][tests-complete]. There is still no in-place transition. |
+| A required `display_name` is mutable and there are no optional inputs or alternative paths | No broader Create. Change the required value at the same address in an [update][tests-update] test. |
+| Create always edits the policy supplied by the parent; the policy can be imported | No duplicate-create rejection to exercise. Keep the apply and import pair below. |
+| A developer reports a service constraint but it is unclear which inputs can coexist | Identify the unresolved combination. Ask before generating it; do not infer either compatibility or an exemption in review. |
+
+For the always-present policy, a minimal lifecycle case still exercises import:
+
+```go
+func TestAccPolicy_basic(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_policy", "test")
+	r := PolicyResource{}
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.basic, r),
+		data.ImportStep(),
+	})
+}
+```
+
+By contrast, suppose an association validates existing links. Its importer and Read only verify the parent; neither can reconstruct any configured links by design. Keep the Azure existence check even though there is no meaningful state comparison. Missing [optional prerequisites][tests-precheck] are not a reason to drop import verification or suppress a lint check.
+
+```go
+func TestAccLink_basic(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_link", "test")
+	r := LinkResource{}
+
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		{ // azignore:AZT012 - the importer and Read verify only the parent and cannot reconstruct the links
+			Config: r.basic(data),
+			Check:  check.That(data.ResourceName).ExistsInAzure(r),
+		},
+	})
+}
+```
 
 **Avoid Excessive Test Cases:**
 - Multiple basic tests with minor variations
 - Separate tests for each individual field
-- Redundant validation tests that don't add value
+- Redundant validation tests that do not add value
 - Over-testing obvious functionality
+
+<a name="tests-precheck"></a>
+
+### Shared and scenario-specific prerequisites
+
+Under `TEST-WF-002A`, both tests below look up a shared DNS zone. Only the certificate case also consumes a supplied subdomain and certificate. Without those two settings the basic case can still run. Neither test checks global authentication or locations.
+
+```go
+func TestAccDomain_basic(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_domain", "test")
+	r := DomainResource{}
+	r.preCheck(t)
+
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.basic, r),
+		data.ImportStep(),
+	})
+}
+
+func TestAccDomain_withCertificate(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_domain", "test")
+	r := DomainResource{}
+	r.preCheckUserManagedCertificate(t)
+
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		data.ApplyStep(r.withCertificate, r),
+		data.ImportStep(),
+	})
+}
+
+func (r DomainResource) preCheck(t *testing.T) {
+	if os.Getenv("ARM_TEST_DATA_RESOURCE_GROUP") == "" {
+		t.Skip("`ARM_TEST_DATA_RESOURCE_GROUP` is required for the shared DNS zone")
+	}
+	if os.Getenv("ARM_TEST_DNS_ZONE") == "" {
+		t.Skip("`ARM_TEST_DNS_ZONE` is required for the shared DNS zone")
+	}
+}
+
+func (r DomainResource) preCheckUserManagedCertificate(t *testing.T) {
+	r.preCheck(t)
+	if os.Getenv("ARM_TEST_DNS_SUBDOMAIN_NAME") == "" {
+		t.Skip("`ARM_TEST_DNS_SUBDOMAIN_NAME` is required for the certificate test")
+	}
+	if os.Getenv("ARM_TEST_DNS_CERTIFICATE") == "" {
+		t.Skip("`ARM_TEST_DNS_CERTIFICATE` is required for the certificate test")
+	}
+}
+```
+
+These checks establish that the test has its inputs, not that the zone exists or is accessible. The Terraform lookup checks that later. If the test instead provisions its own zone, it needs no external zone settings.
+
+The prerequisite need not identify a remote object. For example, a registration test can depend on account details supplied by the environment. If its constructor already loaded the settings, the receiver checks the same fields the configuration consumes:
+
+```go
+func (r RegistrationResource) preCheck(t *testing.T) {
+	if r.contactEmail == "" {
+		t.Skip("the registration test requires a contact email")
+	}
+}
+```
+
+When changing an unrelated assertion in an older test, leave a working `r.preCheck(t, true)` or shared package helper alone. For a new helper, use the two receiver methods above when the scenarios have different requirements.
 
 <a name="tests-consistency"></a>
 
@@ -920,10 +1171,14 @@ Other specialized references:
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
 [schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
 [tests-basic]: #tests-basic
+[tests-cleanup]: #tests-cleanup
+[tests-complete]: #tests-complete
 [tests-diff]: #tests-diff
 [tests-lookup]: #tests-lookup
 [tests-patterns]: #tests-patterns
+[tests-precheck]: #tests-precheck
 [tests-replacement]: #tests-replacement
+[tests-requires-import]: #tests-requires-import
 [tests-rolling]: #tests-rolling
 [tests-round-trip]: #tests-round-trip
 [tests-runners]: #tests-runners

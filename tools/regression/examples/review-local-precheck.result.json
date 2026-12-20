@@ -1,0 +1,17 @@
+{
+  "caseId": "review-local-precheck",
+  "runId": "sample-local-precheck-001",
+  "timestampUtc": "2026-12-20T07:24:00Z",
+  "task": "code-review-local-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["independent-basic", "unchecked-collection"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: basic is incorrectly gated on alternateEndpoint. The repeated comparison leaves collection unchecked. Keep endpoint in r.preCheck(t) and call it first in the specialized update method, then check alternateEndpoint and collection. Preserve the unrelated helper. Not ready to merge."
+}

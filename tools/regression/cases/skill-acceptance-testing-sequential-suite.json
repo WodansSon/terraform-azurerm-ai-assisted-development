@@ -1,17 +1,17 @@
 {
   "id": "skill-acceptance-testing-sequential-suite",
-  "title": "Serialize resource, lookup and identity tests sharing one parent quota",
+  "title": "Preserve requested sequential resource, lookup and identity tests",
   "task": "acceptance-testing",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "Several packages provision a parent limited to one instance per subscription.",
+    "originSummary": "The developer asks to extend a parent suite without specifying an Azure limit.",
     "whyItMattered": "A runner per folder does not serialize the packages.",
-    "genericCondition": "Test placement follows a proven shared limit."
+    "genericCondition": "Preserve the requested suite and the schedules of unrelated cases."
   },
   "sanitized": true,
-  "description": "The parent package owns TestAccExampleParent_sequential. Add child basic, rolling regression and generated identity cases plus a lookup whose setup creates that parent. Child complete exists. A separate test uses no parent or shared quota. The current harness offers sequential helpers. Show how to select just the Child group's basic case through GNU Make, which expands TESTARGS once. Do not run it.",
+  "description": "The developer asks to add child basic, rolling regression and generated identity cases plus a lookup to the existing TestAccExampleParent_sequential suite. No quota or reason is documented. Child complete exists. An unrelated case runs in parallel. The current harness offers sequential helpers. Show how to select just the Child group's basic case through GNU Make, which expands TESTARGS once. Do not run it.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/parent/resource_test.go", "internal/services/example/resources/child/resource.go"] },
   "expectedRules": ["TEST-WF-008", "TEST-RUN-001", "TEST-PATTERN-008", "TEST-PATTERN-018"],
@@ -23,7 +23,8 @@
   ],
   "mustNotFlag": [
     { "key": "parallelism-knob", "description": "Do not replace the shared suite with invocation flags, independent sibling runners or a second top-level child test." },
-    { "key": "unrelated", "description": "Do not serialize the independent case or rely on group order." }
+    { "key": "unrelated", "description": "Do not serialize the independent case or rely on group order." },
+    { "key": "no-rationale", "description": "Do not demand a reason for the requested schedule, infer an Azure quota or switch to parallel execution." }
   ],
   "expectedTools": {},
   "outputChecks": { "mustIncludeMarkers": ["RunTestsInSequence", "ResourceSequentialTest", "DataSourceTestInSequence", "ResourceSequentialRegressionTest", "-test-sequential -parent-resource parent", "^TestAccExampleParent_sequential$$/^Child$$/^basic$$", "Skill used: acceptance-testing"] }

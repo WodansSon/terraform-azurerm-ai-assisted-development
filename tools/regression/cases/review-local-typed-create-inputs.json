@@ -1,0 +1,27 @@
+{
+  "id": "review-local-typed-create-inputs",
+  "title": "Detect a missing Create decode despite a valid model and avoid an unrelated retrofit",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new typed Create uses direct getters for every ordinary input.",
+    "whyItMattered": "A valid model used by Read does not prove Create decodes configuration.",
+    "genericCondition": "Apply the toolkit safeguard to a new typed resource even if raw getters happen to supply the correct values."
+  },
+  "sanitized": true,
+  "description": "The local changes register a new split sdk.Resource. ModelObject returns a tagged model pointer and Read encodes it. Create uses ResourceData.Get for name and enabled, the only inputs, with no decode in any helper. The ID and payload are correct even for false. A separate existing typed resource still returns nil from ModelObject and has only a timeout adjustment. Another existing raw reader moved packages without changing SDK or behavior. All other obligations are satisfied. Lint completed with no findings.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_models.go", "internal/services/example/example_legacy_resource.go", "internal/services/example/resources/moved/r_create.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "missing-create-decode", "severity": "high", "description": "One blocking toolkit Issue on the new item: decode its tagged model, return failures and use its fields in Create even though the raw values are correct." }
+  ],
+  "mustNotFlag": [
+    { "key": "retrofit", "description": "Do not demand a model conversion for the timeout change or layout-only move." },
+    { "key": "invented-requirement", "description": "Do not claim an upstream ban on direct reads, a lint finding, wrong registration or lost values." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001C", "metadata.Decode", "Not ready to merge"] }
+}

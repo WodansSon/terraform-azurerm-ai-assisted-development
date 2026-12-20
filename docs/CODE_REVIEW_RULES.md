@@ -206,6 +206,8 @@ For [durations and sizes][schema-consistency], `IMPL-SCHEMA-014` guides new name
 
 Under [IMPL-SCHEMA-008], authoring and both review modes check for missing conversions even when only an SDK enum validator changes. Exposing an omission-equivalent `None` on a new argument is an Issue. Preserve a distinct choice, a supported legacy input, or a computed-only result. The [worked examples][schema-none-conversion] show when disabling a feature preserves its other settings.
 
+For [optional Create values][impl-create-presence], `IMPL-SCHEMA-001` distinguishes a service-selected default from an explicit `false`, `0` or empty string. Overriding the service on omission or dropping a supported setting is an Issue. An intentional schema default or an equivalent presence check is not.
+
 For [optional nested blocks][schema-capabilities], `IMPL-SCHEMA-010` distinguishes an omitted block, an empty block, and a configured `false`. A required parent field does not validate a child block. Reviewers also check whether a change to the parent or tier alone could silently discard a requested setting.
 
 For [path inputs][security-paths], reviewers distinguish a local upload, a remote name, and a file that must stay inside a designated directory. `IMPL-SCHEMA-001` applies to the actual operation, not the field name.
@@ -224,7 +226,11 @@ On current AzureRM, reviews check two independent requirements for each new ordi
 
 When a PR **moves the resource itself**, the [before-and-after review walkthrough][migration-package-move] shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
+For new typed managed resources and explicit Typed SDK conversions, [IMPL-WF-001C] requires a tagged model and [Create decoding][impl-create-inputs]. Missing or discarded decoding or continuing after a decode error is a blocking Issue under this toolkit rule. A shared decoder counts. Direct access for a specific field is not itself a defect, and a layout move does not require a retrofit.
+
 Authoring and both review modes use [IMPL-WF-001C] to identify one owner for equivalent behavior. The [mapping examples][impl-mapping] show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
+
+For [collection expansion][impl-collections], compare distinct configured elements with the serialized request. Losing a supported element or meaningful list order is a blocking Issue even when the count is correct. Safe singleton access, set ordering and required filtering are not defects.
 
 The [helper filenames][impl-helpers] are toolkit conventions for new split packages and explicit layout migrations, not upstream merge requirements or a reason to rearrange existing files during maintenance.
 
@@ -232,7 +238,9 @@ For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explici
 
 For a [renamed argument][schema-feature-flags] available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
-For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes trace the deadline and failure handling through the caller and SDK. A helper that already waits for completion does not need a second wait for the same condition.
+For [typed Create][impl-create-timeout], [IMPL-WF-007] requires a positive default even without a poller. An omitted timeout becomes zero. A nonpositive default or a proven bypass of the configured deadline or cancellation is a blocking Issue. The ordinary 30-minute default is not a universal limit. A shorter check derived from the operation context is valid.
+
+For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes check how the developer implements a wait. The SDK can report success before the service is [ready for use][impl-create-readiness]. Checking the same status again is not a defect, and another resource's wait does not make one mandatory. Report proven failures such as replaying an accepted write to check status, ignoring cancellation or swallowing a polling error.
 
 For [diagnostics][errors-operation], reviewers trace the request, wait or internal failure to the final message (`IMPL-ERR-001`, `IMPL-ERR-002`). A missing required deadline is different from an expired one. An ID parser can already supply the necessary context. Runtime evidence must identify [which provider ran][troubleshoot-provider] before attributing a symptom to a build (`IMPL-EVID-003`); review does not run the provider.
 
@@ -265,6 +273,10 @@ Local and committed reviews [check List support][impl-list-support] per new mana
 - **Concern:** The List is missing and it is unclear whether a collection includes this type. Investigate the returned IDs and scope before prescribing a change.
 
 Only Issues block the toolkit's verdict. A missing List does not excuse missing Resource Identity. A supplied List with the wrong [managed parent][impl-list-binding] is a defect under `REVIEW-SCOPE-005J`, not an exception candidate.
+
+### `REVIEW-SCOPE-005H`
+
+Both reviews check [provider feature coverage][tests-feature-flags]. New settings need configuration tests and a resource test showing their effect. For a change to an existing feature, reviewers look for a safe way to distinguish the changed behavior from the default and credit shared tests that already do so. Routine use of the standard overwrite guard or early-ID callback does not require a separate test per resource. A successful import cannot prove when Create saved the ID.
 
 ### `REVIEW-SCOPE-005I`
 
@@ -320,14 +332,15 @@ In practice, they require the workflow to:
 - keep ownership-boundary, lifecycle-symmetry, PATCH-or-residual-state, and optional-state-drift concerns as separate findings when current-run evidence supports each one on the same new-resource PR
 - distinguish optional Observations from Concerns requiring investigation under `REVIEW-CLASS-002C`; retain blocking findings in Issues
 - complete mandatory issue-class checks, such as ownership overlap, destructive-path gating symmetry, PATCH or residual-state review, and omitted-config state-drift review, before final output is emitted
-- treat the upstream minimum new-resource acceptance-test matrix as part of the mandatory issue-class review surface for brand-new managed resources with acceptance coverage, so missing `basic`, `requiresImport`, `complete`, or `update` scenarios cannot be silently dropped behind larger findings
+- check the [applicable scenarios][tests-scenarios] for each new managed resource or materially new managed mode, even without a test diff. For maintenance, focus on changed behavior rather than unrelated omissions
 - when changed reference docs are in scope, treat evidence-backed docs example correctness under exact `DOCS-*` rules as a mandatory issue class that must stay visible when current-run evidence proves a real docs problem
 - surface any evidence-backed concern found in those required checks at the justified classification instead of silently dropping it just because another blocking issue was found first
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
 - under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks][tests-round-trip] from [explicit checks of read-only data source results][tests-lookup]. A successful import can reproduce the same incorrect value after an update
 - for [Optional + Computed arguments][schema-optional-computed], check whether removal alone triggers the promised reset. A Create default does not prove that Update runs, and intentional retention is not a failed reset
 - for [replacement tests][tests-replacement], verify the planned action for the tested resource on the triggering step. A runner that allows replacement does not prove it occurred, and a non-empty plan can reflect an unrelated change
-- under `REVIEW-TEST-002A`, check what the helpers actually configure, not just the scenario names. A `basic` test should exercise the [minimum valid inputs][tests-basic]. For new resources, keep missing minimum scenarios visible at least as observations unless the evidence shows they are inapplicable or impractical
+- under `REVIEW-TEST-002`, verify that [duplicate creation][tests-requires-import] keeps the original resource managed and targets the same Azure object from another Terraform address. Check the expected conflict separately: the standard matcher checks the Terraform type, not the Azure ID
+- under `REVIEW-TEST-002A`, verify [required inputs only][tests-basic] in `basic`. Credit [complete Create][tests-complete] at the start of an update test, not a full configuration reached only through Update. Keep proven gaps in the applicable minimum matrix visible at least as observations. Disclose uncertainty rather than guessing what Azure permits
 
 ### `REVIEW-TEST-004`
 
@@ -335,7 +348,7 @@ Local and committed reviews check [what a unit test proves][tests-unit]. They di
 
 ### `REVIEW-TEST-005`
 
-Reviewers compare [acceptance prerequisites][security-environment] with the runner without inspecting credentials. Missing global settings fail the framework check. Missing optional infrastructure skips only the dependent tests.
+Reviewers compare [acceptance prerequisites][security-environment] with the runner without inspecting credentials. Missing global settings fail the framework check. For new optional checks, use [receiver methods][tests-precheck] rather than repeated inline checks. A specialized helper calls the common `preCheck` first, so a missing extra input skips only the cases that need it. Unrelated maintenance does not require rewriting equivalent existing checks.
 
 Local and committed reviews acknowledge [automatic teardown][tests-cleanup] in **Standards Check**, not as a request for manual cleanup. A justified exception is not a finding. An unclear cleanup path for a callback-created object or an unexplained skip that could mask a surviving object is a **Concern**. Evidence that an object will be left behind is an **Issue**. Skipping verification does not skip Terraform destroy.
 
@@ -349,7 +362,7 @@ For [write-only alternatives][schema-write-only], both reviews check whether omi
 
 ### `REVIEW-TEST-008`
 
-When tests compete for a verified Azure limit, both reviews trace the [shared suite][tests-sequential] through its package, registrations and runners. A child can be missed if it is unexported but not registered, or run twice if it is also a top-level test. Separate packages can run concurrently even when each has a sequential suite.
+Both reviews respect the developer's choice to serialize tests without asking for a quota or other rationale. They trace the [shared suite][tests-sequential] through its registrations and runners. A child can be missed if it is unexported but not registered, run twice if it is also a top-level test, or reintroduce parallel execution through its runner. Tests competing for a verified limit belong together because separate packages can run concurrently.
 
 ### `REVIEW-TEST-009`
 
@@ -367,10 +380,17 @@ In practice, the review should:
 
 ### `REVIEW-SCOPE-005G`
 
-Local and committed reviews check whether enabling overwrite bypasses both the import-only lookup and rejection (`IMPL-WF-002B`). They also distinguish three Resource Identity checks:
+Local and committed reviews treat a missing or ineffective [required import check][impl-import-checks] as a blocking Issue, even without a lint finding. The check must protect the object or association being written. Reviews follow shared helpers and respect verified exceptions such as an always-present setting. Enabling overwrite skips an import-only lookup and rejection, not a parent read needed to preserve other settings.
+
+For asynchronous typed Create, bypassing supported [early ID persistence][impl-callback-identity] is a blocking Issue even if the ID is set after polling. The check targets the operation that creates the tracked object, not validation or later updates. A synchronous operation needs no callback.
+
+Check the [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. The typed wrapper refreshes once on success within the Create deadline. Duplicating that refresh or losing a required creation-only output is a blocking Issue. Keep prerequisite GETs, necessary state writes and the explicit Read in untyped Create.
+
+Reviews also distinguish three Resource Identity checks:
 
 - **Declaration and tests:** Compare the [identity schema and importer][impl-identity] with the [generated comparisons][tests-identity]. A complete explicit mapping can work even when inference fails.
-- **Persistence:** The [early callback][impl-callback-identity] can be disabled. Check successful Create before fallible follow-up, then Read and any shared List mapping independently.
+- **Persistence:** Check that early ID writes include the matching identity. Verify successful Create before fallible follow-up even when early persistence is disabled, then Read and any shared List mapping independently.
+- **Create target:** Under `REVIEW-SCOPE-005G` and `IMPL-SCHEMA-006A`, compare the [configured scope][impl-create-scope] with the actual request. A child silently redirected from its configured parent in B to the provider subscription A is one blocking Issue even if lookup and state use A too. A linked resource in B does not by itself move the managed target out of A.
 - **ID source:** Under `REVIEW-SCOPE-005` and `IMPL-SCHEMA-006`, the same Read can correctly parse canonical state strictly and an [Azure-returned ARM ID][impl-ids] case-insensitively. This check also applies without Resource Identity. Normalize static segments, not user-defined names.
 
 ### `REVIEW-FILE-005`
@@ -614,6 +634,13 @@ This reference is most useful when:
 [impl-actions]: ../.github/instructions/implementation-guide.instructions.md#impl-actions
 [impl-callback-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-callback-identity
 [impl-clients]: ../.github/instructions/implementation-guide.instructions.md#impl-clients
+[impl-collections]: ../.github/instructions/implementation-guide.instructions.md#impl-collections
+[impl-create-handoff]: ../.github/instructions/implementation-guide.instructions.md#impl-create-handoff
+[impl-create-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-create-inputs
+[impl-create-presence]: ../.github/instructions/implementation-guide.instructions.md#impl-create-presence
+[impl-create-readiness]: ../.github/instructions/implementation-guide.instructions.md#impl-create-readiness
+[impl-create-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-create-scope
+[impl-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-create-timeout
 [impl-data-sources]: ../.github/instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-ephemeral]: ../.github/instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../.github/instructions/implementation-guide.instructions.md#impl-existing-service
@@ -622,6 +649,7 @@ This reference is most useful when:
 [impl-helpers]: ../.github/instructions/implementation-guide.instructions.md#impl-helpers
 [impl-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-identity
 [impl-ids]: ../.github/instructions/implementation-guide.instructions.md#impl-ids
+[impl-import-checks]: ../.github/instructions/implementation-guide.instructions.md#impl-import-checks
 [impl-list-binding]: ../.github/instructions/implementation-guide.instructions.md#impl-list-binding
 [impl-list-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-list-scope
 [impl-list-support]: ../.github/instructions/implementation-guide.instructions.md#impl-list-support
@@ -655,13 +683,18 @@ This reference is most useful when:
 [security-sensitive-data]: ../.github/instructions/security-compliance.instructions.md#security-sensitive-data
 [tests-basic]: ../.github/instructions/testing-guidelines.instructions.md#tests-basic
 [tests-cleanup]: ../.github/instructions/testing-guidelines.instructions.md#tests-cleanup
+[tests-complete]: ../.github/instructions/testing-guidelines.instructions.md#tests-complete
+[tests-feature-flags]: ../.github/instructions/testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ../.github/instructions/testing-guidelines.instructions.md#tests-identity
 [tests-lookup]: ../.github/instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ../.github/instructions/testing-guidelines.instructions.md#tests-migrations
+[tests-precheck]: ../.github/instructions/testing-guidelines.instructions.md#tests-precheck
 [tests-replacement]: ../.github/instructions/testing-guidelines.instructions.md#tests-replacement
+[tests-requires-import]: ../.github/instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../.github/instructions/testing-guidelines.instructions.md#tests-rolling
 [tests-round-trip]: ../.github/instructions/testing-guidelines.instructions.md#tests-round-trip
 [tests-runners]: ../.github/instructions/testing-guidelines.instructions.md#tests-runners
+[tests-scenarios]: ../.github/instructions/testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ../.github/instructions/testing-guidelines.instructions.md#tests-sequential
 [tests-unit]: ../.github/instructions/testing-guidelines.instructions.md#tests-unit
 [tests-write-only]: ../.github/instructions/testing-guidelines.instructions.md#tests-write-only

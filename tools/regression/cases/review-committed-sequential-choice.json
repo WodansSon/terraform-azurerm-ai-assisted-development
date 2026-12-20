@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-sequential-choice",
+  "title": "Respect a developer-selected sequence while catching a parallel runner",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new sequential suite has no documented Azure constraint. One registered leaf dispatches to a parallel runner.",
+    "whyItMattered": "The scheduling bypass is provable without knowing why the developer selected a sequence.",
+    "genericCondition": "Trace suite execution without inferring scheduling requirements from neighboring tests."
+  },
+  "sanitized": true,
+  "description": "The committed change registers unexported basic and complete cases once in the same group of TestAccItem_sequential using acceptance.RunTestsInSequence. No quota, conflict or scheduling rationale is documented. Basic calls ResourceSequentialTest. Complete delegates to a helper that calls ResourceTest, which reaches t.Parallel(). An unrelated sibling test remains parallel. No shared constraint is established. Only the working tree switches complete to the non-parallel runner. All other checks and dependencies are preserved. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-WF-008", "REVIEW-TEST-008"],
+  "mustCatch": [
+    { "key": "parallel-leaf", "severity": "high", "description": "One blocking Issue: the complete helper reintroduces t.Parallel() inside the sequence. Use ResourceSequentialTest while preserving the checks." }
+  ],
+  "mustNotFlag": [
+    { "key": "chosen-schedule", "description": "Do not request justification, suggest parallelizing basic, or infer a quota or an observed collision." },
+    { "key": "scope", "description": "Do not require the sibling to join the sequence or credit the working-tree repair." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["complete", "t.Parallel()", "ResourceSequentialTest", "Not ready to merge"] }
+}

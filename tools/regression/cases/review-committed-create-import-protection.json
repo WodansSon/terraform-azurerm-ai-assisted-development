@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-create-import-protection",
+  "title": "Reject a wrong-scope import check but credit correct delegation",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper-only change checks the right name under the wrong parent.",
+    "whyItMattered": "The import error and its overwrite guard are both present, but the wrong lookup can return 404.",
+    "genericCondition": "Compare the scoped lookup ID to the write target even when lint reports nothing."
+  },
+  "sanitized": true,
+  "description": "The committed shared helper for flat typed Create checks a named item under the default parent, then writes under the configured parent. With overwrite disabled, the default parent has no such item but the configured parent already has one. The helper correctly guards its GET and metadata.ResourceRequiresImport together, permits 404 and propagates other errors. Only an unstaged repair fixes the lookup ID. A second changed resource delegates to a separate helper that checks the exact write ID under the correct guard and returns errors before writing. No other defects. Lint completed without findings.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/item_helpers.go", "internal/services/example/example_group_resource.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002B"],
+  "mustCatch": [
+    { "key": "wrong-scope", "severity": "high", "description": "One blocking Issue: use the configured parent's item ID for the existence check before the write. The other parent's 404 does not prove absence." }
+  ],
+  "mustNotFlag": [
+    { "key": "shared-check", "description": "Do not duplicate the effective delegated check or move the lookup outside its guard." },
+    { "key": "wrong-snapshot", "description": "Do not credit the working-tree repair or claim a linter finding." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["configured parent", "404", "Not ready to merge"] }
+}

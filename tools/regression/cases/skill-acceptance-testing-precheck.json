@@ -1,0 +1,28 @@
+{
+  "id": "skill-acceptance-testing-precheck",
+  "title": "Scope external prerequisites to the scenarios that consume them",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A registration needs external account details and one case also supplies a certificate.",
+    "whyItMattered": "A common check for every input would skip valid baseline coverage.",
+    "genericCondition": "Extend the shared receiver check only for cases needing additional inputs."
+  },
+  "sanitized": true,
+  "description": "Add prerequisite checks to basic and withCertificate acceptance tests. Both configurations consume r.contactEmail populated by the constructor from ARM_TEST_CONTACT_EMAIL. Only withCertificate consumes r.certificate from ARM_TEST_CERTIFICATE. The tests provision their own parent. Another package uses a Boolean parameter. Do not run tests.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/registration/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002A", "TEST-RUN-001"],
+  "mustCatch": [
+    { "key": "shared", "severity": "high", "description": "Basic calls r.preCheck(t) before building configuration. The receiver skips for missing contactEmail only." },
+    { "key": "specialized", "severity": "high", "description": "The certificate test calls a specialized receiver before setup. It calls r.preCheck(t) first, then skips if r.certificate is absent. Report missing names, not values." }
+  ],
+  "mustNotFlag": [
+    { "key": "overreach", "description": "Do not require externally supplied parent details, a live lookup, duplicated global checks or a certificate in basic." },
+    { "key": "shape", "description": "Do not emit a flag parameter, standalone function, repeated inline guards or a fatal error for missing optional inputs." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["r.preCheck(t)", "contactEmail", "r.certificate", "t.Skip", "Skill used: acceptance-testing"] }
+}

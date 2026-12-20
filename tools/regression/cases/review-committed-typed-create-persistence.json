@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-typed-create-persistence",
+  "title": "Distinguish a missing Create callback from valid waits in the committed snapshot",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three requests in one typed Create use the same SDK method.",
+    "whyItMattered": "Only deployment creates the object. The other two requests must not attract duplicate findings.",
+    "genericCondition": "Verify the actual write and its delegated persistence rather than matching ThenPoll."
+  },
+  "sanitized": true,
+  "description": "The committed typed Create uses CreateOrUpdateThenPoll for validation, deployment and a subsequent settings update. Only deployment creates the tracked object. The SDK passes nil to CreateOrUpdateCallbackThenPoll for all three. The default-identity resource has no other early write, but after deployment succeeds it sets both ID and identity before the update. Only a working-tree repair passes metadata.SetIDAndIdentityCallback(&id) to deployment. A second changed typed resource uses a client without a callback helper; after acceptance it invokes the provider's non-nil ID and identity callback if enabled, propagates errors, polls once and sets both values on success in both modes. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_item/r_create.go", "internal/services/example/resources/example_group/r_create.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002C", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "deployment-bypass", "severity": "high", "description": "One blocking Issue: require the default ID and identity callback for deployment. A failed poll bypasses the successful completion writes." }
+  ],
+  "mustNotFlag": [
+    { "key": "other-waits", "description": "Do not request a callback for validation or later settings updates, or duplicate the correct completion writes." },
+    { "key": "equivalent-path", "description": "Do not require a nonexistent SDK helper when the verified manual wait preserves both settings." },
+    { "key": "wrong-snapshot", "description": "Do not credit the unstaged repair." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["CreateOrUpdateCallbackThenPoll", "metadata.SetIDAndIdentityCallback(&id)", "Not ready to merge"] }
+}

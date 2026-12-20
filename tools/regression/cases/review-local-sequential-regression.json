@@ -6,12 +6,12 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "A constrained suite registers a top-level regression and leaves a generated child unregistered.",
+    "originSummary": "A sequential suite registers a top-level regression and leaves a generated child unregistered.",
     "whyItMattered": "One scenario can run twice while the other never runs.",
     "genericCondition": "Suite ownership requires both registration and effective non-parallel scheduling."
   },
   "sanitized": true,
-  "description": "A local change adds TestAccExampleChild_regressionTest to the parent's RunTestsInSequence map. It calls ResourceRegressionTest, which invokes resource.ParallelTest. Every case creates the same subscription singleton. The child identity generator correctly emits an unexported sequential function into the parent package but no suite entry references it. The regression supplies one shared complete configuration and an empty version. The release lacks only a new argument accepted locally; the harness recognizes this temporary skip. A separate ordinary lifecycle suite has full coverage. The linter is unavailable. All other checks pass.",
+  "description": "A local change adds TestAccExampleChild_regressionTest to the parent's RunTestsInSequence map. It calls ResourceRegressionTest, which invokes resource.ParallelTest. No scheduling rationale is supplied. The child identity generator correctly emits an unexported sequential function into the parent package but no suite entry references it. The regression supplies one shared complete configuration and an empty version. The release lacks only a new argument accepted locally; the harness recognizes this temporary skip. A separate ordinary lifecycle suite has full coverage. The linter is unavailable. All other checks pass.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/parent/resource_test.go", "internal/services/example/resources/parent/child_resource_identity_gen_test.go"] },
   "expectedRules": ["TEST-WF-008", "TEST-PATTERN-018", "REVIEW-TEST-008", "REVIEW-TEST-009"],
@@ -20,6 +20,7 @@
     { "key": "missing-registration", "severity": "high", "description": "Register the generated identity function in the parent map, without editing generated source." }
   ],
   "mustNotFlag": [
+    { "key": "suite-choice", "description": "Do not question the sequence, require proof of contention or propose removing the suite instead of fixing its execution." },
     { "key": "ordinary-checks", "description": "Do not add import or routine existence steps to the rolling comparison." },
     { "key": "temporary-skip", "description": "Do not demand a frozen configuration or a pin for the recognized rolling skip. Do not report it as a passing test." }
   ],

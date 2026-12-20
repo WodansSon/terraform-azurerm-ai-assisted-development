@@ -175,8 +175,11 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-wf-001c"></a>
 
-### IMPL-WF-001C: Give shared behavior one implementation
+### IMPL-WF-001C: Decode typed Create inputs and share equivalent mappings
+- Rule: For a new ordinary typed managed resource or an explicit conversion to `sdk.Resource`, return a pointer to a `tfschema`-tagged model from `ModelObject()`. In [Create][impl-create-inputs], decode configuration with `metadata.Decode(&model)` and use the decoded fields for ordinary inputs. Return a decode failure immediately under `IMPL-ERR-001`. Reuse an effective shared decoder; the shared model can cover just the common fields.
+- Rule: Use direct Plugin SDK access only for the specific input that needs it, such as a scope key selected by the caller, a raw block required by an existing expander or a write-only value under `IMPL-SCHEMA-017`. Do not require a model conversion for routine maintenance or a layout-only move.
 - Rule: Match each [expand and flatten mapping][impl-mapping] to the caller's actual values, the Azure SDK fields, and the final state writer. Distinguish a decoded model field from direct Plugin SDK `ResourceData` access, even within a typed resource. Check the resulting request and state for all applicable elements and meaningful zero values, including before and after a migration. A successful conversion alone does not prove parity.
+- Rule: Before [expanding a collection][impl-collections], establish its cardinality, element type and ordering from the schema and effective constraints, not the Go slice. Use the first element alone only for a proven singleton after establishing presence. For repeated inputs, map every applicable element, keeping each block's fields together. Preserve meaningful list order and duplicates. Treat a set as distinct members, never as configuration positions. Map primitive values directly, not as block maps. Filter only where the supported operation requires it.
 - Rule: For [mixed state writes][impl-state-writes], trace each key through direct setters and the active model tags in execution order. Propagate write errors and verify the final value, including when the API stops returning a property.
 - Rule: Before adding, changing or moving a transformation, trace its callers and look for an existing implementation. Compare the inputs, defaults, handling of absent and empty values, errors and required request or state output. Reuse one implementation for equivalent behavior. Share only the common part when callers differ; keep lifecycle decisions such as whether to send a reset with the caller. Do not infer equivalence from names or similar code. If the required behavior is unclear, identify the missing evidence before consolidating.
 - Rule: Within a resource package, use the same expander for equivalent Create and Update mappings and the same flattener for resource Read and List state. Reuse compatible mappings for data sources without imposing managed-state semantics on lookups. For callers in different packages, check existing service helpers first. Use a common package both can import without a cycle, not a dependency from a resource on its registering service.
@@ -184,8 +187,10 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: A small scaffold may stay in `resource.go`. During maintenance, preserve established placement and reuse the existing owner rather than copying it or moving unrelated code. These are authoring defaults, not merge requirements. For review, assess the behavior and risk under `REVIEW-SCOPE-005`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
+  - [`best-practices.md`][best-practices] explains typed decoding. [`guide-new-resource.md`][guide-new-resource] demonstrates it but permits a nil model. Requiring a model and decoding for new and converted managed resources is a toolkit safeguard. The provider's [shared Create][import-delegated] decodes common fields and reads the caller's scope key separately.
   - [`guide-list-resource.md`][guide-list-resource] shares the resource Read flattener with List. The layout guides cited in `IMPL-WF-001B` do not prescribe all helper filenames.
   - The [decoder][model-decoder] and [encoder][model-encoder] convert nested collections. [ResourceMetaData][resource-metadata] also exposes `ResourceData` for operations the model cannot cover.
+  - The [typed decoder][model-set] converts a set to a slice in [hash order][plugin-sdk-set-order]. Compare [repeated and singleton blocks][create-collections] in one Create, a [set expander][create-set] and a [primitive list conversion][create-primitives].
   - The provider uses both a [dedicated expander file][shared-expander] and a [Create-local declaration][create-expander] [called by Update][update-expander]. A [typed diff method][typed-diff] lives with the schema. `r_customizediff.go` is a toolkit choice, not a published upstream requirement.
 
 <a name="impl-wf-001d"></a>
@@ -236,22 +241,28 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-wf-002b"></a>
 
-### IMPL-WF-002B: Create-time import checks must honor the overwrite feature gate
-- Rule: When a typed or untyped Create performs a lookup solely to require import of an existing object, skip both that lookup and the import rejection when `SkipImportCheckOnCreateAndAllowOverwritingExistingResources` is enabled. This does not bypass reads required for other purposes.
-- Rule: With overwrite disabled, continue Create on a not-found response, return any other lookup failure, and report a found object as requiring import. Use the feature accessor supported by the provider checkout.
+### IMPL-WF-002B: Protect existing objects from unintended adoption during Create
+- Rule: Before the first write in typed or untyped managed Create, [check whether the target already exists][impl-import-checks] unless the user has enabled overwrite. Check the same object or association the write would manage, in the same scope. Reuse a shared check that already does this and propagate its error. An importer or a lookup of the parent alone does not protect the target.
+- Rule: With overwrite disabled, return `metadata.ResourceRequiresImport(r.ResourceType(), id)` for an existing target in typed Create, `tf.ImportAsExistsError` in untyped Create, or the equivalent provider conflict error for that target. Proceed only on confirmed absence, such as a target 404 or an absent association in a complete parent response. Return other lookup failures before writing.
+- Rule: When `SkipImportCheckOnCreateAndAllowOverwritingExistingResources` is enabled, skip the import-only lookup and rejection. Keep reads needed to validate prerequisites or build the request, including their error handling. For a shared read, gate only the import rejection. Use the checkout's feature accessor.
+- Rule: With overwrite disabled, omit the check only for a verified exception, such as a setting that always exists and is updated in place with no separate object to adopt. Preserve the specific reason. An association name, missing standalone GET or lint suppression alone does not establish an exception.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] guards the typed existence lookup and `metadata.ResourceRequiresImport(...)` together with the overwrite flag.
+  - [`guide-new-resource.md`][guide-new-resource] explains the overwrite guard before an upsert. [`reference-acceptance-testing.md`][reference-acceptance-testing] exercises duplicate creation, not an import round trip.
+  - [AZR024][azr024] looks for an import error call, including in helpers. [AZR012][azr012] checks its guard. Compare a [delegated check][import-delegated], a [required parent read][import-parent] and an [always-present setting][import-setting].
   - The provider's [untyped Resource Group Create][untyped-group-create] guards its lookup and `tf.ImportAsExistsError(...)` the same way.
 
 <a name="impl-wf-002c"></a>
 
-### IMPL-WF-002C: Persist Resource Identity during Create and Read
-- Rule: For identity-enabled managed resources, check early persistence, successful Create and successful Read separately. When using a [create callback][impl-callback-identity], use `metadata.SetIDAndIdentityCallback(&id)` or `sdk.SetIDAndIdentityCallback(meta, &id, d)` for the default identity, or the equivalent for the declared identity type. Preserve the provider's early-persistence setting. An ID-only callback is insufficient; an optional callback can be nil.
-- Rule: On successful creation, set the Terraform ID and immediately write the matching identity with `pluginsdk.SetResourceIdentityData` before any fallible follow-up or Read. This applies with or without a callback. Verify both settings before crediting an equivalent helper. Do not wait for Read to supply missing Create identity.
-- Rule: On Read of an existing object, including refresh after import, populate identity from the matching typed ID. Trace any shared flattener through the final state write and List result encoding where applicable. Propagate identity errors. Do not populate identity for a not-found object removed from state.
+### IMPL-WF-002C: Honor early ID persistence and write Resource Identity during Create and Read
+- Rule: In typed managed Create, identify the operation that creates the tracked object. Call a synchronous operation directly. For an asynchronous operation use the SDK's `{Operation}CallbackThenPoll` with the [provider callback][impl-callback-identity] so `PersistIDOnCreateBeforePollingForCompletion` controls persistence after acceptance and before polling. Do not apply this requirement to preliminary validation or later updates.
+- Rule: If the SDK has no applicable callback helper, trace the actual request, available ID and wait under `IMPL-WF-007`. Verify equivalent behavior with the setting both enabled and disabled before prescribing an alternative. If that cannot be established, explain the gap rather than inventing a method or assuming plain polling preserves the setting.
+- Rule: For early persistence without Resource Identity, use `metadata.SetIDCallback(&id)` in typed Create. For identity-enabled resources an ID-only callback is insufficient. Use `metadata.SetIDAndIdentityCallback(&id)` (typed) or `sdk.SetIDAndIdentityCallback(meta, &id, d)` (untyped) for the default identity, or the corresponding callback for the declared identity type. Propagate callback errors and respect a nil callback when early persistence is disabled.
+- Rule: On successful creation, set the Terraform ID and, for identity-enabled resources, immediately write the matching identity with `pluginsdk.SetResourceIdentityData` before any fallible follow-up or Read. This applies with or without a callback. Verify both settings before crediting an equivalent helper. Do not wait for Read to supply missing Create identity.
+- Rule: For identity-enabled resources, on Read of an existing object, including refresh after import, populate identity from the matching typed ID. Trace any shared flattener through the final state write and List result encoding where applicable. Propagate identity errors. Do not populate identity for a not-found object removed from state.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
+  - The Create walkthrough in [`guide-new-resource.md`][guide-new-resource] distinguishes synchronous calls from asynchronous calls with early ID persistence. The [generated client][generated-polling-client] passes nil from plain `ThenPoll`. Compare [validation and deployment][create-validation] in the same Create method.
   - [`guide-resource-identity.md`][guide-resource-identity] shows both writes in Create and a separate Read write for typed and untyped resources. Compare the [conditional callback][identity-callback], [Create completion][create-completion] and [shared flattener][shared-flattener].
 
 <a name="impl-wf-002d"></a>
@@ -274,6 +285,16 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`guide-list-resource.md`][guide-list-resource] shows typed and untyped wrappers, scope selection, shared flattening and encoding. `Handling List for Sub-resources` covers parent-only queries. The [wrapper][list-schema] supplies the default query schema and extracts both parent schemas.
+
+<a name="impl-wf-002f"></a>
+
+### IMPL-WF-002F: Refresh managed state once after successful Create
+- Rule: Trace the [Create-to-Read handoff][impl-create-handoff] through the registered handler. In `sdk.Resource` Create, finish the required work and return its result. Do not invoke lifecycle Read directly or through a helper. The typed wrapper skips Read on error and otherwise returns Read's result using the same context and remaining Create deadline, not a fresh Read timeout. In untyped Create without that wrapper, explicitly return the result of Read after success.
+- Rule: After the ID and applicable identity writes (`IMPL-WF-002C`), complete required follow-up operations under `IMPL-WF-007`. A prerequisite GET is not a lifecycle refresh. Save state-backed outputs available only during creation before returning and preserve them through Read's final mapping (`IMPL-WF-001C`). Never persist write-only inputs (`IMPL-SCHEMA-017`). Propagate failures without continuing to refresh.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - The [typed interface][typed-create] describes automatic Read. The [Plugin SDK][plugin-sdk-create] supplies the Create deadline and the [wrapper][read-after-create] dispatches both functions. Compare an [untyped return][untyped-create-read] and the two paths in [`guide-resource-identity.md`][guide-resource-identity]. Treating a duplicate lifecycle Read as blocking is a toolkit decision.
+  - A [Create follow-up][create-output] saves a generated output that [Read retains][read-output] because GET cannot supply it.
 
 <a name="impl-wf-003"></a>
 
@@ -354,14 +375,20 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-007"></a>
 
 ### IMPL-WF-007: Preserve operation deadlines and polling behavior
+- Rule: Set a positive [typed managed Create timeout][impl-create-timeout] on the effective `sdk.ResourceFunc`, including when a helper returns it. For a new ordinary resource use `30 * time.Minute` unless verified service requirements call for a different positive duration. Preserve an existing positive default through maintenance or migration unless changing it intentionally. An omitted `Timeout` is zero, not the Plugin SDK fallback.
 - Rule: Trace the request and its completion condition in the checkout's client. Distinguish a [request retry][errors-retries] from waiting for an accepted operation. A 429 alone does not justify a custom poller. Do not resubmit an accepted write to check its status.
-- Rule: Check the request error first. If the helper already waits for completion, do not poll for that same condition again. Use an existing SDK poller directly. For a service `pollers.PollerType`, use `pollers.NewPoller` unless the operation requires a different error policy. Verify which errors are retryable before enabling or removing retries. Call the resulting poller's `PollUntilDone(ctx)` method and propagate its error.
-- Rule: Preserve the [operation context][errors-timeouts], including its deadline and cancellation, through the request and polling. If a separate check has a shorter budget, keep it within the operation deadline. Do not restart the operation timeout after the request.
+- Rule: Check the request error first and wait for an accepted asynchronous operation to complete. In typed Create, save the ID and applicable identity (`IMPL-WF-002C`) before any [follow-up readiness check][impl-create-readiness]. Stop on a request, callback, polling or readiness failure and preserve the failing phase (`IMPL-ERR-001`).
+- Rule: Respect the developer's choice of service-specific waits. SDK success can precede readiness. Do not add or remove a wait based only on matching status checks, an exposed field or another implementation. Preserve the chosen behavior unless a change is requested or evidence establishes a defect (`IMPL-EVID-002`, `IMPL-EVID-003`).
+- Rule: Use an existing SDK poller directly. For a service `pollers.PollerType`, use `pollers.NewPoller` unless the operation requires a different error policy. Verify which errors are retryable before enabling or removing retries. Call the resulting poller's `PollUntilDone(ctx)` method and propagate its error.
+- Rule: Preserve the [operation context][errors-timeouts], including its deadline and cancellation, through prerequisite requests, polling and follow-up work. Use the supplied `ctx` in typed Create so user overrides apply. Do not detach work, reapply the default or restart the operation timeout. For a separate check with a shorter budget, derive its context from `ctx`, release it after the check and continue with the parent context.
 - Rule: Establish the service's pending, successful, failed and cancelled outcomes before mapping them. A terminal failure or cancellation must surface as an error, not as pending or success. For a migration, preserve the initial delay, subsequent intervals, timeout budget, completion criteria and error behavior. If parity is unclear or requires a behavior change, identify the gap and obtain approval before changing it.
 - **Provenance**: Local safeguard.
 - **Evidence**:
+  - [`guide-new-resource.md`][guide-new-resource] uses 30 minutes for Create to allow for rate limiting. This is the toolkit default, not a universal requirement. Compare a [service-specific duration][create-timeout] and the [overridable `ResourceFunc` default][typed-timeout].
+  - The [typed wrapper][create-timeout-wrapper] takes a pointer even for zero. The [provider test][create-timeout-test] checks presence, not positivity. The [Plugin SDK timeout lookup][plugin-sdk-timeout] returns that value before considering a fallback, and [Create dispatch][plugin-sdk-create] applies it to the context.
   - [`guide-new-resource.md`][guide-new-resource] points to a [custom status check][custom-status-check]. Its [caller][poller-create] sets the initial delay separately from the interval returned by `Poll`.
   - The vendored [interface][poller-interface] and [polling loop][polling-loop] define the result, terminal errors and deadline check. A [generated client][generated-polling-client] exposes both a response poller and helpers that wait internally.
+  - This [typed Create][create-readiness] saves ID and identity after the SDK operation completes. Its [service poller][create-readiness-poller] checks a different state that can still be pending.
   - A [pre-delete check][pre-delete-check] returns an in-progress result with an error while children are visible. Its [caller][poller-delete] explicitly enables retries for that check, not for the subsequent delete. This illustrates the error policy, not a template for choosing the parent context.
 
 <a name="impl-wf-008"></a>
@@ -422,6 +449,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For [location and data placement][security-residency], distinguish deployment location, configured replicas, backup settings, and service-reported locations where applicable. Enforce only verified constraints for the target service, operation, and Azure environment. Normalizing or validating a location name does not establish service availability, data residency, or sovereignty.
 - Rule: For [path inputs][security-paths], trace the consumer before choosing validation. Preserve supported local file paths and use the service's syntax for remote names. If local file access must stay within a designated directory, enforce that boundary at the file operation on the supported platforms. A string check alone does not establish filesystem containment.
 - Rule: Prefer `Optional` with a schema `Default` for a consistent service default. When `Optional` + `Computed` is necessary, for example for a location-dependent default or a compatibility alias, put a `// NOTE: O+C ` comment explaining why between `Optional` and `Computed`. Preserve shipped behavior under `IMPL-SCHEMA-019`.
+- Rule: In managed Create, use the effective value for required inputs and intentional schema defaults. For [optional scalar inputs][impl-create-presence], compare omission with each accepted zero value (`false`, `0`, `""`) in the serialized request. A nonzero check suffices only when zero cannot be configured or has the same effect as omission. Neither `GetOk` nor a decoded scalar alone distinguishes a meaningful zero from omission.
+- Rule: When presence matters, use `pluginsdk.IsExplicitlyNullInConfig` for a declared top-level field with known, available configuration and a known field value. Pass `metadata.ResourceData` in typed Create or `d` in untyped Create. Use the decoded model or `d.Get` for the value, not as evidence of presence. For nested paths, potentially unknown inputs or a checkout without this helper, use [guarded Plugin SDK traversal][azure-raw-config]. Return lookup failures or unresolved required decisions before writing. Keep write-only retrieval under `IMPL-SCHEMA-017`.
 - Rule: Distinguish omission on Create from [removal after configuration][schema-optional-computed]. Check what Terraform plans with prior state. An omitted computed argument can retain its previous value without calling Update. Verify whether the target intentionally relinquishes management, requires an explicit clear, or promises a reset. For a promised reset, trace how removal alone triggers it through the plan, write, and Read. An unrelated update must not be necessary.
 - Rule: Compare related variants by supported behavior. Align validation, conditional requirements and defaults where the constraints match. Preserve verified API, platform or mode differences. A shared field name does not establish parity, and different `CustomizeDiff` implementations alone do not establish a defect.
 - Rule: When a verified capability or parent setting excludes a requested combination, validate the combination rather than silently dropping the request or substituting `false`. Check the resulting configuration even when only the tier or parent changes. Apply `IMPL-SCHEMA-013` to unresolved inputs and `IMPL-SCHEMA-008` to omission and removal.
@@ -434,6 +463,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - Compare an [optional retention policy][retention-policy], [profile prerequisites][profile-prerequisites], and a [computed assignment status][assignment-status]. Each describes a different operation, not a general regulatory check.
   - The [provider schema][file-schema] and [Create path][file-create] distinguish a remote directory from a local source file. Go documents the difference between [lexical checks][lexical-paths] and [rooted file access][rooted-access].
   - [`best-practices.md`][best-practices] under `Setting Properties to Optional + Computed` describes alternatives, justified uses, the explanatory comment, and the difference between omission and explicit clearing. Tracing the plan separately is a toolkit safeguard.
+  - The [Plugin SDK getter][plugin-sdk-get-ok] excludes zero values. The provider's [null check][explicitly-null-config] tests a single raw configuration key, not knownness or a nested path. A [Create mapping][create-presence] uses it before assigning an optional number. Selecting this helper for known top-level inputs is a toolkit convention.
   - [`schema-design-considerations.md`][schema-design-considerations] ties validation to accepted API inputs. The [Linux][linux-schema] and [Windows][windows-schema] schemas use different `computer_name` validators and different `admin_password` constraints.
 
 <a name="impl-schema-002"></a>
@@ -498,6 +528,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - **Evidence**:
   - [`guide-resource-ids.md`][guide-resource-ids] requires typed normalization of Azure properties and scopes. Its example parser spelling alone does not prove casing tolerance. Compare [Read from state][read-state-id] with [List from Azure][list-azure-id] for the same ID type.
   - The [vendored ID helpers][id-helpers] use strict parsing for validation and expose a separate insensitive parser for API responses. The [identity importer][identity-importer] parses a supplied ID with `false`; a [legacy state upgrade][state-id-upgrade] explicitly repairs historical casing.
+
+<a name="impl-schema-006a"></a>
+
+### IMPL-SCHEMA-006A: Build the managed Create ID from the configured target
+- Rule: Identify the [managed target][impl-create-scope] from the resource arguments and the actual operation. Use the matching SDK or `commonids` constructor and apply `IMPL-SCHEMA-006` to full IDs. For an independently subscription-scoped target, use the configured provider subscription unless the resource supports and receives an explicit target override. Do not add a subscription to an ID that has none.
+- Rule: When a full parent ID defines the target, inherit all ancestor segments from that parsed ID, including its subscription where present. For an operation taking a scope string, pass the parent's canonical `.ID()`. If the parent ID itself identifies the virtual resource, use it directly. Keep linked IDs independent of the managed scope.
+- Rule: Enforce a verified same-subscription restriction by rejecting a mismatch before writing, not by replacing a supplied subscription. Do not infer that restriction or add cross-subscription support from an example. Check the configured target against the actual request, applicable import check, persisted ID and identity, even if those paths all reuse one ID.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - [`guide-resource-ids.md`][guide-resource-ids] describes ID construction and [`guide-new-resource.md`][guide-new-resource] demonstrates provider scope. [`guide-resource-identity.md`][guide-resource-identity] distinguishes inherited segments, virtual identities and IDs without subscriptions.
+  - Compare a [child of a configured parent][create-parent], a [supported subscription override][create-override] and a [separate linked scope][create-linked]. The [generated request][create-path] uses the constructed ID as its path.
 
 <a name="impl-schema-007"></a>
 
@@ -724,13 +765,11 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-test-003"></a>
 
-### IMPL-TEST-003: Provider feature-flagged CRUD branch coverage
-- Rule: When implementation changes modify behavior behind a provider-level features block setting and that setting changes create, update, delete, import, overwrite, or destroy semantics, evaluate whether targeted coverage is needed for the changed non-default branch.
-- Rule: When that branch is testable with existing harness patterns, add the smallest focused test that proves the non-default behavior instead of relying only on the default lifecycle matrix.
+### IMPL-TEST-003: Identify the provider feature change before selecting tests
+- Rule: Trace the provider setting from its effective default through the affected operation. Apply [TEST-PATTERN-011] to distinguish a new setting, a material change to existing behavior and routine use of a shared implementation. Check Create import protection and early persistence independently under `IMPL-WF-002B` and `IMPL-WF-002C`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Feature-gated CRUD branches can leave default-path acceptance tests green while the non-default behavior remains unproven.
-  - The provider acceptance harness already includes client callback patterns suitable for preparing pre-existing remote state when needed.
+  - [`guide-new-feature.md`][guide-new-feature] distinguishes configuring a new setting from implementing its effect on the resource.
 
 ## Code clarity
 
@@ -766,9 +805,11 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - [Best practices][best-practices] directs contributors to add missing headers and retain the year on existing headers.
   - [The provider license configuration][license-config] distinguishes the template used for missing headers from the pattern accepted by the provider's copyright check.
 
+[TEST-PATTERN-011]: ./testing-compliance-contract.instructions.md#test-pattern-011
 [TEST-WF-008]: ./testing-compliance-contract.instructions.md#test-wf-008
 
 [api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
+[azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [errors-operation]: ./error-patterns.instructions.md#errors-operation
 [errors-parsing]: ./error-patterns.instructions.md#errors-parsing
@@ -778,12 +819,20 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [impl-actions]: ./implementation-guide.instructions.md#impl-actions
 [impl-callback-identity]: ./implementation-guide.instructions.md#impl-callback-identity
 [impl-clients]: ./implementation-guide.instructions.md#impl-clients
+[impl-collections]: ./implementation-guide.instructions.md#impl-collections
+[impl-create-handoff]: ./implementation-guide.instructions.md#impl-create-handoff
+[impl-create-inputs]: ./implementation-guide.instructions.md#impl-create-inputs
+[impl-create-presence]: ./implementation-guide.instructions.md#impl-create-presence
+[impl-create-readiness]: ./implementation-guide.instructions.md#impl-create-readiness
+[impl-create-scope]: ./implementation-guide.instructions.md#impl-create-scope
+[impl-create-timeout]: ./implementation-guide.instructions.md#impl-create-timeout
 [impl-data-sources]: ./implementation-guide.instructions.md#impl-data-sources
 [impl-ephemeral]: ./implementation-guide.instructions.md#impl-ephemeral
 [impl-functions]: ./implementation-guide.instructions.md#impl-functions
 [impl-generation]: ./implementation-guide.instructions.md#impl-generation
 [impl-helpers]: ./implementation-guide.instructions.md#impl-helpers
 [impl-identity]: ./implementation-guide.instructions.md#impl-identity
+[impl-import-checks]: ./implementation-guide.instructions.md#impl-import-checks
 [impl-list-scope]: ./implementation-guide.instructions.md#impl-list-scope
 [impl-list-support]: ./implementation-guide.instructions.md#impl-list-support
 [impl-mapping]: ./implementation-guide.instructions.md#impl-mapping
@@ -827,7 +876,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [action-trigger-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dataprotection/actions/data_protection_resource_guard_unlock_delete/action_test.go#L16-L29
 [assignment-status]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/policy/resources/policy_virtual_machine_configuration_assignment/data_source.go#L63
 [association-lock]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet_network_security_group_association/r_create.go#L88
+[azr012]: https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR012_import_check_ignores_overwrite_flag/README.md
 [azr013]: https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR013_raw_config_unknown_value/README.md
+[azr024]: https://github.com/katbyte/azproviderlint/blob/v0.20.0/checks/AZR/AZR024_create_missing_existing_check/README.md
 [backup-redundancy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cosmos/resources/cosmosdb_account/r_expand.go#L170
 [best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
 [building-the-provider]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/building-the-provider.md
@@ -842,9 +893,24 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [client-single-accessor]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/loadtestservice/client/provider_gen.go#L12
 [client-single-result]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/frontdoor/client/client.go#L22
 [computed-locations]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L739
+[create-collections]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_queue_properties/r_create.go#L78-L134
 [create-completion]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_create.go#L49
 [create-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_create.go#L75
 [create-follow-up]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account/r_create.go#L215
+[create-linked]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appservice/resources/app_service_environment_v3/r_create.go#L32-L59
+[create-output]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_local_user/r_create.go#L78-L101
+[create-override]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/costmanagement/resources/cost_anomaly_alert/r_create.go#L33-L37
+[create-parent]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace/r_create.go#L31-L36
+[create-path]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/apimanagement/2024-05-01/workspace/method_createorupdate.go#L59
+[create-presence]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_diagnostic/r_create.go#L55-L61
+[create-primitives]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/networkmanager/resources/network_manager/r_create.go#L78-L83
+[create-readiness]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dataprotection/resources/data_protection_backup_instance_cosmosdb_account/r_create.go#L85-L104
+[create-readiness-poller]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dataprotection/custompollers/data_protection_backup_instance_poller_20260601.go#L36-L70
+[create-set]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/mssql/resources/mssql_job_target_group/r_create.go#L65-L96
+[create-timeout]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_backup_policy/r_create.go#L26
+[create-timeout-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/provider_test.go#L68-L88
+[create-timeout-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L51-L80
+[create-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/azurestackhci/resources/stack_hci_deployment_setting/r_create.go#L57-L68
 [cty-null]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/value.go#L83
 [cty-traversal]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/go-cty/cty/walk.go#L30
 [custom-status-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/custompollers/maps_account_poller.go
@@ -867,6 +933,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [ephemeral-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/registration.go
 [ephemeral-sdk]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/ephemeral_resource.go#L14-L32
 [execute-paged]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/client.go#L664
+[explicitly-null-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tf/pluginsdk/explicitly_null_config.go#L11-L21
 [file-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/r_create.go#L93
 [file-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_share_file/resource.go#L33
 [framework-hooks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/framework_service_registration.go
@@ -897,6 +964,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
 [guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md
+[guide-new-feature]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-feature.md
 [guide-new-fields-to-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-fields-to-resource.md
 [guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
 [guide-new-resource-vs-inline]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource-vs-inline.md
@@ -912,6 +980,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [identity-importer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/tf/pluginsdk/imports.go
 [identity-segments]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/resource_identity.go#L56
 [identity-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/wrapper_resource.go#L180
+[import-delegated]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/policy/helpers/assignment_resource_base.go#L68-L91
+[import-parent]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/communication/resources/communication_service_email_domain_association/r_create.go#L61-L113
+[import-setting]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cosmos/resources/cosmosdb_postgresql_coordinator_configuration/r_create.go#L18-L48
 [inline-ownership-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/network_security_group/resource_test.go#L67
 [label-interfaces]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/sdk/service_registration.go#L44
 [lexical-paths]: https://pkg.go.dev/path/filepath#IsLocal
@@ -929,13 +1000,18 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [mode-specific-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L75
 [model-decoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L231
 [model-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_encode.go#L103
+[model-set]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L155-L157
 [multiple-tls-versions]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/servicebus/resources/servicebus_namespace/r_schema.go#L101
 [numeric-diagnostic]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/postgres/resources/postgresql_flexible_server/resource.go#L271
 [omit-values]: https://developer.hashicorp.com/terraform/language/manage-sensitive-data#omit-values-from-state-and-plan-files
 [optional-alternatives]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_schema.go#L41
 [paged-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_keys/data_source.go#L179
+[plugin-sdk-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource.go#L835-L850
 [plugin-sdk-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L491
+[plugin-sdk-get-ok]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_data.go#L190-L220
 [plugin-sdk-provider]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/provider.go#L60
+[plugin-sdk-set-order]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/set.go#L238-L246
+[plugin-sdk-timeout]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_data.go#L552-L583
 [poller-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/maps/resources/maps_account/r_create.go
 [poller-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_delete.go
 [poller-interface]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/pollers/interface.go
@@ -943,9 +1019,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [pre-delete-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/custompollers/resource_group_prevent_delete_poller.go
 [profile-prerequisites]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_workspace/resource.go#L98
 [raw-config-wrappers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/sdk/raw_config.go
+[read-after-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L57-L66
 [read-after-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L121
+[read-output]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_local_user/r_read.go#L31-L48
 [read-state-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/r_read.go#L22
 [readiness-poller]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/custompollers/resource_group_create_poller.go#L52
+[reference-acceptance-testing]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-acceptance-testing.md
 [reference-errors]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-errors.md
 [reference-naming]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-naming.md
 [registration-loop]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/resourceproviders/registration.go#L57
@@ -972,9 +1051,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [teamcity-configuration-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/0c50f4d4a0b4231c782750824dd031a4905a6361/.teamcity/tests/services.kt#L14-L20
 [teamcity-project]: https://github.com/hashicorp/terraform-provider-azurerm/blob/0c50f4d4a0b4231c782750824dd031a4905a6361/.teamcity/components/project.kt#L58-L91
 [terraform-graph]: https://developer.hashicorp.com/terraform/internals/graph
+[typed-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource.go#L78-L81
 [typed-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/apimanagement/resources/api_management_workspace_api_version_set/r_schema.go#L78
 [typed-importer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/imports.go#L62
 [typed-interfaces]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/resource.go
+[typed-timeout]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource.go#L182-L197
+[untyped-create-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/policy/resources/policy_definition/r_create.go#L139
 [untyped-group-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go#L33
 [update-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule/r_update.go#L59
 [uri-roles]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/monitor/resources/monitor_action_group/r_schema.go#L184

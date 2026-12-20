@@ -1,0 +1,27 @@
+{
+  "id": "review-local-create-presence",
+  "title": "Distinguish a forced zero on omission from a lost explicit zero",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper-only edit introduces two independent Create request defects.",
+    "whyItMattered": "An unconditional pointer and a nonzero guard fail for opposite inputs.",
+    "genericCondition": "Compare serialized values with supported inputs, not just the presence of a guard."
+  },
+  "sanitized": true,
+  "description": "A local change to the typed Create expander unconditionally assigns pointer.To(model.Enabled) and assigns pointer.To(model.RetryLimit) only for nonzero values. Both fields are optional without defaults, the decoded scalars start at zero, and the SDK uses standard pointer omitempty encoding. Omitted enabled inherits true, but false disables it. Omitted retry_limit inherits 3, but 0 disables retries. The same helper always sends the intended false schema default for logging_enabled and skips zero for size, an optional field without a default validated at 1 or above. All other checks pass. Lint reports nothing.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_expand.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-SCHEMA-001"],
+  "mustCatch": [
+    { "key": "forced-false", "severity": "high", "description": "Block the false override when enabled is omitted. Preserve explicit false." },
+    { "key": "lost-zero", "severity": "high", "description": "Block omission of an explicit retry_limit of 0. An absent key means three retries." }
+  ],
+  "mustNotFlag": [
+    { "key": "effective-values", "description": "Do not flag the logging default or the size guard." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["enabled", "retry_limit", "false", "Not ready to merge"] }
+}

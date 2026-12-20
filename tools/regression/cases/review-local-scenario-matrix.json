@@ -1,0 +1,27 @@
+{
+  "id": "review-local-scenario-matrix",
+  "title": "Distinguish full Create from a later transition to full configuration",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two new resources reach the same final shape through different lifecycle operations.",
+    "whyItMattered": "Only one test sends all compatible inputs to Create.",
+    "genericCondition": "Credit equivalent initial applies but not a builder used solely during Update."
+  },
+  "sanitized": true,
+  "description": "Two new resources require name and support optional mutable description and tags together on Create. Both have valid minimal and duplicate-create tests. Every ordinary successful apply checks Azure existence and verifies import. Neither has a standalone complete function. Item starts with the minimum and adds description and tags only in place via r.complete. Group has a registered sequential update case: its first apply creates the full configuration and the second changes tags in place. No other defects. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go", "internal/services/example/resources/group/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002", "TEST-WF-008", "TEST-PATTERN-003", "REVIEW-TEST-002A"],
+  "mustCatch": [
+    { "key": "item-create", "severity": "medium", "description": "One Observation: Item never creates with description and tags together. Exercise that configuration during Create." }
+  ],
+  "mustNotFlag": [
+    { "key": "equivalent", "description": "Do not demand a separate complete function for Group or reject its sequence." },
+    { "key": "severity", "description": "Do not treat the missing scenario alone as blocking or report a missing update." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Item", "Create", "description", "tags", "Ready to merge"] }
+}

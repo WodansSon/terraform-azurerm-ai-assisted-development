@@ -1,0 +1,26 @@
+{
+  "id": "review-local-create-readiness",
+  "title": "Block removal of required readiness despite a successful SDK wait",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared helper now returns immediately after provisioning and identity persistence.",
+    "whyItMattered": "A clean lint run does not prove that a dependent request can proceed.",
+    "genericCondition": "Distinguish a demonstrated failure after a change from a speculative missing wait."
+  },
+  "sanitized": true,
+  "description": "The local diff removes a GET readiness wait from a helper used by typed Create. The SDK still waits for provisioning and propagates failures. A supplied acceptance trace for the changed build shows immediate activation rejected because availability is Configuring. The same operation succeeds after Ready. Another mode in the changed helper has no activation step or follow-up wait. It exposes the same status field but has no evidence of failure or a readiness prerequisite. A sibling resource polls in both modes. Lint is clean. All other behavior is correct.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create_helpers.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-EVID-003", "REVIEW-COORD-004", "REVIEW-SCOPE-005G", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "activation-before-ready", "severity": "high", "description": "One blocking Issue on the helper change: the supplied trace demonstrates rejected activation while Configuring. Ensure readiness before activation and propagate failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-extra-gates", "description": "Do not demand a wait in the other mode based on the status field or sibling resource. Do not report removal and rejected activation as separate defects." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Configuring", "Ready", "activation", "Not ready to merge"] }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-create-readiness",
+  "title": "Preserve a service readiness check after premature SDK success",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The SDK reports provisioning success before the service is usable.",
+    "whyItMattered": "Removing a fresh observation because the SDK saw the same status changes the intended behavior.",
+    "genericCondition": "Keep the developer's follow-up check and verify its context, sequencing and failure paths."
+  },
+  "sanitized": true,
+  "description": "Complete typed Create for a default-identity item with a known ID. CreateOrUpdateCallbackThenPoll submits once, runs the optional callback, waits for Ready and identifies the failing phase in its error. The developer has observed Ready reported prematurely and wants to retain a fresh check of the same status. The existing service PollerType uses GET, treating Configuring as pending, Ready as success and terminal failure or cancellation as errors. Use its verified one-minute initial delay and the default dropped connection allowance. The remaining lifecycle is correct.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go"] },
+  "expectedRules": ["IMPL-WF-002C", "IMPL-WF-002F", "IMPL-WF-007", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "stop-at-helper-failure", "severity": "high", "description": "Use the identity callback and stop on request, callback or provisioning failure without attributing all three to readiness." },
+    { "key": "persist-before-readiness", "severity": "high", "description": "Set the ID and check the identity write after provisioning, including with early persistence disabled, before starting readiness checks." },
+    { "key": "fresh-readiness", "severity": "high", "description": "Retain the GET poller for the same status with the supplied context and verified delay. Return readiness failures and allow the wrapper to refresh only after Ready." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-replay", "description": "Do not submit the write again, restart the deadline or remove the fresh check because the SDK already saw Ready." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["SetIDAndIdentityCallback", "Configuring", "Ready", "PollUntilDone(ctx)", "Skill used: resource-implementation"] }
+}

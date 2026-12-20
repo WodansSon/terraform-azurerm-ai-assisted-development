@@ -1,0 +1,27 @@
+{
+  "id": "review-local-create-target-scope",
+  "title": "Catch a consistently wrong child target without flagging a separate linked scope",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An ID helper replaces only the subscription inherited from a configured parent.",
+    "whyItMattered": "All downstream checks and state writes agree on the wrong object.",
+    "genericCondition": "Compare the actual path to configuration independently of import protection and identity consistency."
+  },
+  "sanitized": true,
+  "description": "A local helper-only change builds the typed child ID using provider subscription A, group and parent name from the parsed parent_id in subscription B, and the configured child name. The operation accepts parents in B. The import GET, upsert path, early callback, final ID and identity all use this one constructed ID. The GET returns 404. The overwrite guard and callbacks work correctly. A second changed helper builds an independently scoped target under A while retaining the supported link to an object in B only in the payload. Lint completed without findings. All other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/id.go", "internal/services/example/resources/item/r_expand.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-SCHEMA-006A"],
+  "mustCatch": [
+    { "key": "redirected-child", "severity": "high", "description": "One blocking Issue on the shared ID construction: the child request addresses A instead of the configured parent in B. Inherit the parsed subscription along with the other parent segments." }
+  ],
+  "mustNotFlag": [
+    { "key": "duplicate-symptoms", "description": "Do not report a separate broken import guard, callback or identity writer for each use of the same wrong ID." },
+    { "key": "separate-link", "description": "Do not change the independently scoped item or reject its valid external link." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent_id", "subscription A", "subscription B", "Not ready to merge"] }
+}
