@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-mode-reset",
+  "title": "Generate focused coverage for a new reset on an existing resource",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A tier now restores the default mode on omission.",
+    "whyItMattered": "A broad update changes tags at the same time, masking whether removal itself plans a write.",
+    "genericCondition": "Exercise the promised reset independently and assert each effective value."
+  },
+  "sanitized": true,
+  "description": "Update acceptance coverage for an existing importable Item. Regional now resets Optional + Computed mode to Standard on removal. Enhanced and Premium are both supported in place. The only existing update also changes tags on removal and checks import alone. The basic configuration already selects Regional with mode omitted. A separate computed list retains its members when omitted and has explicit clear coverage.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-WF-001", "TEST-WF-002", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "focused-transitions", "severity": "high", "description": "Generate a focused same-address scenario with exact assertions for Standard, Enhanced, Premium and Standard again. Remove only mode on the final apply." },
+    { "key": "lifecycle-checks", "severity": "high", "description": "Keep the ordinary non-replacement runner, existence checks and import comparisons after each successful apply." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-synthetic-reset", "description": "Do not explicitly set Standard in basic, trigger Update through tags, or generate a reset for the intentionally retained list." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Standard", "Enhanced", "Premium", "ExistsInAzure", "ImportStep", "Skill used: acceptance-testing"] }
+}

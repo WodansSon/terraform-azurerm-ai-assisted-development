@@ -478,6 +478,297 @@ func (r Resource) Attributes() map[string]*pluginsdk.Schema {
 }
 ```
 
+<a name="impl-update-support"></a>
+
+#### Matching Update to the registered resource
+
+**In-place changes.** In the split example above, `enabled` and `tags` can change in place. The assertion `_ sdk.ResourceWithUpdate = Resource{}` checks the same value type the service registers. The [Update method][impl-typed-crud] handles both changes. Under `IMPL-SCHEMA-020`, even one supported direction of a [conditional replacement][impl-replacement] needs an Update path.
+
+**Replacement only.** In a different identity-enabled resource, suppose `name` is the only argument and `endpoint` is computed-only. Keep the identity declaration and Create, Read and Delete. There is no Update method or Update assertion:
+
+```go
+var _ sdk.ResourceWithIdentity = Resource{}
+
+func (r Resource) Arguments() map[string]*pluginsdk.Schema {
+    return map[string]*pluginsdk.Schema{
+        "name": {
+            Type:         pluginsdk.TypeString,
+            Required:     true,
+            ForceNew:     true,
+            ValidateFunc: validation.StringIsNotEmpty,
+        },
+    }
+}
+```
+
+**Existing pointer receiver.** Suppose an existing `item` package implements `Update()` only on `*Resource`. Its only mutable argument is an `Optional` + `Computed` mode. Omission can retain `Standard`, but changing it explicitly to `Premium` plans an in-place update. The service registers the pointer:
+
+```go
+func (Registration) Resources() []sdk.Resource {
+    return []sdk.Resource{&item.Resource{}}
+}
+```
+
+Registering `item.Resource{}` instead can still compile when the base methods use value receivers. Even `var _ sdk.ResourceWithUpdate = (*Resource)(nil)` would still pass in the resource package, but the wrapper would not install Update for that value. The SDK can accept this schema and then reject the `Premium` apply. Conversely, under `IMPL-WF-001A` the correctly registered pointer works without an explicit assertion.
+
+<a name="impl-update-inputs"></a>
+
+#### Decoding typed Update inputs
+
+**Direct decode.** The [typed Update below][impl-typed-crud] decodes the full resource model and uses `model.Enabled` and `model.Tags` for the corresponding changes. Under [IMPL-WF-001C], checking a decode and then reading both ordinary values again with `Get` would discard the result.
+
+**Shared partial model.** Two resources have different Create inputs but share these mutable settings. Their full models still describe their respective resources. The existing Update helper needs only the planned tier and enabled flag:
+
+```go
+type SettingsUpdateModel struct {
+    Tier    string `tfschema:"tier"`
+    Enabled bool   `tfschema:"enabled"`
+}
+
+func updateInputs(metadata sdk.ResourceMetaData) (SettingsUpdateModel, error) {
+    var model SettingsUpdateModel
+    if err := metadata.Decode(&model); err != nil {
+        return SettingsUpdateModel{}, fmt.Errorf("decoding: %+v", err)
+    }
+    return model, nil
+}
+```
+
+**Transition check.** Here the caller has already parsed the ID and checked the GET. Only the transition from `Basic` to `Premium` needs a prerequisite check. `GetChange` supplies the previous tier, not the value to send. The caller stops on a decode error before using even the first field:
+
+```go
+model, err := updateInputs(metadata)
+if err != nil {
+    return err
+}
+d := metadata.ResourceData
+if d.HasChange("tier") {
+    previous, _ := d.GetChange("tier")
+    if previous == "Basic" && model.Tier == "Premium" {
+        if err := checkUpgrade(ctx, *id); err != nil {
+            return err
+        }
+    }
+    payload.Tier = model.Tier
+}
+if d.HasChange("enabled") {
+    payload.Enabled = pointer.To(model.Enabled)
+}
+if err := client.CreateOrUpdateThenPoll(ctx, *id, *payload); err != nil {
+    return fmt.Errorf("updating %s: %+v", id, err)
+}
+return nil
+```
+
+Changing both settings to `Premium` and `false` sends both values. Changing only `enabled` preserves the tier from GET. Neither caller needs a second decode.
+
+**Mixed inputs.** In a conversion that also updates identity, keep the existing raw expander inside its own change check before the PUT. The ordinary settings still come from the model:
+
+```go
+if d.HasChange("identity") {
+    value, err := identity.ExpandSystemAndUserAssignedMap(d.Get("identity").([]any))
+    if err != nil {
+        return fmt.Errorf("expanding `identity`: %+v", err)
+    }
+    payload.Identity = value
+}
+```
+
+For a [write-only rotation][schema-write-only], the version change controls the separate getter. Do not put the secret in the model.
+
+<a name="impl-update-changes"></a>
+
+#### Preserving unchanged properties on Update
+
+In the [typed CRUD example][impl-typed-crud], Create builds a new object. Update starts with the retrieved object. Both can use the same client operation and [shared expanders][impl-helpers] without sharing the decision to write a field.
+
+**Grouped request, independent changes.** Under [IMPL-PATCH-002], suppose a settings PUT requires both `owner` and `size`. Other changes use a different operation. After decoding `model` and parsing the saved ID, Update can skip the settings request unless at least one of its fields changed:
+
+```go
+d := metadata.ResourceData
+if d.HasChanges("owner", "size") {
+    existing, err := client.Get(ctx, *id)
+    if err != nil {
+        return fmt.Errorf("retrieving %s: %+v", id, err)
+    }
+    payload := existing.Model
+    if payload == nil {
+        return fmt.Errorf("retrieving %s: `model` was nil", id)
+    }
+    if d.HasChange("owner") {
+        payload.Owner = model.Owner
+    }
+    if d.HasChange("size") {
+        payload.Size = model.Size
+    }
+    if err := client.CreateOrUpdateThenPoll(ctx, *id, *payload); err != nil {
+        return fmt.Errorf("updating %s: %+v", id, err)
+    }
+}
+```
+
+With `ignore_changes = [owner]`, Terraform can plan only a size change. Suppose the decoded owner is `external` but the GET now returns `latest`. Assigning both model fields inside `HasChanges` would restore `external`. The two independent checks send `latest` with the new size. If both changes are planned, both assignments run. Without `ignore_changes`, a planned correction of external drift is a real change too.
+
+**Only one possible trigger.** If `size` is the only change that can reach Update, the assignment after the checked GET can be unconditional. Adding another mutable input requires revisiting that assumption:
+
+```go
+payload.Size = model.Size
+if err := client.CreateOrUpdateThenPoll(ctx, *id, *payload); err != nil {
+    return fmt.Errorf("updating %s: %+v", id, err)
+}
+```
+
+**Existing operation-only resource.** Suppose both callbacks select the active target by performing the same swap. The target is the only in-place change, there is no separate object to update, and neither path performs a create-only import check or initialization. In that case the following existing delegation is not a combined object writer:
+
+```go
+func (r Resource) Update() sdk.ResourceFunc {
+    return r.Create()
+}
+```
+
+<a name="impl-update-sequence"></a>
+
+#### Applying several changes in one plan
+
+Under [IMPL-PATCH-002], follow the effective changes through **all** requests. These independent typed Update excerpts start after decoding `model` and checking the GET. Each `payload` is the current writable model.
+
+**Ordered writes.** Suppose `size` and `enabled` are the only mutable fields. PUT requires both but can change only one at a time. When both change, the size operation must finish first. It preserves `enabled` and stores the requested size unchanged.
+
+```go
+d := metadata.ResourceData
+if d.HasChange("size") {
+    payload.Size = model.Size
+    if err := client.CreateOrUpdateThenPoll(ctx, *id, payload); err != nil {
+        return fmt.Errorf("resizing %s: %+v", id, err)
+    }
+}
+if !d.HasChange("enabled") {
+    return nil
+}
+payload.Enabled = model.Enabled
+if err := client.CreateOrUpdateThenPoll(ctx, *id, payload); err != nil {
+    return fmt.Errorf("updating `enabled` for %s: %+v", id, err)
+}
+return nil
+```
+
+For `small, true` to `large, false`, the requests send `large, true` then `large, false`. Returning success after resizing would skip the second change. Rebuilding the second PUT from the original GET would restore `small`. Here the updated payload suffices. If the service instead assigns a new value required by the next write, use the completed response or a checked follow-up GET.
+
+**Switching conflicting inputs.** Suppose `primary` and `secondary` have reciprocal `ConflictsWith`. Both are optional strings without defaults. This PUT accepts `""` to clear either one. Switching from `primary` to `secondary` changes both keys, so both assignments run before the common PUT:
+
+```go
+if metadata.ResourceData.HasChange("primary") {
+    payload.Primary = pointer.To(model.Primary)
+}
+if metadata.ResourceData.HasChange("secondary") {
+    payload.Secondary = pointer.To(model.Secondary)
+}
+```
+
+**A valid alternative branch.** In another resource, a layout change requires recreating an inline child. Its creation helper takes the full planned child, including `protocol`. A protocol-only change uses the existing child. Neither path skips other work in the parent Update.
+
+```go
+d := metadata.ResourceData
+if d.HasChange("layout") {
+    if err := recreateChildThenPoll(ctx, *id, model.Layout, model.Protocol); err != nil {
+        return fmt.Errorf("recreating child of %s: %+v", id, err)
+    }
+} else if d.HasChange("protocol") {
+    if err := updateChildProtocolThenPoll(ctx, *id, model.Protocol); err != nil {
+        return fmt.Errorf("updating child protocol for %s: %+v", id, err)
+    }
+}
+```
+
+<a name="impl-update-payload"></a>
+
+#### Initializing Update requests
+
+Under [IMPL-PATCH-002], distinguish the structure needed to **send** a request from the existing values needed to **preserve** the resource. These typed Update fragments use a parsed `id` and a decoded `model`.
+
+**Separate PUT model.** Suppose GET returns a read-only endpoint and two writable fields. PUT requires both fields but rejects the endpoint. Only `size` can change in place. The service requires a nonempty `owner` from the current object, so allocating empty properties would not fix an incomplete GET.
+
+```go
+existing, err := client.Get(ctx, *id)
+if err != nil {
+    return fmt.Errorf("retrieving %s: %+v", *id, err)
+}
+if existing.Model == nil {
+    return fmt.Errorf("retrieving %s: `model` was nil", *id)
+}
+props := existing.Model.Properties
+if props == nil {
+    return fmt.Errorf("retrieving %s: `properties` was nil", *id)
+}
+if props.Owner == "" {
+    return fmt.Errorf("retrieving %s: `owner` was empty", *id)
+}
+payload := serviceapi.ItemWrite{
+    Properties: &serviceapi.WriteProperties{
+        Owner: props.Owner,
+        Size:  model.Size,
+    },
+}
+if err := client.CreateOrUpdateThenPoll(ctx, *id, payload); err != nil {
+    return fmt.Errorf("updating %s: %+v", *id, err)
+}
+```
+
+**PATCH request stub.** A different endpoint requires a fixed `kind` and a `properties` object. Its two mutable fields are optional pointers with `omitempty` in the SDK. Omission preserves a field, and `false` disables the feature. Neither the required structure nor the discriminator needs a GET.
+
+```go
+d := metadata.ResourceData
+if d.HasChanges("enabled", "size") {
+    patch := serviceapi.ItemPatch{
+        Kind:       serviceapi.KindItem,
+        Properties: &serviceapi.PatchProperties{},
+    }
+    if d.HasChange("enabled") {
+        patch.Properties.Enabled = pointer.To(model.Enabled)
+    }
+    if d.HasChange("size") {
+        patch.Properties.Size = pointer.To(model.Size)
+    }
+
+    // This endpoint has no PUT operation for updates.
+    if err := client.UpdateThenPoll(ctx, *id, patch); err != nil {
+        return fmt.Errorf("updating %s: %+v", *id, err)
+    }
+}
+```
+
+Disabling alone sends `{"kind":"Item","properties":{"enabled":false}}`. If a separate optional `policy` resets on `{}`, initializing `policy` in this stub would clear it during that same change. Leave it absent unless the [planned policy change][azure-patch] calls for it.
+
+<a name="impl-update-values"></a>
+
+#### Applying zero values and resets
+
+Under [IMPL-PATCH-002], start from the checked GET. Here the PUT accepts `false`, `0` and `""` literally. An existing `Optional` + `Computed` list retains its members on omission and accepts `[]` to clear. The SDK uses pointers with `omitempty`.
+
+```go
+d := metadata.ResourceData
+if d.HasChange("enabled") {
+    props.Enabled = pointer.To(model.Enabled)
+}
+if d.HasChange("retry_limit") {
+    props.RetryLimit = pointer.To(model.RetryLimit)
+}
+if d.HasChange("description") {
+    props.Description = pointer.To(model.Description)
+}
+if d.HasChange("items") {
+    items := model.Items
+    if len(items) == 0 {
+        items = []string{}
+    }
+    props.Items = &items
+}
+```
+
+`GetOk` can return false for every one of those changes. A pointer to an empty slice sends `[]`; a pointer to a nil slice sends `null`. For a different endpoint, use its verified clear representation. The [typed PUT][impl-typed-crud] sends `{}` for removed tags.
+
+An omitted computed field can still decode to its prior value. For a [planned mode reset][schema-optional-computed], `HasChange("mode")` selects the planned default just as it selects an explicit change. Do not infer a reset from raw null during an unrelated Update.
+
 <a name="impl-helpers"></a>
 
 #### Helper ownership in a split package
@@ -612,7 +903,7 @@ func (r Resource) Read() sdk.ResourceFunc {
 }
 ```
 
-**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. The default under [IMPL-PATCH-002] is a read-modify-write PUT. In this example the API accepts the retrieved model except for the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags.
+**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. Decode the [Update inputs][impl-update-inputs] for this operation. The default under [IMPL-PATCH-002] is a read-modify-write PUT. Here absent `Properties` means no feature settings exist. A tags-only edit can leave it absent; changing `enabled` can initialize it without losing a sibling. The API rejects the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags. Contrast [required existing values and request stubs][impl-update-payload].
 
 ```go
 func (r Resource) Update() sdk.ResourceFunc {
@@ -2569,12 +2860,15 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-typed-model]: #impl-typed-model
 [impl-typed-resource]: #impl-typed-resource
 [impl-untyped-resource]: #impl-untyped-resource
+[impl-update-inputs]: #impl-update-inputs
+[impl-update-payload]: #impl-update-payload
 [migration-matrix]: ./migration-guide.instructions.md#migration-matrix
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-registration]: ./migration-guide.instructions.md#migration-registration
 [migration-target]: ./migration-guide.instructions.md#migration-target
 [schema-collections]: ./schema-patterns.instructions.md#schema-collections
 [schema-enums]: ./schema-patterns.instructions.md#schema-enums
+[schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
 [schema-order]: ./schema-patterns.instructions.md#schema-order
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
 [schema-write-only]: ./schema-patterns.instructions.md#schema-write-only

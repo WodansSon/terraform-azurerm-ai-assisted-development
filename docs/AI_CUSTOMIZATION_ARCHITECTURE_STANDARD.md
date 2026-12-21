@@ -406,6 +406,7 @@ Current direction for runtime skills:
 ### Repo-only maintainer assets
 
 - `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md`
+- `docs/UPSTREAM_RECONCILIATION.md`
 - `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md`
 - `docs/AI_CUSTOMIZATION_MIGRATION_INVENTORY.md`
 - `docs/AI_REGRESSION_HARNESS.md`

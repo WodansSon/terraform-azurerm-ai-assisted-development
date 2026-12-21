@@ -740,14 +740,14 @@ By contrast, if an in-place transition starts with `basic` and only reaches `com
 
 <a name="tests-update"></a>
 
-### Resource Update Test
+### Focused Update test for a promised reset
 
-Use the **reset** case in the [Optional + Computed example][schema-optional-computed] under `TEST-PATTERN-002`. The [configuration helpers][schema-helpers] keep the address, name, and tier fixed. The first `basic` checks the Create default. Returning to `basic` after setting `Premium` checks a different behavior: the provider plans and writes `Standard` on removal.
+Use the **reset** case in the [Optional + Computed example][schema-optional-computed] under `TEST-PATTERN-002`. The [configuration helpers][schema-helpers] keep the address, name and tier fixed. The first `basic` checks the Create default. `Enhanced` to `Premium` checks an explicit update. Returning to `basic` removes only `mode` and checks that the provider restores `Standard`.
 
 If the plan instead retains `Premium`, refresh and import can agree and the next plan can be empty. The final `HasValue` catches the failed reset. For intentional retention, expect `Premium` instead. Use `DoesNotExist()` only when the key should actually disappear from state.
 
 ```go
-func TestAccResource_update(t *testing.T) {
+func TestAccResource_modeUpdate(t *testing.T) {
     data := acceptance.BuildTestData(t, "azurerm_resource", "test")
     r := ResourceResource{}
 
@@ -761,7 +761,15 @@ func TestAccResource_update(t *testing.T) {
         },
         data.ImportStep(),
         {
-            Config: r.updated(data),
+            Config: r.withMode(data, "Enhanced"),
+            Check: acceptance.ComposeTestCheckFunc(
+                check.That(data.ResourceName).ExistsInAzure(r),
+                check.That(data.ResourceName).Key("mode").HasValue("Enhanced"),
+            ),
+        },
+        data.ImportStep(),
+        {
+            Config: r.withMode(data, "Premium"),
             Check: acceptance.ComposeTestCheckFunc(
                 check.That(data.ResourceName).ExistsInAzure(r),
                 check.That(data.ResourceName).Key("mode").HasValue("Premium"),
@@ -994,6 +1002,7 @@ Apply `TEST-WF-002` to each scenario, not the file name or number of functions. 
 | Only `name` and `parent_id`, both required and replacement-only | The [minimum Create][tests-basic] is already maximal. No separate `complete` or in-place `update`. Keep [duplicate creation][tests-requires-import] and [import verification][tests-round-trip] when applicable. |
 | Add an optional replacement-only `scope_id` | Exercise the explicit scope in [complete Create][tests-complete]. There is still no in-place transition. |
 | A required `display_name` is mutable and there are no optional inputs or alternative paths | No broader Create. Change the required value at the same address in an [update][tests-update] test. |
+| An existing resource gains a tier-specific `Optional` + `Computed` reset | Add the [focused reset scenario][tests-update] if uncovered. If only one non-default value is valid, go directly from that value to omission. |
 | Create always edits the policy supplied by the parent; the policy can be imported | No duplicate-create rejection to exercise. Keep the apply and import pair below. |
 | A developer reports a service constraint but it is unclear which inputs can coexist | Identify the unresolved combination. Ask before generating it; do not infer either compatibility or an exemption in review. |
 

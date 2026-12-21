@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-update-support",
+  "title": "The last mutable argument becomes replacement-only but Update remains registered",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A schema correction leaves an unchanged Update method on the registered receiver.",
+    "whyItMattered": "The provider validation test rejects a callback when all fields are ForceNew or computed-only.",
+    "genericCondition": "Check the full resulting schema even for a change confined to a single argument."
+  },
+  "sanitized": true,
+  "description": "The committed schema correction marks Item's mode ForceNew because the operation requires replacement for every mode change. Name is already ForceNew, and endpoint is computed-only. The existing typed Item still implements and asserts sdk.ResourceWithUpdate. The checkout's validator rejects Update when every field is ForceNew or computed-only. Only an unstaged edit removes the method and assertion. A second affected resource retains an in-place rotation path through a mutable password_wo_version trigger and has a working Update. Its write-only input cannot be marked ForceNew. All other checks pass. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/credential/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-017", "IMPL-SCHEMA-020", "REVIEW-SCOPE-005"],
+  "mustCatch": [
+    { "key": "superfluous-update", "severity": "high", "description": "Report the provider validation failure caused by making the last mutable argument replacement-only. Remove the obsolete method and assertion, not the correct ForceNew setting." }
+  ],
+  "mustNotFlag": [
+    { "key": "preserve-trigger", "description": "Do not credit the unstaged fix, count the computed endpoint as mutable, remove the second resource's rotation path or set ForceNew on the write-only input." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["superfluous", "Update", "ForceNew", "Not ready to merge"] }
+}

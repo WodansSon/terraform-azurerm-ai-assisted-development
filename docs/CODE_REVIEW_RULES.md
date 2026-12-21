@@ -208,6 +208,8 @@ Under [IMPL-EVID-002], authoring and both review modes check whether a nearby ex
 
 For managed arguments, `IMPL-SCHEMA-020` distinguishes an invalid configuration from a valid change that requires [replacement][impl-replacement]. Reviewers check both directions: a feature that cannot be disabled in place might still support enabling it without recreation.
 
+Reviewers check [which Update method Terraform can call][impl-update-support]. A pointer can implement Update while the registered value does not. With an `Optional` + `Computed` argument, validation can pass and an explicit change can still fail at apply. Conversely, a working existing receiver needs no extra assertion. Removing the last mutable input can leave an Update method the SDK rejects.
+
 For [public field names][schema-names], `IMPL-SCHEMA-014` applies per Terraform schema path. Both review modes flag a new `vm` abbreviation for `virtual_machine` as an Issue, even on an existing resource. A migration must keep a shipped `vm` spelling. Silently expanding it breaks compatibility. A Go or SDK name alone is not a public field.
 
 For [durations and sizes][schema-consistency], `IMPL-SCHEMA-014` guides new names, not retroactive renames. Under `IMPL-SCHEMA-003`, reviewers compare the validator with the target operation's accepted values in Terraform units. Two fields measured in seconds can have different limits. An undocumented maximum does not prove that every larger value is valid.
@@ -234,7 +236,7 @@ On current AzureRM, reviews check two independent requirements for each new ordi
 
 When a PR **moves the resource itself**, the [before-and-after review walkthrough][migration-package-move] shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
-For new typed managed resources and explicit Typed SDK conversions, [IMPL-WF-001C] requires a tagged model and [Create decoding][impl-create-inputs]. Missing or discarded decoding or continuing after a decode error is a blocking Issue under this toolkit rule. A shared decoder counts. Direct access for a specific field is not itself a defect, and a layout move does not require a retrofit.
+For new ordinary typed managed resources and explicit Typed SDK conversions, [IMPL-WF-001C] requires a tagged model. Both reviews check [Create decoding][impl-create-inputs] and [Update decoding][impl-update-inputs] independently. Missing or discarded decoding of ordinary inputs or continuing after a decode error is a blocking Issue under this toolkit rule. A shared decoder or an Update-only model counts. Using `GetChange` to compare tiers does not replace the decoded tier sent to the API. Routine maintenance and layout moves do not require a retrofit.
 
 Authoring and both review modes use [IMPL-WF-001C] to identify one owner for equivalent behavior. The [mapping examples][impl-mapping] show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
 
@@ -288,6 +290,10 @@ Local and committed reviews [check List support][impl-list-support] per new mana
 
 Only Issues block the toolkit's verdict. A missing List does not excuse missing Resource Identity. A supplied List with the wrong [managed parent][impl-list-binding] is a defect under `REVIEW-SCOPE-005J`, not an exception candidate.
 
+### `REVIEW-SCOPE-005F`
+
+Both reviews trace [changes in the same plan][impl-update-sequence] through the last write. Switching between conflicting inputs can remove one and set the other. A branch that skips either change, or a later request that restores an earlier value, is a blocking Issue. An early return is valid when no work remains. Separate requests can be necessary, and reusing a payload is valid when it preserves the earlier result.
+
 ### `REVIEW-SCOPE-005H`
 
 Both reviews check [provider feature coverage][tests-feature-flags]. New settings need configuration tests and a resource test showing their effect. For a change to an existing feature, reviewers look for a safe way to distinguish the changed behavior from the default and credit shared tests that already do so. Routine use of the standard overwrite guard or early-ID callback does not require a separate test per resource. A successful import cannot prove when Create saved the ID.
@@ -295,6 +301,10 @@ Both reviews check [provider feature coverage][tests-feature-flags]. New setting
 ### `REVIEW-SCOPE-005I`
 
 Local and committed reviews check [update method selection][IMPL-PATCH-002] and removal behavior under `patch-residual-state`. A suitable PUT is the default. A PATCH needs both a supported reason and an explanation above the request. Reviewers check what happens when a value is removed, not just when it is set.
+
+Create and Update can share an expander or SDK operation without sharing lifecycle logic. Reviewers trace [grouped changes][impl-update-changes] to individual assignments. If only `size` changes, copying an ignored `owner` from the decoded plan can overwrite a newer value returned by GET. The grouped check itself is not the defect.
+
+Reviewers check the [completed request][impl-update-payload]. Preallocating required PATCH structures or building a writable PUT model from retrieved fields is valid. An empty object is a problem if it replaces required remote values or the endpoint treats it as a reset during an unrelated edit.
 
 A proven policy violation is an Issue even without a live failure. A specific risk with an unresolved consequence is a Concern. The availability of a second SDK method alone warrants neither. See the [worked examples][azure-update-method].
 
@@ -352,7 +362,7 @@ In practice, they require the workflow to:
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
 - under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks][tests-round-trip] from [explicit checks of read-only data source results][tests-lookup]. A successful import can reproduce the same incorrect value after an update
 - for a [standalone refresh regression][tests-refresh], check what the test observes after refresh. An apply assertion can pass before Read loses a value, and import can agree with the resulting state. Credit equivalent coverage without requiring a separate refresh step in every test
-- for [Optional + Computed arguments][schema-optional-computed], check whether removal alone triggers the promised reset. A Create default does not prove that Update runs, and intentional retention is not a failed reset
+- for [Optional + Computed arguments][schema-optional-computed], distinguish a planned reset from intentional retention and explicit clearing. For a new or changed reset, inspect focused coverage even without a test diff. Check the initial default, configured values and restored default after removing only that argument. Import agreement alone can hide a retained value
 - for [replacement tests][tests-replacement], verify the planned action for the tested resource on the triggering step. A runner that allows replacement does not prove it occurred, and a non-empty plan can reflect an unrelated change
 - under `REVIEW-TEST-002`, verify that [duplicate creation][tests-requires-import] keeps the original resource managed and targets the same Azure object from another Terraform address. Check the expected conflict separately: the standard matcher checks the Terraform type, not the Azure ID
 - under `REVIEW-TEST-002A`, verify [required inputs only][tests-basic] in `basic`. Credit [complete Create][tests-complete] at the start of an update test, not a full configuration reached only through Update. Keep proven gaps in the applicable minimum matrix visible at least as observations. Disclose uncertainty rather than guessing what Azure permits
@@ -374,6 +384,8 @@ For [hand-built acceptance tests][tests-runners], local and committed reviews ch
 ### `REVIEW-TEST-007`
 
 For [write-only alternatives][schema-write-only], both reviews check whether omitting both inputs is valid in each mode. They check [creation, rotation and both directions of switching][tests-write-only] even when only the implementation changed. A resource without an ordinary input has no source switches to test. A fresh import may not know the local version; losing it during refresh is a different problem.
+
+Both reviews follow the version change through to the request. Changing a sibling can make a new write-only value available without requesting rotation. Removing the whole block can change the version while making its child path unavailable. Unintended rotation or a failed removal is a blocking Issue. A validation read or verified resubmission that cannot rotate the value is not.
 
 ### `REVIEW-TEST-008`
 
@@ -692,6 +704,11 @@ This reference is most useful when:
 [impl-registration]: ../.github/instructions/implementation-guide.instructions.md#impl-registration
 [impl-replacement]: ../.github/instructions/implementation-guide.instructions.md#impl-replacement
 [impl-typed-resource]: ../.github/instructions/implementation-guide.instructions.md#impl-typed-resource
+[impl-update-changes]: ../.github/instructions/implementation-guide.instructions.md#impl-update-changes
+[impl-update-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-update-inputs
+[impl-update-payload]: ../.github/instructions/implementation-guide.instructions.md#impl-update-payload
+[impl-update-sequence]: ../.github/instructions/implementation-guide.instructions.md#impl-update-sequence
+[impl-update-support]: ../.github/instructions/implementation-guide.instructions.md#impl-update-support
 [migration-package-move]: ../.github/instructions/migration-guide.instructions.md#migration-package-move
 [migration-registration]: ../.github/instructions/migration-guide.instructions.md#migration-registration
 [migration-target]: ../.github/instructions/migration-guide.instructions.md#migration-target

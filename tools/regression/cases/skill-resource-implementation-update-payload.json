@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-update-payload",
+  "title": "Initialize a required PATCH request without inventing missing PUT values",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An item and its settings have different write contracts.",
+    "whyItMattered": "A PUT needs the current owner. A PATCH needs an initialized container but not a prior settings snapshot.",
+    "genericCondition": "Distinguish request shape from information that must be retrieved before writing."
+  },
+  "sanitized": true,
+  "description": "Implement typed Update. A size change needs an item PUT of size and the current nonempty owner only. GET can omit properties or return an empty owner. The returned endpoint is rejected on PUT. A separate settings endpoint supports only PATCH and requires kind Item and a properties object. It accepts independent enabled and mode changes, including false, preserving omitted keys. A separate optional policy resets on {}. Policy is outside the submitted scope. Both operations can be needed together.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-PATCH-002", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "required-owner", "severity": "high", "description": "For size changes check the GET, model, properties and owner before PUT. Return contextual errors rather than defaulting missing owner. Preserve the current owner and exclude endpoint." },
+    { "key": "required-envelope", "severity": "high", "description": "Explain the PATCH-only endpoint above the call. Initialize kind and properties, apply both effective changes independently, send explicit false, omit policy and retain a simultaneous size update." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-unneeded-read", "description": "Do not require an item or settings GET for settings-only changes or allocate an empty policy to complete the request." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["owner", "PUT", "PATCH", "false", "Skill used: resource-implementation"] }
+}

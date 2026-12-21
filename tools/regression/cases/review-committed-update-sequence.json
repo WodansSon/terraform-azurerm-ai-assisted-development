@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-update-sequence",
+  "title": "Catch a later full write undoing a successful prerequisite",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A committed helper now builds its PUT from the original snapshot.",
+    "whyItMattered": "Both requests succeed individually and together, but the final size is wrong.",
+    "genericCondition": "Trace the committed caller through the helper to the last serialized write."
+  },
+  "sanitized": true,
+  "description": "Only a request helper changed in the reviewed commit. Its caller reads small and true. A combined in-place plan changes size to large and enabled to false. Resize completes first, setting large without changing other values. The helper now copies the pre-resize GET instead of the updated model, sets enabled to false and sends a full PUT. The endpoint stores both supplied values exactly. The caller returns an error on failed resize and returns success after resize if enabled did not change. These are the only mutable fields. An unstaged repair passes the updated model. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_expand.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005F", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "stale-second-put", "severity": "high", "description": "Report one Issue against the committed helper. The second PUT restores small; carry large forward with false." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-exits", "description": "Do not flag either valid exit or the separate operations. Do not require a new GET or credit the unstaged repair." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["small", "large", "false", "Not ready to merge"] }
+}

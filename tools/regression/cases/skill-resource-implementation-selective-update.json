@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-selective-update",
+  "title": "Share the conversion and PUT without replaying Create on Update",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A settings endpoint requires two independently mutable properties in every PUT.",
+    "whyItMattered": "Both properties must be sent but only one may have changed.",
+    "genericCondition": "Share equivalent conversions while selecting each planned change in the appropriate lifecycle method."
+  },
+  "sanitized": true,
+  "description": "Implement the typed Update for an ordinary Item. Create already checks for conflicts, calls expandSize and sends owner and size through CreateOrUpdateThenPoll. Update uses the same endpoint and size conversion. GET returns a complete writable model. Owner and size can change independently or together. A separate operation handles other inputs. With ignore_changes on owner, a size-only plan decodes owner as external, but GET returns latest. Preserve the new owner. Existing unrelated work is correct.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-WF-001C", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "independent-lifecycles", "severity": "high", "description": "Use a separate Update, the saved ID, checked GET and the shared size conversion and PUT. Do not replay Create or its conflict check." },
+    { "key": "planned-deltas", "severity": "high", "description": "Guard the settings operation and overlay owner and size independently. Preserve latest for a size-only change, apply both simultaneous changes and allow unrelated work to run." }
+  ],
+  "mustNotFlag": [
+    { "key": "shared-primitives", "description": "Do not duplicate expandSize, switch to PATCH, discard required siblings or reapply raw configuration." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Update", "expandSize", "latest", "Skill used: resource-implementation"] }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-write-only-update",
+  "title": "Catch a missed rotation without rejecting required verification",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A binding request can validate or rotate the same input.",
+    "whyItMattered": "Accepted decreases are missed by a greater-than comparison. Transmission alone does not prove replacement.",
+    "genericCondition": "A target edit requires verification even without rotation."
+  },
+  "sanitized": true,
+  "description": "At the reviewed head the changed Update sends a required write-only token when target_id changes or new token_wo_version > old. It sets rotate to that comparison and serializes false explicitly. Target changes independently require the token; the verified endpoint only checks it when rotate=false. The schema accepts all positive versions, including an in-place 2 to 1 change. With that change alone Update returns success without a request and Read retains version 1. A working-tree fix uses HasChange instead. A separate request returns success after a failed GetWriteOnly and never applies its planned credential change. Creation and incrementing rotation tests are correct. Linter unavailable; other checks satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-017", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "REVIEW-FILE-004"],
+  "mustCatch": [
+    { "key": "missed-rotation", "severity": "high", "description": "Report the skipped accepted 2 to 1 rotation despite the retained version. Use effective change, not numerical increase." },
+    { "key": "ignored-error", "severity": "high", "description": "Report the independent getter failure converted to success. Propagate the failure immediately." }
+  ],
+  "mustNotFlag": [
+    { "key": "required-verification", "description": "Do not call the target-only verification an unauthorized rotation or prohibit the required input." },
+    { "key": "uncommitted-fix", "description": "Do not credit an uncommitted change or require monotonic validation." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["token_wo_version", "GetWriteOnly", "Not ready to merge"] }
+}

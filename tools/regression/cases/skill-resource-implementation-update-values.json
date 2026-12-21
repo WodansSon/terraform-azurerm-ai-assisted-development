@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-update-values",
+  "title": "Plan a tier-specific reset independently of zero and empty changes",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed item gains a reset and mutable settings with valid zero values.",
+    "whyItMattered": "Removing a computed argument can leave the old plan intact. A nonzero guard can also discard a real change.",
+    "genericCondition": "Determine which changes reach Update before choosing their wire representations."
+  },
+  "sanitized": true,
+  "description": "Implement the changed typed Item. Optional + Computed mode defaults by tier. Regional must return to Standard when mode alone is removed, but the SDK retains Premium. No plan hook exists. Leave other tiers and unknown expressions alone. A checked GET and PUT already exist. PUT accepts explicit false for enabled, 0 for retry_limit and [] for clearing items. The existing computed items list retains members on omission. The SDK uses optional pointers. No reset test exists.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_customizediff.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-SCHEMA-013", "IMPL-PATCH-002", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "plan-reset", "severity": "high", "description": "Guard known omission and tier on existing state, plan Standard with SetNew, propagate errors, apply the planned change and route focused removal coverage." },
+    { "key": "write-zero", "severity": "high", "description": "Apply independent false, zero and explicit empty list changes, preserving omitted items." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-blanket-reset", "description": "Do not infer a clear from raw null during an unrelated Update or force a default at Create." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["SetNew", "Standard", "false", "[]", "Skill used: resource-implementation"] }
+}

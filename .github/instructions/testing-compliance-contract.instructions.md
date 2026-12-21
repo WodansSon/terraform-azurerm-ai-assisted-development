@@ -126,7 +126,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - `basic`: Require a minimum valid Create for every ordinary managed resource under `TEST-PATTERN-001`.
   - `requiresImport`: Apply `TEST-PATTERN-004` when Create must reject an existing object. Verify exceptions under `IMPL-WF-002B` independently of import verification.
   - `complete`: Apply `TEST-PATTERN-003` to a broader compatible Create or a materially different supported Create path.
-  - `update`: Identify a supported in-place transition, including any conditional replacement rules. Change mutable inputs across consecutive applies at the same address, keeping replacement-only inputs stable. Exercise removal or disabling when supported and relevant. Omit in-place coverage when no such transition exists.
+  - `update`: Identify a supported in-place transition, including any conditional replacement rules. Change mutable inputs across consecutive applies at the same address, keeping replacement-only inputs stable. Exercise removal or disabling when supported and relevant. Assess promised `Optional` + `Computed` resets separately under `TEST-PATTERN-002`. Omit in-place coverage when no such transition exists.
   - Import verification: Apply `TEST-PATTERN-002` per step. Check what the importer and Read can reconstruct, not just whether an importer is registered.
 - Rule: Decide each scenario separately. **Applicable** and uncovered: author it or report the demonstrated gap in review. **Already covered**: credit equivalent steps without duplication. **Not applicable**: identify the concrete reason and omit only that scenario. **Undetermined**: identify the missing fact; ask the developer before authoring that scenario, or disclose uncertainty in review without presuming a defect or an exception.
 - Rule: A missing optional fixture affects execution, not applicability. Keep the scenario and apply `TEST-WF-002A`. A skip is not a pass.
@@ -262,12 +262,13 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Do not repeat routine field checks alongside import verification. For a value under test that could be wrong in both states or is excluded from comparison, use a focused AzureRM `check.That(...).Key(...)` assertion at the phase that must establish the result.
 - Rule: When testing [standalone refresh][tests-refresh], verify the expected state at the same address after refresh with unchanged configuration, before another write can mask a failure. Distinguish retaining a creation-only value from reconstructing a recoverable value. For retention, establish the value before refresh too. Credit equivalent coverage; otherwise use a `RefreshState` step with a focused `Check` before applicable import verification. Do not add a refresh step by default or require one solely because a field is excluded from import or is `Optional` + `Computed`.
 - Rule: For an [Optional + Computed transition][schema-optional-computed], establish the intended outcome under `IMPL-SCHEMA-001`. Check the configured value and the expected result after omission: retention, reset, or absence. Do not infer it from the Create default or from import agreement. Distinguish an explicit clear from omission.
+- Rule: When a change introduces or materially changes a promised in-place reset of an `Optional` + `Computed` argument, author a [focused acceptance test][tests-update] unless equivalent coverage exists. Assert the effective default on initial omission, an explicit non-default value, a second distinct non-default value when supported, then the restored default after removing only that argument. Keep the ordinary existence, applicable import and no-replacement checks. Do not require a duplicate test or a reset for intentional retention.
 - Rule: To prove removal alone works, start from a distinguishable non-default value. Compare the generated configurations at the same address, keep prerequisites valid, and isolate removal from other changes that could trigger the write or mask the result. Check whether the plan actually reaches Update before crediting reset coverage.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [`reference-acceptance-testing.md`][reference-acceptance-testing] demonstrates the basic, update and requires-import sequences. [ApplyStep][apply-step] explains why it checks only existence. Requiring evidence for deviations is a toolkit safeguard.
   - The [runners][acceptance-runners] differ in whether they overwrite plan checks. The [vendored apply sequence][apply-sequence] checks the saved plan before apply and [plan emptiness after refresh][refresh-plan]. A [conditional replacement test][replacement-test] checks one direction; a [release-dependent test][release-test] distinguishes omission from addition.
-  - The [reset test][reset-test] checks the restored value in addition to import verification. For the applicable tier, [CustomizeDiff][customize-diff] plans the default and [Update][update] sends it. The schema flags do not supply that behavior.
+  - The [reset test][reset-test] checks each transition in addition to import verification. Compare its [omitted and explicit configurations][reset-configs]. For the applicable tier, [CustomizeDiff][customize-diff] plans the default and [Update][update] sends it. Requiring focused coverage for that behavior is a toolkit safeguard.
   - [ImportStepFor][import-step] enables verification and rejects data source addresses. The [vendored comparison][import-comparison] skips zero collection counts, removes ignored key prefixes and timeout attributes from both sides, then compares the remaining attributes.
   - The [apply check][refresh-apply-check] precedes the [conditional refresh-only apply][refresh-automatic]. [Import reads the current state][refresh-baseline], so it can agree with an already incorrect refresh. A [refresh step][refresh-check] passes refreshed state to `Check`.
   - Compare a [creation-only output test][refresh-output] with its [Read mapping][refresh-preservation]. A [provider helper][refresh-step] inserts refresh before import. Requiring an assertion that proves the specific refresh result is a toolkit safeguard, not a universal extra step.
@@ -484,6 +485,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [tests-runners]: ./testing-guidelines.instructions.md#tests-runners
 [tests-scenarios]: ./testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
+[tests-update]: ./testing-guidelines.instructions.md#tests-update
 [tests-write-only]: ./testing-guidelines.instructions.md#tests-write-only
 
 [acceptance-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L77
@@ -501,7 +503,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [choice-inputs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace_policy/r_schema.go#L14
 [choice-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace_policy/resource_test.go#L112
 [complete-first]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/communication/resources/email_communication_service/resource_test.go#L63
-[customize-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource.go#L95
+[customize-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource.go#L95-L119
 [deferred-teardown]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new.go#L68
 [duplicate-coverage-review]: https://github.com/hashicorp/terraform-provider-azurerm/pull/31957#discussion_r3116940446
 [ephemeral-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/4177a364b96bde2766b05d02f21cfe6b4d83317d/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go#L25
@@ -566,7 +568,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [refresh-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/orchestrated_virtual_machine_scale_set/resource_skuprofile_test.go#L17-L32
 [release-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/public_ip_prefix/resource_test.go#L291
 [replacement-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/recoveryservices/resources/recovery_services_vault/resource_test.go#L41
-[reset-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L266
+[reset-configs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L885-L954
+[reset-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L237-L278
 [running-the-tests]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/running-the-tests.md
 [scoped-duplicate]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace/resource_test.go#L157
 [secret-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/r_delete.go
@@ -578,7 +581,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [test-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/testcase.go#L27
 [typed-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/custom_ip_prefix/resource_test.go
 [untyped-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/resource_test.go
-[update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_update.go#L72
+[update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_update.go#L44-L89
 [validator-merge]: https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97
 [validator-review]: https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650
 [version-resolver]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/data.go#L197

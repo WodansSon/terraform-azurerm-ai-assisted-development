@@ -817,9 +817,12 @@ Under [IMPL-SCHEMA-017], first check a configuration with neither value. These T
 
 Both schemas accept `password` alone or `password_wo` with version `1`. Both reject two values, either half of the write-only pair alone and a configured version of `0`. If only a write-only input is supported and it is mandatory, both it and its version are `Required: true` instead. There is no choice group.
 
-**Switching back.** Removing `password_wo_version` can itself satisfy `HasChange("password_wo_version")`. In this Update excerpt `d` is the Plugin SDK resource data and the writable property is a `*string`. The ordinary branch has already mapped a newly configured `password`. A null write-only input leaves that assignment intact.
+**Switching sources and rotating.** For the required choice above, neither source accepts an empty password. These Update excerpts use `d` for the Plugin SDK resource data and `model` for the decoded plan. The request starts without a password. Switching to the write-only source removes the ordinary value. Switching back removes the version, so both change checks can run, but the null write-only value leaves the selected ordinary password intact.
 
 ```go
+if d.HasChange("password") && model.Password != "" {
+    properties.Password = pointer.To(model.Password)
+}
 if d.HasChange("password_wo_version") {
     value, err := pluginsdk.GetWriteOnly(d, "password_wo", cty.String)
     if err != nil {
@@ -830,6 +833,69 @@ if d.HasChange("password_wo_version") {
     }
 }
 ```
+
+Increment the version when rotating. Both `1` to `2` and `2` to `1` are changes. With the version fixed, changing only the write-only value does not schedule Update. A simultaneous tags edit can run Update with the new value available in raw configuration, but neither branch above sends it.
+
+**Removing a singleton.** Here `settings` is optional with `MaxItems: 1`. When present it requires `token_wo` and its version. This endpoint removes settings with an explicit flag and preserves an omitted token. The label can change independently. Removing the block can change the version even though `settings.0.token_wo` no longer exists:
+
+```go
+if len(model.Settings) == 0 {
+    if d.HasChange("settings") {
+        payload.RemoveSettings = pointer.To(true)
+    }
+} else {
+    if d.HasChange("settings.0.label") {
+        payload.Label = pointer.To(model.Settings[0].Label)
+    }
+    if d.HasChange("settings.0.token_wo_version") {
+        value, err := pluginsdk.GetWriteOnly(d, "settings.0.token_wo", cty.String)
+        if err != nil {
+            return err
+        }
+        if value.IsNull() {
+            return errors.New("`settings.0.token_wo` is required when `settings` is configured")
+        }
+        payload.Token = pointer.To(value.AsString())
+    }
+}
+```
+
+**Validation is not a write.** In a different resource, entering external mode requires a configured token. This check does not populate the request. The rotation path still checks the version independently.
+
+```go
+if d.HasChange("mode") && model.Mode == "External" {
+    value, err := pluginsdk.GetWriteOnly(d, "token_wo", cty.String)
+    if err != nil {
+        return err
+    }
+    if value.IsNull() {
+        return errors.New("`token_wo` is required when `mode` is `External`")
+    }
+}
+```
+
+**Required resubmission.** Suppose the binding API requires a token when changing targets and guarantees that `rotate: false` only verifies it, never replaces it. Here `token_wo` and its version are required. The target and rotation share a request. The explicit `false` survives serialization. A tags-only edit sends none of these fields:
+
+```go
+rotate := d.HasChange("token_wo_version")
+changeTarget := d.HasChange("target_id")
+if changeTarget {
+    payload.TargetId = pointer.To(model.TargetId)
+}
+if rotate || changeTarget {
+    value, err := pluginsdk.GetWriteOnly(d, "token_wo", cty.String)
+    if err != nil {
+        return err
+    }
+    if value.IsNull() {
+        return errors.New("`token_wo` is required for the binding")
+    }
+    payload.Token = pointer.To(value.AsString())
+    payload.Rotate = pointer.To(rotate)
+}
+```
+
+The absence of a token in a GET response establishes neither of those API guarantees.
 
 On Create there is no prior version to compare. On Read retain the configured version even if Azure cannot return it. See [rotation and source switching][tests-write-only] for the separate import comparison.
 
@@ -1039,7 +1105,7 @@ The action check accepts either replacement order and rejects an update or a rep
 
 ### Optional+Computed Field Testing
 
-**Omission on Create is not removal.** Suppose an existing importable resource requires only `name` and `sku_name`. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and accepts an explicit `Premium`. Both are meaningful choices. The following field illustrates `IMPL-SCHEMA-001`:
+**Omission on Create is not removal.** Suppose an importable resource requires only `name` and `sku_name`. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and also accepts `Enhanced` and `Premium`. The following field illustrates `IMPL-SCHEMA-001`:
 
 ```go
 "mode": {
@@ -1047,7 +1113,7 @@ The action check accepts either replacement order and rejects an update or a rep
     Optional: true,
     // NOTE: O+C The service selects a different default per tier.
     Computed:     true,
-    ValidateFunc: validation.StringInSlice([]string{"Standard", "Premium"}, false),
+    ValidateFunc: validation.StringInSlice([]string{"Standard", "Enhanced", "Premium"}, false),
 },
 ```
 
@@ -1058,7 +1124,39 @@ The action check accepts either replacement order and rejects an update or a rep
 | Stop managing the value | The plan retains `Premium`. With no other changes, Update does not run. | `Premium` while the remote setting is unchanged. |
 | Restore the tier default | On this existing resource, `CustomizeDiff` detects known omission on `Regional` and uses `SetNew` to plan `Standard`. Update sends `Standard` and Read returns it. | `Standard`, then an empty plan. |
 
-The [worked update test][tests-update] exercises the second case using the [helpers below][schema-helpers]. Without the plan change, a reset implemented only in Update would never run on removal alone. Changing another setting in the same step could hide that defect. An unknown expression is not omission (`IMPL-SCHEMA-013`).
+**Reset case only.** Call this helper from [CustomizeDiff][impl-diff] with the Plugin SDK diff (`metadata.ResourceDiff` in a typed callback). Here `sku_name` is required, known on the applicable path and replacement-only. The default is known for `Regional`. Leave Create, other tiers, explicit values and unknown expressions alone (`IMPL-SCHEMA-013`).
+
+```go
+func planModeReset(diff *pluginsdk.ResourceDiff) error {
+    if diff.Id() == "" {
+        return nil
+    }
+    raw := diff.GetRawConfig()
+    if !raw.IsKnown() || raw.IsNull() {
+        return nil
+    }
+    tier, mode := raw.GetAttr("sku_name"), raw.GetAttr("mode")
+    if !tier.IsKnown() || tier.IsNull() || tier.AsString() != "Regional" || !mode.IsKnown() || !mode.IsNull() {
+        return nil
+    }
+    if diff.Get("mode") != "Standard" {
+        if err := diff.SetNew("mode", "Standard"); err != nil {
+            return fmt.Errorf("planning reset of `mode`: %+v", err)
+        }
+    }
+    return nil
+}
+```
+
+In either case, after decoding the typed model and retrieving the writable properties, Update applies the effective change:
+
+```go
+if metadata.ResourceData.HasChange("mode") {
+    props.Mode = pointer.To(model.Mode)
+}
+```
+
+The [focused update test][tests-update] exercises the reset using the [helpers below][schema-helpers]. Without the plan change, a reset implemented only in Update would never run on removal alone. Changing another setting in the same step could hide that defect.
 
 For a different field, check the actual Read mapping. A missing key, an empty collection, and a returned default need different assertions. If the resource requires an explicit empty collection to clear a setting, test that input separately from omission.
 
@@ -1068,7 +1166,7 @@ For a different field, check the actual Read mapping. A missing key, an empty co
 
 ### Advanced Pattern Helpers
 
-`basic` and `updated` belong to the [mode example][schema-optional-computed]. The last two helpers illustrate a [different schema][schema-removal] that requires only `name`.
+`basic` and `withMode` belong to the [mode example][schema-optional-computed]. The last two helpers illustrate a [different schema][schema-removal] that requires only `name`.
 
 ```go
 func (r ResourceResource) basic(data acceptance.TestData) string {
@@ -1084,7 +1182,7 @@ resource "azurerm_resource" "test" {
 `, data.RandomInteger)
 }
 
-func (r ResourceResource) updated(data acceptance.TestData) string {
+func (r ResourceResource) withMode(data acceptance.TestData, mode string) string {
     return fmt.Sprintf(`
 provider "azurerm" {
   features {}
@@ -1093,9 +1191,9 @@ provider "azurerm" {
 resource "azurerm_resource" "test" {
   name     = "acctest-%d"
   sku_name = "Regional"
-  mode     = "Premium"
+  mode     = %q
 }
-`, data.RandomInteger)
+`, data.RandomInteger, mode)
 }
 
 func (r ResourceResource) withIrreversibleFeature(data acceptance.TestData) string {

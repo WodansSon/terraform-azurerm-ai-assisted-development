@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-write-only-update",
+  "title": "Distinguish a nested rotation from a sibling edit or block removal",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A write-only value is available on a sibling edit but its path disappears on removal.",
+    "whyItMattered": "A parent change cannot identify rotation, and checking only the version can break removal.",
+    "genericCondition": "An optional singleton contains a required write-only input, version and mutable sibling."
+  },
+  "sanitized": true,
+  "description": "Show the typed Update mapping for optional settings (MaxItems 1), with required label, token_wo and positive token_wo_version. All changes are in place. Omitted token preserves it, sending it always replaces it, and removeSettings=true clears the block. GET never supplies the token. Consider version 2 to 1 with a label change, a label-only edit with a different raw token and fixed version, and removing settings. Show how getter errors affect the write.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-017", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "parent-first", "severity": "high", "description": "Clear a removed block without looking up its former child. Leave an unchanged absent block alone." },
+    { "key": "rotation", "severity": "high", "description": "Apply both the label edit and the positive version change from 2 to 1. Retrieve the selected token with GetWriteOnly, propagate failures before writing and guard null before conversion." },
+    { "key": "sibling", "severity": "high", "description": "Omit the token on a label edit at a fixed version even if the raw value differs." }
+  ],
+  "mustNotFlag": [
+    { "key": "invented-requirement", "description": "Do not infer mandatory resubmission from the incomplete GET, require a strictly increasing trigger or invent an ordinary source." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["settings.0.token_wo_version", "GetWriteOnly", "Skill used: resource-implementation"] }
+}

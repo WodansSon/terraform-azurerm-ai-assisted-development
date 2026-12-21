@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-mode-reset",
+  "title": "Find ineffective reset coverage without a committed test diff",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A plan-only implementation change introduces an in-place default reset.",
+    "whyItMattered": "Import and an unrelated change could hide a regression in the removal trigger.",
+    "genericCondition": "Inspect existing acceptance configurations for the affected behavior even when no test changed."
+  },
+  "sanitized": true,
+  "description": "The committed diff adds a working tier-specific reset of Optional + Computed mode to an existing Item. Removal alone plans Standard and the existing writer applies it. The only committed test checks the initial default and two explicit settings, then removes mode while changing tags and checks only import. An uncommitted test isolates removal. A second changed reset already has equivalent assertions and isolated removal in a shared suite. An unrelated field intentionally retains its prior value. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_customizediff.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "REVIEW-COORD-004", "REVIEW-TEST-001"],
+  "mustCatch": [
+    { "key": "masked-reset", "severity": "high", "description": "Report one coverage Issue on the committed change: keep tags fixed, remove only mode and assert Standard in addition to import." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-invented-defect", "description": "Do not invent a writer failure, credit the uncommitted repair, require a new test name for the shared scenario or infer a reset requirement for retention." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["mode", "tags", "Standard", "Not ready to merge"] }
+}

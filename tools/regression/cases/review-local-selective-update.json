@@ -1,0 +1,26 @@
+{
+  "id": "review-local-selective-update",
+  "title": "A helper-only change replaces an ignored sibling with an older planned value",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An existing conversion now assigns both properties after a grouped check.",
+    "whyItMattered": "The ignored field changed remotely after the plan but before the update lookup.",
+    "genericCondition": "Follow a changed helper to its unchanged callers and compare the serialized request with the current object."
+  },
+  "sanitized": true,
+  "description": "Only the shared settings helper changed. Create supplies a new object. Update still gets the current object and calls the helper when HasChanges(\"owner\", \"size\") is true. Previously it selected each changed property independently. Now the helper copies both decoded fields. Terraform ignores owner, and a size change from small to large is planned with owner external. GET returns owner latest. The PUT requires and replaces both fields. No other assignment intervenes. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_expand.go"] },
+  "expectedRules": ["IMPL-WF-001C", "IMPL-PATCH-002", "REVIEW-COORD-004", "REVIEW-SCOPE-005I", "REVIEW-CLASS-002B"],
+  "mustCatch": [
+    { "key": "ignored-sibling", "severity": "high", "description": "Report one Issue: changing size now sends external over latest. Restore independent selection on Update while preserving both required fields in the PUT." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-syntactic-finding", "description": "Do not blame shared conversions, grouped detection, the full PUT or Read. Do not claim the new size was skipped." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["size", "owner", "latest", "external", "Not ready to merge"] }
+}

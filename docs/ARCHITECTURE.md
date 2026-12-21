@@ -422,10 +422,12 @@ terraform-azurerm-ai-assisted-development/
 │   ├── ARCHITECTURE.md
 │   ├── CODE_REVIEW_RULES.md
 │   ├── EXAMPLES.md
-│   └── TROUBLESHOOTING.md
+│   ├── TROUBLESHOOTING.md
+│   └── UPSTREAM_RECONCILIATION.md
 │
 ├── tools/
 │   ├── check-upstream-contributor-drift.ps1
+│   ├── Get-UpstreamDocumentChanges.ps1
 │   ├── Get-PRReady.ps1
 │   ├── LoggyPad.ps1
 │   ├── Test-LoggyPad.ps1
@@ -485,7 +487,7 @@ The current repository architecture includes deterministic validation and benchm
 - `tools/validate-architecture-layout.ps1`: fixed-width and border-padding validation for the System Architecture diagram.
 - `tools/validate-copied-markdown-links.ps1`: absolute HTTPS link validation for Markdown copied from the pull request template into pull request bodies.
 - `tools/validate-contracts.ps1`: contract structure and consumer wiring validation.
-- `tools/check-upstream-contributor-drift.ps1`: deterministic upstream contributor drift detection.
+- `tools/check-upstream-contributor-drift.ps1`: deterministic upstream contributor drift detection. Only `-ShowUpstreamChanges` invokes `tools/Get-UpstreamDocumentChanges.ps1` to compare hash-verified Git history with a pinned contributor snapshot. The maintenance skill explains the changes; [reconciliation](UPSTREAM_RECONCILIATION.md) is a separate decision.
 - `tools/regression/`: adjudicated benchmark cases, fixtures, expected examples, scoring, run hydration, and history snapshots for skill and contract regressions.
 - `docs/AI_REGRESSION_HARNESS.md`: the benchmark model and scoring philosophy behind the regression suite.
 

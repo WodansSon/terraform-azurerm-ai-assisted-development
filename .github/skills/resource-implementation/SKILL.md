@@ -138,7 +138,7 @@ Rules:
 
 - Schema design:
    - Apply `IMPL-SCHEMA-009A` to [new list or set choices][schema-collections]. Start with a list. Before using a set, establish what a list cannot represent and verify distinct membership through the actual set function. Preserve existing types during maintenance.
-   - Apply `IMPL-SCHEMA-001` before choosing `Optional` + `Computed`. Establish why it is needed and compare omission on Create with [removal from an existing resource][schema-optional-computed], including whether Update runs.
+   - Apply `IMPL-SCHEMA-001` before choosing `Optional` + `Computed`. Compare omission on Create with [removal from an existing resource][schema-optional-computed]. For a promised reset, verify the plan with prior state before implementing the write.
    - For [encryption and TLS][security-encryption], apply `IMPL-SCHEMA-001` to each setting. Compare the plan for an existing resource with the Create defaults before changing the schema.
    - For [location and data placement][security-residency], trace each configurable setting and computed result separately under `IMPL-SCHEMA-001`. Check changes that leave the deployment location unchanged.
    - For [compliance controls][security-compliance-checks], identify the configurable inputs, conditional prerequisites, and scope of any returned assessment under `IMPL-SCHEMA-001`.
@@ -153,9 +153,10 @@ Rules:
    - For [optional blocks][schema-capabilities], apply `IMPL-SCHEMA-010` at each level. Check resulting combinations under `IMPL-SCHEMA-001` even when only a parent or tier changes.
    - For [next-major property renames][schema-feature-flags], trace each supported name through schema, writes, and refreshed state in both modes under `IMPL-SCHEMA-019`. Select compatibility coverage under `TEST-PATTERN-014`.
    - For [sensitive fields][schema-sensitive], apply `IMPL-SCHEMA-017` to inputs and returned values separately. Check what is displayed, what persists, and whether a write-only alternative is applicable.
-   - Before adding a [write-only alternative][schema-write-only], check whether each mode permits omitting both sources. Trace the selected value and trigger through Create, each supported switch, rotation and Read. Plan the applicable acceptance coverage under `TEST-PATTERN-017`.
+   - For [write-only inputs][schema-write-only], check whether each mode permits omission. Trace the selected source and version through Create, rotation, each supported switch and Read. Compare a fixed-version sibling edit with removal of the containing block. Verify why any request needs the value without a rotation and what the API does with it. Plan the applicable acceptance coverage under `TEST-PATTERN-017`.
    - Compare [SDK values and configurable choices][schema-enums] under `IMPL-SCHEMA-004`, even without a default. Apply `IMPL-SCHEMA-008` to [default mappings][schema-none]. Trace omission, explicit choices and removal through requests and refreshed state. Preserve existing inputs during maintenance and migration.
    - Before choosing validation, `ForceNew` or Update, apply `IMPL-SCHEMA-020` to each affected managed argument. Compare Create with [both transition directions][impl-replacement] and select a callback that can inspect the required inputs.
+   - Check [Update support][impl-update-support] across the resource when adding the first or removing the last in-place transition. For new typed implementations, match the interface assertion under `IMPL-WF-001A` to the concrete value or pointer returned by `Resources()`.
    - For `CustomizeDiff`, diff suppression and their helpers, follow `IMPL-SCHEMA-013` from each caller to the [raw value][azure-unknown-values] it reads. Verify the receiver, permitted access path, lookup diagnostics and guards, including after moving a check.
    - Trace each ARM ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers][impl-ids] separately, including nested properties and scopes. Verify mixed static casing and malformed responses through the final state, identity or request.
 
@@ -170,7 +171,12 @@ Rules:
    - Apply `IMPL-WF-010` to [paged and streamed results][perf-memory]. Trace the final item, later errors, and any deferred requests through the client and iterator. Check what remains in memory before recommending an optimization.
 
 - Update requests:
-   - Start with the [typed PUT example][impl-typed-crud]. Apply `IMPL-PATCH-002` before choosing an update method, including any follow-up update after Create.
+   - For new ordinary typed managed resources and explicit Typed SDK conversions, trace [Update inputs][impl-update-inputs] under `IMPL-WF-001C` through the active decoder to each changed value. Reuse a shared or partial model where appropriate. Verify that errors stop Update and distinguish transition checks and field-specific reads from ordinary assignments.
+   - Compare Create and Update with the [typed PUT example][impl-typed-crud]. Under `IMPL-PATCH-002`, separate lifecycle decisions before reusing mappings or client operations. Check the method for each request, including any follow-up update after Create.
+   - For [grouped changes][impl-update-changes], trace which planned change permits each assignment. Compare a single change with an ignored sibling whose remote value is newer.
+   - For [changes in the same plan][impl-update-sequence], trace what each branch completes and what remains. Check switches, prerequisite failures and the values sent by later writes against `IMPL-PATCH-002` and `IMPL-WF-009`.
+   - Trace [zero and empty inputs][impl-update-values] through validation, the effective change, mapping and serialization. Compare removal alone with an unrelated edit while the field remains omitted.
+   - Before [building the request][impl-update-payload], distinguish required remote values from required request structures. Check incomplete GET handling and compare the serialized payload for a new optional block and an unrelated edit.
    - For a [PATCH exception][azure-patch], document why PUT cannot work above the request. Check the serialized removal and unchanged cases under `IMPL-PATCH-001` and `IMPL-PATCH-002`.
 
 - Error handling:
@@ -191,6 +197,7 @@ Rules:
    - For an existing or requested sequence or a verified shared Azure limit, locate the [suite owner][tests-sequential] under `TEST-WF-008` before placing tests or generating identity coverage.
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage][tests-unit]. Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
    - For a changed replacement decision, identify the triggering transition and select [plan action coverage][tests-replacement] under `TEST-PATTERN-002`.
+   - Route new or materially changed `Optional` + `Computed` resets to `acceptance-testing` for [focused coverage][tests-update] under `TEST-PATTERN-002`, including during maintenance.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
    - Under `IMPL-TEST-003`, identify whether the change adds a provider setting, changes its effect or reuses it unchanged. Apply `TEST-PATTERN-011` to the affected behavior and existing coverage.
    - For acceptance-test-specific guidance, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
@@ -334,6 +341,12 @@ When asked to implement something, provide:
 [impl-resource-package]: ../../instructions/implementation-guide.instructions.md#impl-resource-package
 [impl-state-writes]: ../../instructions/implementation-guide.instructions.md#impl-state-writes
 [impl-typed-crud]: ../../instructions/implementation-guide.instructions.md#impl-typed-crud
+[impl-update-changes]: ../../instructions/implementation-guide.instructions.md#impl-update-changes
+[impl-update-inputs]: ../../instructions/implementation-guide.instructions.md#impl-update-inputs
+[impl-update-payload]: ../../instructions/implementation-guide.instructions.md#impl-update-payload
+[impl-update-sequence]: ../../instructions/implementation-guide.instructions.md#impl-update-sequence
+[impl-update-support]: ../../instructions/implementation-guide.instructions.md#impl-update-support
+[impl-update-values]: ../../instructions/implementation-guide.instructions.md#impl-update-values
 [impl-variants]: ../../instructions/implementation-guide.instructions.md#impl-variants
 [implementation-targets]: #implementation-targets
 [migration-matrix]: ../../instructions/migration-guide.instructions.md#migration-matrix
@@ -366,6 +379,7 @@ When asked to implement something, provide:
 [tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling
 [tests-sequential]: ../../instructions/testing-guidelines.instructions.md#tests-sequential
 [tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit
+[tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update
 [troubleshoot-provider]: ../../instructions/troubleshooting-decision-trees.instructions.md#troubleshoot-provider
 
 <!-- RESOURCE-IMPLEMENTATION-SKILL-EOF -->

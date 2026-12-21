@@ -2,10 +2,18 @@ param(
     [string] $ManifestPath = "tools/config/upstream-contributor.json",
     [ValidateSet("Text", "Json")]
     [string] $OutputFormat = "Text",
-    [switch] $FailOnDrift
+    [switch] $FailOnDrift,
+    [Alias('show-upstream-changes')]
+    [switch] $ShowUpstreamChanges,
+    [string] $ProviderPath = (Join-Path $PSScriptRoot '../../terraform-provider-azurerm'),
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string] $Revision
 )
 
 $ErrorActionPreference = "Stop"
+if (!$ShowUpstreamChanges -and ($Revision -or $PSBoundParameters.ContainsKey('ProviderPath'))) {
+    throw 'Use -ShowUpstreamChanges with -Revision or -ProviderPath.'
+}
 $comparisonMode = "deterministic-source-drift-and-explicit-reference-discovery"
 $resolvedManifestPath = if ([System.IO.Path]::IsPathRooted($ManifestPath)) {
     $ManifestPath
@@ -149,15 +157,7 @@ function Convert-ToCanonicalUpstreamTopicUrl {
     return $null
 }
 
-function Get-UpstreamTopicPaths {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string] $ContentsApiUrl
-    )
-
-    $pendingUrls = [System.Collections.Generic.Queue[string]]::new()
-    $pendingUrls.Enqueue($ContentsApiUrl)
-    $topicPaths = @()
+function Get-GitHubHeaders {
     $headers = @{ Accept = "application/vnd.github+json"; "User-Agent" = "terraform-azurerm-ai-toolkit-drift-checker" }
     $token = if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) {
         $env:GITHUB_TOKEN
@@ -169,7 +169,161 @@ function Get-UpstreamTopicPaths {
     if (-not [string]::IsNullOrWhiteSpace($token)) {
         $headers.Authorization = "Bearer $token"
     }
+    return $headers
+}
 
+function Format-ContributorSummary {
+    param([object[]]$Windows, [object[]]$History, [int]$IncompleteCount)
+
+    '### Upstream Comparison Windows:'
+    ''
+    $extraHeader = if ($IncompleteCount) { ' Incomplete |' }
+    $extraRule = if ($IncompleteCount) { ' ---: |' }
+    "| Recorded Baseline | Revision | Documents | Changed | Unchanged |$extraHeader"
+    "| --- | --- | ---: | ---: | ---: |$extraRule"
+    $total = 0
+    $totalChanged = 0
+    $totalUnchanged = 0
+    foreach ($window in $Windows) {
+        $baseline = if ($window.Group[0].baselineSha256) { $window.Group[0].baseline }
+        $date = if ($baseline) { ([DateTimeOffset]$baseline.recordedAt).UtcDateTime.ToString('yyyy-MM-dd') } else { 'No baseline' }
+        $revision = if ($baseline) { '`{0}`' -f $baseline.revision.Substring(0, 10) } else { '-' }
+        $failed = @($window.Group | Where-Object error).Count
+        $unchanged = @($window.Group | Where-Object { !$_.error -and $_.status -eq 'unchanged' }).Count
+        $changed = $window.Count - $unchanged - $failed
+        $extra = if ($IncompleteCount) { " $failed |" }
+        "| $date | $revision | $($window.Count) | $changed | $unchanged |$extra"
+        $total += $window.Count
+        $totalChanged += $changed
+        $totalUnchanged += $unchanged
+    }
+    $extra = if ($IncompleteCount) { " **$IncompleteCount** |" }
+    "| **Total** | | **$total** | **$totalChanged** | **$totalUnchanged** |$extra"
+    ''
+    '### Upstream Activity:'
+    ''
+    '| Commits | Modifications | Added | Renamed | Removed | Incomplete |'
+    '| ---: | ---: | ---: | ---: | ---: | ---: |'
+    $commits = @($History | Select-Object -ExpandProperty revision -Unique).Count
+    $modified = @($History | Where-Object status -eq 'modified').Count
+    $added = @($History | Where-Object status -eq 'added').Count
+    $renamed = @($History | Where-Object status -eq 'renamed').Count
+    $removed = @($History | Where-Object status -eq 'removed').Count
+    "| $commits | $modified | $added | $renamed | $removed | $IncompleteCount |"
+}
+
+function Get-ContributorHistory {
+    param([object[]]$Documents, [object]$CatalogBaseline)
+
+    $api = 'https://api.github.com/repos/hashicorp/terraform-provider-azurerm/commits'
+    $headers = Get-GitHubHeaders
+    $starts = @{}
+    $paths = [hashtable]::new([StringComparer]::Ordinal)
+    foreach ($doc in $Documents) { $paths[$doc.path] = $doc.baseline.revision }
+
+    # A reviewed main commit need not itself touch contributing. Locate the last
+    # contributor commit included in each snapshot, not a date-based approximation.
+    foreach ($baseline in @($CatalogBaseline) + @($Documents.baseline)) {
+        $sha = $baseline.revision
+        if (!$sha -or $sha -cnotmatch '^[0-9a-f]{40}$' -or !$baseline.recordedAt) {
+            throw 'Each comparison baseline requires a full upstream revision and recordedAt timestamp.'
+        }
+        if ($baseline.reviewedAt -and [DateTimeOffset]$baseline.reviewedAt -gt [DateTimeOffset]$baseline.recordedAt) {
+            throw "Review date is later than the recorded baseline for $sha"
+        }
+        if ($starts.ContainsKey($sha)) { continue }
+        $tip = Invoke-RestMethod -Headers $headers -Uri "${api}?sha=$sha&path=contributing&per_page=1"
+        if (!$tip -or !$tip[0].sha) { throw "Cannot find contributor history at baseline $sha" }
+        $starts[$sha] = $tip[0].sha
+    }
+
+    $page = 1
+    while ($starts.Count) {
+        $commits = Invoke-RestMethod -Headers $headers -Uri "${api}?sha=$Revision&path=contributing&per_page=100&page=$page"
+        if (!$commits.Count) {
+            throw "Cannot establish contributor history from $($starts.Keys -join ', ') to $Revision. Check baseline ancestry."
+        }
+        foreach ($item in $commits) {
+            $sha = $item.sha
+            foreach ($start in @($starts.Keys)) {
+                if ($starts[$start] -eq $sha) { $starts.Remove($start) }
+            }
+            if (!$starts.Count) { break }
+
+            $files = @(Get-ContributorCommitFiles $item $api $headers)
+            foreach ($file in $files) {
+                $path = $file.filename
+                $old = $file.previous_filename
+                if ($path -notmatch '^contributing/(README|topics/.+)\.md$' -and
+                    $old -notmatch '^contributing/(README|topics/.+)\.md$') { continue }
+                $start = $paths[$old ?? $path] ?? $paths[$path] ?? $CatalogBaseline.revision
+                $inDocumentWindow = $starts.ContainsKey($start)
+                $inCatalogWindow = $starts.ContainsKey($CatalogBaseline.revision) -and $file.status -in 'added','removed','renamed'
+                if (!$inDocumentWindow -and !$inCatalogWindow) { continue }
+                [pscustomobject]@{
+                    revision = $sha
+                    committedAt = $item.commit.committer.date
+                    path = $path
+                    previousPath = $old
+                    status = $file.status
+                    baselineRevision = if ($inDocumentWindow) { $start } else { $CatalogBaseline.revision }
+                    catalogOnly = !$inDocumentWindow
+                }
+            }
+        }
+        $page++
+    }
+}
+
+function Get-ContributorCommitFiles {
+    param($Item, [string]$Api, [hashtable]$Headers)
+
+    $sha = $Item.sha
+    $parent = $Item.parents[0].sha
+    if (Test-Path -LiteralPath $ProviderPath -PathType Container) {
+        git --no-pager --no-lazy-fetch -C $ProviderPath cat-file -e "$sha^{commit}" 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $rows = git --no-pager --no-lazy-fetch -C $ProviderPath -c core.quotePath=false diff-tree -r --name-status --find-renames $parent $sha -- contributing
+            if ($LASTEXITCODE) { throw "Cannot inspect contributor changes at $sha" }
+            foreach ($row in $rows) {
+                $parts = $row -split "`t"
+                $status = switch ($parts[0][0]) {
+                    'A' { 'added' }
+                    'D' { 'removed' }
+                    'R' { 'renamed' }
+                    'M' { 'modified' }
+                    default { throw "Unexpected contributor change at ${sha}: $row" }
+                }
+                [pscustomobject]@{
+                    filename = $parts[-1]
+                    previous_filename = if ($status -eq 'renamed') { $parts[1] }
+                    status = $status
+                }
+            }
+            return
+        }
+    }
+
+    # A local clone may predate the pinned upstream tip. Never fetch into it.
+    $page = 1
+    do {
+        $detail = Invoke-RestMethod -Headers $Headers -Uri "$Api/${sha}?per_page=100&page=$page" -ResponseHeadersVariable response
+        if ($detail.sha -ne $sha -or !$detail.files) { throw "Incomplete upstream file list at $sha" }
+        $detail.files
+        $page++
+    } while ($response.Link -match 'rel="next"')
+}
+
+function Get-UpstreamTopicPaths {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $ContentsApiUrl
+    )
+
+    $pendingUrls = [System.Collections.Generic.Queue[string]]::new()
+    $pendingUrls.Enqueue($ContentsApiUrl)
+    $topicPaths = @()
+    $headers = Get-GitHubHeaders
     while ($pendingUrls.Count -gt 0) {
         $response = Invoke-RestMethod -Uri $pendingUrls.Dequeue() -Headers $headers
         $entries = @($response)
@@ -189,7 +343,7 @@ function Get-UpstreamTopicPaths {
         }
     }
 
-    $topicPaths | Sort-Object -Unique
+    $topicPaths | Sort-Object -Unique -CaseSensitive:$ShowUpstreamChanges
 }
 
 function Get-TrackedTopicMetadata {
@@ -343,10 +497,17 @@ function Get-SourceDriftResults {
     $results = @()
 
     foreach ($source in $Sources) {
+        if ($ShowUpstreamChanges -and $source.removed) {
+            $source
+            continue
+        }
         try {
             $content = (Invoke-WebRequest -UseBasicParsing -Uri $source.rawUrl).Content
             $bytes = [System.Text.Encoding]::UTF8.GetBytes($content)
             $currentHash = [System.BitConverter]::ToString([System.Security.Cryptography.SHA256]::HashData($bytes)).Replace('-', '').ToLowerInvariant()
+            if ($ShowUpstreamChanges -and $currentHash -ne $source.baselineSha256) {
+                $currentDocuments[$source.rawUrl] = $content
+            }
 
             $results += [pscustomobject]@{
                 id = $source.id
@@ -380,7 +541,20 @@ function Get-SourceDriftResults {
 }
 
 $stageStarted = Start-DriftStage -Name "discover-upstream-topics"
-$upstreamTopicPaths = Get-UpstreamTopicPaths -ContentsApiUrl $manifest.catalog.topicContentsApiUrl
+$catalogUrl = $manifest.catalog.topicContentsApiUrl
+if ($ShowUpstreamChanges) {
+    $checkedAt = [DateTimeOffset]::UtcNow.ToString('o')
+    $ref = if ($Revision) { $Revision } else { 'main' }
+    $commit = Invoke-RestMethod -Uri "https://api.github.com/repos/hashicorp/terraform-provider-azurerm/commits/$ref" -Headers (Get-GitHubHeaders)
+    if ($commit.sha -notmatch '^[0-9a-f]{40}$' -or ($Revision -and $Revision -ne $commit.sha) -or
+        !$commit.commit.committer.date -or $catalogUrl -notmatch '\?ref=main$' -or $manifest.catalog.topicBaseRawUrlPrefix -notmatch '/main/contributing/$') {
+        throw 'Cannot pin the upstream contributor catalog and source URLs to one revision.'
+    }
+    $Revision = $commit.sha
+    $committedAt = ([DateTimeOffset]$commit.commit.committer.date).ToUniversalTime().ToString('o')
+    $catalogUrl = $catalogUrl.Replace('?ref=main', "?ref=$Revision")
+}
+$upstreamTopicPaths = @(Get-UpstreamTopicPaths -ContentsApiUrl $catalogUrl)
 Complete-DriftStage -Name "discover-upstream-topics" -Started $stageStarted
 
 $stageStarted = Start-DriftStage -Name "scan-local-guidance"
@@ -501,7 +675,34 @@ $ruleIssuesByFile = @($ruleIssues | Group-Object file | Sort-Object Name | ForEa
 Complete-DriftStage -Name "evaluate-catalog-and-rules" -Started $stageStarted
 
 $stageStarted = Start-DriftStage -Name "fetch-and-map-tracked-sources"
-$sourceResults = Get-SourceDriftResults -Sources @($manifest.sources) | ForEach-Object {
+$sources = @($manifest.sources)
+if ($ShowUpstreamChanges) {
+    $currentDocuments = [hashtable]::new([StringComparer]::Ordinal)
+    $baselines = [hashtable]::new([StringComparer]::Ordinal)
+    $rawRoot = $manifest.catalog.topicBaseRawUrlPrefix
+    $pinnedRoot = $rawRoot.Replace('/main/', "/$Revision/")
+    $sources = @(
+        foreach ($source in $manifest.sources) {
+            if (!$source.rawUrl.StartsWith($rawRoot, [StringComparison]::Ordinal)) { continue }
+            $relative = $source.rawUrl.Substring($rawRoot.Length)
+            $baselines["$pinnedRoot$relative"] = $source.baseline ?? $manifest.catalog.baseline
+            $removed = $relative.StartsWith('topics/') -and $upstreamTopicPaths -cnotcontains "$contributorTreeUrl/$relative"
+            [pscustomobject]@{
+                id = $source.id
+                rawUrl = "$pinnedRoot$relative"
+                baselineSha256 = $source.baselineSha256
+                removed = $removed
+                status = if ($removed) { 'removed' }
+            }
+        }
+        foreach ($topic in $upstreamTopicPaths) {
+            if ($trackedTopicPaths -ccontains $topic) { continue }
+            $relative = $topic.Substring($contributorTreeUrl.Length + 1)
+            [pscustomobject]@{ rawUrl = "$pinnedRoot$relative"; removed = $false }
+        }
+    )
+}
+$sourceResults = Get-SourceDriftResults -Sources $sources | ForEach-Object {
     $source = $_
     $topicPath = $null
     if ($source.rawUrl -match '/contributing/topics/(.+\.md)$') {
@@ -557,6 +758,85 @@ $sourceResults = Get-SourceDriftResults -Sources @($manifest.sources) | ForEach-
     }
 }
 Complete-DriftStage -Name "fetch-and-map-tracked-sources" -Started $stageStarted
+
+if ($ShowUpstreamChanges) {
+    $documents = @(foreach ($source in $sourceResults) {
+        [pscustomobject]@{
+            path = 'contributing/' + $source.rawUrl.Substring($pinnedRoot.Length)
+            status = $source.status
+            baseline = $baselines[$source.rawUrl] ?? $manifest.catalog.baseline
+            baselineSha256 = $source.baselineSha256
+            currentSha256 = $source.currentSha256
+            content = $currentDocuments[$source.rawUrl]
+            files = @($source.dynamicReferencedFiles | Where-Object { $_ })
+            rules = @($source.dynamicReferencedRules | Where-Object { $_ })
+            error = $source.error
+        }
+    })
+    $changes = @(& (Join-Path $PSScriptRoot 'Get-UpstreamDocumentChanges.ps1') -Documents $documents -ProviderPath $ProviderPath)
+    $history = @(Get-ContributorHistory -Documents $documents -CatalogBaseline $manifest.catalog.baseline)
+    $incomplete = @($changes | Where-Object error)
+    # Net changes already pair exact moves and include failed baseline checks, even for matching hashes.
+    $unchanged = @($documents | Where-Object { $_.status -eq 'unchanged' -and $_.path -cnotin $incomplete.path })
+    $windows = @(($unchanged + $changes) | Group-Object `
+        { if ($_.baselineSha256) { $_.baseline.recordedAt } },
+        { if ($_.baselineSha256) { $_.baseline.revision } },
+        { if ($_.baselineSha256) { $_.baseline.reviewedAt } })
+    $summary = @(Format-ContributorSummary $windows $history $incomplete.Count)
+    if ($OutputFormat -eq 'Json') {
+        [pscustomobject]@{
+            revision = $Revision
+            committedAt = $committedAt
+            checkedAt = $checkedAt
+            summaryMarkdown = $summary -join "`n"
+            catalogBaseline = $manifest.catalog.baseline
+            documentBaselines = @($documents | Where-Object baselineSha256 | Select-Object path, baseline, baselineSha256)
+            history = $history
+            checkedCount = $sources.Count
+            unchangedCount = $unchanged.Count
+            incompleteCount = $incomplete.Count
+            changes = $changes
+        } | ConvertTo-Json -Depth 8
+    }
+    else {
+        Write-Output "Contributor documents at $Revision (compared with toolkit baselines)"
+        Write-Output "Checked: $checkedAt; upstream commit: $committedAt"
+        Write-Output ''
+        Write-Output $summary
+        Write-Output ''
+        Write-Output "Catalog baseline: $($manifest.catalog.baseline.revision)"
+        foreach ($group in $windows) {
+            $baseline = $group.Group[0].baseline
+            if ($group.Group[0].baselineSha256) {
+                Write-Output "Baseline $($baseline.revision); recorded: $($baseline.recordedAt); reviewed: $($baseline.reviewedAt ?? 'unknown')"
+            }
+            else { Write-Output 'No recorded baseline:' }
+            Write-Output "  $($group.Group.path -join ', ')"
+        }
+        Write-Output "Checked: $($sources.Count); unchanged: $($unchanged.Count); incomplete: $($incomplete.Count)"
+        Write-Output 'Contributor history (newest first):'
+        foreach ($event in $history) {
+            $from = if ($event.previousPath) { "$($event.previousPath) -> " }
+            $scope = if ($event.catalogOnly) { '; catalog only' }
+            Write-Output "  $($event.committedAt) $($event.revision) [$($event.status)$scope] $from$($event.path)"
+        }
+        Write-Output 'Net document changes:'
+        foreach ($change in $changes) {
+            Write-Output "`n[$($change.status)] $($change.path)"
+            if ($change.previousPath) { Write-Output "  From: $($change.previousPath)" }
+            if ($change.error) { Write-Output "  Incomplete: $($change.error)" }
+            if ($change.files) { Write-Output "  Files: $($change.files -join ', ')" }
+            if ($change.rules) { Write-Output "  Rules: $($change.rules.ruleId -join ', ')" }
+            foreach ($hunk in $change.hunks) {
+                Write-Output "  $($hunk.sections -join ' / ')"
+                Write-Output $hunk.diff
+            }
+        }
+    }
+    if ($incomplete.Count) { exit 1 }
+    if ($FailOnDrift -and $changes.Count) { exit 2 }
+    exit 0
+}
 
 $changed = @($sourceResults | Where-Object { $_.status -eq "changed" })
 $failed = @($sourceResults | Where-Object { $_.status -eq "fetch-failed" })

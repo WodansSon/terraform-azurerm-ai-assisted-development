@@ -139,7 +139,7 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 - For ordinary managed-resource lifecycle tests, trace each apply and its following steps under `TEST-PATTERN-002`:
    - Inspect helpers before adding [existence and import checks][tests-round-trip]. Distinguish a duplicate-create test from an import round trip.
    - For a [standalone refresh regression][tests-refresh], identify which state each assertion sees. Check the result after refresh and before a later write, separately from what fresh import can recover.
-   - For an [update and removal][tests-update], compare the generated configurations and trace removal alone through the plan, any write, and Read before selecting field assertions.
+   - Identify new or materially changed `Optional` + `Computed` resets, including on existing resources. Under `TEST-PATTERN-002`, locate equivalent steps or generate the [focused reset test][tests-update]. Compare the generated configurations and trace removal alone through the plan, write and Read. Select the expected value for each step, distinguishing intentional retention and explicit clears.
    - For [replacement checks][tests-replacement], compare the configurations and verify the runner preserves the intended action check at the tested address.
    - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
 

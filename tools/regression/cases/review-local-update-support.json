@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-support",
+  "title": "Registering a value drops a pointer-only Update despite passing schema validation",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only the service registration changed from pointer to value.",
+    "whyItMattered": "The pointer assertion still compiles and the only mutable argument is Optional plus Computed.",
+    "genericCondition": "Compare the registered method set with an explicit in-place plan, not only omission or schema validation."
+  },
+  "sanitized": true,
+  "description": "The local registration diff changes &item.Resource{} to item.Resource{}. Base methods use value receivers. Only *Resource implements Update, and var _ sdk.ResourceWithUpdate = (*Resource)(nil) still compiles. The typed wrapper installs Update only if the registered instance implements that interface. The immutable name and Optional + Computed mode pass the checkout's validation without Update. Omission retains Standard but explicitly configuring Premium plans a supported in-place change. Apply rejects an in-place plan without Update. An existing registered sibling has a working value-receiver Update without an explicit interface assertion. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-SCHEMA-020", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005J"],
+  "mustCatch": [
+    { "key": "lost-callback", "severity": "high", "description": "Report one Issue on the registration: the value drops Update, so a Standard to Premium plan fails at apply. Restore the pointer registration." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-controls", "description": "Do not require replacement, claim omission requires a reset, flag the sibling's missing assertion or duplicate the lost operation as a second finding." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["&item.Resource{}", "Premium", "Update", "Not ready to merge"] }
+}

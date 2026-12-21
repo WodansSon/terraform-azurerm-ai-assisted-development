@@ -1,0 +1,27 @@
+{
+  "id": "review-local-write-only-update",
+  "title": "Catch unintended rotation and a failed nested removal, not a validation read",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared expander uses the parent change as a rotation gate.",
+    "whyItMattered": "The getter succeeds on unrelated edits and fails on a removed child.",
+    "genericCondition": "Trace the getter result to the actual write or failure before classifying it."
+  },
+  "sanitized": true,
+  "description": "The local Update change calls a shared helper whenever optional singleton settings changes. The helper first calls GetWriteOnly for settings.0.token_wo and propagates errors, then checks whether to remove the block. Removal drops the path and the SDK returns a lookup error. When present the block requires a positive token_wo_version and token_wo. The helper always serializes the configured token, even for a label change alone with a fixed version and newly supplied token. The endpoint replaces any supplied token and preserves an omitted token. A separate top-level write-only input is read for validation, but reaches its request only when its own version changes. All supported scenarios have adequate acceptance coverage. Linter unavailable. Other checks satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-017", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "unrelated-rotation", "severity": "high", "description": "Report a blocking unintended token replacement on a label edit. Gate the assignment by the effective child version change." },
+    { "key": "removed-path", "severity": "high", "description": "Report the blocked removal independently. Handle the absent block before reading its former child, not by swallowing errors." }
+  ],
+  "mustNotFlag": [
+    { "key": "validation-only", "description": "The other getter validates input without unconditionally transmitting it." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["settings.0.token_wo", "Not ready to merge"] }
+}

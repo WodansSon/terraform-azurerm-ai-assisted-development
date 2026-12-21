@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-update-sequence",
+  "title": "Carry a completed resize through a second full write",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two mutable settings share a PUT that accepts only one changed property per request.",
+    "whyItMattered": "Reusing the original snapshot for the second PUT would reverse a successful resize.",
+    "genericCondition": "Apply every effective change in the verified order and preserve prior results."
+  },
+  "sanitized": true,
+  "description": "Implement a typed Item Update. The checked GET returns size small and enabled true, the complete writable object. The plan requests large and false. Both fields are independently mutable. PUT requires both fields but accepts only one changed value at a time. For a combined change, resize must finish first. It stores the requested size unchanged and preserves enabled. Both operations use CreateOrUpdateThenPoll. There are no other mutable fields.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-PATCH-002", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "ordered-writes", "severity": "high", "description": "Wait for large and true, then send large and false. Do not rebuild the second request from small and true." },
+    { "key": "individual-and-error-paths", "severity": "high", "description": "Issue only the applicable request for either single change. Return each error and stop dependent work on resize failure." }
+  ],
+  "mustNotFlag": [
+    { "key": "sufficient-result", "description": "Do not require another GET after a successful resize, combine incompatible changes or prescribe PATCH." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["large", "true", "false", "CreateOrUpdateThenPoll", "Skill used: resource-implementation"] }
+}

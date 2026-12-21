@@ -1,0 +1,27 @@
+{
+  "id": "review-local-update-values",
+  "title": "Separate a missing reset plan from discarded zero values",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The local change moves a default reset into Update and adds a positive-only assignment.",
+    "whyItMattered": "An omitted computed value does not trigger Update, while a supported zero does.",
+    "genericCondition": "Distinguish a plan that never changes from a request that drops a valid change."
+  },
+  "sanitized": true,
+  "description": "The local change removes the only plan reset for Optional + Computed mode. Removing Premium alone must restore Standard, but the plan now retains Premium. A new raw-null check resets mode only when another change invokes Update. Existing focused tests already assert the default, two explicit values and isolated reset. Separately, retry_limit accepts 0 and plans 7 to 0, but Update now assigns only when positive, so PUT sends the retrieved 7. A different field excludes zero by validation. An omitted computed list intentionally retains its members and [] clears it. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_customizediff.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-PATCH-002", "REVIEW-SCOPE-005I", "REVIEW-TEST-001"],
+  "mustCatch": [
+    { "key": "reset-never-plans", "severity": "high", "description": "Report the lost plan transition and explain why Update-only handling cannot restore the default on removal alone." },
+    { "key": "discarded-zero", "severity": "high", "description": "Report the independently dropped retry_limit change. Send 0 on the actual planned change." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-controls", "description": "Do not flag the positive-only field, intentional list retention or missing tests. Do not split one mode defect across phases." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Premium", "Standard", "retry_limit", "Not ready to merge"] }
+}

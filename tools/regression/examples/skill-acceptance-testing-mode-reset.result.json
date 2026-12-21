@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-acceptance-testing-mode-reset",
+  "runId": "sample-acceptance-mode-reset-001",
+  "timestampUtc": "2026-12-21T09:18:00Z",
+  "task": "acceptance-testing",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["focused-transitions", "lifecycle-checks"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: use ResourceTest at one address with basic, Enhanced, Premium, basic. Assert mode with HasValue for Standard, Enhanced, Premium and Standard. Only mode changes. Include ExistsInAzure and ImportStep for each apply. Keep existing list behavior.\nSkill used: acceptance-testing"
+}

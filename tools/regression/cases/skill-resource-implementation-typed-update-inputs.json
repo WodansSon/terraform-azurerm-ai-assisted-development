@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-typed-update-inputs",
+  "title": "Use a decoded Update model alongside transition and raw block reads",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new typed item needs planned values, the previous tier and a raw identity block.",
+    "whyItMattered": "The previous tier is not the value to write and the existing expander cannot consume the decoded block.",
+    "genericCondition": "Decode ordinary Update values and use direct access only for information the model cannot supply."
+  },
+  "sanitized": true,
+  "description": "Implement Update inputs for a new ordinary typed item. ModelObject returns a tagged model pointer and Create already decodes it. The only mutable inputs are tier, enabled and identity. Only Basic to Premium needs a prerequisite check before writing. The existing identity expander requires a raw Plugin SDK list. The GET and PUT are wired, the payload starts from GET, and enabled is a *bool. All three fields can change together.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-WF-001C", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "use-update-values", "severity": "high", "description": "Decode by pointer in the Update path, propagate failure immediately and use the decoded tier and enabled, including false, for their independent changes." },
+    { "key": "transition", "severity": "high", "description": "Use the old tier from GetChange to check only the specified transition and stop on prerequisite failure." },
+    { "key": "raw-block", "severity": "high", "description": "On identity change pass the raw list to the existing expander and propagate errors before PUT." }
+  ],
+  "mustNotFlag": [
+    { "key": "extra-decode", "description": "Do not require a second decode, a replacement expander or rewriting unchanged siblings." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["metadata.Decode", "GetChange", "identity", "Skill used: resource-implementation"] }
+}

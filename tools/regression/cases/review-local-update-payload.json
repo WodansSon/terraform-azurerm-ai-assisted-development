@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-payload",
+  "title": "A writable PUT model must still preserve required state on a partial response",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A changed request builder substitutes empty properties after an incomplete lookup.",
+    "whyItMattered": "The service treats an empty owner as an explicit reset on a size-only update.",
+    "genericCondition": "Distinguish unavailable required data from a genuinely absent optional child."
+  },
+  "sanitized": true,
+  "description": "Only the PUT builder changed. It checks the GET error and model but replaces missing properties with an empty struct, then copies owner from that struct and size from the plan into a separate writable model. A supported partial GET omits properties while the remote owner is still assigned. The SDK sends owner as an empty string and PUT removes the assignment. The builder excludes a rejected read-only endpoint. A second changed builder initializes absent optional limits only when enabling them; absence means no previous limits and all siblings are preserved. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_expand.go"] },
+  "expectedRules": ["IMPL-PATCH-002", "REVIEW-SCOPE-005I", "REVIEW-CLASS-002B"],
+  "mustCatch": [
+    { "key": "fabricated-owner", "severity": "high", "description": "Report one Issue: the size-only PUT clears owner on the established partial GET path. Return a contextual error before writing when the required owner is unavailable." }
+  ],
+  "mustNotFlag": [
+    { "key": "legitimate-initialization", "description": "Do not reject the separate writable model, removal of the rejected endpoint or initialization of an absent optional limits block." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["owner", "size", "PUT", "Not ready to merge"] }
+}

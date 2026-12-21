@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-selective-update",
+  "title": "Distinguish a combined lifecycle callback from a shared operation",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A refactor consolidates two ordinary lifecycle methods into one callback.",
+    "whyItMattered": "A supported client operation and correct output do not waive the separate-method requirement.",
+    "genericCondition": "Trace what is shared and distinguish callback ownership from equivalent mappings or a virtual operation."
+  },
+  "sanitized": true,
+  "description": "The committed change replaces the ordinary registered Item's separate typed callbacks with one combined lifecycle function selected by both methods. It branches internally on newness and preserves field values. The target contributor standard requires separate Create and Update methods. The local uncommitted split is not in scope. Other touched resources include a virtual selector with one mutable target whose Create and Update only perform the same switch with no distinct object or create-only work, and a separate Update triggered solely by size that uses the same expander and SDK operation as Create after a checked GET. An untouched legacy combined callback is visible nearby. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_update.go", "internal/services/example/resources/selector/r_update.go", "internal/services/example/resources/setting/r_update.go"] },
+  "expectedRules": ["IMPL-PATCH-002", "REVIEW-SCOPE-005I", "REVIEW-CLASS-002B"],
+  "mustCatch": [
+    { "key": "combined-callback", "severity": "high", "description": "Flag the new ordinary combined lifecycle callback as a mandatory policy violation and restore separate callbacks without inventing data loss." }
+  ],
+  "mustNotFlag": [
+    { "key": "equivalent-paths", "description": "Credit the verified operation-only selector and single-trigger Update. Do not require duplicate conversions, a redundant guard or an unrelated legacy migration. Do not credit the local repair." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Item", "Create", "Update", "Not ready to merge"] }
+}

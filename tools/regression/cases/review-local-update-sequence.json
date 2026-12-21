@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-sequence",
+  "title": "Distinguish conflicting inputs from mutually exclusive Update work",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A local edit turns a second field check into an alternative branch.",
+    "whyItMattered": "Only one argument may be configured but switching between them changes both.",
+    "genericCondition": "Check the actual old and new values and credit an alternative path that already applies both."
+  },
+  "sanitized": true,
+  "description": "A local Item edit changes the secondary assignment to else if after HasChange(primary). The optional strings have reciprocal ConflictsWith. Switching from primary to secondary plans an in-place clear of primary and a new secondary value. PUT starts from GET, clears with an empty string and never sets the other field implicitly. Another changed branch recreates an inline child when layout changes, passing both planned layout and protocol to the creation helper. Its else if updates protocol alone. Parent updates continue afterwards. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-PATCH-002", "REVIEW-SCOPE-005F"],
+  "mustCatch": [
+    { "key": "switch-skips-secondary", "severity": "high", "description": "Report one blocking Issue: the primary clear takes the first branch and skips the planned secondary value. Apply both changes before PUT." }
+  ],
+  "mustNotFlag": [
+    { "key": "complete-child", "description": "Do not flag the child alternative or request a redundant protocol write. The recreation helper already sets protocol." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["ConflictsWith", "primary", "secondary", "Not ready to merge"] }
+}

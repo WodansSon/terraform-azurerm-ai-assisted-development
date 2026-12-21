@@ -1,0 +1,17 @@
+{
+  "caseId": "review-local-typed-update-inputs",
+  "runId": "sample-local-typed-update-inputs-001",
+  "timestampUtc": "2026-12-21T10:53:00Z",
+  "task": "code-review-local-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["missing-update-decode"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: one blocking Issue under toolkit safeguard IMPL-WF-001C. Create decoding does not supply the new item's Update. Decode on that path, return on failure and pass model.Enabled to the writer. The raw getter preserves false. No retrofit for other callers, the layout move or the timeout edit. Not ready to merge."
+}

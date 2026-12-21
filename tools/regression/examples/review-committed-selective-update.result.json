@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-selective-update",
+  "runId": "sample-committed-selective-update-001",
+  "timestampUtc": "2026-12-21T08:36:00Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["combined-callback"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: Item now routes Create and Update to the same lifecycle callback. Restore separate methods while sharing the conversion and SDK operation. The virtual switch and sole-trigger assignment are valid. No claim of observed data loss. Not ready to merge."
+}

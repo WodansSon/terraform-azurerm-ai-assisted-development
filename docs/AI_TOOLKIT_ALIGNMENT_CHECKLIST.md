@@ -17,15 +17,16 @@ This is a maintenance checklist for this repository only. It is not part of the 
 
 ## Repo-Only Maintenance Skills
 
-This repository also includes repo-only maintainer skills:
+This list declares the required repo-only skills. Add each canonical path here and mark any skill responsible for upstream reconciliation with `(upstream reconciliation)`. Source validation compares these declarations with the skills on disk and the installer manifest.
 
-- `.github/skills/ai-toolkit-maintenance/SKILL.md`
+- `.github/skills/ai-toolkit-maintenance/SKILL.md` (upstream reconciliation)
 - `.github/skills/changelog-maintenance/SKILL.md`
 
 Use them when you want the agent to run repository-maintainer workflows for you.
 
 Example invocations:
 
+- `/ai-toolkit-maintenance -show-upstream-changes`
 - `/ai-toolkit-maintenance check whether the AI toolkit is up to date`
 - `/ai-toolkit-maintenance run the alignment checklist for the current branch`
 - `/ai-toolkit-maintenance validate that the changed files complete the alignment checklist`
@@ -47,13 +48,17 @@ When local AI guidance is meant to align with the upstream HashiCorp contributor
 
 - `tools/config/upstream-contributor.json`
 
-That file tracks upstream contributor guidance, the PR template used by PR-description maintenance, and the [changelog type configuration][changelog-types] used by review maintenance. These baselines detect upstream changes; each runtime workflow uses the files from the checkout being evaluated.
+That file tracks upstream contributor guidance, the PR template used by PR-description maintenance, and the [changelog type configuration][changelog-types] used by review maintenance. The catalog supplies the default comparison revision and dates. A source-specific baseline overrides that default without advancing other sources. Keep the SHA-256 of each document paired with its revision. Each runtime workflow uses the files from the checkout being evaluated.
 
-Tracked-source baselines live in that file, but local topic-to-file and topic-to-rule relationships should be derived dynamically by the drift checker from exact upstream topic references already present in repo files and rule evidence blocks.
+The drift checker derives local file and rule mappings from exact references in repo files and rule evidence blocks. Use the report, not the baseline file, to find affected consumers. Follow the repo-only [upstream reconciliation procedure](UPSTREAM_RECONCILIATION.md) to decide whether their behavior needs to change.
 
 Non-catalog sources declare a canonical `referenceUrl`. Their local file and rule relationships are also derived from exact references, without hard-coded source-to-contract mappings.
 
 Use `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing` as the canonical remote contributor-doc root when comparing local installer-repo references to upstream docs.
+
+For a read-only [section-by-section comparison](UPSTREAM_RECONCILIATION.md), run `/ai-toolkit-maintenance -show-upstream-changes` and then ask about a particular document or section. This is not an instruction to implement changes or refresh baselines.
+
+The equivalent evidence command is `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1 -ShowUpstreamChanges`. Add `-OutputFormat Json` for structured hunks, `-ProviderPath` for a local AzureRM clone other than `../terraform-provider-azurerm`, or `-Revision` with the reported full upstream SHA to repeat the comparison against the same upstream snapshot. It needs Git with `--no-lazy-fetch` support and sufficient local history for the reviewed content. The ordinary drift check does not require a clone.
 
 ## Current Contract Families
 
@@ -97,7 +102,7 @@ For each changed or new `*-contract.instructions.md` file, confirm it still has:
 
 - Check `applyTo` on every shipped instruction. Keep provider file globs for file-specific guidance. When adding a workflow contract or changing its consumers, [match its scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
 - Apply the [complete-read standard][guidance-loading]. A marker confirms the expected ending, not that every intervening line was read.
-- In the toolkit source root only, require [AGENTS.md](../AGENTS.md) and its `AGENTS-EOF` marker. Keep it and both maintainer skills out of all installer sections, including retired files. Never impose this check on a provider's own `AGENTS.md`.
+- In the toolkit source root only, every declared maintainer skill must read [AGENTS.md](../AGENTS.md) to EOF and verify `AGENTS-EOF`. Skills marked for upstream reconciliation must also read [the reconciliation guide](UPSTREAM_RECONCILIATION.md) to EOF and verify `UPSTREAM_RECONCILIATION-EOF` before assessing drift. Keep both documents and all maintainer skills out of every installer section, including retired files. Never impose these checks on a provider checkout.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
 - For new files uppercase the guide filename without `.instructions.md`, the skill directory, or the contract family without `-compliance-contract.instructions.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the published abbreviations in [the validator](../tools/validate-contracts.ps1).
 - Keep JSON schemas valid JSON. Read required schemas end-to-end without inserting Markdown markers.
@@ -190,8 +195,7 @@ Typical maintenance-only files that should stay out of the installed payload:
 - `tools/validate-contracts.ps1`
 - `tools/check-upstream-contributor-drift.ps1`
 - `.github/workflows/contracts-validation.yml`
-- `.github/skills/ai-toolkit-maintenance/SKILL.md`
-- `.github/skills/changelog-maintenance/SKILL.md`
+- All repo-only maintenance skills declared above
 - Repo-only maintenance checklists like this file
 
 ### 6. Changelog and release docs are aligned
@@ -318,11 +322,7 @@ pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1 -OutputFormat
 
 The JSON report now groups dynamically discovered rule coverage by local file as well as by upstream source, so you can review provenance and evidence gaps contract-by-contract instead of only source-by-source.
 
-The drift checker is intentionally deterministic. It detects upstream source changes plus local provenance/evidence gaps using pure logic only, and it derives local mappings only from exact upstream topic references already present in repo files and rule evidence blocks. It does not use heuristics and it does not decide whether an upstream wording change is semantically meaningful. Exact-reference aggregation only proves links that already exist explicitly in repo content; it is not the semantic mapping step. When the report shows changed sources, uncovered upstream topics, tracked topics without explicit local references, dynamically mapped untracked topics, stale tracked topics, stale local topic references, or rule issues, follow it with an AI-assisted semantic maintainer review before changing local guidance.
-
-The same applies to topic-catalog drift: if the report shows uncovered upstream topics, dynamically mapped untracked topics, stale tracked topics, or stale local topic references, treat that as a maintainer review event and decide whether the manifest or local guidance needs to change.
-
-If the drift check reports upstream changes, review the mapped local consumers in `tools/config/upstream-contributor.json` and update any conflicting local rules while preserving verified local tribal knowledge that still does not conflict with upstream guidance.
+The detector compares hashes, catalog membership and exact references. It does not infer mappings or decide what a change means. When `semanticReviewRequired` is true, use [upstream reconciliation](UPSTREAM_RECONCILIATION.md) before editing guidance or refreshing baselines. Include uncovered, untracked and stale topics, missing references and rule evidence gaps. Report failed retrievals separately.
 
 When the upstream pull request template changes, review the mapped `PRDESC-*` rules plus the PR-description skill, lean schema, and regression fixtures before refreshing its baseline. The runtime drafting workflow must continue reading the current checkout template rather than fetching the remote template.
 

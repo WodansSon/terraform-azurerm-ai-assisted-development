@@ -151,7 +151,7 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-007', 'IMPL-SCHEMA-006B')
+            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001A', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-007', 'IMPL-SCHEMA-006B')
         }
         [PSCustomObject]@{
             path = '.github/instructions/error-patterns.instructions.md'
@@ -210,6 +210,18 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('IMPL-SCHEMA-001', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-008', 'IMPL-PATCH-002')
         }
         foreach ($path in @(
+            '.github/instructions/implementation-guide.instructions.md'
+            '.github/instructions/azure-patterns.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/skills/resource-implementation/SKILL.md'
+            '.github/skills/review-reviewer/SKILL.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-PATCH-002')
+            }
+        }
+        foreach ($path in @(
             '.github/skills/review-reviewer/SKILL.md'
             '.github/instructions/migration-guide.instructions.md'
         )) {
@@ -254,7 +266,7 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-001')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
@@ -266,7 +278,7 @@ $consumerRuleReferenceRequirements = @{
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('REVIEW-CLASS-001C', 'REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-001', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
+            ruleIds = @('REVIEW-CLASS-001C', 'REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-001', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
         }
     )
     '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(
@@ -1276,12 +1288,45 @@ $guidanceErrors = @(
 
     $skills = @($guidanceFiles | Where-Object Name -EQ 'SKILL.md')
     $files = $skills
-    $agents = $null
+    $maintainerSkills = @()
+    $reconciliationSkills = @()
     if ($isToolkitSource) {
+        $checklist = Get-Content -LiteralPath (Join-Path $resolvedRootPath 'docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md')
+        $section = Get-SectionLines -Lines $checklist -HeadingText '## Repo-Only Maintenance Skills'
+        foreach ($line in $section) {
+            if ($line -notmatch '^- .*\.github/skills/') { continue }
+            if ($line -cnotmatch '^- `(\.github/skills/[A-Za-z0-9_-]+/SKILL\.md)`( \(upstream reconciliation\))?$') {
+                "Invalid maintainer skill declaration: $line"
+                continue
+            }
+            $declaredPath = $Matches[1]
+            if ($maintainerSkills -contains $declaredPath) {
+                "Duplicate maintainer skill declaration: $declaredPath"
+                continue
+            }
+            $maintainerSkills += $declaredPath
+            if ($Matches[2]) { $reconciliationSkills += $declaredPath }
+        }
+        if (!$reconciliationSkills.Count) {
+            'The alignment checklist must declare a maintainer skill for upstream reconciliation'
+        }
+        $skillPaths = @($skills | ForEach-Object { Get-NormalizedRelativePath $resolvedRootPath $_.FullName })
+        foreach ($requiredPath in $maintainerSkills) {
+            if ($skillPaths -cnotcontains $requiredPath) {
+                "Missing required maintainer skill: $requiredPath"
+            }
+        }
+        foreach ($skillPath in $skillPaths) {
+            if ($payload -cnotcontains $skillPath -and $maintainerSkills -cnotcontains $skillPath) {
+                "Skill is neither in the runtime payload nor declared in the alignment checklist: $skillPath"
+            }
+        }
         $agents = Get-Item -LiteralPath (Join-Path $resolvedRootPath 'AGENTS.md')
-        $files += $agents
+        $reconciliation = Get-Item -LiteralPath (Join-Path $resolvedRootPath 'docs/UPSTREAM_RECONCILIATION.md')
+        $files += $agents, $reconciliation
         foreach ($line in (Get-Content -LiteralPath $manifestPath)) {
-            if ($line.Trim().Replace('\', '/') -match '^(?:\./)?(AGENTS\.md|\.github/skills/(ai-toolkit-maintenance|changelog-maintenance)/SKILL\.md|tools/((Test-)?LoggyPad\.ps1|config/loggypad\.json)|\.changelog/.*|CHANGELOG(-v\d+)?\.md)$') {
+            $entry = $line.Trim().Replace('\', '/') -replace '^\./', ''
+            if ($maintainerSkills -contains $entry -or $entry -match '^(AGENTS\.md|docs/UPSTREAM_RECONCILIATION\.md|tools/((Test-)?LoggyPad\.ps1|config/loggypad\.json)|\.changelog/.*|CHANGELOG(-v\d+)?\.md)$') {
                 "Maintainer-only guidance must not be installed or retired: $line"
             }
         }
@@ -1297,8 +1342,8 @@ $guidanceErrors = @(
         }
     }
     foreach ($path in $payload) {
-        if ($path -like '*.md' -and (Select-String -LiteralPath (Join-Path $resolvedRootPath $path) -SimpleMatch 'AGENTS-EOF' -Quiet)) {
-            "Runtime guidance must not depend on the toolkit maintainer marker: $path"
+        if ($path -like '*.md' -and (Select-String -LiteralPath (Join-Path $resolvedRootPath $path) -SimpleMatch -Pattern 'AGENTS-EOF', 'UPSTREAM_RECONCILIATION-EOF', 'UPSTREAM_RECONCILIATION.md' -Quiet)) {
+            "Runtime guidance must not depend on toolkit maintainer guidance: $path"
         }
         $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
         foreach ($file in @($guidanceFiles) + $main) {
@@ -1323,12 +1368,13 @@ $guidanceErrors = @(
             "${path}: Must read $docsSchema to EOF"
         }
 
-        $prerequisites = switch -Wildcard ($file.Directory.Name) {
+        $prerequisites = @(switch -Wildcard ($file.Directory.Name) {
             'code-review-*-changes' { $skills | Where-Object { $_.Directory.Name -like 'review-*' } }
             'code-review-docs' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/docs-review-presentation/SKILL.md') }
             'draft-pr-description' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/pr-description/SKILL.md') }
-            '*-maintenance' { $agents }
-        }
+        })
+        if ($maintainerSkills -ccontains $path) { $prerequisites += $agents }
+        if ($reconciliationSkills -ccontains $path) { $prerequisites += $reconciliation }
         foreach ($required in $prerequisites) {
             $target = Get-NormalizedRelativePath $resolvedRootPath $required.FullName
             $id = Get-EofMarkerId $required

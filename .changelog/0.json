@@ -17,7 +17,7 @@
   {
     "section": "Enhancements",
     "tag": "Review",
-    "body": "Flag unjustified PATCH requests, missing explanations and updates that cannot clear removed values under AzureRM's PUT-first policy."
+    "body": "Flag unjustified PATCH requests, missing explanations and updates that cannot clear removed values under AzureRM's PUT-first policy. Check the final request for lost settings or unintended resets without flagging required payload initialization."
   },
   {
     "section": "Enhancements",
@@ -52,7 +52,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Catch missing or ineffective import checks before Create overwrites an existing resource. Keep required reads when overwrite is enabled, preserve unrelated settings during PUT updates and diagnose recurring PATCH removals by comparing the serialized request with refreshed state."
+    "body": "Catch ineffective import checks and keep required reads when overwrite is enabled. Separate Create and Update logic to preserve newer values protected by `ignore_changes`. Apply all changes in the same plan and flag branches that skip work or later writes that undo earlier changes. Diagnose recurring PATCH removals by comparing the serialized request with refreshed state."
   },
   {
     "section": "Bug Fixes",
@@ -127,7 +127,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Check managed resource existence and import separately, including skipped fields. Verify refresh regressions against refreshed state so matching imports cannot hide lost values. Verify that duplicate creation targets the same Azure object and expects the correct import conflict. Test removal in isolation to distinguish intentional retention from a failed reset that matching states can hide."
+    "body": "Check managed resource existence and import separately, including skipped fields. Verify refresh regressions against refreshed state so matching imports cannot hide lost values. Verify that duplicate creation targets the same Azure object and expects the correct import conflict. Generate and review focused tests for Optional + Computed resets, removing only the affected argument and checking the restored default."
   },
   {
     "section": "Bug Fixes",
@@ -187,7 +187,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Require model decoding in Create for new typed managed resources and Typed SDK conversions. Reviews recognize shared decoders and field-specific Plugin SDK access. Trace shared mappings through requests and final state to catch lost elements, reordered lists and mismatched nested values. Distinguish placement preferences from duplication risks."
+    "body": "Require model decoding in Create and supported Update paths for new typed managed resources and Typed SDK conversions. Reviews recognize shared decoders, operation-specific models and field-specific Plugin SDK access. Trace shared mappings through requests and final state to catch lost elements, reordered lists and mismatched nested values. Distinguish placement preferences from duplication risks."
   },
   {
     "section": "Enhancements",
@@ -202,7 +202,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Check default conversions in generated and reviewed code. Distinguish omitted Create inputs from explicit `false`, `0` and empty strings when they produce different requests. Preserve meaningful settings in disabled blocks and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
+    "body": "Distinguish omitted Create inputs from explicit `false`, `0` and empty strings. Preserve planned zero values and empty collections on Update. Plan promised resets on removal rather than relying on unrelated changes. Preserve meaningful settings in disabled blocks and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
   },
   {
     "section": "Bug Fixes",
@@ -257,7 +257,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Preserve required and optional input choices when adding write-only alternatives. Generation and review check version triggers and which value is sent when switching sources."
+    "body": "Preserve required and optional write-only input choices. Generation and review check source switches and nested block removal, and distinguish intentional rotation from validation reads and required resubmission."
   },
   {
     "section": "Enhancements",
@@ -297,7 +297,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Distinguish invalid configurations from valid changes that require replacement. Generated code and reviews account for one-way transitions without forcing replacement in the supported reverse direction."
+    "body": "Distinguish invalid configurations from changes that require replacement in one or both directions. Catch in-place changes that pass schema validation but fail because the registered resource lacks Update. Flag unnecessary Update methods that the SDK rejects."
   },
   {
     "section": "Bug Fixes",
@@ -388,5 +388,20 @@
     "section": "Bug Fixes",
     "tag": "Review",
     "body": "Reviews distinguish expected plans to undo external changes from Read defects that hide managed changes or repeatedly expose service-owned metadata."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Upstream Drift",
+    "body": "Compare original and current toolkit decisions with AzureRM guidance and provider behavior before changing rules or refreshing upstream baselines."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Contracts",
+    "body": "Check maintainer skills against the alignment checklist. Flag missing, moved or undeclared skills and keep them out of provider installations."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Upstream Drift",
+    "body": "Use `/ai-toolkit-maintenance -show-upstream-changes` to inspect contributor history and section changes from each document's recorded revision without advancing baselines."
   }
 ]

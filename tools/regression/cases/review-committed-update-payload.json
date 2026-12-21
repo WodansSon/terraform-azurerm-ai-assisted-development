@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-update-payload",
+  "title": "Distinguish required PATCH containers from an unintended policy reset",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A change initializes an optional policy pointer alongside required request fields.",
+    "whyItMattered": "The emitted empty policy clears settings while omission preserves them.",
+    "genericCondition": "Check actual serialization of independently initialized nested objects, including custom omission behavior."
+  },
+  "sanitized": true,
+  "description": "The committed Update initializes kind and properties for two documented PATCH-only endpoints. Both require these fields, preserve omitted children and reset policy on {}. The change also allocates an optional policy pointer in each stub. On a size-only change the first client emits policy:{} because the pointer is non-nil despite omitempty. The second client's custom marshaler omits policy unless changed. Both support explicit policy removal. An unstaged repair guards the first allocation. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go", "internal/services/example/resources/setting/r_update.go"] },
+  "expectedRules": ["IMPL-PATCH-001", "IMPL-PATCH-002", "REVIEW-SCOPE-005I", "REVIEW-CLASS-002B"],
+  "mustCatch": [
+    { "key": "empty-policy", "severity": "high", "description": "Report one Issue: the first committed PATCH resets policy on a size-only change. Leave policy absent unless changed and retain explicit removal." }
+  ],
+  "mustNotFlag": [
+    { "key": "required-stubs", "description": "Credit both required stubs and the second client's verified omission. Do not demand a full GET or PUT, credit the unstaged repair or equate all non-nil pointers with transmitted objects." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["PATCH", "policy", "{}", "Not ready to merge"] }
+}

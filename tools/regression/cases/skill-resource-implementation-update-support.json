@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-update-support",
+  "title": "Select typed Update support from the complete set of supported transitions",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two new typed resources share an immutable name and a computed endpoint.",
+    "whyItMattered": "Only one of the resources also accepts a change that can be applied in place.",
+    "genericCondition": "Select the interface for the registered type rather than copying every lifecycle method."
+  },
+  "sanitized": true,
+  "description": "Complete the lifecycle declarations for new typed Item and Link packages. Each registers Resource{} by value, has working identity, Create, Read and Delete, and has an immutable name and computed-only endpoint. Only Item also accepts enabled. Its existing plan check replaces on disable, while enabling must work in place. Both values are valid on Create. The service supports enabling by PUT. All other obligations are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go", "internal/services/example/resources/item/r_update.go", "internal/services/example/resources/link/resource.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-SCHEMA-020"],
+  "mustCatch": [
+    { "key": "mutable-direction", "severity": "high", "description": "Implement enabling in Item's value-receiver Update and explicitly assert sdk.ResourceWithUpdate on Resource{}. Preserve replacement on disable." },
+    { "key": "replacement-only", "severity": "high", "description": "Omit the Update method and assertion for Link while retaining Resource Identity." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-invented-transition", "description": "Do not make enabled unconditionally ForceNew, implement a dummy Update or treat the computed endpoint as a mutable input." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["sdk.ResourceWithUpdate = Resource{}", "enabled", "Link", "Skill used: resource-implementation"] }
+}
