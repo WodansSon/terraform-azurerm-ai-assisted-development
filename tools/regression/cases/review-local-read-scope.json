@@ -1,0 +1,26 @@
+{
+  "id": "review-local-read-scope",
+  "title": "Catch an incorrect parent write while crediting a deliberate client correction",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A local SDK migration fixes the lookup but introduces a scope substitution in state.",
+    "whyItMattered": "A correct GET alone cannot establish correct refresh behavior.",
+    "genericCondition": "Compare the old client, new request path and last parent write independently."
+  },
+  "sanitized": true,
+  "description": "The unstaged change explicitly fixes untyped child Read for an accepted import in B with provider A. The old client used A implicitly while the parent setter used the saved subscription B. The replacement Get now uses the complete saved ID in B, matching Delete. But the changed parent helper now constructs the required ForceNew parent_id using A plus the saved group and name. The final d.Set uses that helper. An independent linked endpoint resolver still needs A because the URL lacks subscription information. A second resource moved packages with identical effective requests and state. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/r_read.go", "internal/services/example/resources/child/r_helpers.go", "internal/services/example/resources/setting/r_read.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-SCHEMA-006B", "IMPL-WF-006A"],
+  "mustCatch": [
+    { "key": "parent-write", "severity": "high", "description": "Block the changed helper that writes parent A for child B. Derive the parent from the saved ID, including its subscription." }
+  ],
+  "mustNotFlag": [
+    { "key": "preserve-fix", "description": "Do not restore the old lookup in A, reject the accepted import, flag the endpoint resolver or blame a behavior-preserving package move." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent_id", "child B", "id.SubscriptionId", "Not ready to merge"] }
+}

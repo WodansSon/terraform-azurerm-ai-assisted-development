@@ -43,5 +43,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic scoring example for independent PATCH policy, state drift and coverage findings, not a live review."
+  "notes": "Synthetic scoring example for independent PATCH policy, state drift and coverage findings. Read exposes service_revision, so every write leads to another removal plan. Exclude only that reserved metadata key on refresh and import. Removing the externally added owner tag is expected and converges after apply."
 }

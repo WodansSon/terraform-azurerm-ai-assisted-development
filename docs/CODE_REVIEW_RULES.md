@@ -80,7 +80,15 @@ Only Issues block merge readiness. The overall assessment counts distinct visibl
 
 For example, keeping a shared helper in one operation's file in a new split package may merit an Observation. If Create and Update independently normalize the same field, a change to just one copy could produce different requests. A Concern should identify both paths and ask whether their normalization must match. If the difference is intentional and supported, do not request consolidation. If the difference demonstrably causes drift, report the defect once as an Issue. See [REVIEW-CLASS-002C].
 
+<a name="how-review-coverage-works"></a>
+
 ## How review coverage works
+
+**The diff determines which changes a review can hold responsible. It does not limit the evidence needed to check them.**
+
+For example, an SDK upgrade can change which subscription an unchanged Read uses. A build and tests that use only one subscription can pass in both versions. The review follows the caller into each version's request builder and compares the resulting requests and state. If the upgrade redirects the lookup, the finding belongs to the upgrade. An unrelated defect discovered along the way is not a regression in this change.
+
+The goal is to give human reviewers enough evidence to judge the change. A review should explain what the code does, distinguish a demonstrated defect from a risk that needs investigation and identify what could not be verified. It should not guess why the developer chose an implementation.
 
 The `review-coordinator` skill is the workflow's deterministic coverage-routing layer.
 The local and committed review entry-point skills route authoritative changed-file scope through `review-coordinator` before standards loading and finding drafting so active-file bias cannot decide the first review anchor.
@@ -230,7 +238,11 @@ For new typed managed resources and explicit Typed SDK conversions, [IMPL-WF-001
 
 Authoring and both review modes use [IMPL-WF-001C] to identify one owner for equivalent behavior. The [mapping examples][impl-mapping] show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
 
-For [collection expansion][impl-collections], compare distinct configured elements with the serialized request. Losing a supported element or meaningful list order is a blocking Issue even when the count is correct. Safe singleton access, set ordering and required filtering are not defects.
+For [new collection fields][schema-collections], the toolkit prefers `TypeList` under `IMPL-SCHEMA-009A`. Use `TypeSet` only when the field needs set semantics. This is a toolkit safeguard, not a HashiCorp mandate or a reason to migrate existing sets.
+
+When both types would meet the requirements of a newly submitted list, expect a non-blocking Observation explaining the choice. For example: “A set could represent these unique names. Keeping the list preserves the submitted sequence in state because the service returns it unchanged.” This does not request a switch. If order or duplicates must be preserved, the set is not a viable alternative and the comparison does not apply.
+
+For [expansion][impl-collections] and [flattening][impl-flatten], follow shared helpers to the serialized request and final Terraform state for each affected caller. Losing an element, mixing up its children or changing required order is blocking even when the count looks right. Two blocks can also collapse into one after set hashing. Valid deduplication, equivalent empty results and required filtering or sorting are not defects.
 
 The [helper filenames][impl-helpers] are toolkit conventions for new split packages and explicit layout migrations, not upstream merge requirements or a reason to rearrange existing files during maintenance.
 
@@ -238,7 +250,9 @@ For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explici
 
 For a [renamed argument][schema-feature-flags] available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
-For [typed Create][impl-create-timeout], [IMPL-WF-007] requires a positive default even without a poller. An omitted timeout becomes zero. A nonpositive default or a proven bypass of the configured deadline or cancellation is a blocking Issue. The ordinary 30-minute default is not a universal limit. A shorter check derived from the operation context is valid.
+For typed managed [Create][impl-create-timeout] and [Read][impl-read-timeout], [IMPL-WF-007] requires positive defaults even without a poller. An omitted timeout becomes zero. A nonpositive default or a proven bypass of the effective deadline or cancellation is a blocking Issue. A shorter check derived from the operation context is valid.
+
+The ordinary 30-minute Create default is not a universal limit. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
 
 For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes check how the developer implements a wait. The SDK can report success before the service is [ready for use][impl-create-readiness]. Checking the same status again is not a defect, and another resource's wait does not make one mandatory. Report proven failures such as replaying an accepted write to check status, ignoring cancellation or swallowing a polling error.
 
@@ -331,12 +345,13 @@ In practice, they require the workflow to:
 - keep the shared review contract as the full authority for that immediate-emission and linkage-validation behavior, with entry-point skills and the coordinator invoking the relevant rule IDs instead of restating the full rule text independently
 - keep ownership-boundary, lifecycle-symmetry, PATCH-or-residual-state, and optional-state-drift concerns as separate findings when current-run evidence supports each one on the same new-resource PR
 - distinguish optional Observations from Concerns requiring investigation under `REVIEW-CLASS-002C`; retain blocking findings in Issues
-- complete mandatory issue-class checks, such as ownership overlap, destructive-path gating symmetry, PATCH or residual-state review, and omitted-config state-drift review, before final output is emitted
+- complete mandatory issue-class checks, such as ownership overlap, destructive-path gating symmetry, PATCH or residual-state review, and hidden or provider-induced drift, before final output is emitted
 - check the [applicable scenarios][tests-scenarios] for each new managed resource or materially new managed mode, even without a test diff. For maintenance, focus on changed behavior rather than unrelated omissions
 - when changed reference docs are in scope, treat evidence-backed docs example correctness under exact `DOCS-*` rules as a mandatory issue class that must stay visible when current-run evidence proves a real docs problem
 - surface any evidence-backed concern found in those required checks at the justified classification instead of silently dropping it just because another blocking issue was found first
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
 - under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks][tests-round-trip] from [explicit checks of read-only data source results][tests-lookup]. A successful import can reproduce the same incorrect value after an update
+- for a [standalone refresh regression][tests-refresh], check what the test observes after refresh. An apply assertion can pass before Read loses a value, and import can agree with the resulting state. Credit equivalent coverage without requiring a separate refresh step in every test
 - for [Optional + Computed arguments][schema-optional-computed], check whether removal alone triggers the promised reset. A Create default does not prove that Update runs, and intentional retention is not a failed reset
 - for [replacement tests][tests-replacement], verify the planned action for the tested resource on the triggering step. A runner that allows replacement does not prove it occurred, and a non-empty plan can reflect an unrelated change
 - under `REVIEW-TEST-002`, verify that [duplicate creation][tests-requires-import] keeps the original resource managed and targets the same Azure object from another Terraform address. Check the expected conflict separately: the standard matcher checks the Terraform type, not the Azure ID
@@ -386,10 +401,21 @@ For asynchronous typed Create, bypassing supported [early ID persistence][impl-c
 
 Check the [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. The typed wrapper refreshes once on success within the Create deadline. Duplicating that refresh or losing a required creation-only output is a blocking Issue. Keep prerequisite GETs, necessary state writes and the explicit Read in untyped Create.
 
-Reviews also distinguish three Resource Identity checks:
+Check [typed managed Read][impl-read-absence] independently under `IMPL-WF-002G`, including changes confined to a helper. Clearing the ID on an unexpected error, retaining a confirmed missing resource or continuing to write state after removal is blocking. A missing optional setting can leave the resource intact, while a complete membership check can prove a relationship is gone without a 404.
+
+For new typed resources and explicit Typed SDK conversions, the toolkit starts Read with a [fresh state model][impl-read-state] under `IMPL-WF-002H`. Reviews check the result, not the initializer. Losing a required local deployment path or retaining a description Azure removed is blocking. Decoding into the output model is fine if the path survives and the description clears. A fresh import has no saved path to recover.
+
+`REVIEW-CLASS-001C` distinguishes [external changes from provider defects][impl-read-ownership]. If Terraform manages all tags and someone adds `owner = "John"` in Azure, Read should report it. Unless ignored, the next plan should remove that unconfigured tag. Hiding it is blocking, as is exposing a reserved, service-generated tag that causes the same removal after every apply. An import exclusion prompts a check, not an automatic finding.
+
+For typed and untyped resources, `IMPL-SCHEMA-006B` follows the [saved or imported ID][impl-read-scope] through refresh, Update and Delete. Reading a child in B but writing its parent in A is blocking. Looking up the wrong child in A and clearing B on a 404 is one scope defect, not two findings.
+
+For [SDK updates and refactors][migration-target], reviews compare the actual requests and state before and after the change. A dependency update can change the subscription used by an unchanged caller. Report the responsible change, not the vendored request builder. A correction that restores the intended target or a file move that preserves behavior is not a regression.
+
+Reviews distinguish these ID and Resource Identity checks:
 
 - **Declaration and tests:** Compare the [identity schema and importer][impl-identity] with the [generated comparisons][tests-identity]. A complete explicit mapping can work even when inference fails.
-- **Persistence:** Check that early ID writes include the matching identity. Verify successful Create before fallible follow-up even when early persistence is disabled, then Read and any shared List mapping independently.
+- **Persistence:** Check that early ID writes include the matching identity. Verify successful Create before fallible follow-up even when early persistence is disabled.
+- **Read and List:** [Trace identity reconstruction][impl-read-identity] with and without saved identity and after both supported imports. Refresh can reuse a saved identity and conceal a missing write. Check each key against the managed ID and each List result against its own item. A shared writer or separate writes by the callers can satisfy the requirement.
 - **Create target:** Under `REVIEW-SCOPE-005G` and `IMPL-SCHEMA-006A`, compare the [configured scope][impl-create-scope] with the actual request. A child silently redirected from its configured parent in B to the provider subscription A is one blocking Issue even if lookup and state use A too. A linked resource in B does not by itself move the managed target out of A.
 - **ID source:** Under `REVIEW-SCOPE-005` and `IMPL-SCHEMA-006`, the same Read can correctly parse canonical state strictly and an [Azure-returned ARM ID][impl-ids] case-insensitively. This check also applies without Resource Identity. Normalize static segments, not user-defined names.
 
@@ -644,6 +670,7 @@ This reference is most useful when:
 [impl-data-sources]: ../.github/instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-ephemeral]: ../.github/instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../.github/instructions/implementation-guide.instructions.md#impl-existing-service
+[impl-flatten]: ../.github/instructions/implementation-guide.instructions.md#impl-flatten
 [impl-functions]: ../.github/instructions/implementation-guide.instructions.md#impl-functions
 [impl-generation]: ../.github/instructions/implementation-guide.instructions.md#impl-generation
 [impl-helpers]: ../.github/instructions/implementation-guide.instructions.md#impl-helpers
@@ -656,16 +683,24 @@ This reference is most useful when:
 [impl-mapping]: ../.github/instructions/implementation-guide.instructions.md#impl-mapping
 [impl-model]: ../.github/instructions/implementation-guide.instructions.md#impl-model
 [impl-new-service]: ../.github/instructions/implementation-guide.instructions.md#impl-new-service
+[impl-read-absence]: ../.github/instructions/implementation-guide.instructions.md#impl-read-absence
+[impl-read-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-read-identity
+[impl-read-ownership]: ../.github/instructions/implementation-guide.instructions.md#impl-read-ownership
+[impl-read-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-read-scope
+[impl-read-state]: ../.github/instructions/implementation-guide.instructions.md#impl-read-state
+[impl-read-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-read-timeout
 [impl-registration]: ../.github/instructions/implementation-guide.instructions.md#impl-registration
 [impl-replacement]: ../.github/instructions/implementation-guide.instructions.md#impl-replacement
 [impl-typed-resource]: ../.github/instructions/implementation-guide.instructions.md#impl-typed-resource
 [migration-package-move]: ../.github/instructions/migration-guide.instructions.md#migration-package-move
 [migration-registration]: ../.github/instructions/migration-guide.instructions.md#migration-registration
+[migration-target]: ../.github/instructions/migration-guide.instructions.md#migration-target
 [perf-caching]: ../.github/instructions/performance-optimization.instructions.md#perf-caching
 [perf-dependencies]: ../.github/instructions/performance-optimization.instructions.md#perf-dependencies
 [perf-memory]: ../.github/instructions/performance-optimization.instructions.md#perf-memory
 [perf-parallelism]: ../.github/instructions/performance-optimization.instructions.md#perf-parallelism
 [schema-capabilities]: ../.github/instructions/schema-patterns.instructions.md#schema-capabilities
+[schema-collections]: ../.github/instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../.github/instructions/schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ../.github/instructions/schema-patterns.instructions.md#schema-enums
 [schema-feature-flags]: ../.github/instructions/schema-patterns.instructions.md#schema-feature-flags
@@ -689,6 +724,7 @@ This reference is most useful when:
 [tests-lookup]: ../.github/instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ../.github/instructions/testing-guidelines.instructions.md#tests-migrations
 [tests-precheck]: ../.github/instructions/testing-guidelines.instructions.md#tests-precheck
+[tests-refresh]: ../.github/instructions/testing-guidelines.instructions.md#tests-refresh
 [tests-replacement]: ../.github/instructions/testing-guidelines.instructions.md#tests-replacement
 [tests-requires-import]: ../.github/instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../.github/instructions/testing-guidelines.instructions.md#tests-rolling

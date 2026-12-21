@@ -112,7 +112,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Build Create IDs from the configured target. Reviews catch writes to the wrong parent or subscription even when lookup and state agree. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state."
+    "body": "Build Create IDs from the configured target and preserve the saved or imported scope through Read, Update and Delete. Reviews catch wrong targets and parent IDs even when only the SDK changes. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state."
   },
   {
     "section": "Bug Fixes",
@@ -127,7 +127,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Check managed resource existence and import separately, including skipped fields. Verify that duplicate creation targets the same Azure object and expects the correct import conflict. Test removal in isolation to distinguish intentional retention from a failed reset that matching states can hide."
+    "body": "Check managed resource existence and import separately, including skipped fields. Verify refresh regressions against refreshed state so matching imports cannot hide lost values. Verify that duplicate creation targets the same Azure object and expects the correct import conflict. Test removal in isolation to distinguish intentional retention from a failed reset that matching states can hide."
   },
   {
     "section": "Bug Fixes",
@@ -167,7 +167,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Require positive typed Create timeouts and honor user overrides and cancellation through follow-up work. Check polling errors and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
+    "body": "Require positive typed Create and Read timeouts. Check the provider's five-minute Read limit against defaults, not user overrides or remaining Create and Update time. Honor cancellation and overrides through follow-up work. Check polling errors and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
   },
   {
     "section": "Bug Fixes",
@@ -187,7 +187,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Require model decoding in Create for new typed managed resources and Typed SDK conversions. Reviews recognize shared decoders and field-specific Plugin SDK access. Preserve list order and distinct set members in requests, and flag values lost during encoding. Reuse equivalent mappings across operations and distinguish placement preferences from duplication risks."
+    "body": "Require model decoding in Create for new typed managed resources and Typed SDK conversions. Reviews recognize shared decoders and field-specific Plugin SDK access. Trace shared mappings through requests and final state to catch lost elements, reordered lists and mismatched nested values. Distinguish placement preferences from duplication risks."
   },
   {
     "section": "Enhancements",
@@ -277,7 +277,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Generate and review Resource Identity tests against the actual import fields. Honor early ID persistence for asynchronous typed creates and check identity on successful creation and refresh even when early persistence is disabled. Leave the final Read to the typed wrapper and preserve outputs available only during creation."
+    "body": "Generate and review Resource Identity tests against the actual import fields. Honor early ID persistence for asynchronous typed creates and check identity on successful creation even when early persistence is disabled. Verify that Read rebuilds every identity field on refresh and import without relying on saved identity. Leave the final Read to the typed wrapper and preserve outputs available only during creation."
   },
   {
     "section": "Bug Fixes",
@@ -368,5 +368,25 @@
     "section": "Enhancements",
     "tag": "Testing",
     "body": "Use shared and scenario-specific preCheck methods so missing optional inputs skip only the acceptance tests that need them. Preserve working checks during unrelated maintenance."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Generate and review typed managed Reads that remove only confirmed missing resources from state. Distinguish failed lookups and missing optional settings from deleted relationships, and check alternate locations before declaring a resource gone."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Build new typed managed Reads from fresh state and carry forward only values that cannot be reconstructed and still belong in state. Reviews flag lost or stale values, not equivalent ways of building the model."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Prefer lists for new fields unless set membership is necessary. When a set would also work, reviews explain the benefit of keeping the submitted list without requesting a switch."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Review",
+    "body": "Reviews distinguish expected plans to undo external changes from Read defects that hide managed changes or repeatedly expose service-owned metadata."
   }
 ]

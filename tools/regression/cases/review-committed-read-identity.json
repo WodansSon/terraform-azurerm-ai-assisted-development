@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-read-identity",
+  "title": "Check every identity key while crediting independent caller writes",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The committed Read writes only a subscription into a three-key identity.",
+    "whyItMattered": "Nonempty identity is not necessarily complete and a successful List cannot repair Read.",
+    "genericCondition": "Trace the identity keys independently of writer placement or absence of SDK errors."
+  },
+  "sanitized": true,
+  "description": "In the committed revision a typed managed Read replaces its full setter with a checked manual write of subscription_id alone. The identity schema also requires resource_group_name and name. Both are available on the parsed managed ID. No other Read writer exists. The SDK retains prior keys when available and accepts the partial nonempty identity for older ID-only state. The registered importer supports both import paths. A local unstaged repair restores the setter. The shared flattener only returns a model. List correctly sets all keys for each fresh item and handles errors. A second resource in the change uses the same model-only pattern with complete, checked writes in both callers. Create and generated tests are correct. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_read.go", "internal/services/example/resources/other/r_read.go", "internal/services/example/resources/other/list.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005G", "REVIEW-COORD-004", "IMPL-WF-002C", "IMPL-WF-002D"],
+  "mustCatch": [
+    { "key": "partial-read-identity", "severity": "high", "description": "Report the committed item Read once. Without prior identity the group and name are missing despite successful serialization. Reconstruct from the parsed managed ID." }
+  ],
+  "mustNotFlag": [
+    { "key": "separate-writers", "description": "Do not flag the correct List or the other resource, require the pure helper to write identity, credit a local repair or assert an empty-identity error for a partial write." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["subscription_id", "resource_group_name", "name", "Not ready to merge"] }
+}

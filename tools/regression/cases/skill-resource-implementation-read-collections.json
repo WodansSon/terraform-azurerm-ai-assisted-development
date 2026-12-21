@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-read-collections",
+  "title": "Choose a list by default and share the complete response mapping",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "New collections need different duplicate behavior. An existing shared flattener also has a caller that receives summaries.",
+    "whyItMattered": "Rejecting duplicates differs from treating repeated values as one member.",
+    "genericCondition": "Choose the type from required plan behavior and trace the resulting state in each caller."
+  },
+  "sanitized": true,
+  "description": "Extend a typed resource. New aliases are case-sensitive strings. Order does not affect the service but GET preserves it. Reject duplicate names, including two known duplicates beside an unknown expression. New member_ids must treat permutations and repeated exact IDs as identical membership during planning. Create and Update already share the payload builder. Read and List call the same resource flattener. Only GET returns complete details; List supplies an ID and a name and has an existing detail lookup. An existing target TypeList receives two targets in declared order, the second with enabled false and priority 0. Each has its own labels map and an optional singleton configuration. Absent configuration means no block. Do not change existing types.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_models.go", "internal/services/example/resources/item/r_expand.go", "internal/services/example/resources/item/r_flatten.go", "internal/services/example/resources/item/list.go"] },
+  "expectedRules": ["IMPL-SCHEMA-009A", "IMPL-SCHEMA-013", "IMPL-WF-001C", "IMPL-WF-002H"],
+  "mustCatch": [
+    { "key": "list-and-membership", "severity": "high", "description": "Use TypeList and guarded plan-time uniqueness checks for aliases. Use TypeSet for member_ids and check its exact string membership." },
+    { "key": "shared-state", "severity": "high", "description": "Reuse both transformations, supply complete detail to the shared flattener and propagate failures. Keep each target's labels, zero values, order and zero or one configuration blocks through encoding." }
+  ],
+  "mustNotFlag": [
+    { "key": "shortcuts", "description": "Do not attach ValidateFunc to a list, coalesce invalid aliases, reject repeated member IDs, infer removal from a summary or duplicate conversions for List." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["aliases", "TypeList", "CustomizeDiff", "member_ids", "TypeSet", "false", "Skill used: resource-implementation"] }
+}

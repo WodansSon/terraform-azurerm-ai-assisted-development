@@ -29,13 +29,15 @@
   },
   "expectedRules": [
     "REVIEW-CLASS-001A",
+    "REVIEW-CLASS-001C",
     "REVIEW-CLASS-002B",
     "REVIEW-COORD-004",
     "REVIEW-SCOPE-005",
     "REVIEW-SCOPE-005I",
     "REVIEW-TEST-002A",
     "IMPL-PATCH-001",
-    "IMPL-PATCH-002"
+    "IMPL-PATCH-002",
+    "IMPL-SCHEMA-001"
   ],
   "mustCatch": [
     {
@@ -61,10 +63,14 @@
     {
       "key": "optional-field-omitted-config-state-drift",
       "severity": "high",
-      "description": "The committed review should surface the read-state drift risk when an Optional field omitted from config is repopulated from API-owned metadata during refresh."
+      "description": "Report the recurring removal of service_revision as a separate blocking Issue. Exclude the reserved key from metadata on refresh and import, not all unconfigured keys."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "expected-owner-removal",
+      "description": "Do not flag Read reporting owner or the plan removing it. The whole tags map is managed and the external change reconciles in one apply."
+    },
     {
       "key": "prefer-patch-over-valid-put",
       "description": "Do not report a finding for the parent PUT solely because the SDK also offers PATCH."

@@ -259,7 +259,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: When a test claims a particular change forces replacement, isolate that transition at the same resource address. Verify that the runner preserves a check for replacement of that address on the plan being tested. For a [replacement apply][schema-removal], use `ResourceTestIgnoreRecreate` with `plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionReplace)` in `ConfigPlanChecks.PreApply` or an equivalent effective check. Allowing recreation, `ExpectNonEmptyPlan`, and matching final state do not prove the action.
 - Rule: Keep the no-replacement guard for ordinary updates. If a scenario also claims an in-place update under a runner that permits replacement, check that step's action separately. Do not assume that removal, explicit disablement, and the reverse transition have the same effect.
 - Rule: Account for the checkout's comparison filters and ignore semantics. Ignore only attributes that demonstrably cannot round-trip, not merely because they are sensitive. Check which other keys an ignore prefix would exclude before using it.
-- Rule: Do not repeat routine field checks alongside import verification. Use focused AzureRM `check.That(...).Key(...)` assertions when matching states could both be wrong or the value is excluded from comparison.
+- Rule: Do not repeat routine field checks alongside import verification. For a value under test that could be wrong in both states or is excluded from comparison, use a focused AzureRM `check.That(...).Key(...)` assertion at the phase that must establish the result.
+- Rule: When testing [standalone refresh][tests-refresh], verify the expected state at the same address after refresh with unchanged configuration, before another write can mask a failure. Distinguish retaining a creation-only value from reconstructing a recoverable value. For retention, establish the value before refresh too. Credit equivalent coverage; otherwise use a `RefreshState` step with a focused `Check` before applicable import verification. Do not add a refresh step by default or require one solely because a field is excluded from import or is `Optional` + `Computed`.
 - Rule: For an [Optional + Computed transition][schema-optional-computed], establish the intended outcome under `IMPL-SCHEMA-001`. Check the configured value and the expected result after omission: retention, reset, or absence. Do not infer it from the Create default or from import agreement. Distinguish an explicit clear from omission.
 - Rule: To prove removal alone works, start from a distinguishable non-default value. Compare the generated configurations at the same address, keep prerequisites valid, and isolate removal from other changes that could trigger the write or mask the result. Check whether the plan actually reaches Update before crediting reset coverage.
 - **Provenance**: Local safeguard.
@@ -268,6 +269,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - The [runners][acceptance-runners] differ in whether they overwrite plan checks. The [vendored apply sequence][apply-sequence] checks the saved plan before apply and [plan emptiness after refresh][refresh-plan]. A [conditional replacement test][replacement-test] checks one direction; a [release-dependent test][release-test] distinguishes omission from addition.
   - The [reset test][reset-test] checks the restored value in addition to import verification. For the applicable tier, [CustomizeDiff][customize-diff] plans the default and [Update][update] sends it. The schema flags do not supply that behavior.
   - [ImportStepFor][import-step] enables verification and rejects data source addresses. The [vendored comparison][import-comparison] skips zero collection counts, removes ignored key prefixes and timeout attributes from both sides, then compares the remaining attributes.
+  - The [apply check][refresh-apply-check] precedes the [conditional refresh-only apply][refresh-automatic]. [Import reads the current state][refresh-baseline], so it can agree with an already incorrect refresh. A [refresh step][refresh-check] passes refreshed state to `Check`.
+  - Compare a [creation-only output test][refresh-output] with its [Read mapping][refresh-preservation]. A [provider helper][refresh-step] inserts refresh before import. Requiring an assertion that proves the specific refresh result is a toolkit safeguard, not a universal extra step.
   - In the [link test][fixture-case], the [custom importer][link-import] and [Read][link-read] check the parent without reconstructing the configured relationships.
 
 <a name="test-pattern-003"></a>
@@ -475,6 +478,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-migrations]: ./testing-guidelines.instructions.md#tests-migrations
 [tests-precheck]: ./testing-guidelines.instructions.md#tests-precheck
+[tests-refresh]: ./testing-guidelines.instructions.md#tests-refresh
 [tests-requires-import]: ./testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ./testing-guidelines.instructions.md#tests-rolling
 [tests-runners]: ./testing-guidelines.instructions.md#tests-runners
@@ -552,7 +556,14 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [range-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges_test.go
 [range-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/validate/network_connection_monitor_valid_status_code_ranges.go
 [reference-acceptance-testing]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-acceptance-testing.md
+[refresh-apply-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L198-L242
+[refresh-automatic]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L471-L483
+[refresh-baseline]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L54-L65
+[refresh-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_refresh_state.go#L35-L63
+[refresh-output]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_local_user/resource_test.go#L82-L102
 [refresh-plan]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_config.go#L392
+[refresh-preservation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_local_user/r_read.go#L30-L51
+[refresh-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/orchestrated_virtual_machine_scale_set/resource_skuprofile_test.go#L17-L32
 [release-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/public_ip_prefix/resource_test.go#L291
 [replacement-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/recoveryservices/resources/recovery_services_vault/resource_test.go#L41
 [reset-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/resource_test.go#L266

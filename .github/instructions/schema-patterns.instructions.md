@@ -52,7 +52,9 @@ The [timeout example][schema-consistency] assumes a hypothetical service that ac
 },
 ```
 
-### List and Set Patterns
+### List and Map Patterns
+
+For the exception to the list default, see [choosing a list or set][schema-collections].
 
 ```go
 // Simple string list
@@ -64,9 +66,9 @@ The [timeout example][schema-consistency] assumes a hypothetical service that ac
     },
 },
 
-// Set of strings with validation
+// List with per-element validation
 "enabled_features": {
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
     Elem: &pluginsdk.Schema{
         Type:         pluginsdk.TypeString,
@@ -114,7 +116,7 @@ The [timeout example][schema-consistency] assumes a hypothetical service that ac
 
 // Multiple nested blocks
 "network_configuration": {
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
     Elem: &pluginsdk.Resource{
         Schema: map[string]*pluginsdk.Schema{
@@ -644,7 +646,7 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 
 // Limited multiple items with Azure service constraints
 "log_scrubbing_rule": {
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
     MaxItems: 3, // Azure service limitation
     Elem: &pluginsdk.Resource{
@@ -654,7 +656,7 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 
 // Unlimited items (don't specify MaxItems)
 "network_interface": {
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
     Elem: &pluginsdk.Resource{
         Schema: networkInterfaceSchema(),
@@ -662,46 +664,66 @@ For a verified cross-field constraint inside a block, see the [nested raw-value 
 },
 ```
 
-### TypeSet vs TypeList Guidelines
+<a name="schema-collections"></a>
 
-**Use TypeSet when:**
-- Order doesn't matter
-- Duplicates should be prevented
-- Items are independent configurations
+### Choosing a list or set
 
-```go
-"log_scrubbing_rule": {
-    Type:     pluginsdk.TypeSet,
-    MaxItems: 3,
-    Optional: true,
-    Elem: &pluginsdk.Resource{
-        Schema: map[string]*pluginsdk.Schema{
-            "match_variable": {
-                Type:     pluginsdk.TypeString,
-                Required: true,
-                ValidateFunc: validation.StringInSlice(
-                    profiles.PossibleValuesForScrubbingRuleEntryMatchVariable(),
-                    false),
-            },
-        },
-    },
-},
-```
+Under [IMPL-SCHEMA-009A], start with a list for a new field. The limit on `log_scrubbing_rule` above says how many rules are valid, not how to identify them. A `TypeMap` remains appropriate for keyed values.
 
-**Use TypeList when:**
-- Order matters
-- Duplicates are allowed/meaningful
-- Sequential processing is required
+**Reject duplicates.** Suppose `aliases` accepts distinct, case-sensitive names and GET preserves their sequence. A repeated name is a configuration error, not an instruction to discard one copy.
 
 ```go
-"custom_rule": {
+"aliases": {
     Type:     pluginsdk.TypeList,
     Optional: true,
-    Elem: &pluginsdk.Resource{
-        Schema: customRuleSchema(),
+    Elem: &pluginsdk.Schema{
+        Type:         pluginsdk.TypeString,
+        ValidateFunc: validation.StringIsNotEmpty,
     },
 },
 ```
+
+The element validator checks one name. The Plugin SDK rejects `ValidateFunc` on the list itself. Call this check from [CustomizeDiff][impl-diff] with the resource diff. Here the schema guarantees a list of strings. An unknown name does not hide two known duplicates (`IMPL-SCHEMA-013`).
+
+```go
+func validateAliases(diff *pluginsdk.ResourceDiff) error {
+	raw := diff.GetRawConfig()
+	if !raw.IsKnown() || raw.IsNull() {
+		return nil
+	}
+	aliases := raw.GetAttr("aliases")
+	if !aliases.IsKnown() || aliases.IsNull() {
+		return nil
+	}
+	seen := make(map[string]bool)
+	for _, alias := range aliases.AsValueSlice() {
+		if !alias.IsKnown() || alias.IsNull() {
+			continue
+		}
+		name := alias.AsString()
+		if seen[name] {
+			return fmt.Errorf("`aliases` must not contain duplicate name `%s`", name)
+		}
+		seen[name] = true
+	}
+	return nil
+}
+```
+
+**Require membership semantics.** In contrast, suppose `member_ids` must treat `["b", "a", "b"]` and `["a", "b"]` as the same selection at plan time. Repeated IDs are valid, reordering must not plan changes and the exact string identifies a member. Rejecting duplicates or sorting only on Read cannot implement that behavior.
+
+```go
+"member_ids": {
+    Type:     pluginsdk.TypeSet,
+    Required: true,
+    Elem: &pluginsdk.Schema{
+        Type:         pluginsdk.TypeString,
+        ValidateFunc: validation.StringIsNotEmpty,
+    },
+},
+```
+
+For [existing nested sets][impl-flatten], check the actual membership key before relying on distinct Go objects. A helper extraction or field rename does not justify converting a shipped set to a list.
 
 <a name="schema-sensitive"></a>
 
@@ -818,7 +840,7 @@ On Create there is no prior version to compare. On Read retain the configured ve
 ```go
 // PREFERRED - Descriptive and clear
 "log_scrubbing_rule": {
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
     Elem: &pluginsdk.Resource{
         Schema: map[string]*pluginsdk.Schema{
@@ -832,11 +854,11 @@ On Create there is no prior version to compare. On Read retain the configured ve
 
 // AVOID - Generic or ambiguous names
 "scrubbing_rule": {  // Too generic - what kind of scrubbing?
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
 },
 "rule": {  // Too vague - what kind of rule?
-    Type:     pluginsdk.TypeSet,
+    Type:     pluginsdk.TypeList,
     Optional: true,
 },
 ```
@@ -1116,6 +1138,7 @@ resource "azurerm_resource" "test" {
 - **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
 - **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
 
+[IMPL-SCHEMA-009A]: ./implementation-compliance-contract.instructions.md#impl-schema-009a
 [IMPL-SCHEMA-017]: ./implementation-compliance-contract.instructions.md#impl-schema-017
 [TEST-PATTERN-002]: ./testing-compliance-contract.instructions.md#test-pattern-002
 [TEST-PATTERN-014]: ./testing-compliance-contract.instructions.md#test-pattern-014
@@ -1127,10 +1150,12 @@ resource "azurerm_resource" "test" {
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-flatten]: ./implementation-guide.instructions.md#impl-flatten
 [impl-typed-resource]: ./implementation-guide.instructions.md#impl-typed-resource
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-state]: ./migration-guide.instructions.md#migration-state
 [schema-capabilities]: #schema-capabilities
+[schema-collections]: #schema-collections
 [schema-consistency]: #schema-consistency
 [schema-fields]: #schema-fields
 [schema-helpers]: #schema-helpers

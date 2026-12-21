@@ -564,7 +564,7 @@ func (r Resource) Create() sdk.ResourceFunc {
 }
 ```
 
-**Read:** `r_read.go` on `Resource`, or the same service-root file on `ServiceNameResource`. Only a not-found response removes the object. If a list resource also needs the state mapping, keep that mapping in a shared flatten helper.
+**Read:** `r_read.go` on `Resource`, or the same service-root file on `ServiceNameResource`. Declare the [Read timeout][impl-read-timeout] on the function and pass `ctx` to the GET. Here the GET targets the managed object itself and a 404 confirms its absence. For other [Read outcomes][impl-read-absence], check what the operation retrieves. The ID and response supply every field here, so the [fresh state model][impl-read-state] needs no decode. If a list resource also needs the state mapping, keep that mapping in a shared flatten helper.
 
 ```go
 func (r Resource) Read() sdk.ResourceFunc {
@@ -803,6 +803,54 @@ return nil
 ```
 
 With 40 seconds left in Create, the check has at most 40 seconds. With a two-hour user override, the update and [wrapper Read][impl-create-handoff] share the remaining time, not a fresh 90 minutes. Deriving the check from `context.Background()` would lose both the parent deadline and cancellation.
+
+<a name="impl-read-timeout"></a>
+
+### Following the typed managed Read deadline
+
+**Declared default.** The [ordinary Read][impl-typed-crud] declares five minutes under [IMPL-WF-007]. If `Read()` delegates, inspect the returned `sdk.ResourceFunc`. For example, this existing resource has a verified exception in `TestResourcesSupportCustomTimeouts` for its registered Terraform type. Moving its callback does not change the permitted 15-minute default:
+
+```go
+func (r Resource) Read() sdk.ResourceFunc {
+	return r.base.ReadFunc()
+}
+
+func (b BaseResource) ReadFunc() sdk.ResourceFunc {
+	return sdk.ResourceFunc{
+		Timeout: 15 * time.Minute,
+		Func:    b.read,
+	}
+}
+```
+
+**Actual deadline.** The same Read callback can receive different budgets:
+
+| Caller | What reaches Read |
+| --- | --- |
+| Standalone refresh with a saved `read = "12m"` override | Up to 12 minutes, not five. An earlier parent deadline still wins. |
+| Import | The custom importer, if present, gets its own bounded context. The subsequent refresh does not reuse that cancelled context. |
+| Successful Create or Update with 40 seconds left | At most 40 seconds, even with the 12-minute Read override. A Read error fails the enclosing operation. |
+
+Omitting `Timeout` supplies a non-nil zero. A successful post-Create Read can hide this because it uses the Create context. A refresh with a saved zero starts expired. That differs from older state with no timeout metadata, where the pinned Plugin SDK falls back to 20 minutes.
+
+**Required supplementary request.** Suppose Read has confirmed the target exists and needs a separate settings lookup before flattening. Only the prerequisite check has a one-minute limit:
+
+```go
+checkCtx, cancel := context.WithTimeout(ctx, time.Minute)
+err := client.CheckAccess(checkCtx, *id)
+cancel()
+if err != nil {
+	return fmt.Errorf("checking access to %s: %+v", id, err)
+}
+
+settings, err := client.GetSettings(ctx, *id)
+if err != nil {
+	return fmt.Errorf("retrieving settings for %s: %+v", id, err)
+}
+return r.flatten(metadata, id, item, settings)
+```
+
+The settings request uses the original `ctx`, not the released child. Neither request can outlive the caller's deadline. A timeout here does not establish [resource absence][impl-read-absence].
 
 <a name="impl-create-inputs"></a>
 
@@ -1067,6 +1115,61 @@ func (r Resource) IdentityType() pluginsdk.ResourceTypeForIdentity {
 
 Pass that same type to each identity writer, for example `pluginsdk.SetResourceIdentityData(metadata.ResourceData, id, r.IdentityType())` in Read. For an untyped virtual resource supply `pluginsdk.ResourceTypeForIdentityVirtual` to both the importer and schema generator as well as the writers. Adding a test flag alone does not change these keys.
 
+<a name="impl-read-identity"></a>
+
+#### Reconstructing Resource Identity in Read and List
+
+Under [IMPL-WF-002C], start with the managed ID, not the identity already in state. In these default-identity examples, Read has parsed `metadata.ResourceData.Id()` and confirmed the object exists. List has parsed the current item's Azure ID [case-insensitively][impl-ids], created fresh `meta` and called `meta.SetID(id)`. Both have a complete `item` and a typed ID pointer. For a virtual resource, pass the [declared override][impl-identity] to the setter.
+
+**Shared state writer.** Read returns `r.flatten(metadata, id, item)`. The shared helper writes both identity and state:
+
+```go
+func (Resource) flatten(metadata sdk.ResourceMetaData, id *items.ItemId, item *items.Item) error {
+	state := ItemModel{Name: id.ItemName, Enabled: item.Enabled}
+	if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id); err != nil {
+		return err
+	}
+	return metadata.Encode(&state)
+}
+```
+
+Inside the List loop, use that same helper without a second setter:
+
+```go
+if err := r.flatten(meta, id, item); err != nil {
+	sdk.SetErrorDiagnosticAndPushListResult(result, push, "encoding item", err)
+	return
+}
+```
+
+**Shared model conversion only.** In this existing resource `r.flatten(id, item)` returns an `ItemModel` by value without writing anything. Read completes the mapping:
+
+```go
+state := r.flatten(id, item)
+if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id); err != nil {
+	return err
+}
+return metadata.Encode(&state)
+```
+
+Here the List loop also needs its own write:
+
+```go
+state := r.flatten(id, item)
+if err := pluginsdk.SetResourceIdentityData(meta.ResourceData, id); err != nil {
+	sdk.SetErrorDiagnosticAndPushListResult(result, push, "setting item identity", err)
+	return
+}
+if err := meta.Encode(&state); err != nil {
+	sdk.SetErrorDiagnosticAndPushListResult(result, push, "encoding item", err)
+	return
+}
+```
+
+In both cases continue the [List loop][impl-list-scope] with `sdk.EncodeListResult(ctx, meta.ResourceData, &result)`. A successful List write cannot supply Read's identity.
+
+**Check without saved identity.** For a group-scoped item, compare `subscription_id`, `resource_group_name` and `name` with the parsed ID, including user-supplied casing. With the setter removed, an ordinary refresh or import by identity can reuse those values. Older state containing only the ID and an import by ID can instead fail with `Missing Resource Identity After Read`. A partial write can leave keys unset without that diagnostic.
+
 <a name="impl-callback-identity"></a>
 
 ### Choosing the Create operation and callback
@@ -1234,6 +1337,238 @@ return resourceServiceNameRead(d, meta)
 ```
 
 The [typed Read][impl-typed-crud] writes identity independently of Create. In the untyped Read, after a successful lookup and state mapping, return `pluginsdk.SetResourceIdentityData(d, id)` with the parsed ID pointer. A not-found path that clears the ID returns before this write.
+
+<a name="impl-read-state"></a>
+
+### Choosing which values survive a typed Read
+
+The [ordinary Read][impl-typed-crud] reconstructs every field. The [creation reference][impl-create-handoff] cannot be reconstructed. Under [IMPL-WF-002H], decide which case applies to each field, not to the entire response. These excerpts follow a successful lookup and required response checks. Keep the applicable identity write before encoding.
+
+**Conditional preservation.** Here `props.Masked` is a required Boolean. GET withholds the state-backed `value` only in masked mode. Otherwise an absent value means removal, represented by `""`. An absent `description` always means removal. Neither field is write-only.
+
+```go
+state := ItemModel{
+	Name:        id.ItemName,
+	Masked:      props.Masked,
+	Description: pointer.From(props.Description),
+}
+if state.Masked {
+	var previous ItemModel
+	if err := metadata.Decode(&previous); err != nil {
+		return fmt.Errorf("internal-error: decoding saved state for %s", id)
+	}
+	state.Value = previous.Value
+} else {
+	state.Value = pointer.From(props.Value)
+}
+return metadata.Encode(&state)
+```
+
+With a saved value, a masked refresh retains it but still clears a removed description. A masked import without a saved value leaves `value` empty. Switching to unmasked mode uses the current response even if the old value was sensitive. The decode diagnostic omits potentially sensitive input.
+
+**Existing implementation with an equivalent result.** In this other model, `package_path` is a local deployment input that GET never returns. The only other tags are `name`, `enabled` and `description`. GET always supplies `enabled`; omission clears `description`.
+
+```go
+var state DeploymentModel
+if err := metadata.Decode(&state); err != nil {
+	return fmt.Errorf("decoding: %+v", err)
+}
+state.Name = id.DeploymentName
+state.Enabled = props.Enabled
+state.Description = pointer.From(props.Description)
+return metadata.Encode(&state)
+```
+
+The decoded `package_path` survives while `false` replaces `true` and an absent description replaces the old text. Guarding that last assignment with `if props.Description != nil` would retain stale text. Conversely, encoding a fresh model without carrying over `package_path` would erase it. Check the [final write][impl-state-writes], not just the initializer.
+
+<a name="impl-read-ownership"></a>
+
+### Showing external changes without exposing internal metadata
+
+Under [IMPL-SCHEMA-001], this resource manages the entire optional `tags` map. The verified GET returns all tags (nil means none), the current `enabled` flag (optional, default `true`), the effective `mode` (optional and computed) and a computed `status`. After the required response and identity checks, use the same mapping on refresh and fresh import:
+
+```go
+state := ItemModel{
+	Name:    id.ItemName,
+	Tags:    pointer.From(model.Tags),
+	Enabled: props.Enabled,
+	Mode:    props.Mode,
+	Status:  props.Status,
+}
+return metadata.Encode(&state)
+```
+
+If configuration sets only `environment = "production"` and someone adds `owner = "John"` in Azure, Read returns both tags. Without `ignore_changes`, the next plan removes `owner`. Filtering to previously saved keys would hide that change. If someone deletes `environment`, Read drops it so Terraform can restore it. Likewise, Read reports `false` even when the schema default is `true`. The service-selected `mode` and reported `status` belong in state even when absent from configuration.
+
+**Mixed ownership.** On a different resource the service reserves the exact tag name `system-link` case-insensitively. Its value is exposed as the computed `link` through `props.Link`. The service regenerates the tag on every write. Use the provider's `internal/tags` helper to exclude only that key from the user map:
+
+```go
+state := LinkedItemModel{
+	Name: id.ItemName,
+	Tags: pointer.From(tags.Filter(model.Tags, "system-link")),
+	Link: props.Link,
+}
+return metadata.Encode(&state)
+```
+
+Copying every tag here would plan removal of `system-link` after every refresh. Filtering all unknown keys would also hide a legitimate `owner` change. Neither decision depends on whether saved tags exist.
+
+<a name="impl-read-scope"></a>
+
+### Preserving the managed target after Create or import
+
+Apply [IMPL-SCHEMA-006B] to the object identified by state, not to the provider's current defaults. Start with the [configured child][impl-create-scope] or an accepted import of that same child. In this typed Read, the GET is authoritative and the model contains only the name and parent ID:
+
+```go
+id, err := serviceapi.ParseChildID(metadata.ResourceData.Id())
+if err != nil {
+	return err
+}
+resp, err := client.Get(ctx, *id)
+if err != nil {
+	if response.WasNotFound(resp.HttpResponse) {
+		return metadata.MarkAsGone(id)
+	}
+	return fmt.Errorf("retrieving %s: %+v", id, err)
+}
+if resp.Model == nil {
+	return fmt.Errorf("retrieving %s: `model` was nil", id)
+}
+parent := serviceapi.NewParentID(id.SubscriptionId, id.ResourceGroupName, id.ParentName)
+state := ChildModel{Name: id.ChildName, ParentId: parent.ID()}
+if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id); err != nil {
+	return err
+}
+return metadata.Encode(&state)
+```
+
+With provider A and a child in B, the GET, `parent_id` and Resource Identity all refer to B. If a parent lookup is needed, pass `parent` to it. Rebuilding the child in A instead can turn a 404 there into [false removal][impl-read-absence]. Compare the [SDK migration][migration-target] even if this callback did not change.
+
+**Virtual resource.** This untyped setting uses the complete parent ID as its own ID. The helper reads just that setting and propagates request and state errors:
+
+```go
+parent, err := serviceapi.ParseParentID(d.Id())
+if err != nil {
+	return err
+}
+return readSetting(ctx, d, *parent)
+```
+
+**Ordered relationship.** The import format is `source|destination`. Both components have the same type, so swapping them still parses. Use the same roles when looking up and removing the relationship:
+
+```go
+link, err := commonids.ParseCompositeResourceID(d.Id(), &commonids.ResourceGroupId{}, &commonids.ResourceGroupId{})
+if err != nil {
+	return err
+}
+return readLink(ctx, d, *link.First, *link.Second)
+```
+
+**Data-plane URL.** Here the custom parser returns a validated endpoint and key, not an ARM subscription. The existing resolver needs the provider subscription to find the account for that exact endpoint. A failed resolution is not evidence that the key is gone:
+
+```go
+id, err := parse.KeyID(d.Id())
+if err != nil {
+	return err
+}
+client, err := clients.ForEndpoint(ctx, account.From(meta).SubscriptionId, id.Endpoint)
+if err != nil {
+	return fmt.Errorf("resolving the key client: %+v", err)
+}
+return readKey(ctx, d, client, id.Key)
+```
+
+An independent [linked ID returned by Azure][impl-ids] keeps its own scope. It does not supply missing segments of the managed ID.
+
+<a name="impl-read-absence"></a>
+
+### Distinguishing a missing resource from a failed Read
+
+In the [typed Read example][impl-typed-crud], a target 404 returns `metadata.MarkAsGone(id)`, a failed request such as a 403 returns an error, and a successful GET with no required model also returns an error. These variations apply [IMPL-WF-002G] before the final identity write and encode.
+
+**Supplementary lookups.** The target exists. Its definition supplies a required name. A missing definition is an error, not proof that the target disappeared. The settings endpoint, in contrast, returns 404 when the optional block is unset. Starting with a fresh `state` leaves that block empty even if it was previously configured.
+
+```go
+definition, err := definitions.Get(ctx, definitionID)
+if err != nil {
+	return fmt.Errorf("retrieving %s for %s: %+v", definitionID, id, err)
+}
+if definition.Model == nil || definition.Model.Name == nil {
+	return fmt.Errorf("retrieving %s: `name` was missing", definitionID)
+}
+state.DefinitionName = *definition.Model.Name
+
+settings, err := client.GetSettings(ctx, *id)
+if err != nil {
+	if !response.WasNotFound(settings.HttpResponse) {
+		return fmt.Errorf("retrieving settings for %s: %+v", id, err)
+	}
+} else {
+	if settings.Model == nil || settings.Model.Enabled == nil {
+		return fmt.Errorf("retrieving settings for %s: `enabled` was missing", id)
+	}
+	state.Settings = []SettingsModel{{Enabled: *settings.Model.Enabled}}
+}
+```
+
+**Relationship membership.** Here `id` identifies the link. It cannot survive deletion of its parent. The parent GET returns the complete, unpaged list of canonical, case-sensitive member keys. An omitted list is an incomplete response; a present empty list confirms the link is gone.
+
+```go
+parent, err := parents.Get(ctx, parentID)
+if err != nil {
+	if response.WasNotFound(parent.HttpResponse) {
+		return metadata.MarkAsGone(id)
+	}
+	return fmt.Errorf("retrieving %s: %+v", parentID, err)
+}
+if parent.Model == nil || parent.Model.MemberKeys == nil {
+	return fmt.Errorf("retrieving %s: `member_keys` was missing", parentID)
+}
+if !slices.Contains(*parent.Model.MemberKeys, id.MemberKey) {
+	return metadata.MarkAsGone(id)
+}
+```
+
+**Alternative locations.** The same logical object can move between two known locations. Here a 404 rules out only the queried location. Use the successful response for mapping and retain the logical ID, not the last location queried.
+
+```go
+locationID := primaryID
+resp, err := client.Get(ctx, locationID)
+if err != nil && response.WasNotFound(resp.HttpResponse) {
+	locationID = secondaryID
+	resp, err = client.Get(ctx, locationID)
+}
+if err != nil {
+	if response.WasNotFound(resp.HttpResponse) {
+		return metadata.MarkAsGone(id)
+	}
+	return fmt.Errorf("retrieving %s at %s: %+v", id, locationID, err)
+}
+if resp.Model == nil {
+	return fmt.Errorf("retrieving %s at %s: `model` was nil", id, locationID)
+}
+```
+
+**Effective setting.** Suppose the resource manages a registration, not the permanent record returned by GET. After checking the request error, only an explicit `false` here confirms deregistration. This is not a deletion rule for ordinary Boolean arguments.
+
+```go
+if resp.Model == nil || resp.Model.Registered == nil {
+	return fmt.Errorf("retrieving %s: `registered` was missing", id)
+}
+if !*resp.Model.Registered {
+	return metadata.MarkAsGone(id)
+}
+```
+
+**State-only lifecycle.** An existing one-shot operation has no independently readable object or Resource Identity. Its parsed ID supplies the only state field. Looking up the parent would test a different object.
+
+```go
+id, err := parse.RunID(metadata.ResourceData.Id())
+if err != nil {
+	return err
+}
+return metadata.Encode(&RunModel{ParentId: id.Parent.ID()})
+```
 
 <a name="impl-import"></a>
 
@@ -1603,7 +1938,7 @@ Keep the validator inline when:
 
 #### Expand/Flatten Function Patterns
 
-Choose the mapping from the caller under [IMPL-WF-001C]. The next two examples are **alternatives** for the same singleton block, not two implementations to add to one resource. Compare [repeatable and primitive inputs][impl-collections] and see [helper ownership][impl-helpers] for reuse.
+Choose the mapping from the caller under [IMPL-WF-001C]. The next two examples are **alternatives** for the same singleton block, not two implementations to add to one resource. Compare [repeatable and primitive inputs][impl-collections] with their [flattened results][impl-flatten] and see [helper ownership][impl-helpers] for reuse.
 
 - `configuration` is an optional `TypeList` with `MaxItems: 1`. A configured block requires `logging_enabled` (`TypeBool`) and `priority` (`TypeInt`, 0 to 100). Both `false` and `0` must reach the request.
 - Assume `serviceapi.Configuration` has `LoggingEnabled *bool` and `Priority *int64`. In this example only, missing child values on Read mean `false` and `0`, and returned priorities fit in `int`. Verify those assumptions before using `pointer.From` or narrowing a number.
@@ -1689,9 +2024,10 @@ Under [IMPL-WF-001C], the `MaxItems: 1` constraint above makes the guarded `inpu
 
 ```go
 type CollectionModel struct {
-	Targets []TargetModel `tfschema:"target"`
-	Members []MemberModel `tfschema:"member"`
-	Modes   []string      `tfschema:"modes"`
+	Targets []TargetModel     `tfschema:"target"`
+	Members []MemberModel     `tfschema:"member"`
+	Modes   []string          `tfschema:"modes"`
+	Labels  map[string]string `tfschema:"labels"`
 }
 
 type MemberModel struct {
@@ -1728,7 +2064,7 @@ func expandTargets(input []TargetModel) []serviceapi.Target {
 
 With `properties.Targets = expandTargets(model.Targets)`, inputs `("first", true, 5)` and `("second", false, 0)` must reach the request in that order. Test the second block's values, not just the count: appending `input[0]` twice would also produce two entries.
 
-**Unordered blocks.** A required `member` `TypeSet` identifies each member by its `name` and `region` together. The decoder supplies `model.Members` as a slice of tagged blocks. The API accepts the members in any order:
+**Existing set.** The shipped `member` `TypeSet` identifies each member by its `name` and `region` together. The decoder supplies `model.Members` as a slice of tagged blocks. The API accepts members in any order. That fact alone would not justify [choosing a set][schema-collections] for a new field under [IMPL-SCHEMA-009A].
 
 ```go
 properties.Members = make([]serviceapi.Member, 0, len(model.Members))
@@ -1752,6 +2088,58 @@ for _, mode := range model.Modes {
 ```
 
 For an API that accepts repeated modes, `["A", "B", "A"]` stays `["A", "B", "A"]`. No element is a block map.
+
+<a name="impl-flatten"></a>
+
+##### Flattening collections for Read and List
+
+Continue the [collection example][impl-collections]. Here a complete response contains the target and member slices shown above, `Modes []serviceapi.Mode` and computed `Labels map[string]string`. Target order is authoritative, omitted targets mean none, and the service defines absent `Enabled` and `Priority` as `false` and `0`. As in the [singleton example][impl-typed-model], those values do not mean the block is absent.
+
+```go
+func flattenCollections(props serviceapi.Properties) CollectionModel {
+	state := CollectionModel{
+		Targets: make([]TargetModel, 0, len(props.Targets)),
+		Members: make([]MemberModel, 0, len(props.Members)),
+		Modes:   make([]string, 0, len(props.Modes)),
+		Labels:  props.Labels,
+	}
+	for _, target := range props.Targets {
+		state.Targets = append(state.Targets, TargetModel{
+			Name:     target.Name,
+			Enabled:  pointer.From(target.Enabled),
+			Priority: pointer.From(target.Priority),
+		})
+	}
+	for _, member := range props.Members {
+		state.Members = append(state.Members, MemberModel{
+			Name:   member.Name,
+			Region: member.Region,
+		})
+	}
+	for _, mode := range props.Modes {
+		state.Modes = append(state.Modes, string(mode))
+	}
+	return state
+}
+```
+
+Call this conversion inside the [shared resource flattener][impl-helpers] after verifying the response. Read and List both use it. If List returns only a summary, obtain required detail before mapping; do not interpret missing detail as an empty collection. Keep [saved values][impl-read-state] specific to the caller. A lookup exposing only names does not need the managed state writer.
+
+Check the encoded result, not just the slices:
+
+- The second target remains `("second", false, 0)`. A removed optional target list has zero blocks, not one blank block. `MaxItems: 1` on a singleton would not stop the state writer from writing two.
+- The modes remain `["A", "B", "A"]`. Each label retains its key and value. Do not deduplicate the modes or turn a keyed map into a list.
+- Both `("team", "east")` and `("team", "west")` survive the existing set with two configurable fields. If the set function uses only `name`, the two collapse. The default nested set function also ignores a computed-only `region` alongside configurable `name`, but includes it when **all** children are computed. Check what the schema needs to distinguish.
+
+**Different ordering contract.** Suppose instead that configuration requires unique priorities in ascending order, but GET can return any sequence. In that variant only, sort the freshly built target blocks together before returning `state`:
+
+```go
+slices.SortFunc(state.Targets, func(a, b TargetModel) int {
+	return cmp.Compare(a.Priority, b.Priority)
+})
+```
+
+This restores the declared order without detaching a target's fields. Applying it to the original example would incorrectly move the second target before the first.
 
 <a name="impl-state-writes"></a>
 
@@ -1926,7 +2314,7 @@ if err != nil {
 }
 ```
 
-For each entry in `page.Items`, parse the Azure ID **insensitively**, unlike the configured parent ID. Create fresh resource data, set the ID, call the shared Read flattener including identity, then call `sdk.EncodeListResult`. Follow `IMPL-WF-010` for deferred calls, fatal diagnostics and `push` returning false.
+For each entry in `page.Items`, parse the Azure ID **insensitively**, unlike the configured parent ID. Create fresh resource data, set the ID and use the [shared mapping and identity writer][impl-read-identity] before `sdk.EncodeListResult`. Follow `IMPL-WF-010` for deferred calls, fatal diagnostics and `push` returning false.
 
 Consider two parents in the same group, each with an item named `example`:
 
@@ -2116,10 +2504,15 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
 [IMPL-SCHEMA-006A]: ./implementation-compliance-contract.instructions.md#impl-schema-006a
+[IMPL-SCHEMA-006B]: ./implementation-compliance-contract.instructions.md#impl-schema-006b
+[IMPL-SCHEMA-009A]: ./implementation-compliance-contract.instructions.md#impl-schema-009a
 [IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
+[IMPL-WF-002C]: ./implementation-compliance-contract.instructions.md#impl-wf-002c
 [IMPL-WF-002F]: ./implementation-compliance-contract.instructions.md#impl-wf-002f
+[IMPL-WF-002G]: ./implementation-compliance-contract.instructions.md#impl-wf-002g
+[IMPL-WF-002H]: ./implementation-compliance-contract.instructions.md#impl-wf-002h
 [IMPL-WF-004]: ./implementation-compliance-contract.instructions.md#impl-wf-004
 [IMPL-WF-004A]: ./implementation-compliance-contract.instructions.md#impl-wf-004a
 [IMPL-WF-005]: ./implementation-compliance-contract.instructions.md#impl-wf-005
@@ -2150,10 +2543,12 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-diff]: #impl-diff
 [impl-ephemeral]: #impl-ephemeral
 [impl-flat-resources]: #impl-flat-resources
+[impl-flatten]: #impl-flatten
 [impl-framework-services]: #impl-framework-services
 [impl-functions]: #impl-functions
 [impl-helpers]: #impl-helpers
 [impl-id-parsers]: #impl-id-parsers
+[impl-identity]: #impl-identity
 [impl-ids]: #impl-ids
 [impl-import]: #impl-import
 [impl-import-checks]: #impl-import-checks
@@ -2162,9 +2557,14 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-list-support]: #impl-list-support
 [impl-model]: #impl-model
 [impl-patterns]: #impl-patterns
+[impl-read-absence]: #impl-read-absence
+[impl-read-identity]: #impl-read-identity
+[impl-read-state]: #impl-read-state
+[impl-read-timeout]: #impl-read-timeout
 [impl-registration]: #impl-registration
 [impl-replacement]: #impl-replacement
 [impl-resource-package]: #impl-resource-package
+[impl-state-writes]: #impl-state-writes
 [impl-typed-crud]: #impl-typed-crud
 [impl-typed-model]: #impl-typed-model
 [impl-typed-resource]: #impl-typed-resource
@@ -2172,6 +2572,8 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [migration-matrix]: ./migration-guide.instructions.md#migration-matrix
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-registration]: ./migration-guide.instructions.md#migration-registration
+[migration-target]: ./migration-guide.instructions.md#migration-target
+[schema-collections]: ./schema-patterns.instructions.md#schema-collections
 [schema-enums]: ./schema-patterns.instructions.md#schema-enums
 [schema-order]: ./schema-patterns.instructions.md#schema-order
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal

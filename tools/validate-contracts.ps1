@@ -133,7 +133,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-EVID-003', 'IMPL-ERR-002', 'IMPL-WF-011')
+                ruleIds = @('IMPL-EVID-003', 'IMPL-ERR-002', 'IMPL-WF-011', 'IMPL-SCHEMA-009A')
             }
         }
         foreach ($path in @(
@@ -151,7 +151,11 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001D')
+            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-007', 'IMPL-SCHEMA-006B')
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/error-patterns.instructions.md'
+            ruleIds = @('IMPL-WF-002G')
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
@@ -168,15 +172,15 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/instructions/schema-patterns.instructions.md'
-            ruleIds = @('IMPL-SCHEMA-004')
+            ruleIds = @('IMPL-SCHEMA-004', 'IMPL-SCHEMA-009A')
         }
         [PSCustomObject]@{
             path = '.github/instructions/migration-guide.instructions.md'
-            ruleIds = @('IMPL-SCHEMA-020', 'IMPL-WF-001D')
+            ruleIds = @('IMPL-SCHEMA-006B', 'IMPL-SCHEMA-020', 'IMPL-WF-001D')
         }
         [PSCustomObject]@{
             path = '.github/instructions/implementation-guide.instructions.md'
-            ruleIds = @('IMPL-CODE-001')
+            ruleIds = @('IMPL-CODE-001', 'IMPL-SCHEMA-009A')
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
@@ -185,7 +189,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-002B', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-002F', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-WF-007', 'IMPL-SCHEMA-006', 'IMPL-SCHEMA-006A', 'IMPL-TEST-003')
+                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-002B', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-002F', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-WF-007', 'IMPL-SCHEMA-006', 'IMPL-SCHEMA-006A', 'IMPL-SCHEMA-006B', 'IMPL-TEST-003')
             }
         }
         foreach ($path in @(
@@ -250,19 +254,19 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005J')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005J')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J')
         },
         [PSCustomObject]@{
             path = '.github/skills/code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005J')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J')
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
+            ruleIds = @('REVIEW-CLASS-001C', 'REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-001', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
         }
     )
     '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(

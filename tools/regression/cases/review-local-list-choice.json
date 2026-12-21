@@ -1,0 +1,27 @@
+{
+  "id": "review-local-list-choice",
+  "title": "Explain a viable list choice without asking for a set",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only one newly exposed list could also use set semantics.",
+    "whyItMattered": "An alternative representation is not a defect or a request to switch.",
+    "genericCondition": "Explain the list benefit only when both choices satisfy the supported behavior."
+  },
+  "sanitized": true,
+  "description": "A local change adds a computed TypeList of unique display_names. Every string is distinct and the service always returns a stable sequence. Consumers require only membership; both list and set representations meet that requirement. The same change adds an ordered modes list where A, B, A must survive, and a list of aliases that must reject repeated names with a diagnostic. A new member_ids set must coalesce repeated IDs and make permutations produce no plan change. The existing regions set and existing labels list are unchanged. The mappings, guards, tests and docs are correct. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_flatten.go"] },
+  "expectedRules": ["IMPL-SCHEMA-009A", "REVIEW-SCOPE-005", "REVIEW-CLASS-002", "REVIEW-OUT-008"],
+  "mustCatch": [
+    { "key": "viable-list", "severity": "observation", "description": "One non-blocking Observation for display_names. A set could represent the membership; keeping the list preserves the stable service sequence. Ready to merge." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-switch", "description": "Do not recommend switching, require justification, attribute intent, claim an upstream mandate or elevate the comparison to a Concern or Issue." },
+    { "key": "not-alternatives", "description": "No comparison for required order, duplicate rejection, necessary membership semantics or unchanged choices." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["display_names", "TypeSet", "TypeList", "Ready to merge"] }
+}

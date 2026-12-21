@@ -1,0 +1,26 @@
+{
+  "id": "review-local-read-state",
+  "title": "Catch stale state from a changed helper without rejecting a decoded output model",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared flattener now skips absent descriptions.",
+    "whyItMattered": "Only a caller starting with saved state retains the removed text.",
+    "genericCondition": "Compare the helper's effect on populated and empty outputs."
+  },
+  "sanitized": true,
+  "description": "A staged flattener change guards state.Description = pointer.From(props.Description) with if props.Description != nil. On a successful GET, nil explicitly means the description was removed and must encode as an empty string. The unchanged typed managed Read decodes into its output to retain a local package_path that GET never returns. It refreshes name from the ID and assigns enabled unconditionally, including false. A fresh import and a second caller using an empty model both start without a description. All callers check errors. Encode writes each tagged field and is the final writer. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/deployment/r_flatten.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-002H"],
+  "mustCatch": [
+    { "key": "stale-description", "severity": "high", "description": "One blocking Issue on the changed guard. With saved text and a confirmed removal the old text is encoded. Restore unconditional assignment." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-seeding", "description": "Do not require replacing the initializer, blame the unchanged caller, clear the local path or claim the empty caller retains text." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["description", "nil", "Not ready to merge"] }
+}

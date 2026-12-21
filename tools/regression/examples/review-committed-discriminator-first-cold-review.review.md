@@ -14,7 +14,7 @@
 - `website/docs/r/example_aad_project_connection.html.markdown`
 
 ## 🎯 **PRIMARY CHANGES ANALYSIS**
-The new resource can adopt and delete foreign variants. Read also repopulates omitted metadata, and the documentation uses different keys from the tested example. Update uses a read-modify-write PUT, but the client omits an empty `routes` list.
+The new resource can adopt and delete foreign variants. Read also exposes a reserved key as configurable metadata, and the documentation uses different keys from the tested example. Update uses a read-modify-write PUT, but the client omits an empty `routes` list.
 
 ## 📋 **DETAILED TECHNICAL REVIEW**
 
@@ -56,7 +56,7 @@ The new resource can adopt and delete foreign variants. Read also repopulates om
 ### 🔴 **ISSUES**
 - Import/read/update/delete behavior is not lifecycle-symmetric for foreign variants: read can accept them into state, update later rejects them, and delete still removes them. This must remain a separate critical-severity finding from the raw ownership-boundary problem.
 - The new resource accepts a generic project-connection identifier and its read path can hydrate foreign variants into state, so the surface can adopt or later delete foreign resources outside its intended discriminator boundary.
-- Omitted optional metadata is repopulated from the API into state on read, so config that intentionally leaves metadata unset can still drift when provider-owned values are written back.
+- Even on an owned variant, Read copies `service_revision` into optional `metadata`. Each plan removes this read-only key and the service recreates it on every write.
 - The changed reference-doc example in `website/docs/r/example_aad_project_connection.html.markdown` contains an evidence-backed docs example correctness bug under `DOCS-EX-010`: the implementation-backed test helper uses metadata keys `ApiType`, `ResourceId`, and `Location` with the `aiservices` cognitive-account reference, while the docs example still shows `apiType`, `resourceId`, and `location` with the `openai` reference. That docs metadata mismatch must survive the same mixed review even though stronger Go findings are already present.
 
 ## ✅ **RECOMMENDATIONS**
@@ -64,7 +64,7 @@ The new resource can adopt and delete foreign variants. Read also repopulates om
 ### 🎯 **IMMEDIATE**
 - Tighten identifier parsing and read-state gating so foreign variants cannot be adopted into this discriminator-specific resource.
 - Make import/read/update/delete behavior ownership-symmetric for foreign variants instead of allowing read to accept them while later lifecycle stages diverge.
-- Filter omitted optional metadata consistently on read so API-owned values do not repopulate unset config.
+- Exclude `service_revision` from managed metadata on Read without hiding changes to ordinary keys.
 - Align the docs example metadata keys and cognitive-account reference with the implementation-backed example evidence so the docs page satisfies `DOCS-EX-010`.
 
 ### 🔄 **FUTURE CONSIDERATIONS**

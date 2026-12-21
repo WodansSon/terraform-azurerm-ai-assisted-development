@@ -38,7 +38,7 @@ If preflight is incomplete, do not proceed with implementation work.
 Select only the guides needed for the task from the contract's companion list, including:
 
 - `.github/instructions/implementation-guide.instructions.md`
-- [Migration guide][migration-matrix] for layout-only moves, explicit SDK conversions, state upgrades, and breaking changes
+- [Migration guide][migration-matrix] for layout moves, SDK conversions, client or dependency changes affecting managed targets, state upgrades and breaking changes
 - [API evolution guide][api-versions] for service API upgrades and preview exceptions (`IMPL-WF-006`)
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
@@ -108,6 +108,9 @@ Rules:
 - New managed-resource workflow expectations:
    - Plan identity, listing and documentation under `IMPL-WF-002` and `IMPL-WF-003`. [Check List support][impl-list-support] for each new managed type. For a verified limitation, supply the reason and exception request for the PR even before it exists.
 
+- Typed and untyped managed targets:
+   - Under `IMPL-SCHEMA-006B`, trace the [saved or imported ID][impl-read-scope] through affected requests, parent construction and final state writes. Check distinct provider, inherited and linked scopes where applicable. For a refactor or SDK change, compare [both request builders][migration-target] with the same inputs, including unchanged callers.
+
 - New or changed managed Create paths:
    - For typed Create, establish the effective [timeout][impl-create-timeout] under `IMPL-WF-007`, including delegated defaults. Trace shorter and longer user overrides and cancellation through the callback, any waits and follow-up work.
    - For new typed resources and explicit Typed SDK conversions, trace [Create inputs][impl-create-inputs] under `IMPL-WF-001C` from the model tags through any shared decoder to the ID and payload. Verify that a decode error stops Create and identify why any field needs direct access.
@@ -119,14 +122,22 @@ Rules:
    - Under `IMPL-WF-007`, trace the SDK wait and any [service readiness check][impl-create-readiness]. Preserve the intended checks, including fresh observations of the same status. Verify that no check replays the write and that request, callback and wait failures stop Create at the failing phase.
    - Follow the registered [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. Verify one refresh on success and none on Create failure. Check required follow-ups, the remaining deadline and any creation-only outputs through the final state write.
 
+- New or changed typed managed Read paths:
+   - Under `IMPL-WF-007`, verify the [Read default][impl-read-timeout] through any factory against the registered type and the provider timeout test. Trace the supplied context, cancellation and failures through each request for refresh, import and post-write Read.
+   - Apply `IMPL-WF-002G` to each [lookup and helper][impl-read-absence]. Identify what the ID tracks and which results prove absence. Trace present, missing and failed lookups to the returned error, ID and final state writes. Check any alternate locations or membership search before removing state.
+   - Apply `IMPL-WF-002H` to [Read state][impl-read-state]. For new resources and explicit Typed SDK conversions, build fresh output and decode separately only for values that must survive. Check refresh and supported import against the final writes, including mode changes, cleared properties and failure paths.
+   - Under `IMPL-SCHEMA-001`, trace [field ownership][impl-read-ownership] through Read and the next plan. Contrast an external edit to a managed key with an internal key returned by the service. Check empty prior state and service-selected values.
+   - Under `IMPL-WF-001C`, follow [flattened collections][impl-flatten] through each affected caller, including List and compatible lookups. Check absent and present blocks, then distinct elements and their children through final encoding. Compare with Create and Update where they map the same values.
+
 - New or changed Resource Identity:
    - Trace [identity wiring][impl-identity] through the schema, importer and identity type under `IMPL-WF-002D`. Distinguish unsupported runtime shapes from test inference failures. Check [generated comparisons and both imports][tests-identity] under `TEST-PATTERN-019`.
-   - Verify callback and completion writes under `IMPL-WF-002C` with both settings. Trace Read and any List flattener separately.
+   - Verify callback and completion writes under `IMPL-WF-002C` with both settings. Trace [identity reconstruction][impl-read-identity] from the saved or imported ID without relying on prior identity. Check every key and setter error in Read and in each applicable List result.
 
 - New and changed List queries:
    - Apply `IMPL-WF-002A` for retrofits. For each List, compare the [query scope][impl-list-scope] with the supported operations under `IMPL-WF-002E`. Trace the selected parent or subscription and filters through the request, then one result through ID, identity and state encoding.
 
 - Schema design:
+   - Apply `IMPL-SCHEMA-009A` to [new list or set choices][schema-collections]. Start with a list. Before using a set, establish what a list cannot represent and verify distinct membership through the actual set function. Preserve existing types during maintenance.
    - Apply `IMPL-SCHEMA-001` before choosing `Optional` + `Computed`. Establish why it is needed and compare omission on Create with [removal from an existing resource][schema-optional-computed], including whether Update runs.
    - For [encryption and TLS][security-encryption], apply `IMPL-SCHEMA-001` to each setting. Compare the plan for an existing resource with the Create defaults before changing the schema.
    - For [location and data placement][security-residency], trace each configurable setting and computed result separately under `IMPL-SCHEMA-001`. Check changes that leave the deployment location unchanged.
@@ -297,6 +308,7 @@ When asked to implement something, provide:
 [impl-data-sources]: ../../instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-ephemeral]: ../../instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../../instructions/implementation-guide.instructions.md#impl-existing-service
+[impl-flatten]: ../../instructions/implementation-guide.instructions.md#impl-flatten
 [impl-framework-clients]: ../../instructions/implementation-guide.instructions.md#impl-framework-clients
 [impl-framework-services]: ../../instructions/implementation-guide.instructions.md#impl-framework-services
 [impl-functions]: ../../instructions/implementation-guide.instructions.md#impl-functions
@@ -311,6 +323,12 @@ When asked to implement something, provide:
 [impl-mapping]: ../../instructions/implementation-guide.instructions.md#impl-mapping
 [impl-model]: ../../instructions/implementation-guide.instructions.md#impl-model
 [impl-new-service]: ../../instructions/implementation-guide.instructions.md#impl-new-service
+[impl-read-absence]: ../../instructions/implementation-guide.instructions.md#impl-read-absence
+[impl-read-identity]: ../../instructions/implementation-guide.instructions.md#impl-read-identity
+[impl-read-ownership]: ../../instructions/implementation-guide.instructions.md#impl-read-ownership
+[impl-read-scope]: ../../instructions/implementation-guide.instructions.md#impl-read-scope
+[impl-read-state]: ../../instructions/implementation-guide.instructions.md#impl-read-state
+[impl-read-timeout]: ../../instructions/implementation-guide.instructions.md#impl-read-timeout
 [impl-registration]: ../../instructions/implementation-guide.instructions.md#impl-registration
 [impl-replacement]: ../../instructions/implementation-guide.instructions.md#impl-replacement
 [impl-resource-package]: ../../instructions/implementation-guide.instructions.md#impl-resource-package
@@ -321,11 +339,13 @@ When asked to implement something, provide:
 [migration-matrix]: ../../instructions/migration-guide.instructions.md#migration-matrix
 [migration-plan]: ../../instructions/migration-guide.instructions.md#migration-plan
 [migration-registration]: ../../instructions/migration-guide.instructions.md#migration-registration
+[migration-target]: ../../instructions/migration-guide.instructions.md#migration-target
 [perf-caching]: ../../instructions/performance-optimization.instructions.md#perf-caching
 [perf-dependencies]: ../../instructions/performance-optimization.instructions.md#perf-dependencies
 [perf-memory]: ../../instructions/performance-optimization.instructions.md#perf-memory
 [perf-parallelism]: ../../instructions/performance-optimization.instructions.md#perf-parallelism
 [schema-capabilities]: ../../instructions/schema-patterns.instructions.md#schema-capabilities
+[schema-collections]: ../../instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../../instructions/schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ../../instructions/schema-patterns.instructions.md#schema-enums
 [schema-feature-flags]: ../../instructions/schema-patterns.instructions.md#schema-feature-flags

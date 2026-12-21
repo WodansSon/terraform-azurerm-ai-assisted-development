@@ -1,0 +1,27 @@
+{
+  "id": "review-local-read-ownership",
+  "title": "Catch a prior-key filter that hides external changes to a managed map",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared helper filters current tags to previously saved keys.",
+    "whyItMattered": "A clean plan can hide an external change that Terraform should reconcile.",
+    "genericCondition": "Distinguish accurate refresh of an entire map from hiding externally added keys."
+  },
+  "sanitized": true,
+  "description": "Only the staged helper changed. Read and fresh import use its return value as the final tags map. Terraform manages every tag in this optional, non-computed map. Configuration and state contain only environment=production. GET now returns environment=production and owner=John. No ignores apply. The helper returns only keys present in saved state when nonempty, otherwise all tags. Separately, the same change correctly excludes a verified reserved key from a different resource's user map and reports its value as a computed output. An import exclusion covers only an unreturned local input preserved during refresh. All other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/flatten.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-COORD-006B", "REVIEW-CLASS-001C", "IMPL-SCHEMA-001", "IMPL-WF-002H"],
+  "mustCatch": [
+    { "key": "hidden-owner", "severity": "high", "description": "One blocking optional-state-drift Issue on the helper. Filtering to prior keys hides owner on refresh and prevents its planned removal. Return the complete managed map." }
+  ],
+  "mustNotFlag": [
+    { "key": "accurate-import", "description": "Do not fault the empty-state path for reporting owner, or suggest suppressing the removal." },
+    { "key": "verified-exceptions", "description": "Do not flag a verified reserved-key exclusion, its computed output or the justified import exclusion." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["owner", "removal", "Not ready to merge"] }
+}

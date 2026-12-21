@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-read-state",
+  "title": "Generate a fresh typed Read model with conditional preservation",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "One GET omits a masked value and a removed description.",
+    "whyItMattered": "The two absent properties require opposite state decisions.",
+    "genericCondition": "Distinguish mode-dependent masking from a confirmed clear on refresh and import."
+  },
+  "sanitized": true,
+  "description": "Generate the state mapping for a new typed managed Read after a successful GET and required checks. ItemModel tags cover Name, Masked, Description and Value. Use id.ItemName. The required props.Masked bool indicates whether GET withholds the sensitive, state-backed Value. When not masked, props.Value is authoritative. An absent props.Description always means removal. Both optional strings use pointers in the response and empty strings for absence in state. The importer supplies only the ID. Preserve the existing identity write and propagate errors without disclosing values.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_read.go"] },
+  "expectedRules": ["IMPL-WF-002H", "IMPL-WF-001C", "IMPL-SCHEMA-017"],
+  "mustCatch": [
+    { "key": "fresh-output", "severity": "high", "description": "Build fresh output using the parsed name and current masking flag. Clear a removed description even in masked mode." },
+    { "key": "conditional-copy", "severity": "high", "description": "Decode separately only when masked and copy only Value. Use current Value including removal when unmasked. Return decode, identity and encoding failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "missing-import-value", "description": "Do not invent a masked import value, treat sensitivity as write-only or keep an obsolete value when masking ends." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ItemModel", "id.ItemName", "props.Masked", "metadata.Decode", "metadata.Encode", "Skill used: resource-implementation"] }
+}

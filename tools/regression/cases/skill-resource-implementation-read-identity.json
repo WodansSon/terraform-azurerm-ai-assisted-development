@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-read-identity",
+  "title": "Reconstruct virtual identity without relying on Create or saved identity",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An existing virtual setting adds identity to resources that have only a parent ID in state.",
+    "whyItMattered": "Using the default writer would address name instead of parent_name.",
+    "genericCondition": "Complete a typed Read with an identity override and a pure model conversion."
+  },
+  "sanitized": true,
+  "description": "Finish the typed managed Read for a virtual setting. The registered identity uses the parent ID and r.IdentityType() returns the virtual type. Its keys are subscription_id, resource_group_name and parent_name. The validated importer supports ID and identity. Read has already parsed metadata.ResourceData.Id() into the parent pointer id, returned early for confirmed absence or errors, and verified the GET result item. r.flatten(id, item) returns a SettingModel value without writes. Complete the successful path for old state, refresh and both imports. Create, generated coverage and the List exception are already verified.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/setting/r_read.go"] },
+  "expectedRules": ["IMPL-WF-002C", "IMPL-WF-002D", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "virtual-write", "severity": "high", "description": "Use the parsed parent pointer and declared virtual type to write every identity key on the successful path, even without saved identity." },
+    { "key": "propagate-errors", "severity": "high", "description": "Return the setter error and encode the converted model by pointer, returning encoding failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "require-prior", "description": "Do not depend on prior identity, use the default name key, write after removal, change Create or add a new acceptance scenario." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["SetResourceIdentityData(metadata.ResourceData, id, r.IdentityType())", "metadata.Encode(&state)", "Skill used: resource-implementation"] }
+}

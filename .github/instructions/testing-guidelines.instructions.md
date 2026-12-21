@@ -52,6 +52,36 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 
 **When an attribute cannot be imported:** Suppose Azure never returns `token`. In a checkout that matches ignore prefixes, `data.ImportStep("token")` also skips `token_enabled`. Check the affected keys before using that exclusion. A check on the apply step can verify the saved value of `token_enabled`, but cannot restore import coverage for it.
 
+<a name="tests-refresh"></a>
+
+### Checking state after standalone refresh
+
+Under `TEST-PATTERN-002`, keep the [ordinary apply and import sequence][tests-round-trip] unless the scenario needs more evidence. In the current `ResourceTest` runner, the apply step's `Check` runs before the follow-up plans. With an ordinary successful apply followed by import, the harness also runs a refresh-only apply before import. Import then compares against the refreshed state, not a snapshot saved by the earlier `Check`.
+
+**Focused regression.** Suppose a test must prove that a non-sensitive, creation-only `receipt` stays populated and that Read reports the service-selected `effective_mode` of `Standard` for this configuration. Fresh import cannot recover `receipt` and no other key shares its prefix. With no equivalent check, use these steps:
+
+```go
+data.ResourceTest(t, r, []acceptance.TestStep{
+    {
+        Config: r.basic(data),
+        Check: acceptance.ComposeTestCheckFunc(
+            check.That(data.ResourceName).ExistsInAzure(r),
+            check.That(data.ResourceName).Key("receipt").IsNotEmpty(),
+        ),
+    },
+    {
+        RefreshState: true,
+        Check: acceptance.ComposeTestCheckFunc(
+            check.That(data.ResourceName).Key("receipt").IsNotEmpty(),
+            check.That(data.ResourceName).Key("effective_mode").HasValue("Standard"),
+        ),
+    },
+    data.ImportStep("receipt"),
+})
+```
+
+The explicit refresh replaces the automatic refresh-only apply here. Its `Check` sees refreshed state before import. An empty plan would not catch a lost computed output, and import could reproduce the same wrong mode. `IsNotEmpty()` proves presence, not equality: if the exact value matters, compare it with the expected value. The [removal test][tests-update] answers a different question by changing configuration.
+
 ---
 
 ## Test Types

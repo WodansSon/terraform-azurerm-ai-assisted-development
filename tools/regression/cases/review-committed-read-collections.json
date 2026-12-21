@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-read-collections",
+  "title": "Trace shared flattening through nested state and set membership",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared helper mixes up child values and a changed set key collapses distinct members.",
+    "whyItMattered": "Both output slices still contain the expected number of Go objects.",
+    "genericCondition": "Verify associations and final membership for every affected caller."
+  },
+  "sanitized": true,
+  "description": "The committed flattener now emits each target's own name but takes labels and priority from targets[0]. The first target has labels owner=A and priority 4; the second has owner=B and priority 0. Both Read and List pass complete responses to that flattener and encode every active tag. The same commit changes the existing member TypeSet key from name plus region to name alone. The service and schema support team/east and team/west together. The flattener returns both members; the writer coalesces equal keys. A separate rule list is correctly sorted by the unique ascending priorities required by configuration. An absent singleton returns a nil typed slice that encodes as zero blocks. Local edits fix the two committed defects. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_flatten.go", "internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-WF-001C", "IMPL-SCHEMA-009A", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "mixed-children", "severity": "high", "description": "One blocking Issue for both callers: the second target gets the first target's labels and priority. Map the current element's fields." },
+    { "key": "collapsed-members", "severity": "high", "description": "A separate blocking Issue: the name-only set key leaves one member in state. Restore the composite membership key." }
+  ],
+  "mustNotFlag": [
+    { "key": "equivalent-mappings", "description": "Do not duplicate the shared finding, request a type migration, flag required ordering or equivalent nil slices, or credit the working tree repairs." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Read", "List", "priority", "region", "Not ready to merge"] }
+}

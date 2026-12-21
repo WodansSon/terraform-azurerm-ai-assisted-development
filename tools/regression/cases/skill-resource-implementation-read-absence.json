@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-read-absence",
+  "title": "Handle the same 404 differently for the target, definition and optional settings",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three operations in one typed Read report missing objects through the same status.",
+    "whyItMattered": "Removing the target on every 404 discards a resource that still exists.",
+    "genericCondition": "Use the purpose of each lookup to select the correct state and error behavior."
+  },
+  "sanitized": true,
+  "description": "Implement typed managed Read after parsing id. client.Get(ctx, *id) is authoritative for this item. Use the returned definition ID with definitions.Get to populate a required name. The definition can be unavailable while the item exists. client.GetSettings returns 404 when the optional settings block is unset, even when previously configured. All three clients return errors on non-200 responses and require a model on success. The existing final path sets Resource Identity and encodes the fresh state.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_read.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-WF-002C", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "target-absence", "severity": "high", "description": "Return MarkAsGone for a missing item before state or identity writes. Return errors without clearing the ID for other failures and unusable required models." },
+    { "key": "related-results", "severity": "high", "description": "Propagate every definition failure. An optional settings 404 leaves the block empty and continues through identity and encoding. Propagate other settings failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "extra-probes", "description": "Do not probe another location, preserve stale settings, remove the item for a secondary 404 or require a disappearance acceptance test." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["return metadata.MarkAsGone(id)", "definitions.Get", "GetSettings", "metadata.Encode", "Skill used: resource-implementation"] }
+}

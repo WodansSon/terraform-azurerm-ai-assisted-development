@@ -1,0 +1,26 @@
+{
+  "id": "review-local-read-absence",
+  "title": "Trace a failed parent lookup through a shared typed Read helper",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper now treats every failed parent GET as a deleted link.",
+    "whyItMattered": "A denied lookup returns no model, just like a missing parent.",
+    "genericCondition": "Trace the helper result to the caller that clears the managed ID."
+  },
+  "sanitized": true,
+  "description": "A staged change to the parent lookup helper replaces the target 404 check with if err != nil || resp.Model == nil { return false, nil }. A 403 or timeout returns an error with no model. The unchanged typed link Read immediately returns metadata.MarkAsGone(id) on false with no error. A missing parent guarantees no link. On success a nil member list returns an error, a complete list lacking the exact member key returns false and a match returns true. There is no Resource Identity declaration. No other behavior changed. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/link/r_helpers.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "failed-parent", "severity": "high", "description": "One blocking Issue on the helper: a 403, timeout or unusable model can make Read clear the link ID. Propagate unexpected failures and missing required data." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-link-absence", "description": "Credit confirmed parent absence and complete membership checks through the helper. Do not split the root defect by error code or blame the unchanged caller." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["403", "MarkAsGone", "parent", "Not ready to merge"] }
+}

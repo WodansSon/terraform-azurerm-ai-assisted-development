@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-read-scope",
+  "title": "Preserve the imported child, inherited parent and independent link during refresh",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed child has an inherited parent and an independently scoped link.",
+    "whyItMattered": "A request can succeed while a replacement-triggering parent is written incorrectly.",
+    "genericCondition": "Trace an accepted ID through the lookup, identity and final state with distinct subscriptions."
+  },
+  "sanitized": true,
+  "description": "Implement typed child Read. With provider A, Create and import both accept a child under parent B. Update and Delete pass the parsed child to the SDK. Use serviceapi.ParseChildID on state. Get uses its ID argument as the path; only a target 404 proves absence. The required parent_id is ForceNew. NewParentID takes subscription, group and parent name. A successful model contains a required linked ARM ID in C with variable static casing. ParseLinkedIDInsensitively is available. Preserve the existing default Resource Identity write and final Encode.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/r_read.go"] },
+  "expectedRules": ["IMPL-SCHEMA-006", "IMPL-SCHEMA-006B", "IMPL-WF-002C", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "preserve-child", "severity": "high", "description": "Propagate parse errors, request the child in B, derive the full parent from it and retain the child identity through encoding." },
+    { "key": "separate-link", "severity": "high", "description": "Normalize the response link in C independently, propagating invalid or missing required data without clearing the child." }
+  ],
+  "mustNotFlag": [
+    { "key": "invented-restriction", "description": "Do not force the parent or link into A, reject the accepted child or use the link as managed identity." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ParseChildID", "Get(ctx, *id)", "id.SubscriptionId", "ParseLinkedIDInsensitively", "metadata.Encode", "Skill used: resource-implementation"] }
+}

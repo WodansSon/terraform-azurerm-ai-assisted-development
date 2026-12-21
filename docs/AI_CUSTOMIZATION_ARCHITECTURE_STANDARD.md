@@ -37,6 +37,7 @@ Key takeaways from that guidance:
 
 ## Design Goals
 
+- Complement human judgment by tracing the effects of a change across callers, dependencies and resource lifecycles. Keep findings attributable to the reviewed change while allowing [supporting evidence beyond the diff][how-review-coverage-works].
 - No regression in current review or implementation behavior during migration.
 - No reduction in determinism for rule-heavy workflows.
 - No increase in required user steps for common workflows.
@@ -74,6 +75,8 @@ Standalone documentation review has a different handoff. `code-review-docs` audi
 ### Upstream requirements and toolkit examples
 
 HashiCorp's contributing guides and provider configuration are sources for AzureRM requirements. In this toolkit, put the rules Copilot must apply in a contract, and use companion instructions to show what satisfying those rules looks like. A requirement is not optional because its upstream source is called a "guide," and a toolkit example does not create a requirement by itself.
+
+For a `Local safeguard`, explain the technical reason for the toolkit's choice and support it with verified AzureRM implementations where possible. An existing implementation shows precedent. It does not by itself prove correctness or make the choice a HashiCorp requirement.
 
 <a name="markdown-links"></a>
 
@@ -549,5 +552,6 @@ For review workflow changes specifically:
 
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [copied-links]: ../CONTRIBUTING.md#copied-links
+[how-review-coverage-works]: CODE_REVIEW_RULES.md#how-review-coverage-works
 [rule-links]: #rule-links
 [section-links]: #section-links

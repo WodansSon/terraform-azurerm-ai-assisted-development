@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-read-absence",
+  "title": "Catch premature removal and retained deleted state without prescribing undocumented probes",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two committed Reads changed how they handle absence.",
+    "whyItMattered": "A single location miss can be inconclusive, while a successful response can prove deregistration.",
+    "genericCondition": "Compare the proven lifecycle with the final ID and state writes in the reviewed snapshot."
+  },
+  "sanitized": true,
+  "description": "The committed typed endpoint Read now immediately returns MarkAsGone on a primary 404. Its composite ID contains exactly two locations; the existing failover test proves the second location can still serve the endpoint. Separately, registration Read now returns nil with the old ID when a successful GET explicitly reports Registered=false, which the service contract defines as definitive deregistration. Missing status still returns an error. Only working-tree fixes restore the alternate lookup and remove a confirmed missing registration. An unrelated changed one-shot Run Read correctly reconstructs state from its ID; there is no readable remote object. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/endpoint/r_read.go", "internal/services/example/resources/registration/r_read.go", "internal/services/example/resources/run/r_read.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "REVIEW-EVID-001"],
+  "mustCatch": [
+    { "key": "premature-removal", "severity": "high", "description": "Block removal on the first 404. Check the alternate location and propagate unexpected failures before concluding absence." },
+    { "key": "stale-registration", "severity": "high", "description": "Block retaining the ID on confirmed deregistration. Return MarkAsGone before state writes." }
+  ],
+  "mustNotFlag": [
+    { "key": "unsupported-probe", "description": "Do not require a GET for Run, equate missing status with deregistration, generalize false to every Boolean or credit working-tree fixes." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["alternate", "Registered=false", "MarkAsGone", "Not ready to merge"] }
+}

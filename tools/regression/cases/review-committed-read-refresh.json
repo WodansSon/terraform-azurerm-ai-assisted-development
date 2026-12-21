@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-read-refresh",
+  "title": "A refresh step and a matching import can both miss an incorrect value",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The explicit refresh step checks only that the attribute is populated.",
+    "whyItMattered": "Two different nonempty results satisfy the assertion and the incorrect one can become the import baseline.",
+    "genericCondition": "Distinguish an exact refreshed result from mere presence and credit an equivalent check in a helper."
+  },
+  "sanitized": true,
+  "description": "The committed regression claims that the service-selected effective_mode remains Standard across standalone refresh of the managed Item. Apply checks existence and Standard. The explicit RefreshState step checks only IsNotEmpty. A wrong Premium on refresh would still leave an empty plan. Import verifies all fields against refreshed state and can return the same Premium. Only an unstaged fix checks Standard after refresh. Another committed test uses a helper that checks the exact expected result in refreshed state before import. No configuration changes or removal transitions occur. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["REVIEW-TEST-001", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "unchecked-refresh-value", "severity": "high", "description": "Report one gap: the committed presence check accepts Premium and import can agree. Check Standard on the refreshed Item instead." }
+  ],
+  "mustNotFlag": [
+    { "key": "credit-equivalent", "description": "Do not credit the uncommitted repair, demand a duplicate check for the helper, infer reset behavior or claim that Read actually returns Premium." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Premium", "Standard", "Not ready to merge"] }
+}

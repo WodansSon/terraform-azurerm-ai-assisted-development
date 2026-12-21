@@ -1,0 +1,26 @@
+{
+  "id": "review-local-read-timeout",
+  "title": "Post-write Read masks a missing timeout in a shared factory",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A factory edit drops a duration without changing any managed resource file.",
+    "whyItMattered": "Both registration checks and post-write refresh can succeed while standalone Read starts expired.",
+    "genericCondition": "Trace declared and effective timeouts through every affected caller."
+  },
+  "sanitized": true,
+  "description": "A staged helper edit omits Timeout, previously five minutes, on the sdk.ResourceFunc returned to two typed managed Reads. Both use ctx for a single GET. The wrapper registers a non-nil pointer to zero and the provider test only rejects missing pointers and unapproved defaults above five minutes. Successful Create and Update pass their existing contexts directly to Read. Standalone refresh with the saved zero uses context.WithTimeout(ctx, 0). The custom importer also uses the declared Read duration. An older state without timeout metadata gets the Plugin SDK fallback. A second edited factory retains a permitted three-minute default. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/item_read.go", "internal/services/example/helpers/group_read.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "zero-read", "severity": "high", "description": "One blocking Issue on the shared factory. A saved zero expires immediately on standalone refresh and the custom importer starts expired. Restore the five-minute default." }
+  ],
+  "mustNotFlag": [
+    { "key": "distinct-contexts", "description": "Do not claim a zero timeout on post-write Read or older state without timeout metadata. Do not duplicate the finding per caller or reject the shorter permitted default." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["zero", "custom importer", "5 * time.Minute", "Not ready to merge"] }
+}

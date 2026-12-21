@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-read-state",
+  "title": "Detect lost local input when a typed Read switches to fresh state",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A Read refactor drops a local input while correcting an obsolete remote value.",
+    "whyItMattered": "A fresh model can erase a required state-backed field even when the API mappings are correct.",
+    "genericCondition": "Check the effective output of each active tag on refresh separately from import."
+  },
+  "sanitized": true,
+  "description": "A committed change replaces the decoded output of a typed managed Read with a fresh tagged model. It populates name from the parsed ID, refreshes enabled including false and clears an endpoint when GET confirms removal. A checked helper carries forward the configuration-only format using a field-specific ResourceData read. The remaining active string tag is package_path, a state-backed local input needed for the next deployment. GET never supplies this path. The old decoded model retained it. The new model never assigns it and the final Encode writes empty strings. Import has no saved path. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/deployment/r_read.go"] },
+  "expectedRules": ["IMPL-WF-002H", "IMPL-WF-001C", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "lost-path", "severity": "high", "description": "One blocking Issue: Encode erases a previously saved package_path on refresh. Carry it forward before encoding." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-refresh", "description": "Credit the helper, false and the cleared endpoint. Do not require a fabricated import path or reverting the whole model change." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["package_path", "Encode", "Not ready to merge"] }
+}

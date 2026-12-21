@@ -26,6 +26,8 @@ This is a **community-maintained AI enhancement** for developers working on the 
 - ✅ **Documentation Generation** - Generate docs that match provider standards with a deterministic audit→apply→re-audit workflow (including nested block ordering, Example section self-containment, and ForceNew phrasing)
 - ✅ **Best Practice Enforcement** - Real-time guidance on Azure API integration
 
+**AI-assisted review complements human review.** Reviewers bring architectural judgment, service knowledge and an understanding of developer intent. The toolkit helps them gather evidence that takes time to uncover, such as whether an SDK upgrade changes the Azure resource a request targets even when the calling code stays the same. See [how review coverage works][how-review-coverage-works].
+
 ### 🎯 Who Is This For?
 
 - **Contributing to terraform-provider-azurerm**: Speed up your contributions with AI assistance
@@ -635,6 +637,7 @@ This tool is designed to assist developers working with the [official Terraform 
 **Made with ❤️ by the Terraform community**
 
 [changelog-workflow]: CONTRIBUTING.md#changelog-workflow
+[how-review-coverage-works]: docs/CODE_REVIEW_RULES.md#how-review-coverage-works
 [review-response]: docs/CODE_REVIEW_RULES.md#review-response
 [troubleshoot-lint]: docs/TROUBLESHOOTING.md#troubleshoot-lint
 [troubleshoot-parameters]: docs/TROUBLESHOOTING.md#troubleshoot-parameters

@@ -1,0 +1,26 @@
+{
+  "id": "review-local-read-refresh",
+  "title": "An apply assertion cannot prove retention during standalone refresh",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A regression claims a creation-only receipt survives refresh but only checks it on apply.",
+    "whyItMattered": "A lost computed value can leave both follow-up plans empty.",
+    "genericCondition": "Check when a claimed value is observed rather than treating automatic refresh as an assertion."
+  },
+  "sanitized": true,
+  "description": "A staged test explicitly claims to catch a computed receipt becoming empty during standalone refresh. Its successful apply checks Azure existence and a nonempty receipt. Both plans can be empty after loss. The runner performs a refresh-only apply before data.ImportStep(\"receipt\"). Fresh import cannot recover receipt, no other key matches the exclusion and no assertion observes the refreshed receipt. No equivalent test exists. A separate ordinary basic test checks Azure existence and import only, with no specific refresh claim. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["REVIEW-TEST-001", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "unchecked-retention", "severity": "high", "description": "Identify one ineffective regression: the initial check precedes standalone refresh. Verify the receipt remains populated on refreshed state before import." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-blanket-refresh", "description": "Do not report a production Read bug, challenge the justified exclusion, remove the apply check or require an extra refresh step in the ordinary basic test." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["receipt", "refresh", "Not ready to merge"] }
+}

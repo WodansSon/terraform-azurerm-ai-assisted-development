@@ -136,8 +136,9 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - Trace required inputs for the [basic resource test][tests-basic] under `TEST-PATTERN-001`. Check which inputs reach [complete Create][tests-complete] under `TEST-PATTERN-003`, not just the final state after Update. Check the [existence helper][tests-existence] against the checkout's `types.TestResource` interface and the service's lookup method.
 
-- For ordinary managed-resource lifecycle tests, trace each apply and its following step under `TEST-PATTERN-002`:
+- For ordinary managed-resource lifecycle tests, trace each apply and its following steps under `TEST-PATTERN-002`:
    - Inspect helpers before adding [existence and import checks][tests-round-trip]. Distinguish a duplicate-create test from an import round trip.
+   - For a [standalone refresh regression][tests-refresh], identify which state each assertion sees. Check the result after refresh and before a later write, separately from what fresh import can recover.
    - For an [update and removal][tests-update], compare the generated configurations and trace removal alone through the plan, any write, and Read before selecting field assertions.
    - For [replacement checks][tests-replacement], compare the configurations and verify the runner preserves the intended action check at the tested address.
    - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
@@ -199,6 +200,7 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 [tests-lookup]: ../../instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ../../instructions/testing-guidelines.instructions.md#tests-migrations
 [tests-precheck]: ../../instructions/testing-guidelines.instructions.md#tests-precheck
+[tests-refresh]: ../../instructions/testing-guidelines.instructions.md#tests-refresh
 [tests-replacement]: ../../instructions/testing-guidelines.instructions.md#tests-replacement
 [tests-requires-import]: ../../instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling

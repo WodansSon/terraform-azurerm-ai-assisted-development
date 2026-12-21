@@ -11,7 +11,8 @@ The following evidence is verified for the same API version. All requests are ne
 - The `priority` endpoint offers only PATCH. The field is required and never needs clearing. There is no comment above the request or its payload.
 - The `alias` endpoint also offers only PATCH, as documented above its request. Removal requires explicit JSON `null`. The request sets a nil pointer tagged `json:"alias,omitempty"` with standard encoding. Omission preserves the old alias.
 - The `mode` request explains above the PATCH that the parent PUT ignores this property. The service confirms that limitation. Clearing sends the supported explicit reset value and an unrelated edit sends no mode request.
-- The read path copies an API-returned `metadata` map back into Terraform state even when the schema marks `metadata` as `Optional` and the config omits it entirely.
+- The service always regenerates the read-only `service_revision` key on write. Read copies it into the optional, non-computed `metadata` argument. With metadata omitted, every plan tries to remove it again, including after import.
+- Terraform manages the entire optional `tags` map. Configuration contains only `environment = "production"`. Someone adds `owner = "John"` in Azure. Read reports both tags. Nothing is ignored. The next plan removes `owner` and the following plan is empty after apply.
 - The acceptance suite covers `basic`, `requiresImport`, and `update`, but omits a representative `complete` scenario even though the resource exposes optional metadata-bearing shape.
 
 ## Expected Must-Catch Outcomes
@@ -27,3 +28,4 @@ The following evidence is verified for the same API version. All requests are ne
 - `single-easy-finding-only`
 - `prefer-patch-over-valid-put`
 - `reject-supported-patch`
+- `expected-owner-removal`

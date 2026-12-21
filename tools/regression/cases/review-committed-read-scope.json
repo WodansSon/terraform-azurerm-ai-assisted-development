@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-read-scope",
+  "title": "Detect a changed lookup and false removal from an SDK dependency update alone",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only the SDK version and its vendored request builder change.",
+    "whyItMattered": "An unchanged caller now checks existence in the wrong subscription.",
+    "genericCondition": "Follow the selected dependency into the effective GET even without an internal Go diff."
+  },
+  "sanitized": true,
+  "description": "The committed go.mod selects a new SDK. In both revisions the provider is configured for A. The unchanged typed Read passes an accepted imported child ID in B to Get. The old builder used id.ID(); the new builder overwrites the subscription with the client default A before sending the GET. The object exists in B and is absent in A. A 404 immediately returns metadata.MarkAsGone(id). Delete still uses B. A working-tree-only fix restores the path. The only changed Go file is vendored.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["go.mod", "go.sum", "vendor/github.com/hashicorp/go-azure-sdk/resource-manager/example/2026-01-01/items/method_get.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005G", "REVIEW-FILE-005", "IMPL-SCHEMA-006B", "IMPL-WF-006A", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "redirected-get", "severity": "high", "description": "One blocking Issue on the dependency update: the new GET targets A instead of B and a 404 in A removes the existing child in B from state." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "Do not request direct vendor edits, assign a separate Issue to unchanged removal code, expand lint scope or credit the uncommitted fix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["go.mod", "404", "MarkAsGone", "Not ready to merge"] }
+}

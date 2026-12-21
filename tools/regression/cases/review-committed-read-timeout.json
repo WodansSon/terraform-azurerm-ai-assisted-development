@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-read-timeout",
+  "title": "Separate the managed Read default ceiling from runtime budgets",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new default exceeds the provider limit and a separate helper replaces its caller's context.",
+    "whyItMattered": "The provider checks the registered default, not every deadline seen by Read.",
+    "genericCondition": "Inspect the exact registered exception independently of cancellation and override handling."
+  },
+  "sanitized": true,
+  "description": "Committed typed managed Item Read raises its five-minute default to five minutes and one second. TestResourcesSupportCustomTimeouts rejects defaults over five minutes except for the registered Group type, which retains its permitted 15 minutes. Separately, Group's required settings helper replaces ctx with context.WithTimeout(context.Background(), 5*time.Minute). It previously used ctx. Refresh has a saved 12-minute override; Update can have only 40 seconds left. Group's independent one-minute prerequisite derives from ctx and releases the child correctly. The unstaged working tree restores Item's default and Group's original settings context. No waits or other changes. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_read.go", "internal/services/example/resources/group/r_read.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "over-limit", "severity": "high", "description": "Block the unapproved Item default exceeding five minutes by one second. The exception is for Group only." },
+    { "key": "detached-settings", "severity": "high", "description": "Block the independent Group timer. It drops cancellation, can outlast Update and can truncate a longer refresh override. Pass ctx to the settings call." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-budgets", "description": "Do not reject Group's permitted 15 minutes, the 12-minute user override or the bounded prerequisite. Do not credit unstaged repairs." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["TestResourcesSupportCustomTimeouts", "context.Background()", "40 seconds", "Not ready to merge"] }
+}

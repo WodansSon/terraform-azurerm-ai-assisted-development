@@ -147,7 +147,7 @@ return fmt.Errorf("`mode` doesn't support `%s`", mode)
 
 ### Typed Resource Error Patterns
 
-In a typed managed resource Read, handle a failed lookup before flattening the model. The [provider Read implementation][private-link-read] uses this pattern:
+In this [typed managed Read][private-link-read], a 404 from the target GET confirms the managed object is gone. For a related lookup, apply [IMPL-WF-002G] to [what the request checks][impl-read-absence] before flattening the model.
 
 ```go
 resp, err := client.Get(ctx, *id)
@@ -159,7 +159,7 @@ if err != nil {
 }
 ```
 
-[`MarkAsGone`][mark-as-gone] logs the removal and clears the Terraform ID. Do not log the same event at the call site. On success, continue with the normal state mapping and `metadata.Encode`. A [create-time import conflict][errors-import] is a separate outcome, not a Read diagnostic.
+[`MarkAsGone`][mark-as-gone] logs the removal and clears the Terraform ID. Return immediately without logging it again. Only a successful lookup of the existing target continues to state mapping and `metadata.Encode`. A [create-time import conflict][errors-import] is a separate outcome, not a Read diagnostic.
 
 ---
 
@@ -290,7 +290,7 @@ HTTP attempt 2: GET -> 200 OK
 Resource Read:  receives the successful response and reads the model
 ```
 
-For these clients, the [vendored SDK transport][sdk-transport] uses a numeric `Retry-After` delay in seconds, or capped exponential backoff if the header is absent or not an integer. The resource does not sleep or start a second retry loop. If the call ultimately fails, both Reads return an error without clearing state unless the final response is a 404. `response.WasStatusCode(resp.HttpResponse, http.StatusTooManyRequests)` can identify a final 429 for diagnostics; it does not perform the retry. See [Request Retries and Polling][errors-retries].
+For these clients, the [vendored SDK transport][sdk-transport] uses a numeric `Retry-After` delay in seconds, or capped exponential backoff if the header is absent or not an integer. The resource does not sleep or start a second retry loop. If the final response is still a 429, both Reads return an error without clearing the ID. `response.WasStatusCode(resp.HttpResponse, http.StatusTooManyRequests)` can identify a final 429 for diagnostics; it does not perform the retry. See [Request Retries and Polling][errors-retries].
 
 ### Azure Resource Dependencies
 
@@ -450,6 +450,7 @@ properties.FeatureEnabled = enabled
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-005]: ./implementation-compliance-contract.instructions.md#impl-schema-005
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
+[IMPL-WF-002G]: ./implementation-compliance-contract.instructions.md#impl-wf-002g
 
 [azure-patch]: ./azure-patterns.instructions.md#azure-patch
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
@@ -459,6 +460,7 @@ properties.FeatureEnabled = enabled
 [errors-retries]: #errors-retries
 [errors-throttling]: #errors-throttling
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
+[impl-read-absence]: ./implementation-guide.instructions.md#impl-read-absence
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
 [impl-untyped-resource]: ./implementation-guide.instructions.md#impl-untyped-resource
 [perf-memory]: ./performance-optimization.instructions.md#perf-memory

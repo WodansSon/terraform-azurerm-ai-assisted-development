@@ -24,6 +24,7 @@ Start from the reviewed checkout. Follow service registration to the Terraform t
 | Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the new layout and check new-resource companions under `IMPL-WF-002`. A small scaffold may start in `resource.go`. |
 | Move an already-typed resource from the service root into its own package | Trace the same Terraform type on both sides. Review [what the move preserves][migration-package-move]; neither a new SDK nor a state upgrade is implied. |
 | Explicitly convert an untyped resource to typed | The SDK model changes. Compare the [registration paths][migration-registration] and behavior before and after. The conversion can coincide with a package move but is not required by it. |
+| Upgrade an Azure SDK or replace a client | Compare the [effective request targets][migration-target] even when the Terraform SDK, schema and resource files are unchanged. |
 | Change the representation of existing state | Compare what the old provider wrote with what the new one can read. See [State Migration Patterns][migration-state] if a transformation is needed. |
 | Change previously valid configuration or a user-visible default | Check release compatibility separately from stored state. See [Field Rename Migration][migration-rename] and `IMPL-SCHEMA-019`. |
 
@@ -53,6 +54,41 @@ Once the registrations match, compare behavior across the move:
 - **Registration, companions, and tests:** Confirm the managed resource is registered exactly once under its original Terraform name. Check that existing data source and list registrations, where present, still point to the intended types and that their schemas and tests moved with them or remain reachable. Compare the scenarios and assertions, not just test filenames. Moved tests are not evidence that tests passed.
 
 **Expected review outcomes:** A behavior-preserving move alone warrants no finding, state upgrader or retroactive new-resource requirements. Assess helper ownership separately from the move. If the old schema rejects an invalid name and the new schema drops its validator with no equivalent check, report the newly accepted input, not the file split. The upstream example retains its name validator; the dropped check is a counterexample, not a finding about that migration. If the PR intentionally changes behavior as well as layout, assess that change on its own evidence. If the old registration or behavior is unavailable, state what could not be verified rather than assuming parity.
+
+<a name="migration-target"></a>
+
+### Comparing request targets across an SDK change
+
+Under [IMPL-SCHEMA-006B], use the same accepted child ID in both revisions. Suppose the provider uses A and the child belongs to B. In the old SDK the client supplies the subscription. Here the factory selects B and the request builder uses `client.SubscriptionID`:
+
+```go
+client := clients.ForSubscription(id.SubscriptionId)
+resp, err := client.Get(ctx, id.ResourceGroupName, id.ParentName, id.ChildName)
+```
+
+The replacement client uses `id.ID()` as the path. After the same state parse, the equivalent call is:
+
+```go
+resp, err := client.Get(ctx, *id)
+```
+
+Both excerpts feed the same error and model checks in [managed Read][impl-read-scope]. The following replacement is **not** equivalent:
+
+```go
+target := serviceapi.NewChildID(account.From(metadata.Client).SubscriptionId, id.ResourceGroupName, id.ParentName, id.ChildName)
+resp, err := client.Get(ctx, target)
+```
+
+| Check with provider A and child B | Before | Incorrect replacement | Equivalent replacement |
+| --- | --- | --- | --- |
+| Create from parent B or import child B | B | B | B |
+| Refresh request | B | A | B |
+| Parent written on success from the parsed child | B | B | B |
+| Unchanged Update and Delete using the saved ID | B | B | B |
+
+The incorrect GET can return a same-named child or clear B on a 404 in A. The reverse mistake also matters: a correct GET in B followed by `NewParentID(providerSubscription, ...)` writes the wrong parent. With both subscriptions set to A, neither error is visible.
+
+If the old client always used A and the change explicitly fixes that redirect, requesting B is a correction, not a regression. Follow the [parent mapping][impl-read-scope] and remaining operations to confirm the fix is complete. A package move that leaves the effective paths and state unchanged does not introduce a scope defect.
 
 <a name="migration-registration"></a>
 
@@ -322,6 +358,7 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 
 ---
 
+[IMPL-SCHEMA-006B]: ./implementation-compliance-contract.instructions.md#impl-schema-006b
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
@@ -329,6 +366,7 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 [impl-existing-service]: ./implementation-guide.instructions.md#impl-existing-service
 [impl-helpers]: ./implementation-guide.instructions.md#impl-helpers
 [impl-list-binding]: ./implementation-guide.instructions.md#impl-list-binding
+[impl-read-scope]: ./implementation-guide.instructions.md#impl-read-scope
 [impl-replacement]: ./implementation-guide.instructions.md#impl-replacement
 [impl-state-writes]: ./implementation-guide.instructions.md#impl-state-writes
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
@@ -339,6 +377,7 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 [migration-registration]: #migration-registration
 [migration-rename]: #migration-rename
 [migration-state]: #migration-state
+[migration-target]: #migration-target
 [schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
 [schema-names]: ./schema-patterns.instructions.md#schema-names
 

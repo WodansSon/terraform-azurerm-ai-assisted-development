@@ -1,0 +1,26 @@
+{
+  "id": "review-local-read-identity",
+  "title": "A saved identity masks the loss of a shared Read and List writer",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper-only edit drops the sole identity write but retains model encoding.",
+    "whyItMattered": "A successful refresh of populated state does not exercise reconstruction.",
+    "genericCondition": "Compare the same flattener with populated identity, an ID alone and fresh List data."
+  },
+  "sanitized": true,
+  "description": "The staged change removes SetResourceIdentityData and its error check from the shared typed flattener. It still receives the correct parsed item ID and returns metadata.Encode(&state), which only writes ordinary fields. No other identity writer runs in Read or List. The registered schema requires subscription_id, resource_group_name and name. Create writes all three. The pinned SDK reuses saved identity on refresh and retains supplied identity on identity import. Older state and ID import have only the managed ID; a successful Read returning empty identity fails. List uses fresh data per item and needs identity before result encoding. Confirmed absence returns before flattening. Generated tests and both importer paths are unchanged. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_flatten.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002C", "IMPL-WF-002E"],
+  "mustCatch": [
+    { "key": "missing-shared-identity", "severity": "high", "description": "One blocking Issue on the removed writer. Contrast saved identity with ID-only state, ID import and fresh List items. Restore the shared setter and propagate failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-duplicates", "description": "Do not count each caller separately, claim every refresh fails, require a setter on removal or request extra acceptance tests." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["SetResourceIdentityData", "ID import", "List", "Not ready to merge"] }
+}

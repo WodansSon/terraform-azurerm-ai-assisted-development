@@ -8,7 +8,7 @@
     "originKind": "synthetic-design",
     "originSummary": "Synthetic benchmark scenario designed to exercise discriminator-specific cold-review ordering and multi-finding preservation directly.",
     "whyItMattered": "Use this adjudicated benchmark to keep first cold-review ordering and mixed implementation-plus-docs finding preservation stable for discriminator-specific resources.",
-    "genericCondition": "A discriminator-specific resource accepts foreign variants, omits an empty API list when resending a retrieved model, repopulates omitted metadata and documents the wrong key casing.",
+    "genericCondition": "A discriminator-specific resource accepts foreign variants, omits an empty API list when resending a retrieved model, exposes a reserved key as managed metadata and documents the wrong key casing.",
     "notes": ""
   },
   "sanitized": true,
@@ -28,10 +28,12 @@
   },
   "expectedRules": [
     "REVIEW-CLASS-001A",
+    "REVIEW-CLASS-001C",
     "REVIEW-CLASS-002B",
     "REVIEW-CLASS-002C",
     "REVIEW-SCOPE-005I",
     "IMPL-PATCH-002",
+    "IMPL-SCHEMA-001",
     "REVIEW-COORD-003A",
     "REVIEW-COORD-004",
     "REVIEW-COORD-006B",
@@ -56,7 +58,7 @@
     {
       "key": "optional-metadata-drift",
       "severity": "high",
-      "description": "The committed review should surface the omitted-config optional metadata drift risk when the read path repopulates API-owned metadata into an Optional field that the config omitted."
+      "description": "On an owned variant, exposing the service-generated service_revision key as configurable metadata repeatedly plans its removal. Report this independently of variant ownership."
     },
     {
       "key": "docs-metadata-example-casing",

@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-read-refresh",
+  "title": "Check a creation-only result and a service-selected value on refreshed state",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An ordinary apply and import do not prove the two requested refresh outcomes.",
+    "whyItMattered": "The initial assertion runs before standalone refresh and import cannot recover the receipt.",
+    "genericCondition": "Place focused state checks after refresh without changing configuration or dropping import verification."
+  },
+  "sanitized": true,
+  "description": "Extend the managed Item regression to prove that a non-sensitive creation-only receipt stays populated and that a standalone Read reports effective_mode as Standard for the existing basic configuration. The apply already checks Azure existence and a nonempty receipt. Fresh import cannot recover receipt; no neighboring key shares its prefix. Import can reconstruct effective_mode. The runner supports RefreshState with Check and there is no equivalent coverage. No update or configuration change is requested.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource_test.go"] },
+  "expectedRules": ["TEST-WF-001", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "refresh-outcomes", "severity": "high", "description": "Retain the initial checks, then assert the nonempty receipt and expected effective_mode at the same address on refreshed state." },
+    { "key": "separate-import", "severity": "high", "description": "Keep a separate import comparison after refresh excluding only receipt." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-extra-transition", "description": "Do not introduce an Update, modify basic, compare receipt on fresh import or add routine assertions for unrelated fields." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["RefreshState: true", "Key(\"receipt\").IsNotEmpty()", "Key(\"effective_mode\").HasValue(\"Standard\")", "data.ImportStep(\"receipt\")", "Skill used: acceptance-testing"] }
+}

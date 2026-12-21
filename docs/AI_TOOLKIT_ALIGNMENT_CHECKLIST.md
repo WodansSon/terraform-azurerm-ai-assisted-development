@@ -108,6 +108,12 @@ If the contract uses provenance, only use supported labels:
 - `Inferred maintainer convention`
 - `Local safeguard`
 
+When adding or revising a [local safeguard][upstream-authority]:
+
+- Check for AzureRM implementations with the same constraints and verify what they actually do.
+- Explain the technical reason for the choice and link the supporting evidence in the owning contract's rule.
+- If you find no applicable precedent, say so in the evidence rather than implying provider practice.
+
 Within a letter-suffixed sibling rule family such as `REVIEW-SCOPE-005A` and `REVIEW-SCOPE-005B`:
 
 - Keep sibling rule headings ordered by full rule ID.
@@ -405,6 +411,7 @@ If all six are true, the toolkit is usually aligned enough to answer “yes” w
 [rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
 [section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
 [toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction
+[upstream-authority]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 [workflow-scope]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#workflow-scope
 
 [changelog-types]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl

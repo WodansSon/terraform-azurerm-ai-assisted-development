@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-read-collections",
+  "runId": "sample-committed-read-collections-001",
+  "timestampUtc": "2026-12-21T06:40:50Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["mixed-children", "collapsed-members"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: two blocking Issues. The shared Read and List mapping writes owner=A and priority 4 to the second target instead of owner=B and 0. Take both fields from the current target. The new name-only set key merges team/east and team/west after encoding. Restore the name and region key without changing the shipped type. Required sorting and zero blocks on absence are correct. Not ready to merge."
+}

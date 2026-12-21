@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-read-timeout",
+  "title": "Use the supplied Read context for a required supplementary request",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The same Read runs during refresh and after a successful write.",
+    "whyItMattered": "A fixed callback timer can truncate a longer override or lose the remaining write deadline.",
+    "genericCondition": "Distinguish the declared default, a shorter prerequisite and subsequent work."
+  },
+  "sanitized": true,
+  "description": "Complete the timeout and settings lookup in a new ordinary typed managed Item Read. No provider exception applies. The main GET has confirmed the item exists. CheckAccess must finish within a minute. GetSettings then needs the remaining operation time. Both calls accept a context and the parsed ID by value. The existing flattener returns an error. Standalone refresh can have a saved 12-minute override; after Update only 40 seconds may remain. A settings error does not mean the item is missing.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_read.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-002G", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "read-default", "severity": "high", "description": "Set the ordinary five-minute default on sdk.ResourceFunc, not inside the callback." },
+    { "key": "remaining-time", "severity": "high", "description": "Bound only CheckAccess using ctx, release the child, then pass the supplied parent to GetSettings. Return the failing phase or the flattener result." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-reset", "description": "Do not cap user overrides, restart Read after a write, use the released child for settings or clear the managed ID on a settings failure." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["5 * time.Minute", "context.WithTimeout(ctx,", "GetSettings(ctx,", "Skill used: resource-implementation"] }
+}
