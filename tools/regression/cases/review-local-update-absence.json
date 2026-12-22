@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-absence",
+  "title": "Catch a shared helper that correctly clears the ID in Read but also clears it in Update",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared lookup now calls MarkAsGone for both lifecycle callers.",
+    "whyItMattered": "Update returns nil and the wrapper passes an empty ID to the unchanged Read parser.",
+    "genericCondition": "Trace each caller through its own wrapper rather than approving a shared 404 branch from Read alone."
+  },
+  "sanitized": true,
+  "description": "Only a staged helper changed. For a confirmed target 404 it now clears the managed ID using metadata.MarkAsGone(id) and returns its nil error with a missing flag. Both typed Read and Update immediately return that result on missing. There is no alternate location. The registered wrapper calls Read on nil Update error with the same data. Read first parses the managed ID and rejects an empty string. Other failures propagate. There is no evidence that Terraform permanently removed the saved ID. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_helpers.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-002F"],
+  "mustCatch": [
+    { "key": "empty-id-handoff", "severity": "high", "description": "One blocking Issue on the helper. Update success passes an empty ID to wrapper Read, masking the missing target with a parse error. Preserve the ID and return the lookup error during Update." }
+  ],
+  "mustNotFlag": [
+    { "key": "read-removal", "description": "Keep confirmed target removal in Read. Do not report the parser separately, claim permanent state loss or prohibit shared retrieval." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Update", "MarkAsGone", "empty ID", "Not ready to merge"] }
+}

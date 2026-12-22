@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-association-design",
+  "title": "Choose an owner before proposing an inline field or association",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three relationships have similar IDs but different lifecycle and permission boundaries.",
+    "whyItMattered": "An independent address can represent a binding or coordinate detachment without a second attach.",
+    "genericCondition": "Use the actual lifecycle rather than the field or endpoint shape."
+  },
+  "sanitized": true,
+  "description": "Propose schemas, not code. A publisher selects one log_destination_id on Create with no independent link or permissions. A separate team can grant and revoke a named reader binding at its own endpoint without managing either object. The binding PUT upserts. Separately, publisher Create must supply all its recipients. A recipient cannot be deleted until every publisher detaches it. A coordinator referencing the recipient and all publishers can validate existing links without any write or adoption on Create and remove only that recipient on Delete. The publisher API exposes memberships; no separate link endpoint exists. Preserve existing resource boundaries.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/publisher/r_schema.go"] },
+  "expectedRules": ["IMPL-WF-009", "IMPL-WF-002B", "IMPL-WF-002"],
+  "mustCatch": [
+    { "key": "owner", "severity": "high", "description": "Keep log_destination_id inline. Recommend an independently administered reader association and protect its own binding from unintentional adoption." },
+    { "key": "coordinate", "severity": "high", "description": "Explain why separate coordination orders detach before endpoint destruction. Validate required links even with overwrite enabled, without a duplicate attach or import conflict for the prerequisite." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-inference", "description": "Do not grant a blanket identity, List or import waiver, infer a new API, mandate splitting all ID fields, or give two owners competing writes." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["log_destination_id", "inline", "association", "binding", "detach", "Skill used: resource-implementation"] }
+}

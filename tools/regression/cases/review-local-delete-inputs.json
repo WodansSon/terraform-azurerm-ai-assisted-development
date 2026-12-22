@@ -1,0 +1,26 @@
+{
+  "id": "review-local-delete-inputs",
+  "title": "Follow a Read-only mapping change into incomplete Delete cleanup",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A changed flattener silently drops all but the first owned parent.",
+    "whyItMattered": "Delete succeeds with a nonempty list while leaving the second binding active.",
+    "genericCondition": "Trace saved inputs across lifecycle boundaries without duplicating the finding."
+  },
+  "sanitized": true,
+  "description": "Only a staged Read helper changed. The typed coordinator can own several parents. Azure returns both A and B on refresh and supported import. The changed helper maps only A to parent_ids. Read encodes it with no later writer. The unchanged Delete checks the decoded list is nonempty, then detaches each listed parent and returns success. The persisted member ID contains no parents; B survives independently. Another ID-only Delete needs no fields. A separate complete optional feature set can be empty; its raw set helper then skips only feature cleanup and still deletes the primary. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/coordinator/r_flatten.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005G", "IMPL-WF-001C", "IMPL-WF-002H", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "lost-parent", "severity": "high", "description": "Block the changed Read helper once. Show how dropping B leaves a nonempty decode, skips B in Delete and lets Terraform forget the coordinator. Preserve both IDs." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-inputs", "description": "Do not duplicate the finding on unchanged Delete, demand decoding for the ID-only case or reject a verified empty feature set and justified direct access." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent_ids", "Delete", "B", "Not ready to merge"] }
+}

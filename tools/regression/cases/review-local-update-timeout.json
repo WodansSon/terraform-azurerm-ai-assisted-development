@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-timeout",
+  "title": "Detect an expired synchronous Update behind a shared factory",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A factory drops only the Update default. The test configuration overrides it.",
+    "whyItMattered": "A non-nil timeout pointer and a successful overridden run both hide the zero duration.",
+    "genericCondition": "Review the effective default independently of Create and of any configured duration."
+  },
+  "sanitized": true,
+  "description": "The only local diff is a helper refactor. Item's registered typed Update delegates to this factory, which now returns sdk.ResourceFunc with Func but omits the previous 30-minute Timeout. Its synchronous GET uses ctx. The wrapper takes the address of the returned duration and the provider test only checks pairing. The SDK uses the non-nil duration in context.WithTimeout. Create still has 30 minutes. The tested configuration sets update to two hours and succeeds. Group retains its verified 24-hour Update in another branch of the factory. A replacement-only type correctly has neither Update nor an Update timeout. Other checks pass. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/operation.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "expired-update", "severity": "high", "description": "Block the Item regression at the changed factory. Without an override, a non-nil zero expires before the GET. Restore the original Update duration." }
+  ],
+  "mustNotFlag": [
+    { "key": "independent-defaults", "description": "Do not apply a Read ceiling or a 30-minute maximum to Group, require an inline declaration or demand an Update timeout on the replacement-only type." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Update", "zero", "30 * time.Minute", "Not ready to merge"] }
+}

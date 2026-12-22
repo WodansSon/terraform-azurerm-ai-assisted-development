@@ -132,7 +132,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Use the same Azure existence-check interface in acceptance tests for typed and untyped resources."
+    "body": "Use the same Azure existence-check interface for typed and untyped resources. Check links in Azure without requiring a parent schema field. Distinguish parent edits from association updates. When testing independent removal, verify that the standalone resource leaves Terraform state and Azure drops the link or restores the intended default or inheritance. Check that the parent and unrelated settings and links survive."
   },
   {
     "section": "Bug Fixes",
@@ -167,7 +167,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Require positive typed Create and Read timeouts. Check the provider's five-minute Read limit against defaults, not user overrides or remaining Create and Update time. Honor cancellation and overrides through follow-up work. Check polling errors and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
+    "body": "Require positive timeout defaults for typed Create, Read, Delete and supported Update operations. Check the Delete default independently of saved timeouts. Preserve cancellation and user overrides across writes, waits, cleanup and automatic Read. Apply the provider's five-minute Read limit to defaults only. Verify that Update waits for completion and required service readiness before dependent work or success. Check polling failures and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
   },
   {
     "section": "Bug Fixes",
@@ -222,7 +222,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Check that a test proves replacement of the intended resource before apply, rather than relying on a non-empty plan or the final state."
+    "body": "Check that acceptance tests exercise the intended in-place change or replacement on the resource under test. Catch changes limited to setup, ignored inputs and plan checks overwritten by the test runner."
   },
   {
     "section": "Bug Fixes",
@@ -237,7 +237,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Code generation and review distinguish how Terraform references and `depends_on` order creation and destruction from how the provider sequences API calls and preserves settings managed elsewhere."
+    "body": "Distinguish Terraform dependency order from provider API sequencing. Reviews can suggest a separate association without blocking a working inline design. They flag competing parent inputs for links owned exclusively by an association and changes that overwrite other links."
   },
   {
     "section": "Bug Fixes",
@@ -277,7 +277,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Generate and review Resource Identity tests against the actual import fields. Honor early ID persistence for asynchronous typed creates and check identity on successful creation even when early persistence is disabled. Verify that Read rebuilds every identity field on refresh and import without relying on saved identity. Leave the final Read to the typed wrapper and preserve outputs available only during creation."
+    "body": "Generate and review Resource Identity tests against the actual import fields. Honor early ID persistence for asynchronous typed creates and check identity on successful creation even when early persistence is disabled. Verify that Read rebuilds every identity field on refresh and import without relying on saved identity. Let the typed wrapper refresh once after successful Create or Update and retain the latest generated outputs that GET cannot recover."
   },
   {
     "section": "Bug Fixes",
@@ -372,7 +372,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Generate and review typed managed Reads that remove only confirmed missing resources from state. Distinguish failed lookups and missing optional settings from deleted relationships, and check alternate locations before declaring a resource gone."
+    "body": "Distinguish confirmed absence from failed lookups in typed resources. Read checks alternate locations before removing state. Update reports a missing required target or parent and keeps the ID. Delete uses the instance being removed, not its replacement. Reviews catch required cleanup inputs lost during refresh or import and successful returns that skip deletion, detachment, reset or cleanup."
   },
   {
     "section": "Enhancements",

@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-association-detach",
+  "title": "Remote detachment cannot establish removal from post-apply state",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A committed test checks the remote binding but accepts any non-empty follow-up plan.",
+    "whyItMattered": "The actual removed address is never inspected in Terraform state.",
+    "genericCondition": "Require evidence for the missing outcome only, at the right lifecycle step."
+  },
+  "sanitized": true,
+  "description": "The commit adds a selective removal test. After proving the link exists, it drops only link.blue and confirms the same parent in state and Azure. A complete Azure GET proves blue is gone and red remains. A documented coordination constraint requires ExpectNonEmptyPlan. No step or runner check verifies link.blue left state; an unstaged repair adds this. Another test verifies binding absence by retained binding ID and checks both state outcomes before teardown. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/link/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "REVIEW-TEST-001"],
+  "mustCatch": [
+    { "key": "missing-state-proof", "severity": "high", "description": "One test gap: verify link.blue is absent in post-apply Terraform state. A non-empty plan cannot establish that." }
+  ],
+  "mustNotFlag": [
+    { "key": "remote-covered", "description": "Do not credit the unstaged repair, repeat the Azure check, infer a provider defect, reject justified plan behavior or require a parent list for an independent binding." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["link.blue", "state", "Not ready to merge"] }
+}

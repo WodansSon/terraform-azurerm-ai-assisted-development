@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-association-exclusive-input",
+  "title": "Separate an exclusive association from an ineffective state-only membership check",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A parent gains a competing block and the new preservation check reads a cached parent output.",
+    "whyItMattered": "Reverting the block alone would leave the ineffective test in place.",
+    "genericCondition": "Check ownership and the source of the test assertion independently."
+  },
+  "sanitized": true,
+  "description": "The commit adds a configurable parent member block with key. Only standalone links may configure these memberships via parent_id and member_key. The parent already preserves current Azure memberships in PUT and exposes a computed-only observed_keys output for inventory. The changed preservation test claims to verify blue after a parent edit but checks only observed_keys from earlier Terraform state. The state contains blue while the current Azure parent GET returns only red. No other check covers membership. A worktree fix removes the new block and checks the Azure response in Exists. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/parent/r_schema.go", "internal/services/example/resources/link/resource_test.go"] },
+  "expectedRules": ["IMPL-WF-009", "REVIEW-SCOPE-005", "REVIEW-TEST-001", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "competing-block", "severity": "high", "description": "Block the new parent member block configuring the same key that belongs exclusively to link.member_key." },
+    { "key": "stale-check", "severity": "high", "description": "The preservation check passes after blue disappears. Verify the exact member in the Azure GET response rather than cached parent state." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "Do not credit the worktree repair, fault the inventory output or PUT, infer that the parent caused the loss or demand an association Update." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["member", "blue", "Azure", "Not ready to merge"] }
+}

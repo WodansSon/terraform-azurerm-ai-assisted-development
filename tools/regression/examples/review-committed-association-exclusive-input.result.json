@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-association-exclusive-input",
+  "runId": "sample-committed-association-exclusive-input-001",
+  "timestampUtc": "2026-12-22T08:25:12Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["competing-block", "stale-check"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: remove the new parent member block because link.member_key exclusively configures each membership. Keep the computed inventory. Independently, observed_keys still contains blue when Azure returns only red. Check for blue in the Azure parent GET response after the edit. The test cannot establish which operation lost blue. Not ready to merge."
+}

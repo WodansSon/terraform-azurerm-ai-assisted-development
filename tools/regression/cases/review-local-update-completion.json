@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-completion",
+  "title": "Identify the discarded operation poller despite a successful HTTP 200 response",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper-only change uses identical call syntax for different generated clients.",
+    "whyItMattered": "One direct response is complete; the other still requires polling.",
+    "genericCondition": "Classify completion by following the actual result, including helpers without visible waits."
+  },
+  "sanitized": true,
+  "description": "A local edit to a shared helper introduces two typed Update branches. Both check the error from CreateOrUpdate and discard the HTTP 200 result. Item's generated client returns a live response poller without waiting. The caller immediately submits settings that require completed provisioning, then returns success to the automatic Read. Item has a generated CreateOrUpdateThenPoll helper. Group's generated client instead decodes the completed resource synchronously and returns no poller. A third changed branch preserves an existing explicit wait: it checks the request error, calls result.Poller.PollUntilDone(ctx) and returns any wait failure before proceeding. Lint is clean. All other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/update.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "discarded-poller", "severity": "high", "description": "One blocking Issue on Item's helper: HTTP 200 does not complete the asynchronous operation. Replace the raw submission with the generated wait before settings or successful return." }
+  ],
+  "mustNotFlag": [
+    { "key": "completed-writes", "description": "Do not demand ThenPoll on Group or on the verified equivalent explicit wait. Do not prescribe a second PUT or count the downstream consequences twice." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Item", "CreateOrUpdateThenPoll", "Not ready to merge"] }
+}

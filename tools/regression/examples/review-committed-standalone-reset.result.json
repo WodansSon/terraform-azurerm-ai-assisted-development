@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-standalone-reset",
+  "runId": "sample-committed-standalone-reset-001",
+  "timestampUtc": "2026-12-22T09:21:00Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["missing-state-proof"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 1, "total": 1 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: one test Issue at the committed removal step. Verify settings.test is absent from post-apply state before reapplication. The remote reset is covered. Following the changed parent proves inheritance in the control; intentional release has no reset obligation. Not ready to merge."
+}

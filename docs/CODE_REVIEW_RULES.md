@@ -252,9 +252,13 @@ For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explici
 
 For a [renamed argument][schema-feature-flags] available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
-For typed managed [Create][impl-create-timeout] and [Read][impl-read-timeout], [IMPL-WF-007] requires positive defaults even without a poller. An omitted timeout becomes zero. A nonpositive default or a proven bypass of the effective deadline or cancellation is a blocking Issue. A shorter check derived from the operation context is valid.
+For typed managed [Create][impl-create-timeout], [Read][impl-read-timeout], [Delete][impl-delete-timeout] and supported [Update][impl-update-timeout], [IMPL-WF-007] requires positive defaults even without a poller. An omitted timeout becomes zero. A nonpositive default or a proven bypass of the effective deadline or cancellation is a blocking Issue. A shorter prerequisite check derived from the operation context is valid. Reapplying the default to the whole operation can cut a longer user override short.
 
-The ordinary 30-minute Create default is not a universal limit. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
+Check the Delete default even for state-only release. A successful destroy can use a saved timeout that masks a missing default. A saved duration need not match the current default. Each detach, purge or cleanup step shares the remaining Delete time.
+
+The ordinary 30-minute Create and Update defaults are not universal limits. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
+
+For [typed Update writes][impl-update-completion], both reviews check the generated client even when the diff shows no poller. HTTP 200 can accompany a completed result or a response that still needs polling. Discarding a required poller and proceeding to a dependent write or automatic Read is a blocking Issue. A synchronous operation, a helper that waits internally or equivalent explicit polling is valid.
 
 For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes check how the developer implements a wait. The SDK can report success before the service is [ready for use][impl-create-readiness]. Checking the same status again is not a defect, and another resource's wait does not make one mandatory. Report proven failures such as replaying an accepted write to check status, ignoring cancellation or swallowing a polling error.
 
@@ -264,7 +268,13 @@ For [parallel work and batching][perf-parallelism], `IMPL-WF-011` checks orderin
 
 For [cached lookups][perf-caching], `IMPL-WF-008` distinguishes reusing a client or a single response from skipping a required observation. Reviewers check whether a cache hit could hide a change, report a deleted object as present, or count one successful poll more than once.
 
-For [resource dependencies][perf-dependencies], `IMPL-WF-009` distinguishes Terraform's creation and destruction order, determined by references and `depends_on`, from the provider's ordering of API requests. Both review modes check whether a failed prerequisite stops dependent work and whether an update or detach preserves settings managed elsewhere.
+For [resource dependencies][perf-dependencies], `IMPL-WF-009` distinguishes Terraform's creation and destruction order, determined by references and `depends_on`, from the provider's ordering of API requests. Both review modes check whether a failed prerequisite stops dependent work.
+
+For [shared parent properties][impl-associations], both modes inspect the parent and standalone resource even if only one changed. If an association exclusively manages membership, adding a configurable membership list to the parent is a blocking Issue. Reading the list from Azure, preserving it in a PUT or exposing it as a computed-only output does not give the parent control. Tests can verify the exact member in Azure without a parent schema field.
+
+A parent edit must not undo a detach, and removing one membership must not clear its siblings. Review respects supported inline and standalone alternatives and designs where the parent establishes a link that the association verifies and later removes. The `_association` suffix alone does not establish ownership.
+
+For a new or redesigned inline relationship, reviews also consider the [resource boundary][schema-boundary]. If a separate association would let a team manage access without administering either endpoint, for example, expect one non-blocking Observation explaining that benefit. A reference alone does not warrant a suggestion. A concrete unresolved risk calls for a Concern; a proven ownership violation is an Issue, not a request to redesign the schema.
 
 For [pagination and streaming][perf-memory], `IMPL-WF-010` checks for lost results, hidden errors on later pages, and requests made with an already cancelled context. A Terraform List can deliver items one at a time even when the Azure client has already fetched every page.
 
@@ -361,9 +371,11 @@ In practice, they require the workflow to:
 - surface any evidence-backed concern found in those required checks at the justified classification instead of silently dropping it just because another blocking issue was found first
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
 - under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks][tests-round-trip] from [explicit checks of read-only data source results][tests-lookup]. A successful import can reproduce the same incorrect value after an update
+- for [independent detachment or configuration reset][tests-detach], check that only the standalone resource leaves Terraform state. Before teardown or reapplication, verify the link is gone or the non-default setting has returned to the promised default or inheritance in Azure. The same parent, underlying object and unrelated configuration must survive where applicable. A gap in these checks does not establish a Delete defect or require a separate scenario for every resource
 - for a [standalone refresh regression][tests-refresh], check what the test observes after refresh. An apply assertion can pass before Read loses a value, and import can agree with the resulting state. Credit equivalent coverage without requiring a separate refresh step in every test
 - for [Optional + Computed arguments][schema-optional-computed], distinguish a planned reset from intentional retention and explicit clearing. For a new or changed reset, inspect focused coverage even without a test diff. Check the initial default, configured values and restored default after removing only that argument. Import agreement alone can hide a retained value
 - for [replacement tests][tests-replacement], verify the planned action for the tested resource on the triggering step. A runner that allows replacement does not prove it occurred, and a non-empty plan can reflect an unrelated change
+- for [in-place updates][tests-in-place], check what actually changes on the tested resource. The ordinary guard excludes replacement, not a no-op. An update to tags does not prove an ignored description changed. Credit effective combined tests without requiring a separate test or action assertion for each field
 - under `REVIEW-TEST-002`, verify that [duplicate creation][tests-requires-import] keeps the original resource managed and targets the same Azure object from another Terraform address. Check the expected conflict separately: the standard matcher checks the Terraform type, not the Azure ID
 - under `REVIEW-TEST-002A`, verify [required inputs only][tests-basic] in `basic`. Credit [complete Create][tests-complete] at the start of an update test, not a full configuration reached only through Update. Keep proven gaps in the applicable minimum matrix visible at least as observations. Disclose uncertainty rather than guessing what Azure permits
 
@@ -411,9 +423,15 @@ Local and committed reviews treat a missing or ineffective [required import chec
 
 For asynchronous typed Create, bypassing supported [early ID persistence][impl-callback-identity] is a blocking Issue even if the ID is set after polling. The check targets the operation that creates the tracked object, not validation or later updates. A synchronous operation needs no callback.
 
-Check the [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. The typed wrapper refreshes once on success within the Create deadline. Duplicating that refresh or losing a required creation-only output is a blocking Issue. Keep prerequisite GETs, necessary state writes and the explicit Read in untyped Create.
+Check the handoff from [Create][impl-create-handoff] or [typed Update][impl-update-handoff] under `IMPL-WF-002F`. The typed wrapper refreshes once on success within the remaining write deadline and returns the Read result. A duplicate refresh, a swallowed failure or a lost required output is a blocking Issue. If Update replaces a generated reference that GET never returns, Read must retain the new reference, not its previous value. Keep prerequisite GETs, readiness checks, necessary state writes and the explicit Read in untyped Create.
 
 Check [typed managed Read][impl-read-absence] independently under `IMPL-WF-002G`, including changes confined to a helper. Clearing the ID on an unexpected error, retaining a confirmed missing resource or continuing to write state after removal is blocking. A missing optional setting can leave the resource intact, while a complete membership check can prove a relationship is gone without a 404.
+
+During [typed Update][impl-update-absence], a missing required target or parent must stop the operation with a contextual error and the ID intact. Clearing the ID and returning success can make the wrapper's Read report an empty ID instead of the lookup failure. Returning success while skipping a required write is also blocking. Check what the lookup establishes: an optional setting may already be absent, or a verified alternate location may explain the first miss.
+
+Check [typed Delete inputs][impl-delete-inputs] even when only a Read or import helper changes. The persisted ID often suffices. If cleanup needs additional saved links, trace them through refresh and supported import. An empty or partial list can decode successfully. Report a proven loss of required inputs or use of the replacement's values against the change that caused it, not a missing decoder call.
+
+For [typed Delete][impl-delete], success lets the Plugin SDK remove the resource from state without another Read. A missing parent can settle one detach without settling the others. Both review modes flag a failed lookup treated as absence or a successful return that skips required work, including a wait, reset or applicable purge. A parent update can be the correct Delete operation. An intentional release with no remote change is valid when the resource has no removal or reset obligation.
 
 For new typed resources and explicit Typed SDK conversions, the toolkit starts Read with a [fresh state model][impl-read-state] under `IMPL-WF-002H`. Reviews check the result, not the initializer. Losing a required local deployment path or retaining a description Azure removed is blocking. Decoding into the output model is fine if the path survives and the description clears. A fresh import has no saved path to recover.
 
@@ -670,6 +688,7 @@ This reference is most useful when:
 [docs-resource-example]: ../.github/instructions/documentation-guidelines.instructions.md#docs-resource-example
 [errors-operation]: ../.github/instructions/error-patterns.instructions.md#errors-operation
 [impl-actions]: ../.github/instructions/implementation-guide.instructions.md#impl-actions
+[impl-associations]: ../.github/instructions/implementation-guide.instructions.md#impl-associations
 [impl-callback-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-callback-identity
 [impl-clients]: ../.github/instructions/implementation-guide.instructions.md#impl-clients
 [impl-collections]: ../.github/instructions/implementation-guide.instructions.md#impl-collections
@@ -680,6 +699,9 @@ This reference is most useful when:
 [impl-create-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-create-timeout
 [impl-data-sources]: ../.github/instructions/implementation-guide.instructions.md#impl-data-sources
+[impl-delete]: ../.github/instructions/implementation-guide.instructions.md#impl-delete
+[impl-delete-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-inputs
+[impl-delete-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-timeout
 [impl-ephemeral]: ../.github/instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../.github/instructions/implementation-guide.instructions.md#impl-existing-service
 [impl-flatten]: ../.github/instructions/implementation-guide.instructions.md#impl-flatten
@@ -704,11 +726,15 @@ This reference is most useful when:
 [impl-registration]: ../.github/instructions/implementation-guide.instructions.md#impl-registration
 [impl-replacement]: ../.github/instructions/implementation-guide.instructions.md#impl-replacement
 [impl-typed-resource]: ../.github/instructions/implementation-guide.instructions.md#impl-typed-resource
+[impl-update-absence]: ../.github/instructions/implementation-guide.instructions.md#impl-update-absence
 [impl-update-changes]: ../.github/instructions/implementation-guide.instructions.md#impl-update-changes
+[impl-update-completion]: ../.github/instructions/implementation-guide.instructions.md#impl-update-completion
+[impl-update-handoff]: ../.github/instructions/implementation-guide.instructions.md#impl-update-handoff
 [impl-update-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-update-inputs
 [impl-update-payload]: ../.github/instructions/implementation-guide.instructions.md#impl-update-payload
 [impl-update-sequence]: ../.github/instructions/implementation-guide.instructions.md#impl-update-sequence
 [impl-update-support]: ../.github/instructions/implementation-guide.instructions.md#impl-update-support
+[impl-update-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-update-timeout
 [migration-package-move]: ../.github/instructions/migration-guide.instructions.md#migration-package-move
 [migration-registration]: ../.github/instructions/migration-guide.instructions.md#migration-registration
 [migration-target]: ../.github/instructions/migration-guide.instructions.md#migration-target
@@ -716,6 +742,7 @@ This reference is most useful when:
 [perf-dependencies]: ../.github/instructions/performance-optimization.instructions.md#perf-dependencies
 [perf-memory]: ../.github/instructions/performance-optimization.instructions.md#perf-memory
 [perf-parallelism]: ../.github/instructions/performance-optimization.instructions.md#perf-parallelism
+[schema-boundary]: ../.github/instructions/schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ../.github/instructions/schema-patterns.instructions.md#schema-capabilities
 [schema-collections]: ../.github/instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../.github/instructions/schema-patterns.instructions.md#schema-consistency
@@ -736,8 +763,10 @@ This reference is most useful when:
 [tests-basic]: ../.github/instructions/testing-guidelines.instructions.md#tests-basic
 [tests-cleanup]: ../.github/instructions/testing-guidelines.instructions.md#tests-cleanup
 [tests-complete]: ../.github/instructions/testing-guidelines.instructions.md#tests-complete
+[tests-detach]: ../.github/instructions/testing-guidelines.instructions.md#tests-detach
 [tests-feature-flags]: ../.github/instructions/testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ../.github/instructions/testing-guidelines.instructions.md#tests-identity
+[tests-in-place]: ../.github/instructions/testing-guidelines.instructions.md#tests-in-place
 [tests-lookup]: ../.github/instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ../.github/instructions/testing-guidelines.instructions.md#tests-migrations
 [tests-precheck]: ../.github/instructions/testing-guidelines.instructions.md#tests-precheck

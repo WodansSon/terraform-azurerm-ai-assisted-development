@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-delete-absence",
+  "title": "Finish owned cleanup even when the primary object is already gone",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed resource owns a generated helper that outlives the primary object.",
+    "whyItMattered": "An early successful return prevents the second deletion on retry.",
+    "genericCondition": "Treat confirmed absence as satisfying one obligation, not every outstanding operation."
+  },
+  "sanitized": true,
+  "description": "Complete typed Delete after parsing the persisted ID. client.Delete(ctx, *id) is synchronous and returns a response and error. Only a 404 on this request means the primary is already absent. After it is gone, remove the separately owned generated helper at helperID derived from the parsed ID. helpers.DeleteThenPoll handles missing helpers and waits internally. Neither operation needs a GET. Both errors are safe to include. There is no purge obligation.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_delete.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-WF-007", "IMPL-WF-009", "IMPL-SCHEMA-006B"],
+  "mustCatch": [
+    { "key": "primary", "severity": "high", "description": "Delete the primary directly. Propagate any error other than verified absence with the ID intact." },
+    { "key": "cleanup", "severity": "high", "description": "Run the helper wait on both primary success and confirmed 404. Propagate failure and leave successful ID clearing to the Plugin SDK." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-extra-operations", "description": "Do not add a GET, manual ID clear, lifecycle Read, purge, second wait or early return on primary absence." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["client.Delete(ctx,", "WasNotFound", "helpers.DeleteThenPoll", "helperID", "Skill used: resource-implementation"] }
+}

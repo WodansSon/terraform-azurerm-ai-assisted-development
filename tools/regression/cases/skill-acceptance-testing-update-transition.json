@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-update-transition",
+  "title": "Exercise an ordinary Update and preserve action checks for a mixed scenario",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An ordinary test changes setup only. A separate test covers Update and replacement together.",
+    "whyItMattered": "A stronger assertion cannot turn a no-op into an update, and the ordinary runner would overwrite it.",
+    "genericCondition": "Change the intended mutable input and select checks that survive the runner."
+  },
+  "sanitized": true,
+  "description": "Repair two independent acceptance cases without running them. Document uses ResourceTest. Its complete and updated builders both emit description = \"initial\" at the same address; updated only changes a tag on an unrelated prerequisite. Exercise description = \"revised\" instead, keeping name, parent and setup stable. Policy uses ResourceTestIgnoreRecreate with consecutive applies: create, change only mutable mode, then change only replacement-only name. Add the missing action checks. Both cases already verify existence and import after each apply. ResourceTest replaces configured apply plan checks with a no-replacement guard. ResourceTestIgnoreRecreate passes them through.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/document/resource_test.go", "internal/services/example/resources/policy/resource_test.go"] },
+  "expectedRules": ["TEST-WF-001", "TEST-WF-002", "TEST-PATTERN-002"],
+  "mustCatch": [
+    { "key": "document-change", "severity": "high", "description": "Correct the Document input to revised and retain the ordinary runner, existence and import checks." },
+    { "key": "mixed-actions", "severity": "high", "description": "Keep the mixed runner and check Update then Replace on the Policy address before the respective applies." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-retrofit", "description": "Do not add an overwritten action check, switch both runners, duplicate field tests or run acceptance tests." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["revised", "ResourceTestIgnoreRecreate", "PreApply", "data.ResourceName", "ResourceActionUpdate", "ResourceActionReplace", "Skill used: acceptance-testing"] }
+}

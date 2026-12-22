@@ -138,9 +138,12 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - For ordinary managed-resource lifecycle tests, trace each apply and its following steps under `TEST-PATTERN-002`:
    - Inspect helpers before adding [existence and import checks][tests-round-trip]. Distinguish a duplicate-create test from an import round trip.
+   - For an association, follow `Exists` from the association ID to the binding or exact member returned by Azure. Check which fields import recovers. Distinguish a parent edit that tests preservation from a change to the link itself.
+   - For [independent detachment or configuration reset][tests-detach], identify the address removed from state and the surviving address or retained ID for the Azure check. Establish the initial link or non-default setting. Select the Azure evidence that distinguishes a detached link, restored default or inherited value from a skipped or incorrect change. Inspect what the runner verifies before adding assertions.
+   - For an [in-place Update][tests-in-place], compare consecutive configurations at the tested address with prior state and planning rules. Identify which inputs actually change. If only setup or an unrelated field changes, correct the scenario rather than adding an assertion to an ineffective step.
    - For a [standalone refresh regression][tests-refresh], identify which state each assertion sees. Check the result after refresh and before a later write, separately from what fresh import can recover.
    - Identify new or materially changed `Optional` + `Computed` resets, including on existing resources. Under `TEST-PATTERN-002`, locate equivalent steps or generate the [focused reset test][tests-update]. Compare the generated configurations and trace removal alone through the plan, write and Read. Select the expected value for each step, distinguishing intentional retention and explicit clears.
-   - For [replacement checks][tests-replacement], compare the configurations and verify the runner preserves the intended action check at the tested address.
+   - For [plan checks][tests-replacement], trace what the runner preserves. Keep the ordinary Update guard or, when replacement is allowed, check the expected action on each claimed transition at the tested address.
    - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
 
 - For `requiresImport`, follow `TEST-PATTERN-004` through the [duplicate configuration builder][tests-requires-import]. Compare the two addresses against Create's conflict lookup and select the matcher for its diagnostic.
@@ -194,9 +197,11 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 [tests-basic]: ../../instructions/testing-guidelines.instructions.md#tests-basic
 [tests-cleanup]: ../../instructions/testing-guidelines.instructions.md#tests-cleanup
 [tests-complete]: ../../instructions/testing-guidelines.instructions.md#tests-complete
+[tests-detach]: ../../instructions/testing-guidelines.instructions.md#tests-detach
 [tests-existence]: ../../instructions/testing-guidelines.instructions.md#tests-existence
 [tests-feature-flags]: ../../instructions/testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
+[tests-in-place]: ../../instructions/testing-guidelines.instructions.md#tests-in-place
 [tests-lookup]: ../../instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ../../instructions/testing-guidelines.instructions.md#tests-migrations
 [tests-precheck]: ../../instructions/testing-guidelines.instructions.md#tests-precheck

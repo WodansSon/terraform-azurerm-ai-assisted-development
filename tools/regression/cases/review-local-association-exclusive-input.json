@@ -1,0 +1,26 @@
+{
+  "id": "review-local-association-exclusive-input",
+  "title": "Block competing parent configuration without requiring a destructive write",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A schema-only change makes a read-only membership list configurable.",
+    "whyItMattered": "The computed flag does not prevent configuration when Optional is also set.",
+    "genericCondition": "Distinguish an exclusive owner from read-only visibility and supported alternatives."
+  },
+  "sanitized": true,
+  "description": "The staged parent schema makes member_keys Optional as well as Computed. The registered link uses parent_id and member_key to add and remove each membership. Only links may configure this collection; there is no inline mode. The parent already reports current keys for consumers and preserves the Azure GET list in its PUT. No lifecycle code changed. A different computed-only output lists current readers. A separate documented policy block supports inline or standalone management and preserves external settings when omitted. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/parent/r_schema.go"] },
+  "expectedRules": ["IMPL-WF-009", "REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-004"],
+  "mustCatch": [
+    { "key": "competing-input", "severity": "high", "description": "One blocking Issue: Optional makes member_keys configurable in competition with the link's member_key. Keep the existing computed-only output." }
+  ],
+  "mustNotFlag": [
+    { "key": "visibility", "description": "Do not claim a destructive PUT, request removal of computed outputs, flag supported alternative modes or repeat the defect as a design suggestion." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["member_keys", "Optional", "Not ready to merge"] }
+}

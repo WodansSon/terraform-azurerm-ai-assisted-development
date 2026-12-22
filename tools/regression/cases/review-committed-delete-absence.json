@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-delete-absence",
+  "title": "Distinguish incomplete purge from a deliberate release",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Retrying after successful soft deletion loses a required purge.",
+    "whyItMattered": "A missing live record does not prove the deleted copy has been purged.",
+    "genericCondition": "Establish remaining obligations from effective feature settings and verified service constraints."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit, typed Item Delete now returns nil on live-object 404. The persisted ID also identifies a deleted copy. Purge is required when the feature is enabled and protection is off, including retries. The first attempt soft-deletes the item but purge fails; the retry sees live 404 with the copy still present. An unstaged repair completes purge. Other changed Deletes correctly skip purge when protected, reset a setting to inheritance through a completed parent PUT, release a non-deletable policy with no reset obligation, and call DeleteThenPoll directly for an independent binding. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_delete.go", "internal/services/example/resources/setting/r_delete.go", "internal/services/example/resources/policy/r_delete.go", "internal/services/example/resources/binding/r_delete.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-007", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "skipped-purge", "severity": "high", "description": "Block success on retry when purge remains required. Confirm or complete purge at the deleted target before success and propagate failure." }
+  ],
+  "mustNotFlag": [
+    { "key": "different-obligations", "description": "Do not credit the unstaged repair, require protected purge, turn a reset or release into physical deletion, or demand preliminary GETs, explicit 404 branches or manual ID clearing everywhere." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["404", "purge", "retry", "Not ready to merge"] }
+}

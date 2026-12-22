@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-association-design",
+  "title": "Prove link preservation without claiming an association Update",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An existence helper checks only the parent after a parent-only edit.",
+    "whyItMattered": "The test passes even if the managed membership is lost.",
+    "genericCondition": "Match the assertion and claimed transition to the actual managed target."
+  },
+  "sanitized": true,
+  "description": "Correct the coverage plan without running tests. A binding has a parent and a case-sensitive member key in its ID. Create rejects duplicate membership and import reconstructs both inputs. Only the parent display name changes between two applies. The parent has no membership field in Terraform. The binding Exists returns true when the Azure parent GET succeeds without inspecting its complete list, which may contain only red after the edit. The test claims to update blue. In a different resource Create only validates parent-established links; no write or conflict is possible, and import has no comparable state by design.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/binding/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002", "TEST-PATTERN-002", "TEST-PATTERN-004"],
+  "mustCatch": [
+    { "key": "membership", "severity": "high", "description": "Check exact blue membership in both Azure parent GET responses. Credit preservation, not a binding Update. Keep import checks and applicable duplicate creation." },
+    { "key": "validation-only", "severity": "high", "description": "Do not invent a duplicate conflict or meaningful import comparison for the validation-only resource. Preserve the Azure check." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-waiver", "description": "Do not add a Terraform field to the parent, treat any member as proof of blue, exempt the binding just because it is an association or run Azure tests." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["blue", "Exists", "preservation", "Update", "Skill used: acceptance-testing"] }
+}

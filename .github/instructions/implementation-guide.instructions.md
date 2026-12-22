@@ -630,7 +630,7 @@ func (r Resource) Update() sdk.ResourceFunc {
 
 #### Applying several changes in one plan
 
-Under [IMPL-PATCH-002], follow the effective changes through **all** requests. These independent typed Update excerpts start after decoding `model` and checking the GET. Each `payload` is the current writable model.
+Under [IMPL-PATCH-002], follow the effective changes through **all** requests. Check [when each write completes][impl-update-completion] before starting dependent work. These independent typed Update excerpts start after decoding `model` and checking the GET. Each `payload` is the current writable model.
 
 **Ordered writes.** Suppose `size` and `enabled` are the only mutable fields. PUT requires both but can change only one at a time. When both change, the size operation must finish first. It preserves `enabled` and stores the requested size unchanged.
 
@@ -677,6 +677,108 @@ if d.HasChange("layout") {
     if err := updateChildProtocolThenPoll(ctx, *id, model.Protocol); err != nil {
         return fmt.Errorf("updating child protocol for %s: %+v", id, err)
     }
+}
+```
+
+<a name="impl-update-completion"></a>
+
+#### Completing typed Update writes
+
+Under [IMPL-WF-007], inspect the generated operation for the selected API version. Both PUTs below can return HTTP 200. These independent examples start with a parsed `id` and a prepared `payload`.
+
+**Synchronous PUT.** This client decodes the completed resource. The caller needs only the error:
+
+```go
+if _, err := client.CreateOrUpdate(ctx, *id, payload); err != nil {
+	return fmt.Errorf("updating %s: %+v", id, err)
+}
+return nil
+```
+
+**Long-running PUT.** The [ordinary typed Update][impl-typed-crud] uses `CreateOrUpdateThenPoll`. That helper submits once and reports request and polling failures. If only a response poller is available, or an existing implementation already waits explicitly, the equivalent path is:
+
+```go
+result, err := client.CreateOrUpdate(ctx, *id, payload)
+if err != nil {
+	return fmt.Errorf("updating %s: %+v", id, err)
+}
+if err := result.Poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("polling for update of %s: %+v", id, err)
+}
+return nil
+```
+
+Discarding `result` here would let the wrapper start Read while the operation was still pending. Calling `CreateOrUpdateThenPoll` after submitting the request would send another PUT.
+
+**Readiness before a dependent write.** Suppose both changes are planned. The service can still reject the settings change while the parent is `Configuring`, even after provisioning succeeds. Its existing `readiness` poller uses fresh GETs until `Ready` and returns terminal errors. The verified initial delay is one minute. The settings PUT is synchronous:
+
+```go
+if err := client.CreateOrUpdateThenPoll(ctx, *id, payload); err != nil {
+	return fmt.Errorf("updating %s: %+v", id, err)
+}
+
+poller := pollers.NewPoller(readiness, time.Minute, pollers.DefaultNumberOfDroppedConnectionsToAllow)
+if err := poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("waiting for %s to become ready: %+v", id, err)
+}
+if _, err := settingsClient.CreateOrUpdate(ctx, *settingsId, settings); err != nil {
+	return fmt.Errorf("updating %s: %+v", settingsId, err)
+}
+return nil
+```
+
+Each step shares the [Update deadline][impl-update-timeout]. A failed wait stops the settings write and the [wrapper's Read][impl-update-handoff]. A fresh status GET is not a replay of the PUT, even if it checks the same status the SDK observed. The ordinary example needs no additional check.
+
+<a name="impl-update-absence"></a>
+
+#### Handling a missing target during typed Update
+
+**Required target.** Compare the GETs in [typed Read and Update][impl-typed-crud]. Read returns `metadata.MarkAsGone(id)` on confirmed absence. Update returns the retrieval error, including a 404, before building the PUT. Copying the Read branch into Update would clear the ID and return nil. The [wrapper][impl-update-handoff] would then call Read with an empty ID, potentially replacing the lookup error with a parse error. Returning nil without clearing the ID would still skip the required write ([IMPL-WF-002G]).
+
+**Required parent or membership.** For the [same managed link][impl-read-absence], Update needs an existing member in the parent's complete, unpaged list. Keep the link ID on every failure. Only a match permits the planned change:
+
+```go
+parent, err := parents.Get(ctx, parentID)
+if err != nil {
+	return fmt.Errorf("retrieving %s to update %s: %+v", parentID, id, err)
+}
+if parent.Model == nil || parent.Model.MemberKeys == nil {
+	return fmt.Errorf("retrieving %s: `member_keys` was missing", parentID)
+}
+if !slices.Contains(*parent.Model.MemberKeys, id.MemberKey) {
+	return fmt.Errorf("updating %s: member was not found in %s", id, parentID)
+}
+```
+
+**Optional component.** Here the target exists. Both settings removal and a resize are planned. The settings endpoint returns 404 only when the optional settings are already absent. Skip just the unnecessary deletion, not the resize:
+
+```go
+settings, err := client.GetSettings(ctx, *id)
+if err != nil {
+	if !response.WasNotFound(settings.HttpResponse) {
+		return fmt.Errorf("retrieving settings for %s: %+v", id, err)
+	}
+} else if err := client.DeleteSettingsThenPoll(ctx, *id); err != nil {
+	return fmt.Errorf("deleting settings for %s: %+v", id, err)
+}
+if err := client.ResizeThenPoll(ctx, *id, model.Size); err != nil {
+	return fmt.Errorf("resizing %s: %+v", id, err)
+}
+return nil
+```
+
+**Alternative location.** In this service only the primary is writable. A primary 404 requires checking the known secondary. Finding the object there confirms failover, not permission to redirect the write. A successful GET here establishes presence; the normal primary path still needs the [writable payload checks][impl-update-payload].
+
+```go
+current, err := client.Get(ctx, primaryID)
+if err != nil {
+	if !response.WasNotFound(current.HttpResponse) {
+		return fmt.Errorf("retrieving %s: %+v", primaryID, err)
+	}
+	if _, err := client.Get(ctx, secondaryID); err != nil {
+		return fmt.Errorf("checking %s for failover of %s: %+v", secondaryID, primaryID, err)
+	}
+	return fmt.Errorf("updating %s: the resource has failed over to %s", primaryID, secondaryID)
 }
 ```
 
@@ -903,7 +1005,7 @@ func (r Resource) Read() sdk.ResourceFunc {
 }
 ```
 
-**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. Decode the [Update inputs][impl-update-inputs] for this operation. The default under [IMPL-PATCH-002] is a read-modify-write PUT. Here absent `Properties` means no feature settings exist. A tags-only edit can leave it absent; changing `enabled` can initialize it without losing a sibling. The API rejects the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags. Contrast [required existing values and request stubs][impl-update-payload].
+**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. Declare the [Update timeout][impl-update-timeout] and decode the [Update inputs][impl-update-inputs] for this operation. The default under [IMPL-PATCH-002] is a read-modify-write PUT. Here absent `Properties` means no feature settings exist. A tags-only edit can leave it absent; changing `enabled` can initialize it without losing a sibling. The API rejects the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags. Contrast [required existing values and request stubs][impl-update-payload].
 
 ```go
 func (r Resource) Update() sdk.ResourceFunc {
@@ -952,7 +1054,7 @@ func (r Resource) Update() sdk.ResourceFunc {
 }
 ```
 
-**Delete:** `r_delete.go` on `Resource`, or the flat receiver's resource file.
+**Delete:** `r_delete.go` on `Resource`, or the flat receiver's resource file. Declare the [Delete timeout][impl-delete-timeout]. Here the resource owns the object itself and deletion is asynchronous. Compare [other Delete responsibilities][impl-delete].
 
 ```go
 func (r Resource) Delete() sdk.ResourceFunc {
@@ -974,6 +1076,223 @@ func (r Resource) Delete() sdk.ResourceFunc {
 ```
 
 **Acceptance coverage:** The [same basic and import test pattern][tests-import-step] normally belongs in `service_name_resource_test.go` (`package service_test`) for the flat resource, or `resources/service_name/resource_test.go` (`package service_name_test`) for the split resource. Both target `azurerm_service_name`. Check for a [shared sequential suite][tests-sequential] before placing tests. For the `enabled` change, extend coverage for the configuration transition in the existing resource suite, not in list query tests.
+
+<a name="impl-delete-inputs"></a>
+
+### Selecting inputs for typed Delete
+
+**ID only.** The [ordinary Delete][impl-typed-crud] needs only the parsed ID under [IMPL-SCHEMA-006B]. Do not decode a model just because Create does. When replacing A with B, Delete still targets A. The raw configuration and plan can both be null.
+
+**Additional saved fields.** In the [coordinated detach below][impl-delete], the ID supplies `MemberKey` but not the parents. This coordinator always owns at least one link. Its [Read mapping][impl-read-state] reconstructs the complete list of owned parent IDs on refresh and supported import. Under [IMPL-WF-001C], decode that list and parse every ID before the first detach:
+
+```go
+var state struct {
+	ParentIds []string `tfschema:"parent_ids"`
+}
+if err := metadata.Decode(&state); err != nil {
+	return fmt.Errorf("decoding saved links for %s: %+v", id, err)
+}
+if len(state.ParentIds) == 0 {
+	return fmt.Errorf("detaching %s: missing `parent_ids` in state", id)
+}
+
+parentIDs := make([]serviceapi.ParentId, 0, len(state.ParentIds))
+for _, raw := range state.ParentIds {
+	parentID, err := serviceapi.ParseParentID(raw)
+	if err != nil {
+		return fmt.Errorf("parsing `parent_ids` for %s: %+v", id, err)
+	}
+	parentIDs = append(parentIDs, *parentID)
+}
+```
+
+An import that saved only the member key could decode successfully with no parents. Here no other source identifies the owned links. Stop rather than report success from an empty loop or detach every matching link in Azure. A nonempty list is not proof of completeness either: trace all links through the final state writer. Use each parent's **current** membership list for the [selective write][impl-associations].
+
+**Field-specific access.** A different resource has an existing helper that requires raw `TypeSet` elements. Its refresh and importer establish the complete set, and no configured features is a valid outcome. Only the feature removal is conditional; the primary deletion still follows:
+
+```go
+features := metadata.ResourceData.Get("feature").(*pluginsdk.Set).List()
+if len(features) > 0 {
+	if err := r.removeFeatures(ctx, *id, features); err != nil {
+		return fmt.Errorf("removing features for %s: %+v", id, err)
+	}
+}
+```
+
+<a name="impl-delete"></a>
+
+### Completing a typed managed Delete
+
+Start with [what the resource owns][IMPL-WF-009]. In the [ordinary asynchronous example][impl-typed-crud], `DeleteThenPoll` completes the only operation. For [a reference, membership, binding or standalone setting][impl-associations], the required operation may instead be a parent write, a binding deletion or a reset. Apply [IMPL-WF-007] to the actual request, not the lifecycle method name.
+
+Under [IMPL-WF-002G], a successful return tells Terraform it can forget the resource. There is no automatic Read to discover unfinished work. These independent excerpts use the parsed persisted ID and the supplied `ctx`. The example errors are safe to include.
+
+**Synchronous deletion.** Here a 404 on this DELETE confirms the target is already absent. No other work is required. If the API does not establish that meaning, propagate the error instead.
+
+```go
+if resp, err := client.Delete(ctx, *id); err != nil {
+	if response.WasNotFound(resp.HttpResponse) {
+		return nil
+	}
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+return nil
+```
+
+**Coordinated detachment.** Use `parentIDs` from the [saved links][impl-delete-inputs]. For each parent, `detachMember` locks it, reads it and performs the [single-member removal][impl-associations] through completion. Use this lookup inside that helper when the link cannot outlive its parent:
+
+```go
+parent, err := parents.Get(ctx, parentID)
+if err != nil {
+	if response.WasNotFound(parent.HttpResponse) {
+		return nil
+	}
+	return fmt.Errorf("retrieving %s: %+v", parentID, err)
+}
+if parent.Model == nil || parent.Model.MemberKeys == nil {
+	return fmt.Errorf("retrieving %s: `member_keys` was missing", parentID)
+}
+```
+
+The helper's `nil` completes **one** link. A missing first parent does not excuse skipping the second. A 403, timeout or incomplete response must reach Terraform:
+
+```go
+for _, parentID := range parentIDs {
+	if err := detachMember(ctx, parentID, id.MemberKey); err != nil {
+		return fmt.Errorf("detaching %s from %s: %+v", id, parentID, err)
+	}
+}
+return nil
+```
+
+**Soft deletion and conditional purge.** Here `purgeEnabled` is the effective provider setting. The service permits soft deletion under protection but prohibits purge. When enabled, `purgeProtection` must return the verified policy or an error. The parsed target supplies both IDs. These helpers wait for completion and handle already absent targets at their respective endpoints. An absent live object alone says nothing about the deleted copy.
+
+```go
+purge := false
+if purgeEnabled {
+	protected, err := purgeProtection(ctx, *id)
+	if err != nil {
+		return fmt.Errorf("checking purge protection for %s: %+v", id, err)
+	}
+	purge = !protected
+}
+if err := client.DeleteThenPoll(ctx, *id); err != nil {
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+if purge {
+	if err := deleted.PurgeThenPoll(ctx, deletedID); err != nil {
+		return fmt.Errorf("purging %s: %+v", id, err)
+	}
+}
+return nil
+```
+
+**Additional cleanup.** Here `helperID` identifies an exclusively owned object derived from the persisted ID. It can survive the primary object. A synchronous 404 confirms only primary absence. The helper must still be removed:
+
+```go
+if resp, err := client.Delete(ctx, *id); err != nil && !response.WasNotFound(resp.HttpResponse) {
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+if err := helpers.DeleteThenPoll(ctx, helperID); err != nil {
+	return fmt.Errorf("deleting generated helper %s: %+v", helperID, err)
+}
+return nil
+```
+
+**Intentional release.** This resource tracks a built-in policy that cannot be deleted and has no reset obligation. Validate its ID and leave the policy in place:
+
+```go
+if _, err := policies.ParsePolicyID(metadata.ResourceData.Id()); err != nil {
+	return err
+}
+return nil
+```
+
+<a name="impl-associations"></a>
+
+### Sharing a parent with a standalone resource
+
+Under [IMPL-WF-009], follow the same property through both resources. Suppose the parent exposes `description` but no `member_keys` argument or block. Each association owns one case-sensitive `member_key` in the Azure parent's `MemberKeys` collection. Compare [adding a link with import protection][impl-import-checks], [checking membership in Read][impl-read-absence] and [locating the member before Update][impl-update-absence]. An existing parent does not prove that a particular link exists.
+
+**Parent Update and link Delete.** These excerpts start after parsing the target and taking the same parent lock in each writer. Hold it through the write. Here the GET returns a complete, writable parent. `MemberKeys` is a pointer to a slice of unique strings. The PUT replaces the collection and expects `[]` to remove the last member. Start each operation with a fresh snapshot:
+
+```go
+parent, err := parents.Get(ctx, parentID)
+if err != nil {
+	return fmt.Errorf("retrieving %s: %+v", parentID, err)
+}
+if parent.Model == nil || parent.Model.MemberKeys == nil {
+	return fmt.Errorf("retrieving %s: `member_keys` was missing", parentID)
+}
+```
+
+For a planned description change, keep the retrieved keys, not a list from the parent's prior Terraform state. If another resource just detached `blue`, a stale list could put it back:
+
+```go
+parent.Model.Description = pointer.To(config.Description)
+if err := parents.CreateOrUpdateThenPoll(ctx, parentID, *parent.Model); err != nil {
+	return fmt.Errorf("updating %s: %+v", parentID, err)
+}
+return nil
+```
+
+For link Delete, `id` identifies the parent and member. Here a complete list without that key already satisfies the only removal obligation. Removing `blue` from `[red, blue, green]` leaves `[red, green]`:
+
+```go
+keys := *parent.Model.MemberKeys
+i := slices.Index(keys, id.MemberKey)
+if i == -1 {
+	return nil
+}
+*parent.Model.MemberKeys = slices.Delete(keys, i, i+1)
+if err := parents.CreateOrUpdateThenPoll(ctx, parentID, *parent.Model); err != nil {
+	return fmt.Errorf("removing %s from %s: %+v", id, parentID, err)
+}
+return nil
+```
+
+**Parent establishes the link.** In a different design the parent supplies the keys on Create. Association Create checks the requested membership in the complete response before recording its ID and identity. There is no second attachment to write or adopt. Association Delete still owns the detach above:
+
+```go
+if !slices.Contains(*parent.Model.MemberKeys, id.MemberKey) {
+	return fmt.Errorf("creating %s: member was not found in %s", id, parentID)
+}
+metadata.SetID(id)
+return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
+```
+
+**Single reference.** Here the persisted pair owns only the named link, not the slot itself. In the locked, complete parent model, `Target` is a `*string` without `omitempty`. This API clears the reference on JSON `null`. A different current target belongs to another link:
+
+```go
+if parent.Model.Target == nil || *parent.Model.Target != id.MemberKey {
+	return nil
+}
+parent.Model.Target = nil
+if err := parents.CreateOrUpdateThenPoll(ctx, parentID, *parent.Model); err != nil {
+	return fmt.Errorf("detaching %s from %s: %+v", id, parentID, err)
+}
+return nil
+```
+
+**Standalone setting.** In this example the service defines `-1` as inheritance. Sending today's parent value instead would pin it after the parent changes. The synchronous PUT replaces only the setting:
+
+```go
+if _, err := settings.CreateOrUpdate(ctx, *id, serviceapi.Setting{Value: -1}); err != nil {
+	return fmt.Errorf("restoring inheritance for %s: %+v", id, err)
+}
+return nil
+```
+
+**Independently addressable association.** Here the persisted ID identifies an Azure binding with its own delete operation. Neither endpoint is the target:
+
+```go
+if err := bindings.DeleteThenPoll(ctx, *id); err != nil {
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+return nil
+```
+
+To demonstrate preservation in the collection example, attach `red` and `blue`, change only the parent description and check both links. Remove only `blue` and inspect the surviving parent before teardown: the new description and `red` remain, `blue` does not. Destroying the parent at the same time would mask a skipped detach.
 
 <a name="impl-untyped-resource"></a>
 
@@ -1142,6 +1461,71 @@ return r.flatten(metadata, id, item, settings)
 ```
 
 The settings request uses the original `ctx`, not the released child. Neither request can outlive the caller's deadline. A timeout here does not establish [resource absence][impl-read-absence].
+
+<a name="impl-update-timeout"></a>
+
+### Sharing the typed Update deadline
+
+**Registered default.** The [ordinary Update][impl-typed-crud] declares `Timeout: 30 * time.Minute` under [IMPL-WF-007]. For a replacement-only resource there is no Update callback or Update timeout. For a delegated Update, follow the returned function. This existing service keeps its one-hour default even though Create takes 30 minutes:
+
+```go
+func (r Resource) Update() sdk.ResourceFunc {
+	return r.base.UpdateFunc()
+}
+
+func (b BaseResource) UpdateFunc() sdk.ResourceFunc {
+	return sdk.ResourceFunc{
+		Timeout: time.Hour,
+		Func:    b.update,
+	}
+}
+```
+
+Omitting `Timeout` in the factory still registers a non-nil pointer. Without an override, even a synchronous GET starts with an expired context. A successful run with `update = "2h"` can mask that omission.
+
+**One budget for several requests.** Suppose the plan requires both a resize and a settings change. After decoding and preparing the requests, only the capacity check has a separate two-minute limit. The resize must finish before the independent settings request:
+
+```go
+checkCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+err := client.CheckCapacity(checkCtx, *id, size)
+cancel()
+if err != nil {
+	return fmt.Errorf("checking capacity for %s: %+v", id, err)
+}
+
+if err := client.ResizeThenPoll(ctx, *id, size); err != nil {
+	return fmt.Errorf("resizing %s: %+v", id, err)
+}
+if err := client.UpdateSettingsThenPoll(ctx, *id, settings); err != nil {
+	return fmt.Errorf("updating settings for %s: %+v", id, err)
+}
+return nil
+```
+
+With 45 seconds left, the check has at most 45 seconds. The writes and [automatic Read][impl-read-timeout] get only what remains. With a two-hour override, reapplying `context.WithTimeout(ctx, time.Hour)` to the whole callback would cut the budget in half. Copying the deadline onto `context.Background()` would lose cancellation even if the deadline matched.
+
+<a name="impl-delete-timeout"></a>
+
+### Sharing the typed Delete deadline
+
+**Registered default.** The [ordinary Delete][impl-typed-crud] declares `30 * time.Minute` under [IMPL-WF-007]. Even an intentional state-only release needs a positive default. For a delegated Delete, check the returned function. This existing resource keeps its verified 24-hour default when the callback moves into a shared factory:
+
+```go
+func (r Resource) Delete() sdk.ResourceFunc {
+	return r.base.DeleteFunc()
+}
+
+func (b BaseResource) DeleteFunc() sdk.ResourceFunc {
+	return sdk.ResourceFunc{
+		Timeout: 24 * time.Hour,
+		Func:    b.delete,
+	}
+}
+```
+
+**Saved timeout.** Suppose the resource was created with `delete = "2h"` and then removed from configuration. The destroy plan can carry those two hours forward. Without an override, a saved 30-minute default can likewise survive a change to 45 minutes. Neither run proves the current factory sets a positive default. Omitting `Timeout` registers zero, so a new instance that saves zero starts Delete with an expired context.
+
+**One budget.** In the [coordinated detach and cleanup examples][impl-delete], pass the supplied `ctx` to each helper. If the first detach leaves 45 seconds, the next parent lookup, write and wait together have at most 45 seconds. Do not restart the timer per parent or cap a longer override at the declared default.
 
 <a name="impl-create-inputs"></a>
 
@@ -1629,6 +2013,43 @@ return resourceServiceNameRead(d, meta)
 
 The [typed Read][impl-typed-crud] writes identity independently of Create. In the untyped Read, after a successful lookup and state mapping, return `pluginsdk.SetResourceIdentityData(d, id)` with the parsed ID pointer. A not-found path that clears the ID returns before this write.
 
+<a name="impl-update-handoff"></a>
+
+### Handing off from typed Update to Read
+
+**Ordinary Update.** The [typed PUT example][impl-typed-crud] needs a GET to build the request. After the write completes, `return nil` lets the wrapper call lifecycle Read once and return its result. Returning `r.Read().Func(ctx, metadata)` would refresh twice if the first Read succeeded. An Update error skips Read; a Read error fails the enclosing operation ([IMPL-WF-002F]).
+
+**Output available only on Update.** Suppose a change of tier issues a new, non-sensitive `change_reference`. Only the synchronous change response returns it. GET supplies the current tier and status, but cannot recover the reference. Here the tier change is the last planned operation and `model` holds the decoded plan:
+
+```go
+type ChangeOutput struct {
+	ChangeReference string `tfschema:"change_reference"`
+}
+```
+
+```go
+result, err := client.ChangeTier(ctx, *id, model.Tier)
+if err != nil {
+	return fmt.Errorf("changing tier for %s: %+v", id, err)
+}
+if result.Model == nil || result.Model.ChangeReference == nil || *result.Model.ChangeReference == "" {
+	return fmt.Errorf("changing tier for %s: `change_reference` was missing", id)
+}
+return metadata.Encode(&ChangeOutput{ChangeReference: *result.Model.ChangeReference})
+```
+
+The checked encode writes just the reference. In Read, after mapping the current GET into `state`, recover that field before the usual identity write and final encode:
+
+```go
+var saved ChangeOutput
+if err := metadata.Decode(&saved); err != nil {
+	return fmt.Errorf("decoding change reference: %+v", err)
+}
+state.ChangeReference = saved.ChangeReference
+```
+
+If the reference changed from `A` to `B`, Read must retain `B` alongside the current remote status. Copying the pre-Update snapshot would restore `A`. Encoding a fresh model without the assignment would clear `B`. An import with no saved reference has neither value.
+
 <a name="impl-read-state"></a>
 
 ### Choosing which values survive a typed Read
@@ -1775,7 +2196,7 @@ An independent [linked ID returned by Azure][impl-ids] keeps its own scope. It d
 
 ### Distinguishing a missing resource from a failed Read
 
-In the [typed Read example][impl-typed-crud], a target 404 returns `metadata.MarkAsGone(id)`, a failed request such as a 403 returns an error, and a successful GET with no required model also returns an error. These variations apply [IMPL-WF-002G] before the final identity write and encode.
+In the [typed Read example][impl-typed-crud], a target 404 returns `metadata.MarkAsGone(id)`, a failed request such as a 403 returns an error, and a successful GET with no required model also returns an error. These variations apply [IMPL-WF-002G] before the final identity write and encode. Contrast the [same lookups during Update][impl-update-absence].
 
 **Supplementary lookups.** The target exists. Its definition supplies a required name. A missing definition is an error, not proof that the target disappeared. The settings endpoint, in contrast, returns 404 when the optional block is unset. Starting with a fresh `state` leaves that block empty even if it was previously configured.
 
@@ -2808,6 +3229,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-WF-004A]: ./implementation-compliance-contract.instructions.md#impl-wf-004a
 [IMPL-WF-005]: ./implementation-compliance-contract.instructions.md#impl-wf-005
 [IMPL-WF-007]: ./implementation-compliance-contract.instructions.md#impl-wf-007
+[IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 
 [azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans
 [azure-patch]: ./azure-patterns.instructions.md#azure-patch
@@ -2821,6 +3243,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [errors-typed]: ./error-patterns.instructions.md#errors-typed
 [errors-wrapping]: ./error-patterns.instructions.md#errors-wrapping
 [impl-actions]: #impl-actions
+[impl-associations]: #impl-associations
 [impl-callback-identity]: #impl-callback-identity
 [impl-clients]: #impl-clients
 [impl-collections]: #impl-collections
@@ -2831,6 +3254,9 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-create-scope]: #impl-create-scope
 [impl-create-timeout]: #impl-create-timeout
 [impl-data-sources]: #impl-data-sources
+[impl-delete]: #impl-delete
+[impl-delete-inputs]: #impl-delete-inputs
+[impl-delete-timeout]: #impl-delete-timeout
 [impl-diff]: #impl-diff
 [impl-ephemeral]: #impl-ephemeral
 [impl-flat-resources]: #impl-flat-resources
@@ -2860,8 +3286,12 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-typed-model]: #impl-typed-model
 [impl-typed-resource]: #impl-typed-resource
 [impl-untyped-resource]: #impl-untyped-resource
+[impl-update-absence]: #impl-update-absence
+[impl-update-completion]: #impl-update-completion
+[impl-update-handoff]: #impl-update-handoff
 [impl-update-inputs]: #impl-update-inputs
 [impl-update-payload]: #impl-update-payload
+[impl-update-timeout]: #impl-update-timeout
 [migration-matrix]: ./migration-guide.instructions.md#migration-matrix
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-registration]: ./migration-guide.instructions.md#migration-registration

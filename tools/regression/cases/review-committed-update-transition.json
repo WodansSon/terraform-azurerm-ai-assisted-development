@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-update-transition",
+  "title": "An effective Update action does not prove an ignored field changed",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An unrelated mutable field triggers the expected action while Terraform retains the claimed field.",
+    "whyItMattered": "The scenario exercises Update, but not the specific behavior it claims.",
+    "genericCondition": "Distinguish evidence for the resource action from evidence for a particular input."
+  },
+  "sanitized": true,
+  "description": "A committed acceptance test claims to exercise an existing Document's mutable description. Both configurations use ignore_changes = [description]. The second sets description to revised and changes tags. Terraform retains initial and plans only the tag change on Document. ResourceTestIgnoreRecreate preserves a PreApply ResourceActionUpdate check at the correct address and a later ResourceActionReplace check for a rename. Existence and import agree after every apply. There is no other description test. Only the unstaged repair removes the exclusion. No implementation changes or other issues. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/document/resource_test.go"] },
+  "expectedRules": ["TEST-WF-001", "TEST-PATTERN-002", "REVIEW-TEST-001", "REVIEW-TEST-002A"],
+  "mustCatch": [
+    { "key": "suppressed-description", "severity": "medium", "description": "One Observation: the action check passes because tags change, while ignore_changes prevents the claimed description transition. Exercise that change without the exclusion." }
+  ],
+  "mustNotFlag": [
+    { "key": "actual-update", "description": "Do not report missing Update altogether, a lost action assertion, a provider defect or a need for separate field tests. Do not credit the unstaged repair." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["ignore_changes", "description", "tags", "Update", "Ready to merge"] }
+}

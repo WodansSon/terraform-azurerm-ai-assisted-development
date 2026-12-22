@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-update-absence",
+  "title": "Distinguish a missing Update target from settings already removed",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Both the target and its optional settings can return 404 during typed Update.",
+    "whyItMattered": "One failure prevents the update. The other satisfies only the planned settings removal.",
+    "genericCondition": "Choose the action from the lifecycle operation, lookup purpose and remaining planned work."
+  },
+  "sanitized": true,
+  "description": "Complete the typed Update branch where both settings removal and a resize are planned. After ID parsing and decoding, client.Get(ctx, *id) must return the existing target model. The target has no alternate location. Only client.GetSettings(ctx, *id) returns 404 for already absent optional settings; a successful response proves presence. Both GETs return an error on non-200. Delete present settings with DeleteSettingsThenPoll, then perform ResizeThenPoll. The wrapper invokes Read on nil Update error. Read already handles confirmed target absence with MarkAsGone. Errors are safe to include.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-WF-002F", "IMPL-PATCH-002", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "required-target", "severity": "high", "description": "Stop on a failed target GET, including 404, or a missing required model. Return a contextual error with the managed ID intact." },
+    { "key": "optional-removal", "severity": "high", "description": "Skip just the deletion on settings 404. Resize after absence or successful deletion. Propagate all other failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-removal", "description": "Do not clear the ID, invent an alternate lookup, invoke Read manually or change the existing Read handler." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["client.Get(ctx,", "GetSettings", "DeleteSettingsThenPoll", "ResizeThenPoll", "Skill used: resource-implementation"] }
+}

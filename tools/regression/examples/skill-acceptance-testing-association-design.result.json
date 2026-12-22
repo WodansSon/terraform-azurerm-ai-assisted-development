@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-acceptance-testing-association-design",
+  "runId": "sample-acceptance-association-design-001",
+  "timestampUtc": "2026-12-22T08:13:04Z",
+  "task": "acceptance-testing",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["membership", "validation-only"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: parse both components of the association ID in Exists and check the exact member blue in the Azure parent GET response before and after the parent edit. Red alone fails. No Terraform membership field is needed on the parent. This proves preservation, not association Update. Keep both import comparisons and the binding duplicate-create scenario. For the validation-only resource keep Azure verification but omit the inapplicable conflict and import comparison.\nSkill used: acceptance-testing"
+}

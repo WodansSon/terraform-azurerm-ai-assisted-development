@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-update-absence",
+  "title": "Block silent success on a missing parent without rejecting verified alternate lookups",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Update keeps its ID but silently skips a planned change on a required parent 404.",
+    "whyItMattered": "A reviewer looking only for ID clearing would miss the skipped write.",
+    "genericCondition": "Trace what each missing result permits and what work remains before success."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit, typed Link Update now returns nil without clearing its ID when the indispensable parent GET returns 404. It skips the planned membership change. There is no other parent. The automatic Read cannot perform that mutation. An uncommitted fix returns an error. Separately, Endpoint Update checks its known secondary only on primary 404 and returns a failover error if found because only the primary is writable. It propagates all other failures. Item Update skips deletion of confirmed absent optional settings but still applies a simultaneous resize. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/link/r_update.go", "internal/services/example/resources/endpoint/r_update.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "missing-parent", "severity": "high", "description": "Block Link Update reporting success without the required change. Preserve the ID and return a contextual parent lookup error instead." }
+  ],
+  "mustNotFlag": [
+    { "key": "verified-absence", "description": "Credit the failover diagnosis and optional settings handling. Do not demand a secondary write, infer ID clearing, duplicate the skipped-write finding or credit the uncommitted fix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Link", "parent", "404", "Not ready to merge"] }
+}

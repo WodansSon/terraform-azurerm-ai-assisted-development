@@ -1,0 +1,26 @@
+{
+  "id": "review-local-delete-absence",
+  "title": "Trace a helper-only lookup failure through typed association Delete",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared parent helper skips all failed lookups during coordinated detachment.",
+    "whyItMattered": "Terraform can forget the association even when one parent could not be inspected.",
+    "genericCondition": "Follow the helper return through the caller and separate link-level absence from operation success."
+  },
+  "sanitized": true,
+  "description": "Only a staged helper changed. Typed coordinator Delete loops over two persisted parent IDs, returning nil after both helpers succeed. A link cannot outlive its parent. The helper now returns nil on any parent GET error or missing required model. A 403 on the first parent leaves its link intact; the second parent is updated and polled successfully. A successful complete GET with no matching member needs no write. Another existing typed Delete calls MarkAsGone only after confirmed target absence with no remaining work. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/detach.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "false-success", "severity": "high", "description": "Block the shared nil return on 403 or missing required data. Show why the outer callback reports success and the Plugin SDK drops state despite an outstanding link. Propagate the error." }
+  ],
+  "mustNotFlag": [
+    { "key": "verified-absence", "description": "Do not flag a confirmed missing parent or member, the parent update, or valid existing MarkAsGone. Do not request a second wait or duplicate the helper defect." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["403", "parent", "state", "Not ready to merge"] }
+}

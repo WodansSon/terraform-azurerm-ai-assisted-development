@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-update-timeout",
+  "title": "Distinguish truncating a longer override from losing cancellation",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two committed helpers change different aspects of the Update context.",
+    "whyItMattered": "Preserving only cancellation or only a deadline is insufficient.",
+    "genericCondition": "Check the whole operation separately from justified shorter checks."
+  },
+  "sanitized": true,
+  "description": "At the reviewed head Item's typed Update receives a two-hour override, then wraps the entire callback in context.WithTimeout(ctx, 30*time.Minute) using its registered default. Its two writes can take 50 minutes. Separately Group's second write now calls a helper that copies ctx.Deadline() onto context.Background() and passes the result to the request and poller. The caller may cancel with 40 seconds still remaining. Group's earlier capacity check legitimately uses a two-minute child of ctx, releases it and propagates failure. On success the wrapper passes the original Update context to Read despite read = 12m. The unstaged working tree repairs both regressions. All other checks pass. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go", "internal/services/example/helpers/group_write.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "REVIEW-FILE-004"],
+  "mustCatch": [
+    { "key": "override-truncated", "severity": "high", "description": "Block Item's 30-minute cap on the two-hour Update. Parent cancellation still works but the supplied budget is lost." },
+    { "key": "cancellation-detached", "severity": "high", "description": "Block Group's detached second write and wait as one defect. Copying the deadline loses caller cancellation. Pass the original ctx." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-child", "description": "Credit the bounded capacity check and automatic Read sharing the remaining Update time. Do not require a fresh Read deadline or credit unstaged fixes." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["30", "context.Background()", "cancellation", "Not ready to merge"] }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-delete-inputs",
+  "title": "Successful import and decode can still leave Delete without an essential input",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An importer stops saving the required cleanup key it parsed from the import identifier.",
+    "whyItMattered": "Refresh with existing state works, but a newly imported instance cannot be removed.",
+    "genericCondition": "Check fresh import without prior state and attribute the regression to its producer."
+  },
+  "sanitized": true,
+  "description": "At the reviewed head only the typed importer changed. It accepts object ID plus cleanup_key and still saves the canonical object ID, but drops the key. The key is an ordinary non-secret setting. Read cannot retrieve it and preserves it only if already saved. The API requires the key for Delete and has no alternate lookup. Delete decodes successfully with an empty key after fresh import and correctly stops before any write. Existing instances retain their keys. An unstaged repair restores the importer's setter. An unrelated import exclusion concerns a creation-only output not needed for cleanup. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/import.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-001C", "IMPL-WF-002G", "IMPL-WF-009", "REVIEW-FILE-004"],
+  "mustCatch": [
+    { "key": "import-lost-key", "severity": "high", "description": "Block the importer losing cleanup_key. Show why fresh import leaves Delete unable to proceed despite successful decoding. Restore and check the state write." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-guard", "description": "Do not blame the Delete guard, claim successful state removal, credit the unstaged repair or flag the unrelated import exclusion." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["cleanup_key", "import", "Delete", "Not ready to merge"] }
+}

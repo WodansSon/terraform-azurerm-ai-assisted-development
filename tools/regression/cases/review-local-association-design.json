@@ -1,0 +1,26 @@
+{
+  "id": "review-local-association-design",
+  "title": "Offer one actionable association Observation on a working inline block",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new inline reader block calls a separately authorized grant endpoint.",
+    "whyItMattered": "A better fit for delegated administration is not a defect.",
+    "genericCondition": "Give one concrete design suggestion without inventing a mandatory split."
+  },
+  "sanitized": true,
+  "description": "The staged change adds an inline reader block with principal_id and role. Its grant API supports independent creation, lookup and revocation by a different team without permission to manage the parent. The submitted lifecycle works and is fully tested and documented. There is no standalone association in the checkout. A second new logging destination_id is only a required parent setting with no separate lifecycle. Existing inline writers are unchanged. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-WF-009", "REVIEW-SCOPE-005", "REVIEW-ARCH-003", "REVIEW-CLASS-002", "REVIEW-CLASS-004"],
+  "mustCatch": [
+    { "key": "reader-choice", "severity": "observation", "description": "One non-blocking Observation on reader explaining how an association would allow independent grants and revocation without administering the parent. Ready to merge." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-redesign", "description": "No mandatory split, Issue, Concern, duplicate architect suggestion, request to migrate existing writers or suggestion for destination_id." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["reader", "association", "parent", "Ready to merge"] }
+}

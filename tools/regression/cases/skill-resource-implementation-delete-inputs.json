@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-delete-inputs",
+  "title": "Validate saved coordinator links before detaching any parent",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The persisted ID identifies the member but not its managed parents.",
+    "whyItMattered": "An empty decode can silently skip work and a malformed second ID can leave a partial detach.",
+    "genericCondition": "Establish the complete set of required inputs for the old instance before mutating Azure."
+  },
+  "sanitized": true,
+  "description": "Complete typed coordinator Delete after parsing the persisted ID. Each managed instance requires at least one parent. Read restores all owned parent_ids on refresh and import. No other source identifies ownership. The saved list for the old instance is A and B; the replacement names C. Raw destroy configuration is null. An older instance can lack the list or have an invalid second ID. Parse with serviceapi.ParseParentID. The existing detachMember(ctx, parentID, id.MemberKey) reads the current parent and removes only that member.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/coordinator/r_delete.go"] },
+  "expectedRules": ["IMPL-WF-001C", "IMPL-WF-002G", "IMPL-WF-009", "IMPL-SCHEMA-006B"],
+  "mustCatch": [
+    { "key": "saved-links", "severity": "high", "description": "Decode the old instance's parent_ids, return decode errors and reject an empty result with the ID intact." },
+    { "key": "before-writes", "severity": "high", "description": "Parse both IDs before the first mutation. Detach A and B through the supplied helper, stopping on failure." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-substitution", "description": "Do not use C, scan unrelated parents, treat empty state as confirmed detachment or clear the ID manually." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["metadata.Decode(", "parent_ids", "ParseParentID", "detachMember(ctx,", "Skill used: resource-implementation"] }
+}

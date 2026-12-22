@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-association-ownership",
+  "title": "Catch sibling removal without requiring association Create to repeat the parent write",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The parent establishes links and each standalone resource separately owns its detach.",
+    "whyItMattered": "An empty collection detaches every member, not just the selected one.",
+    "genericCondition": "Identify ownership separately for creation and removal, independent of the type suffix."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit, unchanged parent Create establishes red and blue. Each standalone link verifies its existing key on Create and Read and owns that key's removal. Changed blue Delete gets the locked parent containing [red, blue] but sends [] to a replacement API. Both endpoints survive. A worktree fix filters by key. Other changed Deletes clear only a matching scalar reference using verified JSON null, restore a persistent setting's documented inheritance using -1, and call Delete on a separately addressable Azure binding named example_association. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/link/r_delete.go", "internal/services/example/resources/reference/r_delete.go", "internal/services/example/resources/setting/r_delete.go", "internal/services/example/resources/example_association/r_delete.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "sibling-removal", "severity": "high", "description": "Block blue Delete removing red through the replacement list. Preserve red and remove only blue. Do not credit the worktree fix." }
+  ],
+  "mustNotFlag": [
+    { "key": "split-lifecycle", "description": "Do not require a second attach on Create, a physical parent deletion, or a parent update instead of the binding endpoint. Accept the verified scalar and inheritance resets." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["blue", "red", "Delete", "Not ready to merge"] }
+}

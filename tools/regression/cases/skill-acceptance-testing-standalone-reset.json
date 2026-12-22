@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-standalone-reset",
+  "title": "Prove a standalone Delete restores defaults and inheritance before teardown",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A standalone settings resource overrides an existing object's mode and retention.",
+    "whyItMattered": "State removal, a successful GET and a matching retention number can all hide a failed reset.",
+    "genericCondition": "Verify the promised Azure behavior independently of the removed Terraform address."
+  },
+  "sanitized": true,
+  "description": "Design an independent removal test without running it. The importable settings resource changes a built-in object to Custom mode and explicit 60-day retention. Delete must restore Standard mode and inheritance from the parent's 30-day policy. The Premium tier must survive. GET on the same parent returns the object, mode, effective days, inheritance flag and tier. The runner provides post-apply state but no removal assertion.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/settings/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "TEST-PATTERN-016"],
+  "mustCatch": [
+    { "key": "isolated-delete", "severity": "high", "description": "Establish Custom and explicit 60 days in Azure, verify import, remove only settings and verify post-apply address absence and the same parent ID." },
+    { "key": "remote-reset", "severity": "high", "description": "Before teardown use the surviving parent to verify the same built-in object, Standard mode, inherited 30 days and unchanged Premium tier. Fail incomplete lookups." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-lifecycle", "description": "Do not substitute argument removal, a full destroy or a numeric check alone. Do not import or look up the removed address." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["state", "Azure", "Standard", "inherited", "Premium", "Skill used: acceptance-testing"] }
+}

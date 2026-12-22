@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-update-completion",
+  "title": "Finish provisioning and the selected readiness check before a dependent Update write",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two PUTs can return HTTP 200 but only the first returns a poller.",
+    "whyItMattered": "Provisioning success does not necessarily permit the second write.",
+    "genericCondition": "Follow each generated operation and preserve the verified readiness prerequisite."
+  },
+  "sanitized": true,
+  "description": "Complete a typed Update where both writes are planned and payloads are already prepared. The parent CreateOrUpdate can return HTTP 200 with a live poller. CreateOrUpdateThenPoll submits and waits, identifying request and polling errors. The developer has observed settings rejected while Configuring after provisioning succeeds. Keep the existing GET-based readiness PollerType, which waits for Ready with a verified one-minute initial delay and default dropped connection allowance. The settingsClient.CreateOrUpdate call is synchronous, decodes the completed resource and returns no poller. Both use the same Update deadline. Errors are safe to include.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-009", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "wait-for-parent", "severity": "high", "description": "Use CreateOrUpdateThenPoll once for the parent and propagate its error before checking readiness." },
+    { "key": "gate-settings", "severity": "high", "description": "Use the existing GET poller with the specified delay and ctx. Stop on failure or cancellation before the synchronous settings write." },
+    { "key": "finish-update", "severity": "high", "description": "Check the synchronous request error before returning success to the wrapper for Read." }
+  ],
+  "mustNotFlag": [
+    { "key": "invented-waits", "description": "Do not add a Create persistence callback, replay the parent write, reset the deadline or invent a settings poller." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["CreateOrUpdateThenPoll(ctx,", "pollers.NewPoller", "PollUntilDone(ctx)", "settingsClient.CreateOrUpdate(ctx,", "Skill used: resource-implementation"] }
+}

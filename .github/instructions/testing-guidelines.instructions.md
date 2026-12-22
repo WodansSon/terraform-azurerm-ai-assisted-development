@@ -659,7 +659,7 @@ func TestAccServiceName_customizeDiffValidation(t *testing.T) {
 
 ### Replacement checks
 
-Compare the [field removal test][schema-removal] with the [in-place update][tests-update] under `TEST-PATTERN-002`:
+Compare the [field removal test][schema-removal] with the [in-place update][tests-in-place] under `TEST-PATTERN-002`:
 
 - `ResourceTest` replaces `ConfigPlanChecks` on configured, non-plan-only steps with a guard against replacement of `data.ResourceName`. Adding a positive replacement check to that step does not override the runner.
 - `ResourceTestIgnoreRecreate` preserves the supplied checks for the whole test and retains destroy verification. The runner permits replacement; the `PreApply` check on the transition requires it. In a mixed test, use `ResourceActionUpdate` for a step expected to update the object in place.
@@ -737,6 +737,62 @@ func TestAccDocument_update(t *testing.T) {
 ```
 
 By contrast, if an in-place transition starts with `basic` and only reaches `complete` on Update, the initial Create never receives the full configuration. The [rolling comparison][tests-rolling] using `r.complete` is not a substitute either.
+
+<a name="tests-in-place"></a>
+
+### Verifying an in-place Update
+
+**Ordinary change.** In the [document test][tests-complete], `r.complete` sets `description = "initial"`. Here is `r.updated` for that test. The source URL is stable, the description is mutable and Terraform plans the new value on the existing document.
+
+```go
+func (r DocumentResource) updated(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_document" "test" {
+  name        = "acctest-%d"
+  source_url  = azurerm_document_source.test.url
+  description = "revised"
+}
+`, r.template(data), data.RandomInteger)
+}
+```
+
+Under `TEST-WF-002` and `TEST-PATTERN-002`, the ordinary `ResourceTest` sequence above is sufficient. Its guard rules out replacement; the change from `initial` to `revised` is what exercises Update. Existence and import can also pass when nothing changes.
+
+| Variation | What the test exercises |
+| --- | --- |
+| Both builders emit `initial`, but a tag changes on the source without changing its URL | Only the prerequisite changes. Correct the document input, not the plan check. |
+| Both configurations use `lifecycle { ignore_changes = [description] }` | Terraform retains `initial`. Use a configuration without that exclusion to exercise the description change. |
+| The description is ignored but a mutable tag on the document changes | The document updates, but only the tag change is covered. Even a positive Update check would pass. |
+| Both changes are planned on the document and verified by the ordinary lifecycle checks | Credit both together. No separate test per field is needed. |
+
+**Mixed actions.** Suppose the same test also checks replacement when only the document name changes. `r.renamed` keeps the revised description and source. Use this sequence **instead of** the ordinary one. The [runner][tests-replacement] permits replacement throughout, so check each transition before apply:
+
+```go
+update := data.ApplyStep(r.updated, r)
+update.ConfigPlanChecks = resource.ConfigPlanChecks{
+	PreApply: []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate),
+	},
+}
+replace := data.ApplyStep(r.renamed, r)
+replace.ConfigPlanChecks = resource.ConfigPlanChecks{
+	PreApply: []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionReplace),
+	},
+}
+data.ResourceTestIgnoreRecreate(t, r, []acceptance.TestStep{
+	data.ApplyStep(r.complete, r),
+	data.ImportStep(),
+	update,
+	data.ImportStep(),
+	replace,
+	data.ImportStep(),
+})
+```
+
+Putting these checks on ordinary `ResourceTest` steps would overwrite both with the no-replacement guard. For a [sequential suite][tests-sequential], keep its non-parallel runner and supply the action checks on the steps it preserves.
 
 <a name="tests-update"></a>
 
@@ -1001,7 +1057,7 @@ Apply `TEST-WF-002` to each scenario, not the file name or number of functions. 
 | --- | --- |
 | Only `name` and `parent_id`, both required and replacement-only | The [minimum Create][tests-basic] is already maximal. No separate `complete` or in-place `update`. Keep [duplicate creation][tests-requires-import] and [import verification][tests-round-trip] when applicable. |
 | Add an optional replacement-only `scope_id` | Exercise the explicit scope in [complete Create][tests-complete]. There is still no in-place transition. |
-| A required `display_name` is mutable and there are no optional inputs or alternative paths | No broader Create. Change the required value at the same address in an [update][tests-update] test. |
+| A required `display_name` is mutable and there are no optional inputs or alternative paths | No broader Create. Change the required value at the same address in an [update][tests-in-place] test. |
 | An existing resource gains a tier-specific `Optional` + `Computed` reset | Add the [focused reset scenario][tests-update] if uncovered. If only one non-default value is valid, go directly from that value to omission. |
 | Create always edits the policy supplied by the parent; the policy can be imported | No duplicate-create rejection to exercise. Keep the apply and import pair below. |
 | A developer reports a service constraint but it is unclear which inputs can coexist | Identify the unresolved combination. Ask before generating it; do not infer either compatibility or an exemption in review. |
@@ -1019,7 +1075,18 @@ func TestAccPolicy_basic(t *testing.T) {
 }
 ```
 
-By contrast, suppose an association validates existing links. Its importer and Read only verify the parent; neither can reconstruct any configured links by design. Keep the Azure existence check even though there is no meaningful state comparison. Missing [optional prerequisites][tests-precheck] are not a reason to drop import verification or suppress a lint check.
+**Independently managed membership.** Suppose `r.basic` attaches `blue` to a parent already linked to `red`. The parent has no Terraform membership field. The association's `Exists` helper parses the parent ID and member key from the association ID, calls the Azure parent GET and looks for `blue` in the complete response list. A response containing only `red` fails the check even though both endpoints exist. If `r.renameParent` changes only the parent display name, the following tests preservation, not an Update of the link:
+
+```go
+data.ResourceTest(t, r, []acceptance.TestStep{
+	data.ApplyStep(r.basic, r),
+	data.ImportStep(),
+	data.ApplyStep(r.renameParent, r),
+	data.ImportStep(),
+})
+```
+
+**Validation-only Create.** By contrast, suppose the parent creates the links and association Create only validates them. There is no duplicate write or conflict to exercise here. Its importer and Read only verify the parent; neither can reconstruct any configured links by design. Keep the Azure existence check even though there is no meaningful import comparison. A parent-only lookup is not proof of individual membership. Missing [optional prerequisites][tests-precheck] are not a reason to drop import verification or suppress a lint check.
 
 ```go
 func TestAccLink_basic(t *testing.T) {
@@ -1040,6 +1107,104 @@ func TestAccLink_basic(t *testing.T) {
 - Separate tests for each individual field
 - Redundant validation tests that do not add value
 - Over-testing obvious functionality
+
+<a name="tests-detach"></a>
+
+#### Verifying independent detachment or configuration reset
+
+Under `TEST-PATTERN-002`, use an ordinary apply to remove only the resource at the root address `data.ResourceName`. `Destroy: true` would tear down the parent and pass the **old** state to `Check`. The two examples below share the same steps. In each, `r.withoutStandalone` keeps the parent and unrelated configuration unchanged.
+
+**Detachment.** Remove only the `blue` association while both endpoints stay configured. Here `r.memberKeys` uses the supplied client and parent ID to read the complete, case-sensitive Azure membership list. It returns an error on a missing parent, failed GET or incomplete response. The parent has no membership attribute in Terraform.
+
+```go
+const parent = "azurerm_example_parent.test"
+var parentID string
+
+checkParent := func(afterRemoval bool) acceptance.ClientCheckFunc {
+	return func(ctx context.Context, client sdk.ClientProvider, state *pluginsdk.InstanceState) error {
+		if state == nil || state.ID == "" {
+			return fmt.Errorf("missing parent ID in state")
+		}
+		if !afterRemoval {
+			parentID = state.ID
+		} else if state.ID != parentID {
+			return fmt.Errorf("parent ID changed during detachment")
+		}
+		keys, err := r.memberKeys(ctx, client, state.ID)
+		if err != nil {
+			return fmt.Errorf("reading parent memberships: %+v", err)
+		}
+		if !slices.Contains(keys, "red") {
+			return fmt.Errorf("missing unrelated membership `red`")
+		}
+		if afterRemoval && slices.Contains(keys, "blue") {
+			return fmt.Errorf("membership `blue` still exists in Azure")
+		}
+		return nil
+	}
+}
+
+data.ResourceTest(t, r, []acceptance.TestStep{
+	{
+		Config: r.basic(data),
+		Check: acceptance.ComposeTestCheckFunc(
+			check.That(data.ResourceName).ExistsInAzure(r),
+			data.CheckWithClientForResource(checkParent(false), parent),
+		),
+	},
+	data.ImportStep(),
+	{ // azignore:AZT012 - the standalone resource is no longer configured
+		Config: r.withoutStandalone(data),
+		Check: acceptance.ComposeTestCheckFunc(
+			func(s *pluginsdk.State) error {
+				if _, ok := s.RootModule().Resources[data.ResourceName]; ok {
+					return fmt.Errorf("resource %s still exists in state", data.ResourceName)
+				}
+				return nil
+			},
+			data.CheckWithClientForResource(checkParent(true), parent),
+		),
+	},
+})
+```
+
+The first `ExistsInAzure` checks `blue`. After removal, the association address is unavailable for a client lookup, so the second check uses the surviving parent. For an independently addressable binding, retain its ID before removal and verify its absence at the binding endpoint instead of searching a parent list. A non-empty plan alone proves neither outcome.
+
+**Configuration reset.** Now `data.ResourceName` identifies an importable settings resource. Its `basic` configuration sets mode to `Custom` and retention to 60 days. Removing it restores mode `Standard` and inheritance from the parent's 30-day policy. The parent also has an unrelated `Premium` tier. Keep the steps and parent ID capture above, replacing `checkParent` with this callback. Here `r.readSettings` reads the same built-in object on the supplied Azure parent and returns an error for a failed lookup, missing object or incomplete response.
+
+```go
+checkParent := func(afterRemoval bool) acceptance.ClientCheckFunc {
+	return func(ctx context.Context, client sdk.ClientProvider, state *pluginsdk.InstanceState) error {
+		if state == nil || state.ID == "" {
+			return fmt.Errorf("missing parent ID in state")
+		}
+		if !afterRemoval {
+			parentID = state.ID
+		} else if state.ID != parentID {
+			return fmt.Errorf("parent ID changed during reset")
+		}
+		settings, err := r.readSettings(ctx, client, state.ID)
+		if err != nil {
+			return fmt.Errorf("reading settings: %+v", err)
+		}
+		if settings.Tier != "Premium" {
+			return fmt.Errorf("expected unrelated tier `Premium`")
+		}
+		if !afterRemoval {
+			if settings.Mode != "Custom" || settings.Days != 60 || settings.Inherited {
+				return fmt.Errorf("expected `Custom` mode and explicit 60-day retention")
+			}
+			return nil
+		}
+		if settings.Mode != "Standard" || settings.Days != 30 || !settings.Inherited {
+			return fmt.Errorf("expected `Standard` mode and inherited 30-day retention")
+		}
+		return nil
+	}
+}
+```
+
+An explicit 30-day override would match today but would not follow a later parent change. Here Azure reports inheritance directly. Where only the effective value is observable, a subsequent parent policy change can distinguish inheritance from a fixed value if the service supports it. Removing only an argument while the settings resource stays configured exercises Update, not this Delete.
 
 <a name="tests-precheck"></a>
 
@@ -1213,6 +1378,7 @@ Other specialized references:
 [tests-cleanup]: #tests-cleanup
 [tests-complete]: #tests-complete
 [tests-diff]: #tests-diff
+[tests-in-place]: #tests-in-place
 [tests-lookup]: #tests-lookup
 [tests-patterns]: #tests-patterns
 [tests-precheck]: #tests-precheck

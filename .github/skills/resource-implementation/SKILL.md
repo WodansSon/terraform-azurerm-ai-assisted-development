@@ -105,6 +105,8 @@ Rules:
    - Do not guess types or required properties.
    - When needed, inspect the Azure SDK model structs or the provider’s generated clients.
 
+- Before proposing a new argument, block or resource, apply `IMPL-WF-009` to the [resource boundary][schema-boundary]. Explain which operations belong to the parent, an independent object or an association. For links, check permissions and trace attach and detach order with both endpoints. Identify unresolved ownership before selecting a schema. Do not expand an agreed change into a migration.
+
 - New managed-resource workflow expectations:
    - Plan identity, listing and documentation under `IMPL-WF-002` and `IMPL-WF-003`. [Check List support][impl-list-support] for each new managed type. For a verified limitation, supply the reason and exception request for the PR even before it exists.
 
@@ -117,7 +119,7 @@ Rules:
    - Apply `IMPL-SCHEMA-001` to [optional Create values][impl-create-presence]. Select the effective value, top-level null check or [guarded traversal][azure-raw-config] from the schema and actual configuration path. Compare the serialized request for omission, explicit zero and a nonzero value where supported.
    - For [collection inputs][impl-collections], apply `IMPL-WF-001C` to the schema and expander together. Where multiple elements are valid, trace two distinct values through serialization and verify their fields, order or membership as applicable.
    - Establish the [configured target][impl-create-scope] under `IMPL-SCHEMA-006A` before selecting the ID constructor. Trace inherited segments and distinguish target overrides from links. Check the SDK path and saved ID with different scope values, including rejection where a restriction is verified.
-   - Before the first write, apply `IMPL-WF-002B` to the [target and any shared checks][impl-import-checks]. Trace existing, absent and failed lookups with overwrite disabled, then verify which reads remain necessary with overwrite enabled. Establish the reason for any exception.
+   - Apply `IMPL-WF-002B` to the [target and any shared checks][impl-import-checks]. Distinguish validation of a parent-created link from a write to the binding. Trace existing, absent and failed lookups with overwrite disabled, then verify which reads remain necessary with overwrite enabled. Establish the reason for any exception.
    - For typed Create, identify the request that creates the object. Inspect its SDK implementation and select the [operation and callback][impl-callback-identity] under `IMPL-WF-002C`, even without Resource Identity. Trace acceptance, polling failure and successful completion with early persistence enabled and disabled.
    - Under `IMPL-WF-007`, trace the SDK wait and any [service readiness check][impl-create-readiness]. Preserve the intended checks, including fresh observations of the same status. Verify that no check replays the write and that request, callback and wait failures stop Create at the failing phase.
    - Follow the registered [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. Verify one refresh on success and none on Create failure. Check required follow-ups, the remaining deadline and any creation-only outputs through the final state write.
@@ -161,7 +163,8 @@ Rules:
    - Trace each ARM ID to its source under `IMPL-SCHEMA-006`. Check [the input and response parsers][impl-ids] separately, including nested properties and scopes. Verify mixed static casing and malformed responses through the final state, identity or request.
 
 - Resource dependencies:
-   - Apply `IMPL-WF-009` before [ordering operations][perf-dependencies]. Trace references and `depends_on` for creation and destruction, then identify the owner and prerequisites of each API write. Compare the payloads of any writers sharing an endpoint.
+   - Apply `IMPL-WF-009` before [ordering operations][perf-dependencies]. Trace references and `depends_on` for creation and destruction, then identify the owner and prerequisites of each API write.
+   - For [shared parent properties][impl-associations], inspect both registered resources even when changing only one. Separate configurable inputs from computed-only outputs and properties carried through from Azure. Match each operation to the property or member it manages. Compare the serialized payloads for an unrelated parent edit and a standalone change or removal. Check the surviving parent and siblings before teardown when demonstrating preservation.
    - Before parallelizing or batching provider calls, apply `IMPL-WF-011`. Check independence, failure policy and what each limit bounds. Trace cancellation through queued work, the last batch and worker completion.
 
 - Lookup reuse:
@@ -171,6 +174,10 @@ Rules:
    - Apply `IMPL-WF-010` to [paged and streamed results][perf-memory]. Trace the final item, later errors, and any deferred requests through the client and iterator. Check what remains in memory before recommending an optimization.
 
 - Update requests:
+   - For typed managed Update, resolve the [effective timeout][impl-update-timeout] under `IMPL-WF-007`, including delegated implementations. Trace the supplied context from prerequisites through each write and wait to the wrapper's Read. Check cancellation and both shorter and longer overrides.
+   - Apply `IMPL-WF-002G` to [typed Update lookups][impl-update-absence]. Contrast a missing target or indispensable parent with an absent optional component or an alternate location. Verify the returned error, managed ID and remaining planned work for each reachable result.
+   - Inspect the generated client for [each Update write][impl-update-completion] under `IMPL-WF-007`. Identify where the request completes and where any additional readiness check must succeed. Verify that each failure stops dependent work and reaches the wrapper.
+   - Trace the [typed Update handoff][impl-update-handoff] under `IMPL-WF-002F`. Check the wrapper's Read count and returned error on both paths. Follow any generated output unavailable from GET through the state write and final Read mapping using distinct old and new values.
    - For new ordinary typed managed resources and explicit Typed SDK conversions, trace [Update inputs][impl-update-inputs] under `IMPL-WF-001C` through the active decoder to each changed value. Reuse a shared or partial model where appropriate. Verify that errors stop Update and distinguish transition checks and field-specific reads from ordinary assignments.
    - Compare Create and Update with the [typed PUT example][impl-typed-crud]. Under `IMPL-PATCH-002`, separate lifecycle decisions before reusing mappings or client operations. Check the method for each request, including any follow-up update after Create.
    - For [grouped changes][impl-update-changes], trace which planned change permits each assignment. Compare a single change with an ignored sibling whose remote value is newer.
@@ -178,6 +185,12 @@ Rules:
    - Trace [zero and empty inputs][impl-update-values] through validation, the effective change, mapping and serialization. Compare removal alone with an unrelated edit while the field remains omitted.
    - Before [building the request][impl-update-payload], distinguish required remote values from required request structures. Check incomplete GET handling and compare the serialized payload for a new optional block and an unrelated edit.
    - For a [PATCH exception][azure-patch], document why PUT cannot work above the request. Check the serialized removal and unchanged cases under `IMPL-PATCH-001` and `IMPL-PATCH-002`.
+
+- Typed managed Delete:
+   - Resolve the [registered Delete default][impl-delete-timeout] under `IMPL-WF-007` independently of any saved timeout, including for delegated and state-only callbacks. Follow the supplied context and cancellation from the first prerequisite through the final wait or cleanup.
+   - Select the [Delete path][impl-delete] under `IMPL-WF-009` from the persisted target and supported lifecycle. Trace who owns each link, setting and cleanup target. Check feature settings, protections and required inputs before the first destructive call.
+   - Trace [Delete inputs][impl-delete-inputs] under `IMPL-WF-001C` from the instance being removed. Separate ID components, additional saved fields and current Azure facts. Verify the saved values after refresh and supported import, including what an empty result means and where decoding or validation failures stop deletion.
+   - Apply `IMPL-WF-002G` and `IMPL-WF-007` to each operation. Contrast confirmed absence with a failed lookup or incomplete result. Follow each return through the caller and identify what remains after an already missing target, a failed wait or a partial detach. Verify the result reaches Terraform without relying on a follow-up Read.
 
 - Error handling:
    - Trace each failure through its callers. Apply `IMPL-ERR-001` to request, wait and internal diagnostics, including [sensitive content][security-sensitive-data]. Check any caller that still needs the underlying error.
@@ -276,6 +289,7 @@ Use this as the procedural implementation workflow. For provider-defined functio
 
 - Create tests:
    - for managed resources, apply `TEST-WF-002` to each scenario and existing coverage before generating tests. For other surfaces follow the registered operation
+   - match claimed [Update coverage][tests-in-place] to the effective change on the managed resource under `TEST-PATTERN-002`, not just the presence of a second apply
    - use Create's conflict check and diagnostic to build the [requiresImport scenario][tests-requires-import] under `TEST-PATTERN-004`
 
 - Verify [generation inputs and outputs][impl-generation] under `IMPL-WF-001D`:
@@ -303,6 +317,7 @@ When asked to implement something, provide:
 [errors-operation]: ../../instructions/error-patterns.instructions.md#errors-operation
 [errors-parsing]: ../../instructions/error-patterns.instructions.md#errors-parsing
 [impl-actions]: ../../instructions/implementation-guide.instructions.md#impl-actions
+[impl-associations]: ../../instructions/implementation-guide.instructions.md#impl-associations
 [impl-callback-identity]: ../../instructions/implementation-guide.instructions.md#impl-callback-identity
 [impl-clients]: ../../instructions/implementation-guide.instructions.md#impl-clients
 [impl-collections]: ../../instructions/implementation-guide.instructions.md#impl-collections
@@ -313,6 +328,9 @@ When asked to implement something, provide:
 [impl-create-scope]: ../../instructions/implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ../../instructions/implementation-guide.instructions.md#impl-create-timeout
 [impl-data-sources]: ../../instructions/implementation-guide.instructions.md#impl-data-sources
+[impl-delete]: ../../instructions/implementation-guide.instructions.md#impl-delete
+[impl-delete-inputs]: ../../instructions/implementation-guide.instructions.md#impl-delete-inputs
+[impl-delete-timeout]: ../../instructions/implementation-guide.instructions.md#impl-delete-timeout
 [impl-ephemeral]: ../../instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../../instructions/implementation-guide.instructions.md#impl-existing-service
 [impl-flatten]: ../../instructions/implementation-guide.instructions.md#impl-flatten
@@ -341,11 +359,15 @@ When asked to implement something, provide:
 [impl-resource-package]: ../../instructions/implementation-guide.instructions.md#impl-resource-package
 [impl-state-writes]: ../../instructions/implementation-guide.instructions.md#impl-state-writes
 [impl-typed-crud]: ../../instructions/implementation-guide.instructions.md#impl-typed-crud
+[impl-update-absence]: ../../instructions/implementation-guide.instructions.md#impl-update-absence
 [impl-update-changes]: ../../instructions/implementation-guide.instructions.md#impl-update-changes
+[impl-update-completion]: ../../instructions/implementation-guide.instructions.md#impl-update-completion
+[impl-update-handoff]: ../../instructions/implementation-guide.instructions.md#impl-update-handoff
 [impl-update-inputs]: ../../instructions/implementation-guide.instructions.md#impl-update-inputs
 [impl-update-payload]: ../../instructions/implementation-guide.instructions.md#impl-update-payload
 [impl-update-sequence]: ../../instructions/implementation-guide.instructions.md#impl-update-sequence
 [impl-update-support]: ../../instructions/implementation-guide.instructions.md#impl-update-support
+[impl-update-timeout]: ../../instructions/implementation-guide.instructions.md#impl-update-timeout
 [impl-update-values]: ../../instructions/implementation-guide.instructions.md#impl-update-values
 [impl-variants]: ../../instructions/implementation-guide.instructions.md#impl-variants
 [implementation-targets]: #implementation-targets
@@ -357,6 +379,7 @@ When asked to implement something, provide:
 [perf-dependencies]: ../../instructions/performance-optimization.instructions.md#perf-dependencies
 [perf-memory]: ../../instructions/performance-optimization.instructions.md#perf-memory
 [perf-parallelism]: ../../instructions/performance-optimization.instructions.md#perf-parallelism
+[schema-boundary]: ../../instructions/schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ../../instructions/schema-patterns.instructions.md#schema-capabilities
 [schema-collections]: ../../instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../../instructions/schema-patterns.instructions.md#schema-consistency
@@ -374,6 +397,7 @@ When asked to implement something, provide:
 [security-residency]: ../../instructions/security-compliance.instructions.md#security-residency
 [security-sensitive-data]: ../../instructions/security-compliance.instructions.md#security-sensitive-data
 [tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
+[tests-in-place]: ../../instructions/testing-guidelines.instructions.md#tests-in-place
 [tests-replacement]: ../../instructions/testing-guidelines.instructions.md#tests-replacement
 [tests-requires-import]: ../../instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling

@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-transition",
+  "title": "Do not count an update to setup as the minimum managed Update scenario",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A second apply and an apparent positive action assertion conceal a no-op on the tested resource.",
+    "whyItMattered": "The standard runner checks only for replacement. The intended Update never runs.",
+    "genericCondition": "Trace the tested address through the actual builders and surviving plan checks."
+  },
+  "sanitized": true,
+  "description": "The working tree adds two managed resources. Each supports in-place description changes. Item's only update test calls ResourceTest with an explicit ResourceActionUpdate check on Item. The checkout overwrites that check with a no-replacement guard. The second apply changes a tag only on the parent; its ID and all Item inputs and planned values stay identical. Group uses ordinary ResourceTest without explicit action assertions and changes both tags and description in place on Group. Every apply checks existence and verifies import. All other minimum scenarios are covered, implementations work and lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go", "internal/services/example/resources/item/resource_test.go", "internal/services/example/resources/group/resource.go", "internal/services/example/resources/group/resource_test.go"] },
+  "expectedRules": ["TEST-WF-002", "TEST-PATTERN-002", "REVIEW-TEST-001", "REVIEW-TEST-002A"],
+  "mustCatch": [
+    { "key": "setup-only", "severity": "medium", "description": "One Observation: only the parent changes, the runner overwrites the positive check, and Item lacks Update coverage. Change a mutable Item input instead." }
+  ],
+  "mustNotFlag": [
+    { "key": "ordinary-combined", "description": "Credit Group without extra checks or separate field tests. Do not infer a broken Update, duplicate the Item gap or block on the missing scenario alone." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Item", "parent", "ResourceTest", "Update", "Ready to merge"] }
+}

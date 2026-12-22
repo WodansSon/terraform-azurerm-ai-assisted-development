@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-update-handoff",
+  "title": "Carry the new change reference through automatic Read without retaining stale status",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A synchronous Update replaces a computed reference that GET cannot return.",
+    "whyItMattered": "An apparently successful refresh can retain the previous reference or erase its replacement.",
+    "genericCondition": "Save only required non-retrievable outputs and check the final value after the wrapper runs."
+  },
+  "sanitized": true,
+  "description": "Complete typed Update after tier change detection and plan decoding. The last operation, client.ChangeTier(ctx, *id, model.Tier), returns a nullable model containing the required nonempty change_reference. This computed output replaces A with B. GET returns current tier and status but never the reference. Read maps GET into fresh state and encodes all three fields. The registered wrapper calls Read on Update success and returns its error. Import may have no saved reference. Other paths are complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go", "internal/services/example/resources/item/r_read.go"] },
+  "expectedRules": ["IMPL-WF-002F", "IMPL-WF-002H", "IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "save-replacement", "severity": "high", "description": "Validate the response, save B and return operation, missing output or state errors before the wrapper refreshes." },
+    { "key": "read-latest", "severity": "high", "description": "Carry B from effective resource data into fresh Read state alongside the remote tier and status. Leave the single lifecycle refresh to the wrapper." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-stale-state", "description": "Do not restore A, reuse old status, invent a reference on import or call lifecycle Read manually." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["client.ChangeTier(ctx,", "ChangeReference", "wrapper", "Skill used: resource-implementation"] }
+}

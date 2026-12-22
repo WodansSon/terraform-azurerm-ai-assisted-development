@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-standalone-reset",
+  "title": "Check standalone state removal before a settings redeploy",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A committed redeploy scenario verifies a remote reset but not the intermediate Terraform state.",
+    "whyItMattered": "The address is expected to exist again after reapplication.",
+    "genericCondition": "Require the missing state evidence at the removal step and credit equivalent Azure proof."
+  },
+  "sanitized": true,
+  "description": "A committed test verifies Custom mode, removes only settings.test and confirms the same parent in state and Azure, the surviving object's fixed Standard default and unrelated settings. It immediately reapplies settings.test. No step or runner verifies address absence between applies. An unstaged edit adds the check. A second test proves inheritance without a flag: after verifying state removal, the same object and settings, it changes only the parent policy and observes retention follow it. A separate release-only resource intentionally leaves its remote result unchanged. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/settings/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "REVIEW-TEST-001", "REVIEW-FILE-004"],
+  "mustCatch": [
+    { "key": "missing-state-proof", "severity": "high", "description": "Report one test gap: check settings.test is absent in post-apply state before reapplication." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-outcomes", "description": "Do not credit the unstaged repair, require a flag for equivalent inheritance proof, infer a Delete bug or demand reset for intentional release." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["settings.test", "state", "before reapplication", "Not ready to merge"] }
+}

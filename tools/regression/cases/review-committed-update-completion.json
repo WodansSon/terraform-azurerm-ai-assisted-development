@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-update-completion",
+  "title": "Block a swallowed Update readiness failure and a replayed write",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two Update paths confuse a fresh status observation with a new submission.",
+    "whyItMattered": "A failure can be hidden by returning success, or another operation started merely to poll the first.",
+    "genericCondition": "Follow the request count and the failure path to dependent work and the wrapper."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit Item's typed Update correctly uses a generated helper that waits for provisioning. Its additional GET poller checks the same status again. On terminal failure Item now logs the error, sends dependent settings and returns nil, triggering Read. Separately Group submits an asynchronous PUT, checks its request error, then calls CreateOrUpdateThenPoll with the same payload solely to wait for the first PUT. The generated helper submits another PUT and waits on the second result. The working tree fixes both. A third changed synchronous path has no service readiness check and no evidence of a prerequisite despite a similar status field. Lint unavailable. Other checks pass.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go", "internal/services/example/resources/group/r_update.go", "internal/services/example/resources/other/r_update.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "REVIEW-FILE-004", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "lost-failure", "severity": "high", "description": "Block Item's swallowed readiness failure. Propagate it before settings and automatic Read." },
+    { "key": "replayed-put", "severity": "high", "description": "Block Group's second PUT. Submit once using the generated helper or wait on the original poller." }
+  ],
+  "mustNotFlag": [
+    { "key": "developer-readiness", "description": "Do not call the fresh GET redundant or require a readiness wait in the synchronous path without evidence." },
+    { "key": "scope", "description": "Do not credit working-tree fixes or report the automatic Read as a separate defect." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Item", "Group", "PUT", "Not ready to merge"] }
+}

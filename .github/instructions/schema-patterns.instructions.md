@@ -749,12 +749,35 @@ Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores
 
 **Write-only alternative.** The [required choice below][schema-write-only] preserves the minimum of one password even though each individual argument becomes optional. Terraform omits the write-only argument value from the planned and stored resource attributes, not the version trigger or an independently returned connection string. A computed result cannot be a write-only argument.
 
+<a name="schema-boundary"></a>
+
 ### Inline Versus Separate Resource Decision
 
-- Inline simple properties when the new functionality is just configuration on the parent resource.
-- Inline child blocks when the functionality has a strict `1:1` relationship with the parent, no independent lifecycle, no unique resource ID, no separate API endpoint, and no extra security or team boundary implications.
-- Prefer a separate resource when the functionality has its own lifecycle or unique ID, its own create or update or delete endpoint, crosses control-plane or data-plane boundaries, requires broader permissions, or naturally belongs to another team boundary.
-- Support both inline and separate forms only with caution. Inline logic must not overwrite externally managed settings when those settings are absent from configuration.
+Under [IMPL-WF-009], compare what the user needs to manage. These examples assume the stated API behavior, not a naming convention.
+
+| Verified behavior | Proposed Terraform shape |
+| --- | --- |
+| The parent selects a destination on creation. It has one destination, no independent attachment and no separate permissions. | Keep `destination_id` on the parent. Group related delivery settings in a `delivery` block if needed. |
+| A named destination has its own lifecycle and other parents can use it. | Manage the destination as a separate resource. Referencing it does not itself warrant an association. |
+| An operator can grant or revoke one destination binding without managing either endpoint. The binding has its own API. | Give each binding a separate association with `parent_id` and `destination_id`. Protect and read the binding, not the destination. |
+| A separate team exclusively manages individual memberships through a shared parent API. | Configure `parent_id` and `member_key` on the association. Omit `member_keys` from the parent schema and [preserve the current list on parent writes][impl-associations]. |
+
+**Read-only visibility.** If users need the current memberships as a parent output, `member_keys` can be `Computed` only. `Optional` with `Computed` still lets users configure the list and would compete with the exclusive owner.
+
+**Coordinated detachment.** Suppose each publisher must supply its destinations on Create. A destination cannot be deleted while any publisher refers to it. The existing design uses one association per destination to verify the listed links and detach them before destruction. These are excerpts from the same configuration:
+
+```hcl
+resource "azurerm_example_publisher" "primary" {
+  destination_ids = [azurerm_example_destination.target.id]
+}
+
+resource "azurerm_example_destination_association" "target" {
+  destination_id = azurerm_example_destination.target.id
+  publisher_ids  = [azurerm_example_publisher.primary.id]
+}
+```
+
+The references put the association after both endpoints on creation and before them on destruction. The publisher establishes the link; the association does not attach it again. Removing only the association while the publisher still requests the destination can plan a reattachment. This is not a template for giving two resources independent control of the same list.
 
 ### Resource Identity and Write-Only Attribute Patterns
 
@@ -1238,6 +1261,7 @@ resource "azurerm_resource" "test" {
 
 [IMPL-SCHEMA-009A]: ./implementation-compliance-contract.instructions.md#impl-schema-009a
 [IMPL-SCHEMA-017]: ./implementation-compliance-contract.instructions.md#impl-schema-017
+[IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 [TEST-PATTERN-002]: ./testing-compliance-contract.instructions.md#test-pattern-002
 [TEST-PATTERN-014]: ./testing-compliance-contract.instructions.md#test-pattern-014
 
@@ -1247,6 +1271,7 @@ resource "azurerm_resource" "test" {
 [azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
+[impl-associations]: ./implementation-guide.instructions.md#impl-associations
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-flatten]: ./implementation-guide.instructions.md#impl-flatten
 [impl-typed-resource]: ./implementation-guide.instructions.md#impl-typed-resource

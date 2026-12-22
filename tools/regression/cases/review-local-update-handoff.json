@@ -1,0 +1,26 @@
+{
+  "id": "review-local-update-handoff",
+  "title": "Catch a helper that refreshes twice after a successful typed Update",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper adds a lifecycle Read after already completing the required Update work.",
+    "whyItMattered": "Successful manual Read triggers the same wrapper Read again.",
+    "genericCondition": "Count lifecycle callbacks rather than clients, GETs or state writes."
+  },
+  "sanitized": true,
+  "description": "A staged helper-only change adds return r.Read().Func(ctx, metadata) after a successful typed Update. The registered Update returns the helper result and the wrapper invokes the same Read on nil error. The helper also performs a necessary revision GET and a GET-based readiness check and saves a generated output with checked Encode. Read retains that value. An unrelated untyped Update calls Read once explicitly without a wrapper. All other checks pass. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_helpers.go", "internal/services/example/resources/group/r_update.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002F"],
+  "mustCatch": [
+    { "key": "double-refresh", "severity": "high", "description": "Block the added lifecycle Read. On success the helper and wrapper both refresh. Return success after the checked work." }
+  ],
+  "mustNotFlag": [
+    { "key": "allowed-work", "description": "Keep the prerequisite GET, readiness poll, required state write and untyped explicit Read. None duplicates the typed lifecycle refresh." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["r.Read().Func", "wrapper", "Not ready to merge"] }
+}

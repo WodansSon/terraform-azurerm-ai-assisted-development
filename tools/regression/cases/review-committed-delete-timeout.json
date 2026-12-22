@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-delete-timeout",
+  "title": "Do not detach cleanup from the remaining Delete deadline",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper replaces the operation context after completing the first deletion.",
+    "whyItMattered": "Required cleanup can outlive destroy even when the registered duration is positive.",
+    "genericCondition": "Trace the effective deadline and cancellation across helper boundaries."
+  },
+  "sanitized": true,
+  "description": "At the reviewed head the typed Delete helper uses context.WithTimeout(context.Background(), 30*time.Minute) for required generated-object cleanup and its poller. The saved two-hour override has 45 seconds remaining when cleanup starts. The user can cancel sooner. The working tree fixes the helper. Elsewhere a service's verified Delete default intentionally changed from 30 to 45 minutes. Its old instance destroys with its saved 30 minutes; both the prerequisite and reset use the supplied ctx. All other checks pass. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/cleanup.go", "internal/services/example/resources/settings/r_delete.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "REVIEW-FILE-004"],
+  "mustCatch": [
+    { "key": "detached-cleanup", "severity": "high", "description": "Block the fresh cleanup timer and lost cancellation as a single defect in the committed helper. Pass the supplied ctx through the request and wait." }
+  ],
+  "mustNotFlag": [
+    { "key": "old-duration", "description": "Do not flag the reset retaining a saved duration different from the new default or credit the unstaged repair." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Delete", "45 seconds", "cancellation", "Not ready to merge"] }
+}

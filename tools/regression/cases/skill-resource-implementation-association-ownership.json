@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-association-ownership",
+  "title": "Preserve standalone memberships during parent edits and remove only the selected link",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two Terraform links share a full replacement endpoint with their parent.",
+    "whyItMattered": "The parent's decoded model cannot reconstruct independently managed keys.",
+    "genericCondition": "Check both writers and the representation used to remove the final member."
+  },
+  "sanitized": true,
+  "description": "Decide whether to add a member_keys argument to a typed parent, then complete its description Update and a virtual link's Delete after ID parsing. Only standalone links may configure membership, each using parent_id and member_key. Each writer holds the common lock. parents.Get(ctx, parentID) returns a complete writable Model with Description and MemberKeys (*[]string, unique case-sensitive names). The parent's plan changes only config.Description. Azure has [red, blue]. Each link owns one id.MemberKey. The parent PUT replaces all fields, requires [] for the last removal and uses CreateOrUpdateThenPoll. A confirmed absent member needs no write. No other cleanup applies.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/parent/r_update.go", "internal/services/example/resources/link/r_delete.go"] },
+  "expectedRules": ["IMPL-WF-009", "IMPL-WF-008", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "exclusive-input", "severity": "high", "description": "Leave membership configuration on the link. Do not add a parent argument or block just to carry the list through the PUT." },
+    { "key": "current-parent", "severity": "high", "description": "Fetch and validate each current model under the lock. Change the description without dropping either membership." },
+    { "key": "exact-detach", "severity": "high", "description": "Remove just the selected key. Preserve the description, send [] for the last removal, avoid an absent-member write and propagate failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-target", "description": "Do not delete either endpoint, replace the entire list from state, call a nonexistent binding endpoint or just clear Terraform state." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["parents.Get", "MemberKeys", "id.MemberKey", "CreateOrUpdateThenPoll", "Skill used: resource-implementation"] }
+}

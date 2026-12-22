@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-update-absence",
+  "runId": "sample-implementation-update-absence-001",
+  "timestampUtc": "2026-12-22T07:03:00Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["required-target", "optional-removal"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: return a contextual error from client.Get(ctx, *id) on any failure or a missing model without clearing the ID. A GetSettings 404 skips only DeleteSettingsThenPoll. Run ResizeThenPoll after successful removal or confirmed settings absence. Return failures immediately and leave Read to the wrapper.\nSkill used: resource-implementation"
+}

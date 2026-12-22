@@ -1,0 +1,17 @@
+{
+  "caseId": "review-committed-update-completion",
+  "runId": "sample-committed-update-completion-001",
+  "timestampUtc": "2026-12-22T05:26:00Z",
+  "task": "code-review-committed-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["lost-failure", "replayed-put"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: two blocking Issues at the reviewed head. Item must return the GET readiness failure before settings or Read. Group's helper repeats the PUT; submit once with CreateOrUpdateThenPoll or wait on the original response. A fresh observation is not a replay and the synchronous path has no established readiness prerequisite. Not ready to merge."
+}

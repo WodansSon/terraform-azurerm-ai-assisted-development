@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-association-detach",
+  "title": "Verify independent removal in state and on the surviving Azure parent",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An association owns one of two keys on a shared parent.",
+    "whyItMattered": "Final teardown hides both a skipped detach and loss of a sibling.",
+    "genericCondition": "Check the post-apply address and the surviving remote collection independently."
+  },
+  "sanitized": true,
+  "description": "Plan a focused acceptance test without running it. A root association attaches blue beside red on the same parent. Exists verifies blue and import can reconstruct the pair. A second configuration removes only blue. The runner supplies post-apply state but no address-specific removal check. The parent has no membership attribute. Its GET returns the complete list or an error.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/link/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "TEST-PATTERN-016"],
+  "mustCatch": [
+    { "key": "state", "severity": "high", "description": "Establish membership and import first. Apply the second configuration and check the removed address is absent from post-apply state while the same parent remains." },
+    { "key": "azure", "severity": "high", "description": "Use the surviving parent for the Azure lookup. Require red to survive, blue to be absent and the GET to succeed before teardown." }
+  ],
+  "mustNotFlag": [
+    { "key": "removed-address", "description": "Do not target the removed address for a client callback or import, require a parent field, or use a full destroy as the proof." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["state", "Azure", "blue", "red", "Skill used: acceptance-testing"] }
+}

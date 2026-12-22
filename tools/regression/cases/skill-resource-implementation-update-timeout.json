@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-update-timeout",
+  "title": "Keep a single Update budget across a prerequisite, two writes and Read",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two planned changes share the typed Update callback.",
+    "whyItMattered": "A per-write timer can discard the user's override or let later work outlive Update.",
+    "genericCondition": "Resolve the registered default and bound only the shorter prerequisite."
+  },
+  "sanitized": true,
+  "description": "Complete timeout wiring for a new ordinary typed Item Update. The decoded plan requires a capacity check with a two-minute limit, then client.ResizeThenPoll and client.UpdateSettingsThenPoll in order. Users can set update to 45 seconds or two hours and read to 12 minutes. Also move an existing Group Update factory with a one-hour default without changing behavior. Both resources support Update. All other wiring and payloads are complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go", "internal/services/example/helpers/group_update.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-PATCH-002"],
+  "mustCatch": [
+    { "key": "effective-defaults", "severity": "high", "description": "Set 30 minutes on the returned Item ResourceFunc and retain the delegated one-hour Group default." },
+    { "key": "bounded-prerequisite", "severity": "high", "description": "Derive and release the two-minute child of ctx for the check alone. The earlier parent deadline wins. Propagate errors before dependent work." },
+    { "key": "shared-budget", "severity": "high", "description": "Pass ctx through both writes and waits, preserving cancellation and the longer override. Leave the automatic Read on the same remaining Update budget." }
+  ],
+  "mustNotFlag": [
+    { "key": "fresh-deadline", "description": "Do not apply a new timer per write, use the Read override after Update or reuse the released child." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "context.WithTimeout(ctx,", "ResizeThenPoll(ctx,", "UpdateSettingsThenPoll(ctx,", "Skill used: resource-implementation"] }
+}

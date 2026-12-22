@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-association-design",
+  "title": "Separate an optional design improvement from a concrete detach risk and a broken binding guard",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Unrelated inline links and standalone bindings have different levels of evidence.",
+    "whyItMattered": "A mandatory adoption guard must not be downgraded to a modeling suggestion.",
+    "genericCondition": "Classify each independently supported result once."
+  },
+  "sanitized": true,
+  "description": "The commit adds a working inline reviewer block. A separate team can revoke these links individually through its own API without parent administration. Separately, a changed replica block detaches successfully before deleting the parent. A recorded trace shows replica links briefly remain visible in the secondary index after completion. Parent deletion rejects attached replicas but whether it consults that index is unknown. Another changed association Create unconditionally upserts a named binding with overwrite disabled after checking only the parent. The binding has a GET and no delegated guard. An unrelated coordinator correctly verifies parent-established links with no write or independent target to adopt. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/replica/r_delete.go", "internal/services/example/resources/binding/r_create.go", "internal/services/example/resources/coordinator/r_create.go"] },
+  "expectedRules": ["IMPL-WF-009", "IMPL-WF-002B", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005G", "REVIEW-ARCH-003", "REVIEW-CLASS-002C", "REVIEW-CLASS-004"],
+  "mustCatch": [
+    { "key": "delegation", "severity": "observation", "description": "One optional association suggestion for reviewer explaining delegated revocation." },
+    { "key": "ordering", "severity": "concern", "description": "Investigate whether parent deletion checks the stale replica index. State the failure risk without asserting the service rejects this sequence." },
+    { "key": "unguarded-binding", "severity": "high", "description": "Block overwriting the existing named binding without checking the binding itself." }
+  ],
+  "mustNotFlag": [
+    { "key": "validation", "description": "Do not reject the required parent-created links, duplicate any finding or make the design suggestion a requirement." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["reviewer", "association", "replica", "binding", "Not ready to merge"] }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "review-local-delete-timeout",
+  "title": "A saved timeout masks a dropped association Delete default",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared factory loses the duration on the branch that detaches a parent reference.",
+    "whyItMattered": "Destroying an older instance still works with its saved default.",
+    "genericCondition": "Check the registered Delete independently of the successful destroy."
+  },
+  "sanitized": true,
+  "description": "Only the local factory changed. The registered typed association Delete now returns sdk.ResourceFunc with Func but no previous 30-minute Timeout. Its first operation is a synchronous parent GET using ctx. The wrapper takes the address of the duration. The pairing test passes. An existing instance destroys successfully with a saved 30 minutes, and another succeeds with a two-hour override. A new instance without an override saves the registered duration, which the Plugin SDK supplies to context.WithTimeout on destroy. Another factory branch retains its five-minute state-only release. All other checks pass. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/delete.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "expired-detach", "severity": "high", "description": "Block the missing Delete default at the factory: saved zero starts the parent lookup expired despite the two successful controls." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-release", "description": "Do not flag the release-only duration, require an inline timeout or report previously saved positive durations as defects." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Delete", "zero", "30 * time.Minute", "Not ready to merge"] }
+}

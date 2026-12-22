@@ -1,0 +1,26 @@
+{
+  "id": "review-local-association-detach",
+  "title": "State removal cannot establish selective Azure detachment",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A staged test checks only the removed address and parent existence.",
+    "whyItMattered": "A retained member or an empty collection would pass the same checks.",
+    "genericCondition": "Distinguish a test gap from a proven defect in Delete."
+  },
+  "sanitized": true,
+  "description": "A staged test claims independent detachment. It verifies red and blue on the parent, then removes only blue. A runner check proves the association address is absent and the same parent remains in state. The Azure check only verifies parent existence. Final teardown destroys the parent. No Delete implementation changed. Another basic association test uses ordinary teardown without claiming selective removal. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/link/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "TEST-PATTERN-016", "REVIEW-TEST-001"],
+  "mustCatch": [
+    { "key": "missing-azure-proof", "severity": "high", "description": "One test gap: verify blue is gone and red remains on the live Azure parent before teardown." }
+  ],
+  "mustNotFlag": [
+    { "key": "existing-proof", "description": "Do not duplicate the runner's state check, claim a Delete defect or require an extra scenario for the ordinary basic test." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Azure", "blue", "red", "Not ready to merge"] }
+}

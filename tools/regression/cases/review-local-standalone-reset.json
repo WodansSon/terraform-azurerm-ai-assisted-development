@@ -1,0 +1,26 @@
+{
+  "id": "review-local-standalone-reset",
+  "title": "Numeric equality alone cannot prove restored inheritance",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A staged test verifies effective retention but not its source.",
+    "whyItMattered": "An explicit override equal to today's parent value would pass.",
+    "genericCondition": "Distinguish a promised inherited setting from a fixed service default."
+  },
+  "sanitized": true,
+  "description": "A staged test claims Delete restores inheritance. It verifies an explicit 60 days on a built-in object, removes only the standalone settings resource, and checks the same parent, object and unrelated tier before teardown. The runner proves the settings address left state. GET returns 30 days and an inheritance flag, but the test only asserts 30. An explicit 30 is also supported. Another test verifies a fixed default of 30 with no inheritance semantics. A basic settings test relies on ordinary teardown. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/settings/resource_test.go"] },
+  "expectedRules": ["TEST-PATTERN-002", "TEST-PATTERN-016", "REVIEW-TEST-001"],
+  "mustCatch": [
+    { "key": "ambiguous-value", "severity": "high", "description": "One test gap: check the Azure inheritance flag after removal because an explicit 30 would pass the current assertion." }
+  ],
+  "mustNotFlag": [
+    { "key": "fixed-default", "description": "Do not demand inheritance for the fixed default, duplicate the runner check, claim a provider defect or add a removal test to ordinary teardown." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["inheritance", "explicit 30", "Not ready to merge"] }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "review-local-association-ownership",
+  "title": "Detect a parent-only update that silently reattaches a detached link",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A staged parent payload helper now rebuilds memberships from a computed field.",
+    "whyItMattered": "A stale but valid parent state can undo a successful standalone detach.",
+    "genericCondition": "Inspect unchanged link writers even for helper-only changes on existing parents."
+  },
+  "sanitized": true,
+  "description": "Only the parent payload helper changed. An unchanged standalone resource owns each link and has successfully detached blue after the parent refresh. A description edit obtains the shared lock and fetches current keys [red]. The staged helper now replaces the current keys with the parent's computed prior list [red, blue] in a full PUT. The service applies the list exactly. The unchanged parent Read exposes all current links as computed. Another unchanged binding has its own Azure ID and Delete endpoint. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/parent/r_expand.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "IMPL-WF-009", "IMPL-WF-008"],
+  "mustCatch": [
+    { "key": "resurrected-link", "severity": "high", "description": "Trace both writers. Block the changed helper reattaching blue on a description edit. Retain the current keys under the lock." }
+  ],
+  "mustNotFlag": [
+    { "key": "visibility", "description": "Do not fault the unchanged link, computed visibility, shared lock or independent binding endpoint. Do not duplicate the same lost detach." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["blue", "parent", "PUT", "Not ready to merge"] }
+}
