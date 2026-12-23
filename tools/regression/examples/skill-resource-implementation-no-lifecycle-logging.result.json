@@ -38,5 +38,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the resource-implementation no-lifecycle-logging regression case."
+  "notes": "Example adjudicated result for the aztf-resource-implementation no-lifecycle-logging regression case."
 }

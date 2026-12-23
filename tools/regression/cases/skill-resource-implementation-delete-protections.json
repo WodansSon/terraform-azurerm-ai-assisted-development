@@ -23,5 +23,5 @@
     { "key": "empty-parent", "description": "Do not refuse removal of an unprotected empty parent merely because child deletion is disabled." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["preventDeletion", "listOwnedChildren", "deleteChildren", "children.DeleteThenPoll", "parents.DeleteThenPoll", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["preventDeletion", "listOwnedChildren", "deleteChildren", "children.DeleteThenPoll", "parents.DeleteThenPoll", "Skill used: aztf-resource-implementation"] }
 }

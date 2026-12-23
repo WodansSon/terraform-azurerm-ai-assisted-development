@@ -19,22 +19,22 @@ This is a maintenance checklist for this repository only. It is not part of the 
 
 This list declares the required repo-only skills. Add each canonical path here and mark any skill responsible for upstream reconciliation with `(upstream reconciliation)`. Source validation compares these declarations with the skills on disk and the installer manifest.
 
-- `.github/skills/ai-toolkit-maintenance/SKILL.md` (upstream reconciliation)
-- `.github/skills/changelog-maintenance/SKILL.md`
+- `.github/skills/aztf-maintainer-toolkit/SKILL.md` (upstream reconciliation)
+- `.github/skills/aztf-maintainer-changelog/SKILL.md`
 
 Use them when you want the agent to run repository-maintainer workflows for you.
 
 Example invocations:
 
-- `/ai-toolkit-maintenance -show-upstream-changes`
-- `/ai-toolkit-maintenance check whether the AI toolkit is up to date`
-- `/ai-toolkit-maintenance run the alignment checklist for the current branch`
-- `/ai-toolkit-maintenance validate that the changed files complete the alignment checklist`
-- `/ai-toolkit-maintenance check whether this file should be runtime payload or repo-only`
-- `/changelog-maintenance validate`
-- `/changelog-maintenance update the changelog for the current branch`
-- `/changelog-maintenance preview the pending release notes`
-- `/changelog-maintenance consolidate the pending notes for this branch`
+- `/aztf-maintainer-toolkit -show-upstream-changes`
+- `/aztf-maintainer-toolkit check whether the AI toolkit is up to date`
+- `/aztf-maintainer-toolkit run the alignment checklist for the current branch`
+- `/aztf-maintainer-toolkit validate that the changed files complete the alignment checklist`
+- `/aztf-maintainer-toolkit check whether this file should be runtime payload or repo-only`
+- `/aztf-maintainer-changelog validate`
+- `/aztf-maintainer-changelog update the changelog for the current branch`
+- `/aztf-maintainer-changelog preview the pending release notes`
+- `/aztf-maintainer-changelog consolidate the pending notes for this branch`
 
 Notes:
 
@@ -56,7 +56,7 @@ Non-catalog sources declare a canonical `referenceUrl`. Their local file and rul
 
 Use `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing` as the canonical remote contributor-doc root when comparing local installer-repo references to upstream docs.
 
-For a read-only [section-by-section comparison](UPSTREAM_RECONCILIATION.md), run `/ai-toolkit-maintenance -show-upstream-changes` and then ask about a particular document or section. This is not an instruction to implement changes or refresh baselines.
+For a read-only [section-by-section comparison](UPSTREAM_RECONCILIATION.md), run `/aztf-maintainer-toolkit -show-upstream-changes` and then ask about a particular document or section. This is not an instruction to implement changes or refresh baselines.
 
 The equivalent evidence command is `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1 -ShowUpstreamChanges`. Add `-OutputFormat Json` for structured hunks, `-ProviderPath` for a local AzureRM clone other than `../terraform-provider-azurerm`, or `-Revision` with the reported full upstream SHA to repeat the comparison against the same upstream snapshot. It needs Git with `--no-lazy-fetch` support and sufficient local history for the reviewed content. The ordinary drift check does not require a clone.
 
@@ -200,7 +200,7 @@ Typical maintenance-only files that should stay out of the installed payload:
 
 ### 6. Changelog and release docs are aligned
 
-- Follow the [toolkit changelog workflow][changelog-workflow] for pending changes. The [maintenance skill](../.github/skills/changelog-maintenance/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
+- Follow the [toolkit changelog workflow][changelog-workflow] for pending changes. The [maintenance skill](../.github/skills/aztf-maintainer-changelog/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
 - Use [LoggyPad](../tools/LoggyPad.ps1) and its [catalog](../tools/config/loggypad.json) for validation, preview and generation. Keep the [CI check](../.github/workflows/loggypad.yml) read-only and independent of provider HCL guidance.
 - Keep dated release sections and archive contents intact. Update the [release procedure](../.github/workflows/RELEASING.md) when release or maintenance expectations change.
 

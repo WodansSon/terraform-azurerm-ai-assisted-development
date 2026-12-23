@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-acceptance-testing-data-source-assertions",
+  "runId": "sample-acceptance-data-source-assertions-001",
+  "timestampUtc": "2026-12-23T07:19:04Z",
+  "task": "acceptance-testing",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["empty", "diagnostic"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 2, "total": 2 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: check names on the data source with ExpectKnownValue and ListSizeExact(0) to reject null or missing state. Match multiple children match with ExpectError on the separate ambiguity step. Keep the exact cardinality check.\nSkill used: aztf-acceptance-testing"
+}

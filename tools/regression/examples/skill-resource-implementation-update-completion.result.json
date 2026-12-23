@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: check client.CreateOrUpdateThenPoll(ctx, *id, payload) once. After success use pollers.NewPoller(readiness, time.Minute, pollers.DefaultNumberOfDroppedConnectionsToAllow) and return any PollUntilDone(ctx) error as a readiness failure. Only then call settingsClient.CreateOrUpdate(ctx, *settingsId, settings), check its error and let the wrapper Read on success. The synchronous request needs no poller.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: check client.CreateOrUpdateThenPoll(ctx, *id, payload) once. After success use pollers.NewPoller(readiness, time.Minute, pollers.DefaultNumberOfDroppedConnectionsToAllow) and return any PollUntilDone(ctx) error as a readiness failure. Only then call settingsClient.CreateOrUpdate(ctx, *settingsId, settings), check its error and let the wrapper Read on success. The synchronous request needs no poller.\nSkill used: aztf-resource-implementation"
 }

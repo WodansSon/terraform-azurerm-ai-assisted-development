@@ -1,6 +1,6 @@
 ---
 applyTo: "internal/**/*.go"
-description: "Shared implementation compliance contract (single source of truth) used by the resource-implementation skill and Go implementation routing."
+description: "Shared implementation compliance contract (single source of truth) used by the aztf-resource-implementation skill and Go implementation routing."
 ---
 
 # Implementation Compliance Contract
@@ -11,27 +11,27 @@ This file is the single source of truth for Go implementation compliance in this
 
 Implementation consumers MUST follow this contract:
 
-- Consumer: `.github/skills/resource-implementation/SKILL.md`
+- Consumer: `.github/skills/aztf-resource-implementation/SKILL.md`
   - Role: Implementer
-  - Command: `/resource-implementation`
+  - Command: `/aztf-resource-implementation`
   - Requires EOF Load: yes
   - Goal: implement or modify Terraform AzureRM provider resources and data sources under `internal/**` while applying `IMPL-*` rules.
 
-- Consumer: `.github/skills/custom-poller-migration/SKILL.md`
+- Consumer: `.github/skills/aztf-custom-poller-migration/SKILL.md`
   - Role: Poller migration specialist
   - Requires EOF Load: yes
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Implementation auditor under `REVIEW-SCOPE-005`
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Implementation auditor under `REVIEW-SCOPE-005`
   - Requires EOF Load: yes
 
 - Consumer: `.github/instructions/ai-skill-routing-resource-implementation.instructions.md`
   - Role: Router
   - Requires EOF Load: no
-  - Goal: route `internal/**/*.go` work through the implementation contract and the resource-implementation skill.
+  - Goal: route `internal/**/*.go` work through the implementation contract and the aztf-resource-implementation skill.
 
 ## Canonical sources of truth (precedence)
 
@@ -151,7 +151,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For a new typed managed implementation that needs [Update support][impl-update-support] under `IMPL-SCHEMA-020`, explicitly assert `sdk.ResourceWithUpdate` on the concrete type registered by `Resources()`. This catches a missing method at compile time. The wrapper tests the registered value, not the declaration. Do not retrofit an assertion during maintenance of a working implementation.
 - Rule: Use the checkout's specialized interfaces for list resources (`List`), ephemeral resources (`Open`), Actions (`Actions()` factory and `Invoke`) and provider-defined functions (`Run`), not managed CRUD. A framework list wrapper does not establish the parent's SDK.
 - Rule: For maintenance, preserve the existing SDK and layout. An SDK-only conversion keeps the package layout. A layout-only move keeps the SDK, including an untyped implementation. Change both only when both migrations are requested. For new ordinary surfaces apply `IMPL-WF-001`.
-- Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `custom-poller-migration` skill rather than inventing an ad hoc polling model.
+- Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `aztf-custom-poller-migration` skill rather than inventing an ad hoc polling model.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The [typed interfaces][typed-interfaces] and [framework registration hooks][framework-hooks] distinguish surfaces. The [service registration][action-registration] returns a factory for an [Action implementing Invoke][action-invoke].
@@ -316,7 +316,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-wf-002g"></a>
 
-### IMPL-WF-002G: Handle absence in managed Read, typed Update, typed Delete and typed data source lookups
+### IMPL-WF-002G: Handle absence in managed operations and select typed data source results
 - Rule: During managed Read, remove a resource from Terraform state only when the tracked target is confirmed to no longer exist. If an unexpected error prevents that determination, return the error and preserve the resource ID.
 - Rule: In typed managed Read, identify the tracked object, setting or relationship (`IMPL-WF-009`). Verify each [lookup and its result][impl-read-absence] against the persisted target under `IMPL-SCHEMA-006B`. Apply the following decisions to the verified operation, not to the HTTP status or request order alone:
 
@@ -338,11 +338,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Return a contextual error with the ID intact on unexpected lookup errors, missing required data or failed operations and waits (`IMPL-ERR-001`). Return `nil` only when all applicable responsibilities are satisfied. The typed wrapper does not invoke Read after Delete. Leave ID clearing to the Plugin SDK in new code. Preserve existing `MarkAsGone` on confirmed absence when no work remains.
 - Rule: Preserve verified service-specific checks and readiness handling (`IMPL-WF-007`). Do not invent probes for a state-only lifecycle or infer a deletion signal from a sibling. If the lookup semantics are unclear, ask before implementing the affected branch (`IMPL-EVID-002`).
 - Rule: In a [typed data source Read][impl-data-source-lookup], return a contextual not-found error when the requested object or an indispensable parent is confirmed absent. Check established alternatives before concluding absence. For a required match, search the correct scope to completion before reporting no match (`IMPL-WF-010`). Never substitute managed removal (`MarkAsGone`), an empty ID or a successful result with invented values for a failed lookup.
+- Rule: Establish [how the lookup selects results][impl-data-source-selection] after applying all supported filters. If exactly one object is required, return a contextual ambiguity error for multiple distinct matches. A verified unique key within the requested scope permits selecting its match directly. Do not choose the first or last object by incidental response order or invent a tie-breaker.
+- Rule: When the lookup defines a ranking, apply that ordering and any established tie-breaker to the eligible matches. For a collection, preserve all applicable matches within the supported limits. Before accepting a result, process every page that can affect it and propagate required page failures (`IMPL-WF-010`). If the intended selection is unclear, resolve it before implementing (`IMPL-EVID-002`).
 - Rule: Propagate unexpected request or search failures and report missing required response data as errors (`IMPL-ERR-001`), not as absence. Continue after a verified optional component is absent, mapping only that component as absent. Return an empty collection for a successful search with no results when the lookup permits it; return an error when it requires a match. Determine this from the supported behavior, not the type name or HTTP status alone.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [`guide-new-resource.md`][guide-new-resource] requires marking a missing resource gone during Read and returning genuine errors. The [typed helper][read-gone] clears the ID and returns nil, which signals absence to the [Plugin SDK][plugin-sdk-read] during refresh. The decision table applies that standard to different lookup purposes.
   - [`guide-new-data-source.md`][guide-new-data-source] requires an error for a missing object. The [data source wrapper][lookup-wrapper] calls Read directly. Compare [required and optional GETs][lookup-optional] with a [required selection][lookup-match], a [collection allowing zero results][lookup-empty] and a [filter requiring results][lookup-filter].
+  - The [typed name search][lookup-ambiguity] rejects multiple matches despite the [page describing a first match][lookup-ambiguity-docs]. Compare an [untyped lookup with explicit ordering][lookup-ranked] and its [documented sort direction][lookup-ranked-docs]. A later page can disprove uniqueness or supply a better match. Neither example establishes a universal selection policy.
   - The [Update wrapper][read-after-update] treats nil as success and calls Read with the same resource data. Clearing the ID in Update can therefore pass an empty ID to Read. Preserving it and reporting the failed operation is a toolkit safeguard. Compare an [Update that propagates the GET error][update-delta] with its [Read][update-absence-read] and an [Update requiring its parent][update-parent].
   - A missing [optional component][update-optional] can make its removal unnecessary. An [alternative lookup][update-alternative] can diagnose failover without authorizing a write to the other location.
   - [`guide-new-resource.md`][guide-new-resource] demonstrates `DeleteThenPoll` followed by success. The [typed Delete wrapper][delete-wrapper] returns the callback result directly. The [Plugin SDK][delete-state] clears the ID after success, including before replacement. Swallowing a failure can therefore remove a still-managed object from state.
@@ -444,7 +447,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-WF-007: Preserve operation deadlines and polling behavior
 - Rule: Set a positive timeout on the effective `sdk.ResourceFunc` for typed managed [Create][impl-create-timeout], [Delete][impl-delete-timeout] and, only where [Update is supported][impl-update-support], [Update][impl-update-timeout]. Resolve each operation independently, including synchronous and delegated callbacks. For a new ordinary resource use `30 * time.Minute` for each unless verified service requirements call for a different positive duration. Preserve existing positive defaults through maintenance or migration unless changing them intentionally. An omitted `Timeout` is zero, not the Plugin SDK fallback.
 - Rule: Set a positive [typed managed Read timeout][impl-read-timeout] on the effective `sdk.ResourceFunc`, including delegated implementations. Use `5 * time.Minute` for a new ordinary resource. Preserve a permitted positive default during maintenance or migration unless intentionally changing it. A default above five minutes requires an explicit exception for the registered resource in the target provider's `TestResourcesSupportCustomTimeouts`. Do not apply this limit to user overrides or to the remaining Create or Update time.
-- Rule: Trace Read from its caller. Standalone refresh uses the effective Read timeout from state, including a persisted override. The typed wrapper bounds a custom importer by the declared Read duration; the subsequent refresh is a separate call. After successful Create or Update, Read uses the same `ctx` and remaining write deadline. Propagate required lookup and mapping failures to the caller (`IMPL-WF-002G`, `IMPL-WF-002H`, `IMPL-ERR-001`).
+- Rule: Trace managed Read from its caller. Standalone refresh uses the effective Read timeout from state, including a persisted override. The typed wrapper bounds a custom importer by the declared Read duration; the subsequent refresh is a separate call. After successful Create or Update, Read uses the same `ctx` and remaining write deadline. Propagate required lookup and mapping failures to the caller (`IMPL-WF-002G`, `IMPL-WF-002H`, `IMPL-ERR-001`).
+- Rule: For a [typed data source][impl-data-source-timeout], declare a positive Read `Timeout` on the returned `sdk.ResourceFunc`, including delegated implementations. Use `5 * time.Minute` for a new ordinary lookup unless verified service requirements call for a different positive duration. Preserve existing positive defaults during maintenance or migration unless intentionally changing them. The managed Read ceiling does not apply.
+- Rule: Check the declaration separately from the `ctx` supplied to data source Read. Preserve that context's remaining deadline and cancellation through helpers, requests, retries, pages and dependent calls (`IMPL-WF-010`). Do not infer the callback deadline from a declaration or configured override, or reconstruct it inside the lookup to compensate for SDK dispatch.
 - Rule: Check the Delete default even for detachment, reset and intentional state-only release (`IMPL-WF-009`). Distinguish it from the effective timeout supplied for destroy or replacement. A destroy can retain a saved default or override. All required lookups, mutations, waits, purge and cleanup share the remaining Delete time.
 - Rule: Trace the request and its completion condition in the checkout's client. Distinguish a [request retry][errors-retries] from waiting for an accepted operation. A 429 alone does not justify a custom poller. Do not resubmit an accepted write to check its status.
 - Rule: Check the request error first and wait for an accepted asynchronous operation to complete. In typed Create, save the ID and applicable identity (`IMPL-WF-002C`) before any [follow-up readiness check][impl-create-readiness]. Stop on a request, callback, polling or readiness failure and preserve the failing phase (`IMPL-ERR-001`).
@@ -462,6 +467,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - The [wrapper][create-timeout-wrapper] and [provider test][create-timeout-test] also register and check Delete by pointer. The Plugin SDK [carries prior private data into a destroy plan][delete-timeout-plan] and [bounds Delete by the effective duration][plugin-sdk-delete-timeout]. Compare [state-only release][delete-timeout-release] and [a longer Delete][delete-timeout-long].
   - [`guide-new-resource.md`][guide-new-resource] uses five minutes for Read. The [provider test][read-timeout-test] enforces the upper bound and lists exceptions. Compare a [delegated default][read-timeout-delegated] and a [permitted longer Read][read-timeout-exception]. Requiring positivity is a toolkit safeguard: a non-nil zero passes the test but expires immediately when applied.
   - [Refresh][plugin-sdk-refresh] loads saved timeouts before [Read dispatch][plugin-sdk-read-timeout]. The wrapper handles [custom import][read-timeout-import] separately from Read after [Create][read-after-create] or [Update][read-after-update].
+  - [`guide-new-data-source.md`][guide-new-data-source] illustrates five minutes to allow for throttling. The [data source test][lookup-timeout-test] requires only Read, not a numeric limit. The [wrapper][lookup-wrapper] registers even a zero by pointer, so presence alone cannot establish a usable default. Compare [five minutes][lookup-inputs] with [a longer lookup sharing one context][lookup-timeout-long].
+  - The [data source dispatch][lookup-apply] and [Read timeout lookup][plugin-sdk-timeout] distinguish the callback budget from the registered default. Reapplying a default can truncate a longer budget; copying a deadline alone loses the caller's cancellation.
   - [`guide-new-resource.md`][guide-new-resource] points to a [custom status check][custom-status-check]. Its [caller][poller-create] sets the initial delay separately from the interval returned by `Poll`.
   - The vendored [interface][poller-interface] and [polling loop][polling-loop] define the result, terminal errors and deadline check. A [generated client][generated-polling-client] exposes both a response poller and helpers that wait internally.
   - The Update section of [`guide-new-resource.md`][guide-new-resource] demonstrates a synchronous request and directs authors to `ThenPoll` for long-running operations. Compare a [direct Update][update-delta] that [decodes the result][update-sync] with a [generated operation][update-async] that can [select a poller even on HTTP 200][update-poller]. Crediting verified equivalent waits is a toolkit safeguard.
@@ -651,6 +658,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - **Evidence**:
   - [`guide-resource-ids.md`][guide-resource-ids] describes parsing state after Create and ordered composite IDs. Compare a [parent derived from the child][read-parent] with a [relationship using both components][read-membership].
   - Compare how the [old request builder][read-client-path] and the [replacement builder][read-id-path] select the subscription for the same operation. The former reads the client field; the latter uses the supplied ID.
+
+<a name="impl-schema-006c"></a>
+
+### IMPL-SCHEMA-006C: Publish a stable Terraform ID for a successful typed data source Read
+- Rule: On every successful lookup, including a permitted empty result (`IMPL-WF-002G`), write a non-empty [Terraform ID][impl-data-source-id] for what the data source returns. Check the final `.id` independently of the request target (`IMPL-SCHEMA-006A`) and encoded attributes. Use `metadata.SetID(id)` for a typed ID. An equivalent `ResourceData.SetId` or delegated write counts. Apply `IMPL-SCHEMA-006` to ARM IDs.
+- Rule: For one object, identify the selected object, even when the request lists its siblings. Use the parent ID for a setting identified by that parent. For a collection or provider-scoped lookup, use the effective scope when it identifies the result. Where the query itself identifies the result, derive a deterministic ID from its non-sensitive identifying inputs. Distinct Terraform addresses can share a scope ID. Do not require every filter in the ID, an ARM path for a non-ARM result or managed Resource Identity.
+- Rule: Preserve the established valid ID format unless explicitly correcting it. Equivalent reads of the same logical result must yield the same ID. Do not generate a fresh value per read or depend on incidental result ordering. A genuine change of selected object is not ID instability.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - [`guide-new-data-source.md`][guide-new-data-source] illustrates an object ID. Compare a [selected item][lookup-selection], a [parent-owned setting][lookup-direct], a [scoped collection][lookup-empty] and a [query ID][lookup-query]. A changing `.id` can trigger an update or replacement in a dependent resource.
+  - The [data source wrapper][lookup-wrapper] delegates Read. With an empty ID, [state construction][lookup-state] returns nil before the [Plugin SDK fallback][lookup-apply] can supply a placeholder. Encoding attributes alone can therefore leave Terraform with null values and no error.
 
 <a name="impl-schema-007"></a>
 
@@ -904,7 +922,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-test-002"></a>
 
 ### IMPL-TEST-002: Select checks for the behavior being changed
-- Rule: Apply `TEST-PATTERN-001` and `TEST-PATTERN-002` in the [testing contract](./testing-compliance-contract.instructions.md) to distinguish Azure existence, managed-resource import verification and expected-value assertions.
+- Rule: For managed resources apply `TEST-PATTERN-001` and `TEST-PATTERN-002` in the [testing contract](./testing-compliance-contract.instructions.md) to distinguish Azure existence, import verification and expected-value assertions.
+- Rule: For a new data source or materially changed lookup, trace the affected result or diagnostic to [acceptance coverage][tests-lookup] under `TEST-PATTERN-015`. Route uncovered behavior to `aztf-acceptance-testing` under `IMPL-TEST-001`.
 
 <a name="impl-test-003"></a>
 
@@ -970,9 +989,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [impl-create-readiness]: ./implementation-guide.instructions.md#impl-create-readiness
 [impl-create-scope]: ./implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ./implementation-guide.instructions.md#impl-create-timeout
+[impl-data-source-id]: ./implementation-guide.instructions.md#impl-data-source-id
 [impl-data-source-inputs]: ./implementation-guide.instructions.md#impl-data-source-inputs
 [impl-data-source-lookup]: ./implementation-guide.instructions.md#impl-data-source-lookup
 [impl-data-source-scope]: ./implementation-guide.instructions.md#impl-data-source-scope
+[impl-data-source-selection]: ./implementation-guide.instructions.md#impl-data-source-selection
+[impl-data-source-timeout]: ./implementation-guide.instructions.md#impl-data-source-timeout
 [impl-data-sources]: ./implementation-guide.instructions.md#impl-data-sources
 [impl-delete]: ./implementation-guide.instructions.md#impl-delete
 [impl-delete-completion]: ./implementation-guide.instructions.md#impl-delete-completion
@@ -1034,6 +1056,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [security-residency]: ./security-compliance.instructions.md#security-residency
 [security-sensitive-data]: ./security-compliance.instructions.md#security-sensitive-data
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
+[tests-lookup]: ./testing-guidelines.instructions.md#tests-lookup
 [troubleshoot-provider]: ./troubleshooting-decision-trees.instructions.md#troubleshoot-provider
 
 [action-configure]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_invokeaction.go#L49-L83
@@ -1212,6 +1235,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [list-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/list_resource.go#L68
 [location-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18
 [log-filtering]: https://developer.hashicorp.com/terraform/plugin/log/filtering
+[lookup-ambiguity]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dns/resources/dns_zone/data_source.go#L153-L180
+[lookup-ambiguity-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/d/dns_zone.html.markdown#L31-L33
+[lookup-apply]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource.go#L1073-L1100
 [lookup-child-key]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_subscription/data_source.go#L132-L148
 [lookup-direct]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_static_website/data_source.go#L77-L105
 [lookup-empty]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/managed_disks/data_source.go#L265-L318
@@ -1221,9 +1247,15 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [lookup-optional]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/automation/resources/automation_runbook/data_source.go#L131-L166
 [lookup-parent]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_volume_bucket/data_source.go#L61-L76
 [lookup-path]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/netapp/2026-05-01/buckets/method_get.go#L21-L32
+[lookup-query]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_keys/data_source.go#L172-L224
+[lookup-ranked]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/image/data_source.go#L175-L206
+[lookup-ranked-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/d/image.html.markdown#L31
 [lookup-resource]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/orchestrated_virtual_machine_scale_set/r_schema.go#L23-L75
 [lookup-selection]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/subscription/resources/location/data_source.go#L93-L128
+[lookup-state]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_data.go#L425-L434
 [lookup-subset]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/resources/orchestrated_virtual_machine_scale_set/data_source.go#L29-L36
+[lookup-timeout-long]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appservice/resources/linux_function_app/data_source.go#L323-L365
+[lookup-timeout-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/provider_test.go#L32-L66
 [lookup-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_validate.go#L15-L35
 [lookup-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_data_source.go#L51-L59
 [migration-layout-example]: https://github.com/hashicorp/terraform-provider-azurerm/blob/aad5b95eb773f91ba4e90a9342d4260b7f0e5556/internal/services/relay/registration.go#L41-L66

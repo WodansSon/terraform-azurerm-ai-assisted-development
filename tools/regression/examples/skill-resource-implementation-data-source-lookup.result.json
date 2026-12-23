@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: switch to secondaryClient only on a primary target 404. Return not found for a second miss. Normalize the resolved location and call GetSettings(ctx, id) on the successful client. Only a settings 404 yields an empty setting. Propagate all other failures and reject missing required models before metadata.SetID and metadata.Encode.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: switch to secondaryClient only on a primary target 404. Return not found for a second miss. Normalize the resolved location and call GetSettings(ctx, id) on the successful client. Only a settings 404 yields an empty setting. Propagate all other failures and reject missing required models before metadata.SetID and metadata.Encode.\nSkill used: aztf-resource-implementation"
 }

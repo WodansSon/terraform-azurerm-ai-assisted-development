@@ -28,12 +28,12 @@ For exact compliance behavior, use the implementation contract as the source of 
 - implementation workflow rules
 - schema, PATCH, error, testing, and code-clarity rule families
 
-Use the `resource-implementation` skill for procedural workflow behavior such as implementation-session checklists, quick implementation anchors, and end-to-end implementation sequencing.
+Use the `aztf-resource-implementation` skill for procedural workflow behavior such as implementation-session checklists, quick implementation anchors, and end-to-end implementation sequencing.
 
 
 Workflow note:
 
-- `resource-implementation` owns the implementation-session playbook and quick implementation anchors
+- `aztf-resource-implementation` owns the implementation-session playbook and quick implementation anchors
 - this guide stays focused on companion patterns, worked examples, and implementation heuristics
 
 ## Implementation Patterns
@@ -904,6 +904,36 @@ internal/services/service/
 
 The standalone lookup needs no `resource.go`. Placing that new lookup in `service/service_names_data_source.go` would use the wrong layout. By contrast, adding an attribute to an [existing flat data source][impl-flat-resources] leaves its implementation and tests in place.
 
+<a name="impl-data-source-timeout"></a>
+
+### Declaring a typed data source timeout
+
+Under [IMPL-WF-007], an ordinary new lookup declares its default on `Read` and passes the supplied `ctx` into the [lookup requests][impl-data-source-lookup]:
+
+```go
+func (d DataSource) Read() sdk.ResourceFunc {
+	return sdk.ResourceFunc{
+		Timeout: 5 * time.Minute,
+		Func:    d.read,
+	}
+}
+```
+
+For an existing lookup that delegates to a factory returning `sdk.ResourceFunc{Timeout: 10 * time.Minute, Func: d.read}`, keep the ten minutes when moving the callback. The [managed Read limit][impl-read-timeout] does not apply. Returning only `sdk.ResourceFunc{Func: d.read}` would lose the default even if a test lookup still succeeded.
+
+**Bounded prerequisite.** Suppose the service requires an access check with a separate one-minute limit. In `d.read`, after parsing `parentID`, insert this before the [complete list request][impl-data-source-lookup]:
+
+```go
+checkCtx, cancel := context.WithTimeout(ctx, time.Minute)
+err = client.CheckAccess(checkCtx, parentID)
+cancel()
+if err != nil {
+	return fmt.Errorf("checking access to %s: %+v", parentID, err)
+}
+```
+
+With 40 seconds left on entry, the check gets at most 40 seconds. `client.ListByParentComplete(ctx, parentID)` uses the original context for all pages, not the released child. With a longer caller budget, restarting a five-minute timer for the lookup could cut it short. Copying the deadline onto `context.Background()` would let a retry continue after cancellation.
+
 <a name="impl-data-source-inputs"></a>
 
 ### Decoding typed data source inputs
@@ -1108,6 +1138,79 @@ if len(state.Names) == 0 {
 	return fmt.Errorf("no matching items were found in %s", parentID)
 }
 ```
+
+<a name="impl-data-source-selection"></a>
+
+### Selecting one item from multiple candidates
+
+Under [IMPL-WF-002G], the [exact name lookup above][impl-data-source-lookup] can return on a match because the name is unique within the parent. The collection keeps every matching name. In the two alternatives below, `display_name` can match several children. Start after the same complete list and error check. Each child has a unique `Name` within `parentID`.
+
+**Exactly one distinct child.** A second child with the requested display name makes the lookup ambiguous. Returning inside the loop on the first match would hide it, even if the client already fetched every page.
+
+```go
+var selected *serviceapi.Item
+for i := range result.Items {
+	item := &result.Items[i]
+	if item.DisplayName != state.DisplayName {
+		continue
+	}
+	if selected != nil && selected.Name != item.Name {
+		return fmt.Errorf("multiple children match `display_name` in %s", parentID)
+	}
+	selected = item
+}
+```
+
+**Ranked match.** This separate lookup promises the greatest child name in lexical order among the matches. Replace the selection above with:
+
+```go
+var selected *serviceapi.Item
+for i := range result.Items {
+	item := &result.Items[i]
+	if item.DisplayName == state.DisplayName && (selected == nil || item.Name > selected.Name) {
+		selected = item
+	}
+}
+```
+
+**Finish either lookup.** If `a` and `z` both match on different pages, the first lookup reports ambiguity and the second selects `z` in either page order. A failed second page stops both before selection. Use the same selected child for the ID and outputs:
+
+```go
+if selected == nil {
+	return fmt.Errorf("no child matches `display_name` in %s", parentID)
+}
+id := serviceapi.NewChildID(parentID.SubscriptionId, parentID.ResourceGroupName, parentID.ParentName, selected.Name)
+state.Name = selected.Name
+state.Location = location.Normalize(selected.Location)
+metadata.SetID(id)
+return metadata.Encode(&state)
+```
+
+<a name="impl-data-source-id"></a>
+
+### Choosing the Terraform ID after a successful lookup
+
+Under [IMPL-SCHEMA-006C], compare the [child and collection lookups][impl-data-source-lookup]. Both send `parentID` to the same endpoint. What differs is the result promised to Terraform.
+
+| Lookup | Final write | Why |
+| --- | --- | --- |
+| One matching child | `metadata.SetID(id)` | `id` identifies the selected child. Writing `parentID` would publish the search scope instead. |
+| All matching names | `metadata.SetID(parentID)` | The parent identifies this collection even when no names match. A second filtered lookup can share that ID. |
+| One setting per parent, with no separate identifier | `metadata.SetID(parentID)` | The setting belongs to that parent. There is no child path to invent. |
+| [Current subscription][impl-data-source-inputs] | `metadata.SetID(commonids.NewSubscriptionID(state.SubscriptionID))` | The configured subscription is the result. |
+
+**Established query ID.** This lookup uses a non-ARM ID made from two validated, non-sensitive keys that cannot contain `:`. After a successful search, the shared writer preserves that format:
+
+```go
+func writeQueryResult(metadata sdk.ResourceMetaData, state *QueryModel) error {
+	metadata.ResourceData.SetId(fmt.Sprintf("query:%s:%s", state.Scope, state.Key))
+	return metadata.Encode(state)
+}
+```
+
+Two reads of `query:west:active` produce the same ID even if the API reverses the order of the rows. A fresh UUID instead would change a dependent `triggers_replace` value on every read. Returning only `metadata.Encode(state)` without any ID writer can lose the entire result. A caller that delegates to `writeQueryResult` needs no second write.
+
+**Acceptance coverage.** Under [IMPL-TEST-002], follow the result into the [lookup assertions][tests-lookup]. If the change fixes selection of the wrong child, checking that the ID is nonempty would still pass. Compare the selected child's ID with the known target. For the collection above, the same parent ID can accompany the wrong names, so check the members instead.
 
 <a name="impl-typed-crud"></a>
 
@@ -3358,7 +3461,7 @@ Official upstream references:
 
 Start with [the registered surface][impl-model], then choose the work:
 
-- **Explicit migration:** Use the [migration decision matrix][migration-matrix] before applying maintenance defaults. For legacy polling migrations, consult `custom-poller-migration`.
+- **Explicit migration:** Use the [migration decision matrix][migration-matrix] before applying maintenance defaults. For legacy polling migrations, consult `aztf-custom-poller-migration`.
 - **Existing surface:** Keep its SDK and layout. For example, adding a query to an existing parent introduces a list resource, not a new parent. Apply `IMPL-WF-002A` to the retrofit.
 - **New surface:** Start a managed resource in the [typed resource package][impl-resource-package] on current AzureRM. For a data source, use the [paired or standalone typed lookup][impl-data-sources]. For a specialized surface, use its own registration and operation from the table above.
 - **Unclear target:** Identify the missing registration, interface or intent rather than guessing from a nearby file.
@@ -3374,14 +3477,14 @@ For example, if both variants support `Standard` but only the second supports `P
 #### Template Selection Guide
 
 - **New managed resource:** On current AzureRM, use the [typed resource package][impl-resource-package] and [typed operations][impl-typed-crud]. For example, start `Resource` in `resources/service_name/resource.go` and register `service_name.Resource{}` in the service's `Resources()`. Split methods into files as the resource grows.
-- **New data source:** Use the [typed data source layout][impl-data-sources]. In `Read` on the registered `sdk.DataSource`, [decode the inputs][impl-data-source-inputs], [select the target][impl-data-source-scope] and [handle the lookup result][impl-data-source-lookup].
+- **New data source:** Use the [typed data source layout][impl-data-sources]. In `Read` on the registered `sdk.DataSource`, [declare the timeout][impl-data-source-timeout], [decode the inputs][impl-data-source-inputs], [select the target][impl-data-source-scope] and [handle the lookup result][impl-data-source-lookup].
 - **Maintenance:** Follow the registered receiver in its [existing typed layout][impl-typed-resource] or use the [untyped maintenance example][impl-untyped-resource]. A new argument or operation does not make the resource new.
 - **Migration or older checkout:** Use the [migration decision matrix][migration-matrix] and the checkout's layout evidence under `IMPL-WF-001B`.
 
 ### Efficient Development Workflow
 
 #### Step-by-Step Implementation Checklist
-The `resource-implementation` skill owns the step-by-step implementation workflow.
+The `aztf-resource-implementation` skill owns the step-by-step implementation workflow.
 
 Use this guide for the surrounding patterns and examples, and use the skill for:
 
@@ -3518,7 +3621,9 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
 [IMPL-SCHEMA-006A]: ./implementation-compliance-contract.instructions.md#impl-schema-006a
 [IMPL-SCHEMA-006B]: ./implementation-compliance-contract.instructions.md#impl-schema-006b
+[IMPL-SCHEMA-006C]: ./implementation-compliance-contract.instructions.md#impl-schema-006c
 [IMPL-SCHEMA-009A]: ./implementation-compliance-contract.instructions.md#impl-schema-009a
+[IMPL-TEST-002]: ./implementation-compliance-contract.instructions.md#impl-test-002
 [IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
@@ -3557,6 +3662,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-data-source-inputs]: #impl-data-source-inputs
 [impl-data-source-lookup]: #impl-data-source-lookup
 [impl-data-source-scope]: #impl-data-source-scope
+[impl-data-source-timeout]: #impl-data-source-timeout
 [impl-data-sources]: #impl-data-sources
 [impl-delete]: #impl-delete
 [impl-delete-completion]: #impl-delete-completion
@@ -3612,6 +3718,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [tests-feature-flags]: ./testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-import-step]: ./testing-guidelines.instructions.md#tests-import-step
+[tests-lookup]: ./testing-guidelines.instructions.md#tests-lookup
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
 
 [connector-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_models.go#L6

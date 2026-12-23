@@ -1,5 +1,6 @@
 ---
 name: review-presentation
+user-invocable: false
 description: Render frozen code review data into the standard final review template without changing findings, severity, or classification. Use when a code-review workflow has already frozen its findings and needs deterministic final presentation.
 ---
 
@@ -45,8 +46,8 @@ Rules:
 
 This skill is the reusable final presentation technique orchestrated inside the local and committed review entry-point skills:
 
-- `.github/skills/code-review-local-changes/SKILL.md`
-- `.github/skills/code-review-committed-changes/SKILL.md`
+- `.github/skills/aztf-code-review-local-changes/SKILL.md`
+- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
 
 It runs after the findings set is frozen. It does not gather evidence, review code, classify findings, or modify verdicts. It only turns the supplied payload into the final review body.
 

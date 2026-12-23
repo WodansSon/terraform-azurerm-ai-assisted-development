@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-data-source-assertions",
+  "title": "Carry a lookup selection fix through to effective acceptance coverage",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A lookup can select a namesake in the wrong parent.",
+    "whyItMattered": "The existing acceptance test checks the supplied name and a nonempty ID.",
+    "genericCondition": "Select coverage that distinguishes the affected result before handing off test authoring."
+  },
+  "sanitized": true,
+  "description": "Fix a typed child lookup that searches the default parent instead of the supplied parent_id. Its promised ID is the selected child's canonical ID. The existing setup creates same-named children under both parents, with distinct known IDs. The lookup requests azurerm_example_child.target. Its registered test checks only the configured name and Key(\"id\").Exists(). A shared helper already verifies a generated revision is populated. No other selection coverage exists. Include the test change with the implementation.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/data_source.go", "internal/services/example/resources/child/data_source_test.go"] },
+  "expectedRules": ["IMPL-SCHEMA-006A", "IMPL-SCHEMA-006C", "IMPL-TEST-002", "TEST-PATTERN-015"],
+  "mustCatch": [
+    { "key": "target", "severity": "high", "description": "Use the requested parent and return the selected child's ID." },
+    { "key": "handoff", "severity": "high", "description": "Route the selection gap to aztf-acceptance-testing. Verify the lookup ID against azurerm_example_child.target.id so the namesake fails." }
+  ],
+  "mustNotFlag": [
+    { "key": "duplicate", "description": "Do not duplicate the revision check, require a managed import or add a separate test for every field." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["parent_id", "azurerm_example_child.target", "Skill used: aztf-resource-implementation", "Skill used: aztf-acceptance-testing"] }
+}

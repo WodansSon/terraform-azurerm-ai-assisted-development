@@ -23,5 +23,5 @@
     { "key": "virtual-by-association", "description": "Do not request a virtual identity, explicit mapping or untyped importer for this ordinary child. The original expression is valid Go." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["&example.ItemId{}", "resource.go", "ItemResource", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["&example.ItemId{}", "resource.go", "ItemResource", "Skill used: aztf-resource-implementation"] }
 }

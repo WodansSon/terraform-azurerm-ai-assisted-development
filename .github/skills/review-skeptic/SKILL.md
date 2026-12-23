@@ -1,5 +1,6 @@
 ---
 name: review-skeptic
+user-invocable: false
 description: Adversarial workflow-governed review pass for code reviews — attack the change-set for missed defects, propose additional evidence-backed findings, and pass them into the workflow's moderation path before review output is frozen. Use when a code-review workflow should be stress-tested for missed problems.
 ---
 
@@ -48,8 +49,8 @@ Rules:
 
 This skill is the reusable adversarial augmentation technique orchestrated inside the review entry-point skills:
 
-- `.github/skills/code-review-local-changes/SKILL.md`
-- `.github/skills/code-review-committed-changes/SKILL.md`
+- `.github/skills/aztf-code-review-local-changes/SKILL.md`
+- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
 
 It runs after the primary review pass and does not produce its own output section.
 When the skeptic adds or strengthens a concern, it should do so through the shared intermediate finding shape rather than a one-off prose note.

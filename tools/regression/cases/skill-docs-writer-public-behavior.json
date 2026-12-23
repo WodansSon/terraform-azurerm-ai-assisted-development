@@ -26,5 +26,5 @@
     { "key": "trigger", "description": "Do not mark the version write-only or invent an upper bound." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: docs-writer"] }
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: aztf-docs-writer"] }
 }

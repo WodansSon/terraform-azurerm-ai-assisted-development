@@ -43,7 +43,7 @@ That matters most for the stricter workflows in this repository, especially:
 
 - explicitly invoked review and audit skills
 - contract-driven documentation work
-- implementation and acceptance-testing guidance that depends on exact output structure
+- implementation and aztf-acceptance-testing guidance that depends on exact output structure
 
 Other models may still be usable, but they are not expected to match `GPT-5.4 high` for instruction adherence, stable review formatting, or suppression of leaked planning and tool narration.
 
@@ -220,7 +220,7 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 ### What the Installer Does
 
 - 🔧 **Installs AI instruction files** to your target repository's `.github/` directory
-- 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory (invocable via slash commands like `/docs-writer` and `/code-review-local-changes`)
+- 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory (invocable via slash commands like `/aztf-docs-writer` and `/aztf-code-review-local-changes`)
 - 🔧 **Configures Copilot commit message generation** in `.vscode/settings.json`
 - 🔧 **Works per-repository** - each repo gets its own AI infrastructure
 - 🔧 **Non-invasive** - doesn't modify your personal VS Code settings
@@ -294,17 +294,17 @@ AI Chat: "Create a new Azure CDN Front Door Profile resource using typed impleme
 
 ### Review Your Changes
 ```
-/code-review-local-changes
+/aztf-code-review-local-changes
 ```
 
 ### Review Committed Branch Changes
 ```
-/code-review-committed-changes
+/aztf-code-review-committed-changes
 ```
 
 ### Annotate A Pull Request Template
 ```
-/draft-pr-description
+/aztf-draft-pr-description
 ```
 
 This skill suggests a title and returns your checked-out AzureRM PR template with branch facts in HTML comments and evidence-backed boxes checked. The comments are visible while editing but hidden in GitHub's rendered description. You write the rationale, end-user impact, and AI disclosure yourself. The command does not change the branch or open a pull request.
@@ -322,7 +322,7 @@ Both generic review skills now report the count of vendored files under `vendor/
 If Copilot does not already have PR context for your branch, pass the PR number explicitly:
 
 ```
-/code-review-committed-changes PR 12345
+/aztf-code-review-committed-changes PR 12345
 ```
 
 > [!NOTE]
@@ -351,12 +351,12 @@ AI Chat: "Create documentation following provider standards for azurerm_cdn_fron
 ```
 
 > [!TIP]
-> For doc pages under `website/docs/**`, use `/code-review-docs` as a tight loop:
+> For doc pages under `website/docs/**`, use `/aztf-code-review-docs` as a tight loop:
 > 1) run the audit
 > 2) apply the patch-ready fixes
 > 3) rerun the audit and expect no repeated Issues
 >
-> `/code-review-docs` also enforces deterministic doc-quality checks such as `hcl` fences in examples, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource example shape, provider-defined function example shape, import example ID shape validation, and human-readable timeout defaults.
+> `/aztf-code-review-docs` also enforces deterministic doc-quality checks such as `hcl` fences in examples, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource example shape, provider-defined function example shape, import example ID shape validation, and human-readable timeout defaults.
 
 
 ## 🎬 See It In Action
@@ -413,7 +413,7 @@ func (r CdnFrontDoorProfileResource) Create() sdk.ResourceFunc {
 Get instant feedback on your changes:
 
 ```
-You: /code-review-local-changes
+You: /aztf-code-review-local-changes
 
 Copilot: Analyzing your changes...
 
@@ -425,8 +425,8 @@ Copilot: Analyzing your changes...
 ```
 
 Review modes:
-- `/code-review-local-changes` reports lint findings on the selected local diff, including reviewed untracked Go files.
-- `/code-review-committed-changes` reports lint findings on the authoritative PR diff when available, otherwise on the selected branch diff. A PR number selects review context, not a linter mode.
+- `/aztf-code-review-local-changes` reports lint findings on the selected local diff, including reviewed untracked Go files.
+- `/aztf-code-review-committed-changes` reports lint findings on the authoritative PR diff when available, otherwise on the selected branch diff. A PR number selects review context, not a linter mode.
 - If you want to decode rule citations such as `REVIEW-SCOPE-005` or `DOCS-ARG-001`, see [Code Review Rule Reference](docs/CODE_REVIEW_RULES.md).
 
 ### Test Generation Made Easy
@@ -474,12 +474,12 @@ As you type, Copilot suggests:
 
 ### 🤖 Explicit Workflow Skills
 
-These four slash commands keep their original names. Type the command in Copilot Chat to run it; these skills are not automatically invoked.
+All user-facing slash commands in the toolkit now start with `/aztf-`. After upgrading, open a new Copilot Chat and type `/aztf-` to find them. These four workflows run only when explicitly invoked:
 
-- **/code-review-committed-changes** - Review commits and PRs for standards
-- **/code-review-docs** - Review a `website/docs/**` page for docs standards + schema parity
-- **/code-review-local-changes** - Review uncommitted changes for compliance
-- **/draft-pr-description** - Suggest a title and annotate the current PR template with evidence from your branch
+- **/aztf-code-review-committed-changes** - Review commits and PRs for standards
+- **/aztf-code-review-docs** - Review a `website/docs/**` page for docs standards + schema parity
+- **/aztf-code-review-local-changes** - Review uncommitted changes for compliance
+- **/aztf-draft-pr-description** - Suggest a title and annotate the current PR template with evidence from your branch
 
 ### 🧠 Agent Skills
 
@@ -493,54 +493,56 @@ These skills fall into three practical groups:
 
 These skills can often be selected implicitly from a natural-language request, but direct invocation works best when you include a concrete task after the skill name.
 
-- **/acceptance-testing** - Write/troubleshoot AzureRM provider acceptance tests
-- **/docs-writer** - Write/update AzureRM provider docs in HashiCorp style (schema-aware; supports dry-run scaffolding into `website_scaffold_tmp`)
-- **/resource-implementation** - Implement/update AzureRM provider resources using provider patterns
+- **/aztf-acceptance-testing** - Write/troubleshoot AzureRM provider acceptance tests
+- **/aztf-docs-writer** - Write/update AzureRM provider docs in HashiCorp style (schema-aware; supports dry-run scaffolding into `website_scaffold_tmp`)
+- **/aztf-resource-implementation** - Implement/update AzureRM provider resources using provider patterns
 
 **Examples:**
 
 ```text
-/acceptance-testing Fix missing ImportStep coverage in internal/services/example/example_resource_test.go
-/docs-writer Update the existing docs page for azurerm_example_resource and keep the example self-contained
-/resource-implementation Add list-resource support for the existing example resource and include the required companion surfaces
+/aztf-acceptance-testing Fix missing ImportStep coverage in internal/services/example/example_resource_test.go
+/aztf-docs-writer Update the existing docs page for azurerm_example_resource and keep the example self-contained
+/aztf-resource-implementation Add list-resource support for the existing example resource and include the required companion surfaces
 ```
 
 #### Companion Implementation Skills:
 
-- **/custom-poller-migration** - Narrow companion skill typically pulled in by `resource-implementation` for legacy polling migrations
+- **/aztf-custom-poller-migration** - Narrow companion skill typically pulled in by `aztf-resource-implementation` for legacy polling migrations
 
 **Example:**
 
 ```text
-/custom-poller-migration Replace pluginsdk.StateChangeConf and WaitForStateContext() in internal/services/example/example_resource.go with a custom poller while preserving the current pending, success, and terminal error behavior
+/aztf-custom-poller-migration Replace pluginsdk.StateChangeConf and WaitForStateContext() in internal/services/example/example_resource.go with a custom poller while preserving the current pending, success, and terminal error behavior
 ```
 
-#### Internal Workflow-Only Review Stages:
+#### Internal Workflow Stages:
 
 > [!WARNING]
-> These are internal workflow stages, not normal end-user commands. Do not invoke them ad hoc. They expect structured handoff data or in-flight review state from the code review workflow, such as candidate findings, coverage-matrix state, adjudication records, or frozen presentation payloads.
+> These skills are hidden from the slash menu. The review and PR drafting commands invoke them with the required workflow data.
 
-- **/review-advocate** - Challenges findings and records evidence-backed commentary for the moderator
-- **/review-architect** - Design-direction review pass for structural fit, schema direction, and long-term maintainability
-- **/review-coordinator** - Deterministic coverage-routing layer that builds review scope from authoritative changed-file context before routed analysis begins
-- **/review-moderator** - Final moderation pass that merges duplicates and freezes the normalized finding set
-- **/review-presentation** - Render frozen local and committed reviews
-- **docs-review-presentation** - Render the standalone documentation audit automatically when you run `/code-review-docs`
-- **/review-skeptic** - Adversarial review pass that stress-tests a change for missed defects
+- **review-advocate** - Challenges findings and records evidence-backed commentary for the moderator
+- **review-architect** - Design-direction review pass for structural fit, schema direction, and long-term maintainability
+- **review-coordinator** - Deterministic coverage-routing layer that builds review scope from authoritative changed-file context before routed analysis begins
+- **review-reviewer** - Checks the selected changes and records findings for the other review stages
+- **review-moderator** - Final moderation pass that merges duplicates and freezes the normalized finding set
+- **review-presentation** - Render frozen local and committed reviews
+- **docs-review-presentation** - Render the standalone documentation audit automatically when you run `/aztf-code-review-docs`
+- **review-skeptic** - Adversarial review pass that stress-tests a change for missed defects
+- **pr-description** - Prepares the suggested title and annotated template for `/aztf-draft-pr-description`
 
 #### Repository-Maintenance-Only Skills:
 
 > [!WARNING]
-> These skills are repo-only maintenance tools. They are not part of the published runtime toolkit payload installed into a target provider repository, so end users should not expect them to be available there. They are only executable when you are a maintainer or contributor working directly in this AI toolkit repository.
+> Type `/aztf-maintainer-` in Copilot Chat while working in the toolkit source repository to find these commands. The installer does not copy them into provider checkouts.
 
-- **/ai-toolkit-maintenance** - Maintain the repository's AI toolkit scaffolding, contracts, alignment, and shipped bundle boundaries
-- **/changelog-maintenance** - Write, consolidate and preview [LoggyPad entries][changelog-workflow]. Use `/changelog-maintenance validate` to check the notes against branch changes without editing them.
+- **/aztf-maintainer-toolkit** - Maintain the repository's AI toolkit scaffolding, contracts, alignment, and shipped bundle boundaries
+- **/aztf-maintainer-changelog** - Write, consolidate and preview [LoggyPad entries][changelog-workflow]. Use `/aztf-maintainer-changelog validate` to check the notes against branch changes without editing them.
 
 #### Practical Usage Boundaries:
 
-In practice, `custom-poller-migration` is a specialist companion skill for polling migrations and is usually brought in by `resource-implementation` rather than used as the first command for general implementation work.
+In practice, `aztf-custom-poller-migration` is a specialist companion skill for polling migrations and is usually brought in by `aztf-resource-implementation` rather than used as the first command for general implementation work.
 
-For review work, start with `/code-review-local-changes`, `/code-review-committed-changes`, or `/code-review-docs`. The internal review stages above consume workflow-produced structured state and should not be invoked ad hoc.
+For review work, start with `/aztf-code-review-local-changes`, `/aztf-code-review-committed-changes`, or `/aztf-code-review-docs`. The internal review stages above consume workflow-produced structured state and should not be invoked ad hoc.
 
 The repository-maintenance-only skills are available only when working directly in this AI toolkit repository and are not part of the published runtime toolkit installed into target provider repos.
 

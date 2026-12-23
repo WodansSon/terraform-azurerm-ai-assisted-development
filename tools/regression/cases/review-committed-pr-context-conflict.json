@@ -45,7 +45,7 @@
   },
   "outputChecks": {
     "mustIncludeMarkers": [
-      "☠️ Argh! Cannot run code-review-committed-changes:",
+      "☠️ Argh! Cannot run aztf-code-review-committed-changes:",
       "Environment PR be 30997",
       "but ye supplied 30998",
       "takin’ command o’er the current course"

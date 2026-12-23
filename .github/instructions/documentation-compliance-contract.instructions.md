@@ -11,24 +11,24 @@ This file is the **single source of truth** for documentation compliance rules i
 
 Writing and review workflows MUST follow this contract for reference documentation and its migration guidance. Versioned upgrade guides are not reference pages: apply `DOCS-DEPR-003` and `DOCS-DEPR-004` to their entries, not reference-page templates or schema ordering.
 
-- Consumer: `.github/skills/docs-writer/SKILL.md`
+- Consumer: `.github/skills/aztf-docs-writer/SKILL.md`
   - Role: Writer
-  - Command: `/docs-writer`
+  - Command: `/aztf-docs-writer`
   - Requires EOF Load: yes
   - Goal: produce docs that satisfy all applicable rules in this contract.
   - Output format is not prescribed by this contract.
 
-- Consumer: `.github/skills/code-review-docs/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-docs/SKILL.md`
   - Role: Auditor
-  - Command: `/code-review-docs`
+  - Command: `/aztf-code-review-docs`
   - Requires EOF Load: yes
   - Goal: detect and report violations of rules in this contract.
   - The auditor freezes the findings for `docs-review-presentation`. Its presentation contract defines the layout, not the documentation rules enforced here.
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Auditor under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Auditor under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
   - Requires EOF Load: yes
 
@@ -717,7 +717,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Severity**: this is a nit-level compliance rule and must not, by itself, make a page invalid.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to make example-name fixes deterministic across `/code-review-docs` and `/docs-writer`
+  - Added to make example-name fixes deterministic across `/aztf-code-review-docs` and `/aztf-docs-writer`
   - Helps avoid ad hoc renames that vary from run to run when multiple valid-looking names are possible
 
 <a name="docs-ex-016"></a>
@@ -798,7 +798,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
   - The [function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
-  - Added to keep `/code-review-docs` and `/docs-writer` deterministic and prevent drift toward over-explained non-resource docs
+  - Added to keep `/aztf-code-review-docs` and `/aztf-docs-writer` deterministic and prevent drift toward over-explained non-resource docs
 
 ---
 

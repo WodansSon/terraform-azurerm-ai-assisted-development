@@ -23,5 +23,5 @@
     { "key": "sufficient-result", "description": "Do not require another GET after a successful resize, combine incompatible changes or prescribe PATCH." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["large", "true", "false", "CreateOrUpdateThenPoll", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["large", "true", "false", "CreateOrUpdateThenPoll", "Skill used: aztf-resource-implementation"] }
 }

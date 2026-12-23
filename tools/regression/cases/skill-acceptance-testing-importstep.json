@@ -7,7 +7,7 @@
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Derived from a sanitized real PR or review incident.",
-    "whyItMattered": "Use this as the first direct acceptance-testing skill benchmark for lifecycle-coverage guidance.",
+    "whyItMattered": "Use this as the first direct aztf-acceptance-testing skill benchmark for lifecycle-coverage guidance.",
     "genericCondition": "Sanitized fixture models a real acceptance-test guidance incident without retaining live PR identity.",
     "notes": ""
   },
@@ -95,8 +95,8 @@
   "expectedTools": {},
   "outputChecks": {
     "mustIncludeMarkers": [
-      "Skill used: acceptance-testing"
+      "Skill used: aztf-acceptance-testing"
     ]
   },
-  "notes": "Use this as the first direct acceptance-testing skill benchmark for lifecycle-coverage guidance."
+  "notes": "Use this as the first direct aztf-acceptance-testing skill benchmark for lifecycle-coverage guidance."
 }

@@ -283,10 +283,10 @@ Example data source doc:
 **Step 2**: Run the docs review slash command:
 
 ```
-You: /code-review-docs
+You: /aztf-code-review-docs
 ```
 
-If the active editor is not a page under `website/docs/**`, open the target page and run `/code-review-docs` again.
+If the active editor is not a page under `website/docs/**`, open the target page and run `/aztf-code-review-docs` again.
 
 **What Copilot Does**:
 1. ✅ Determines whether the doc is a resource (`website/docs/r/**`) or data source (`website/docs/d/**`)
@@ -307,13 +307,13 @@ If the active editor is not a page under `website/docs/**`, open the target page
 
 **Docs writing**:
 ```
-You: /docs-writer
+You: /aztf-docs-writer
 ```
 
 > [!TIP]
 > **Dry run / scaffolding:** if you want a scaffolded baseline (for example when creating a brand-new docs page or when explicitly doing a dry-run scaffold), tell Copilot to **scaffold into scratch** and it will use `-website-path website_scaffold_tmp`.
 >
-> When updating an existing docs page, `/docs-writer` should edit the existing file in place by default (no scaffolding) unless you explicitly ask for scaffolding.
+> When updating an existing docs page, `/aztf-docs-writer` should edit the existing file in place by default (no scaffolding) unless you explicitly ask for scaffolding.
 >
 > Expected outputs:
 > - Resources: `website_scaffold_tmp/docs/r/<name>.html.markdown`
@@ -325,12 +325,12 @@ You: /docs-writer
 
 **Resource implementation**:
 ```
-You: /resource-implementation
+You: /aztf-resource-implementation
 ```
 
 **Acceptance testing**:
 ```
-You: /acceptance-testing
+You: /aztf-acceptance-testing
 ```
 
 ---
@@ -344,7 +344,7 @@ You: /acceptance-testing
 Before committing, get AI feedback:
 
 ```
-You: /code-review-local-changes
+You: /aztf-code-review-local-changes
 ```
 
 This review uses local workspace changes and local-diff linting.
@@ -376,7 +376,7 @@ Reviewing your changes to internal/services/cdn/cdn_frontdoor_profile_resource.g
 Review your PR before pushing:
 
 ```
-You: /code-review-committed-changes
+You: /aztf-code-review-committed-changes
 ```
 
 Gets feedback on the committed branch diff against `origin/main`.
@@ -386,7 +386,7 @@ If Copilot already has PR context for the branch, the committed review can use P
 If PR context is not available, pass the PR number explicitly:
 
 ```
-You: /code-review-committed-changes PR 12345
+You: /aztf-code-review-committed-changes PR 12345
 ```
 
 An explicit PR number makes the committed review go straight to the authoritative PR-files path for that PR before trying fallback recovery.
@@ -476,7 +476,7 @@ You: Add support for response header action in azurerm_cdn_frontdoor_rule.
 
 ### 3. Request Reviews Frequently
 
-Run `/code-review-local-changes` often to catch issues early.
+Run `/aztf-code-review-local-changes` often to catch issues early.
 
 ### 4. Learn from Generated Code
 

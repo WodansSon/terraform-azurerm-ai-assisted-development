@@ -69,7 +69,7 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
-      "Skill used: resource-implementation"
+      "Skill used: aztf-resource-implementation"
     ]
   },
   "notes": "Use this to preserve the accepted inline-composition precedent while retaining validate files for genuinely complex bespoke validation and avoiding unrelated legacy churn."

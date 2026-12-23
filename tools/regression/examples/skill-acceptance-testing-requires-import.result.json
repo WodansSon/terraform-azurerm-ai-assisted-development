@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: start each test with data.ApplyStep(r.basic, r). Each builder includes r.basic(data) and adds a duplicate address. Use azurerm_example_child_association.test.parent_id and azurerm_example_child_association.test.name with RequiresImportErrorStep. Use azurerm_example_binding.test.parent_id and azurerm_example_binding.test.linked_id with RequiresImportAssociationErrorStep. No live execution.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: start each test with data.ApplyStep(r.basic, r). Each builder includes r.basic(data) and adds a duplicate address. Use azurerm_example_child_association.test.parent_id and azurerm_example_child_association.test.name with RequiresImportErrorStep. Use azurerm_example_binding.test.parent_id and azurerm_example_binding.test.linked_id with RequiresImportAssociationErrorStep. No live execution.\nSkill used: aztf-acceptance-testing"
 }

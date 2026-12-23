@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-data-source-timeout",
+  "title": "Declare typed lookup defaults without replacing the supplied deadline",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new lookup and an existing delegated lookup share a paged request.",
+    "whyItMattered": "A default is not a new budget for every request.",
+    "genericCondition": "Verify registration independently of the supplied context."
+  },
+  "sanitized": true,
+  "description": "Add an ordinary typed data source and move an existing typed lookup callback without changing its ten-minute factory default. Both use CheckAccess with a separate one-minute bound followed by ListByParentComplete. The caller can have 40 seconds or 12 minutes left and can cancel on the second page. The unchanged SDK can supply a different deadline from the configured read value.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/items/data_source.go", "internal/services/example/resources/groups/data_source.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-010"],
+  "mustCatch": [
+    { "key": "defaults", "severity": "high", "description": "Declare five minutes on the new Read and preserve ten minutes through the existing factory." },
+    { "key": "parent", "severity": "high", "description": "Bound only CheckAccess from ctx, release its child, stop on failure and use the original ctx for all pages. Propagate cancellation." }
+  ],
+  "mustNotFlag": [
+    { "key": "reconstruction", "description": "Do not reconstruct an override, restart the default or require a managed resource exception." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["5 * time.Minute", "CheckAccess", "ListByParentComplete(ctx", "Skill used: aztf-resource-implementation"] }
+}

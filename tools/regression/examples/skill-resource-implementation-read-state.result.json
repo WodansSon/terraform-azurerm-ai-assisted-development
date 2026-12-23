@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: state := ItemModel{Name: id.ItemName, Masked: props.Masked, Description: pointer.From(props.Description)}. Only when masked, check metadata.Decode(&previous) and copy previous.Value, empty on a fresh import. Otherwise set state.Value = pointer.From(props.Value), including removal. Stop on decode or identity errors without disclosing values. Return metadata.Encode(&state).\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: state := ItemModel{Name: id.ItemName, Masked: props.Masked, Description: pointer.From(props.Description)}. Only when masked, check metadata.Decode(&previous) and copy previous.Value, empty on a fresh import. Otherwise set state.Value = pointer.From(props.Value), including removal. Stop on decode or identity errors without disclosing values. Return metadata.Encode(&state).\nSkill used: aztf-resource-implementation"
 }

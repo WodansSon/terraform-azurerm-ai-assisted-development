@@ -1,5 +1,5 @@
 ---
-name: resource-implementation
+name: aztf-resource-implementation
 description: Implement or modify AzureRM managed resources, data sources, list resources, ephemeral resources, Actions and provider-defined functions. Use for new provider surfaces and changes to schema or lifecycle logic.
 ---
 
@@ -17,7 +17,7 @@ Do not treat this skill as a second independent compliance source.
 
 ## Mandatory: read the entire skill
 
-Read this skill to EOF and verify `RESOURCE-IMPLEMENTATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `AZTF-RESOURCE-IMPLEMENTATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
@@ -50,9 +50,9 @@ Select only the guides needed for the task from the contract's companion list, i
 
 For legacy polling migrations under `internal/**/*.go`, also use:
 
-- `.github/skills/custom-poller-migration/SKILL.md`
+- `.github/skills/aztf-custom-poller-migration/SKILL.md`
 
-For acceptance-test-specific work under `internal/**/*_test.go`, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the test authority.
+For acceptance-test-specific work under `internal/**/*_test.go`, use the testing compliance contract and the `aztf-acceptance-testing` skill instead of treating this skill as the test authority.
 
 ## Scope
 
@@ -69,7 +69,7 @@ Use this skill when implementing or modifying AzureRM provider code under `inter
 
 When (and only when) this skill is invoked, the assistant MUST append the following line to the end of the assistant's final response:
 
-Skill used: resource-implementation
+Skill used: aztf-resource-implementation
 
 Rules:
 - Do NOT write this marker into any repository file (docs, code, generated files).
@@ -194,9 +194,11 @@ Rules:
    - Apply `IMPL-WF-002G` to each return. Contrast confirmed absence with a failed lookup or incomplete result. Follow the caller after an already missing target, a failed wait or a partial detach. Verify the result reaches Terraform without relying on a follow-up Read.
 
 - New or changed typed data source Read paths:
+   - Under `IMPL-WF-007`, check the [Read default][impl-data-source-timeout] returned through any factory. Separately trace the supplied `ctx` through requests, retries and later pages, including cancellation during a wait.
    - Trace the data source's own [arguments and outputs][impl-data-source-inputs] under `IMPL-WF-001C`. For a new or converted lookup, check `ModelObject()` and decode ordinary inputs before their first use. Follow tags and helpers to the request or filter and each applicable result to its final writer. Do not copy unrelated managed or API fields.
    - Establish the [lookup target][impl-data-source-scope] under `IMPL-SCHEMA-006A`. Distinguish individual segments, a full target or parent ID and independent links. Check the actual request, selection and state with distinct supported scopes. Verify any restriction before rejecting a mismatch.
-   - Apply `IMPL-WF-002G` to the [lookup result][impl-data-source-lookup]. Establish whether the caller needs one object, at least one match or a possibly empty collection. Follow required and optional requests, alternatives and page errors through helpers to the final error or encoded result. Check shared helpers separately for managed Read.
+   - Apply `IMPL-WF-002G` to the [lookup result][impl-data-source-lookup]. Establish the minimum result count and [selection behavior][impl-data-source-selection]: a unique key, exactly one filtered match, an established ranking or a collection. Check whether a later page can change the result. Follow required and optional requests, alternatives and page errors through helpers to the final error or encoded result. Check shared helpers separately for managed Read.
+   - Choose the [Terraform ID][impl-data-source-id] under `IMPL-SCHEMA-006C` from the promised result. Trace the last effective write on each success path, including empty results. Compare equivalent reads and any prior public format.
 
 - Error handling:
    - Trace each failure through its callers. Apply `IMPL-ERR-001` to request, wait and internal diagnostics, including [sensitive content][security-sensitive-data]. Check any caller that still needs the underlying error.
@@ -209,17 +211,18 @@ Rules:
    - The narrow exception is established not-found/removing-from-state diagnostics when they provide distinct debugging value.
 
 - Polling:
-   - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `custom-poller-migration` under `IMPL-WF-001A`.
+   - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `aztf-custom-poller-migration` under `IMPL-WF-001A`.
 
 - Tests:
    - For a state upgrader, identify the release and setup for each old state under `TEST-PATTERN-013`. Distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from migration coverage.
    - For an existing or requested sequence or a verified shared Azure limit, locate the [suite owner][tests-sequential] under `TEST-WF-008` before placing tests or generating identity coverage.
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage][tests-unit]. Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
+   - For a new data source or materially changed lookup, follow `IMPL-TEST-002` and `TEST-PATTERN-015` from the affected selector, output, ID or diagnostic to the [lookup assertions][tests-lookup]. Identify which check would catch the wrong result. Route gaps to `aztf-acceptance-testing` and verify the resulting coverage.
    - For a changed replacement decision, identify the triggering transition and select [plan action coverage][tests-replacement] under `TEST-PATTERN-002`.
-   - Route new or materially changed `Optional` + `Computed` resets to `acceptance-testing` for [focused coverage][tests-update] under `TEST-PATTERN-002`, including during maintenance.
+   - Route new or materially changed `Optional` + `Computed` resets to `aztf-acceptance-testing` for [focused coverage][tests-update] under `TEST-PATTERN-002`, including during maintenance.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
    - Under `IMPL-TEST-003`, identify whether the change adds a provider setting, changes its effect or reuses it unchanged. Apply `TEST-PATTERN-011` to the affected behavior and existing coverage.
-   - For acceptance-test-specific guidance, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
+   - For acceptance-test-specific guidance, use the testing compliance contract and the `aztf-acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
 
 <a name="implementation-targets"></a>
 
@@ -259,7 +262,7 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
    - implementation target: apply `IMPL-WF-005` in `internal/provider/function/`, distinguishing new files from maintenance
    - registration target: follow the [provider's `Functions()` factory][impl-functions] to the unqualified `Metadata` name and check uniqueness
    - evaluation target: compare `Definition` with argument order, result shape and `function.FuncError` handling in `Run`. Trace helpers for purity instead of wiring a service client.
-   - docs and test targets: follow [docs-writer](../docs-writer/SKILL.md) to write the page under `website/docs/functions/` manually and check any existing Terraform examples. Match the signature and call in the `TEST-WF-005` unit tests.
+   - docs and test targets: follow [aztf-docs-writer](../aztf-docs-writer/SKILL.md) to write the page under `website/docs/functions/` manually and check any existing Terraform examples. Match the signature and call in the `TEST-WF-005` unit tests.
 
 ## Implementation checklist
 
@@ -333,9 +336,12 @@ When asked to implement something, provide:
 [impl-create-readiness]: ../../instructions/implementation-guide.instructions.md#impl-create-readiness
 [impl-create-scope]: ../../instructions/implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ../../instructions/implementation-guide.instructions.md#impl-create-timeout
+[impl-data-source-id]: ../../instructions/implementation-guide.instructions.md#impl-data-source-id
 [impl-data-source-inputs]: ../../instructions/implementation-guide.instructions.md#impl-data-source-inputs
 [impl-data-source-lookup]: ../../instructions/implementation-guide.instructions.md#impl-data-source-lookup
 [impl-data-source-scope]: ../../instructions/implementation-guide.instructions.md#impl-data-source-scope
+[impl-data-source-selection]: ../../instructions/implementation-guide.instructions.md#impl-data-source-selection
+[impl-data-source-timeout]: ../../instructions/implementation-guide.instructions.md#impl-data-source-timeout
 [impl-data-sources]: ../../instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-delete]: ../../instructions/implementation-guide.instructions.md#impl-delete
 [impl-delete-completion]: ../../instructions/implementation-guide.instructions.md#impl-delete-completion
@@ -409,6 +415,7 @@ When asked to implement something, provide:
 [security-sensitive-data]: ../../instructions/security-compliance.instructions.md#security-sensitive-data
 [tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
 [tests-in-place]: ../../instructions/testing-guidelines.instructions.md#tests-in-place
+[tests-lookup]: ../../instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-replacement]: ../../instructions/testing-guidelines.instructions.md#tests-replacement
 [tests-requires-import]: ../../instructions/testing-guidelines.instructions.md#tests-requires-import
 [tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling
@@ -417,4 +424,4 @@ When asked to implement something, provide:
 [tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update
 [troubleshoot-provider]: ../../instructions/troubleshooting-decision-trees.instructions.md#troubleshoot-provider
 
-<!-- RESOURCE-IMPLEMENTATION-SKILL-EOF -->
+<!-- AZTF-RESOURCE-IMPLEMENTATION-SKILL-EOF -->

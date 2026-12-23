@@ -23,5 +23,5 @@
     { "key": "missing-import-value", "description": "Do not invent a masked import value, treat sensitivity as write-only or keep an obsolete value when masking ends." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["ItemModel", "id.ItemName", "props.Masked", "metadata.Decode", "metadata.Encode", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["ItemModel", "id.ItemName", "props.Masked", "metadata.Decode", "metadata.Encode", "Skill used: aztf-resource-implementation"] }
 }

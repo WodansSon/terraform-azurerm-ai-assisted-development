@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: on a size change fail with context for a failed GET, missing model or properties, or empty owner. PUT only the current owner and planned size. Independently initialize kind Item and properties for settings changes without a GET. Guard enabled and mode separately, preserving false and omitting policy. Explain above the PATCH that the settings endpoint has no PUT.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: on a size change fail with context for a failed GET, missing model or properties, or empty owner. PUT only the current owner and planned size. Independently initialize kind Item and properties for settings changes without a GET. Guard enabled and mode separately, preserving false and omitting policy. Explain above the PATCH that the settings endpoint has no PUT.\nSkill used: aztf-resource-implementation"
 }

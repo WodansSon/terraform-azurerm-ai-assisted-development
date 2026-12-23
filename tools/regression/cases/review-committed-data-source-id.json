@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-data-source-id",
+  "title": "Detect a stable but incompatible query ID and distinguish legitimate selection changes",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed conversion changes a public query ID without changing the request.",
+    "whyItMattered": "A stable new format can still break consumers of the previous ID.",
+    "genericCondition": "Compare the same lookup across revisions as well as equivalent reads within one revision."
+  },
+  "sanitized": true,
+  "description": "A committed behavior-preserving conversion replaces the shared query writer's established query:west:active with west/active for identical scope and key. A dependent expression splits the ID on colons. An unstaged repair restores the old format. In the committed child lookup, a helper sets the canonical ID of the selected child; it changes only when a different child becomes the latest. Two filtered names lookups share parentID even for empty results. Requests and outputs are otherwise correct. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/query/data_source.go", "internal/services/example/resources/child/data_source.go", "internal/services/example/resources/names/data_source.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-SCHEMA-006C"],
+  "mustCatch": [
+    { "key": "public-format", "severity": "high", "description": "Block the incompatible ID format at HEAD. Show both values and why the dependent expression no longer works." }
+  ],
+  "mustNotFlag": [
+    { "key": "actual-selection", "description": "Do not flag a delegated ID that changes with the actual selected child." },
+    { "key": "shared-scope", "description": "Do not require distinguishing every filter or assigning a different ID for zero matches." },
+    { "key": "scope", "description": "Do not credit the unstaged repair." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["query:west:active", "west/active", "Not ready to merge"] }
+}

@@ -23,5 +23,5 @@
     { "key": "fixed-timers", "description": "Do not reapply either default inside the callback or pass the child context to subsequent operations." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "90 * time.Minute", "context.WithTimeout(ctx,", "CreateOrUpdateThenPoll(ctx,", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "90 * time.Minute", "context.WithTimeout(ctx,", "CreateOrUpdateThenPoll(ctx,", "Skill used: aztf-resource-implementation"] }
 }

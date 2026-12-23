@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: register independent testAcc children in the existing parent RunTestsInSequence map. Use ResourceSequentialTest, DataSourceTestInSequence with lookup checks and ResourceSequentialRegressionTest with r.complete(data) and \"\". Generate with -test-sequential -parent-resource parent and register the generated child once. Leave unrelated work parallel. In the parent package pass TESTARGS='-run=^TestAccExampleParent_sequential$$/^Child$$/^basic$$'. No execution.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: register independent testAcc children in the existing parent RunTestsInSequence map. Use ResourceSequentialTest, DataSourceTestInSequence with lookup checks and ResourceSequentialRegressionTest with r.complete(data) and \"\". Generate with -test-sequential -parent-resource parent and register the generated child once. Leave unrelated work parallel. In the parent package pass TESTARGS='-run=^TestAccExampleParent_sequential$$/^Child$$/^basic$$'. No execution.\nSkill used: aztf-acceptance-testing"
 }

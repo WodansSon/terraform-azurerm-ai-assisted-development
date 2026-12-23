@@ -205,7 +205,7 @@ jobs:
               section="$line"
               continue
             fi
-            [[ "$section" == "[RETIRED_PROMPT_FILES]" || "$section" == "[RETIRED_INSTRUCTION_FILES]" ]] && continue
+            [[ "$section" == "[RETIRED_PROMPT_FILES]" || "$section" == "[RETIRED_INSTRUCTION_FILES]" || "$section" == "[RETIRED_SKILL_FILES]" ]] && continue
             if [[ ! -f "$line" ]]; then
               echo "Error: File listed in manifest not found: $line"
               exit 1

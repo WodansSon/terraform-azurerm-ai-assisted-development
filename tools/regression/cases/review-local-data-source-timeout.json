@@ -1,0 +1,27 @@
+{
+  "id": "review-local-data-source-timeout",
+  "title": "Detect an omitted delegated Read default despite successful lookup dispatch",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A staged factory edit drops a Read default while the wrapper still registers a non-nil pointer.",
+    "whyItMattered": "An unchanged SDK fallback masks the omission during successful reads.",
+    "genericCondition": "Trace the returned ResourceFunc rather than assuming a timeout from observed runtime success."
+  },
+  "sanitized": true,
+  "description": "A staged factory change returns sdk.ResourceFunc{Func: d.read} instead of specifying a five-minute Timeout for a registered typed data source. Both revisions pass TestDataSourcesSupportCustomTimeouts and the unchanged SDK supplies a 20-minute callback budget even for a shorter override. An unstaged edit moves a separate ten-minute lookup without changing its default. Both pass ctx to every page after releasing a bounded access check derived from ctx. No managed resource changes. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/lookup.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "omitted", "severity": "high", "description": "One blocking Issue: the changed factory returns a zero Read timeout. Restore the five-minute default despite successful dispatch." }
+  ],
+  "mustNotFlag": [
+    { "key": "sdk", "description": "Do not blame either lookup for existing SDK behavior, require a workaround or claim the callback immediately expires." },
+    { "key": "valid", "description": "Do not flag the ten-minute default or the bounded prerequisite." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Timeout", "zero", "Not ready to merge"] }
+}

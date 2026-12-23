@@ -23,5 +23,5 @@
     { "key": "removed-address", "description": "Do not target the removed address for a client callback or import, require a parent field, or use a full destroy as the proof." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["state", "Azure", "blue", "red", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["state", "Azure", "blue", "red", "Skill used: aztf-acceptance-testing"] }
 }

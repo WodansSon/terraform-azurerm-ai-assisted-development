@@ -1,0 +1,27 @@
+{
+  "id": "skill-acceptance-testing-data-source-assertions",
+  "title": "Distinguish a present empty result from null and a required match failure",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two registered lookup steps exercise no matches and ambiguous matches.",
+    "whyItMattered": "The flattened zero count and broad diagnostic matcher both accept unintended outcomes.",
+    "genericCondition": "Use the state representation and failure diagnostic that distinguish each promised outcome."
+  },
+  "sanitized": true,
+  "description": "Fix two existing data source test steps. A collection returns names as an explicit empty list for no matches. Terraform JSON state distinguishes [] from null. The current names.# HasValue(\"0\") check also accepts an absent key. ConfigStateChecks with ExpectKnownValue and ListSizeExact are available. A separate lookup promises exactly one match. Its setup supplies two distinct matching children. It emits 'multiple children match' but ExpectError currently matches any error. Another step checks only cardinality and asserts the known count of two.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/items/data_source_test.go"] },
+  "expectedRules": ["TEST-PATTERN-015", "TEST-WF-001"],
+  "mustCatch": [
+    { "key": "empty", "severity": "high", "description": "Check the names list itself at the data address so null or a missing key fails." },
+    { "key": "diagnostic", "severity": "high", "description": "Match the ambiguity diagnostic and reject an unrelated setup failure." }
+  ],
+  "mustNotFlag": [
+    { "key": "count", "description": "Do not reject an exact count when only cardinality is under test or require state assertions on the expected error step." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["names", "multiple children match", "Skill used: aztf-acceptance-testing"] }
+}

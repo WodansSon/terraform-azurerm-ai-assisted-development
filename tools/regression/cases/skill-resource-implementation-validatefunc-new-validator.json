@@ -49,7 +49,7 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
-      "Skill used: resource-implementation"
+      "Skill used: aztf-resource-implementation"
     ]
   },
   "notes": "Use this to preserve validate files and unit tests for genuinely complex new custom validation without treating understandable helper composition as bespoke."

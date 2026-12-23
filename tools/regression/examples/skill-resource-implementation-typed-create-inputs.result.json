@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: return &ItemModel{} from ModelObject with name and enabled tagged via tfschema. Return immediately on metadata.Decode(&model) failure. Use model.Name for the ID and pointer.To(model.Enabled) even for false. Read password_wo with pluginsdk.GetWriteOnly outside the state model, propagate errors and send only non-null input. Keep the binding flat and pass parent_id to its shared Create, which already decodes once and checks errors.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: return &ItemModel{} from ModelObject with name and enabled tagged via tfschema. Return immediately on metadata.Decode(&model) failure. Use model.Name for the ID and pointer.To(model.Enabled) even for false. Read password_wo with pluginsdk.GetWriteOnly outside the state model, propagate errors and send only non-null input. Keep the binding flat and pass parent_id to its shared Create, which already decodes once and checks errors.\nSkill used: aztf-resource-implementation"
 }

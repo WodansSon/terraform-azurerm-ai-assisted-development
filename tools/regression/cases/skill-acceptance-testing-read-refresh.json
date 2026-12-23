@@ -23,5 +23,5 @@
     { "key": "no-extra-transition", "description": "Do not introduce an Update, modify basic, compare receipt on fresh import or add routine assertions for unrelated fields." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["RefreshState: true", "Key(\"receipt\").IsNotEmpty()", "Key(\"effective_mode\").HasValue(\"Standard\")", "data.ImportStep(\"receipt\")", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["RefreshState: true", "Key(\"receipt\").IsNotEmpty()", "Key(\"effective_mode\").HasValue(\"Standard\")", "data.ImportStep(\"receipt\")", "Skill used: aztf-acceptance-testing"] }
 }

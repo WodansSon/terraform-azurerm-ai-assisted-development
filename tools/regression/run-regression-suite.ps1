@@ -26,9 +26,9 @@ $directSkillTasks = @(
 )
 
 $skillCoverageTargets = @(
-    [pscustomobject]@{ name = 'docs-writer'; matchMode = 'task'; matchValue = 'docs-writer'; section = 'direct' },
-    [pscustomobject]@{ name = 'resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
-    [pscustomobject]@{ name = 'acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
+    [pscustomobject]@{ name = 'aztf-docs-writer'; matchMode = 'task'; matchValue = 'docs-writer'; section = 'direct' },
+    [pscustomobject]@{ name = 'aztf-resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
+    [pscustomobject]@{ name = 'aztf-acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
     [pscustomobject]@{ name = 'pr-description'; matchMode = 'regex'; matchValue = 'Skill used:\s*pr-description'; section = 'routed' },
     [pscustomobject]@{ name = 'review-coordinator'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-coordinator'; section = 'routed' },
     [pscustomobject]@{ name = 'review-architect'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-architect'; section = 'routed' },
@@ -37,7 +37,7 @@ $skillCoverageTargets = @(
     [pscustomobject]@{ name = 'review-moderator'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-moderator'; section = 'routed' },
     [pscustomobject]@{ name = 'review-presentation'; matchMode = 'regex'; matchValue = '/review-presentation-compliance-contract\.instructions\.md'; section = 'routed' },
     [pscustomobject]@{ name = 'docs-review-presentation'; matchMode = 'regex'; matchValue = 'DOCS-PRESENT-'; section = 'routed' },
-    [pscustomobject]@{ name = 'custom-poller-migration'; matchMode = 'regex'; matchValue = 'Skill used:\s*custom-poller-migration'; section = 'routed' }
+    [pscustomobject]@{ name = 'aztf-custom-poller-migration'; matchMode = 'regex'; matchValue = 'Skill used:\s*aztf-custom-poller-migration'; section = 'routed' }
 )
 
 function Expand-ListParameter {

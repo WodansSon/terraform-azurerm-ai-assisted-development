@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: acceptance.ParallelTest with a Terraform 1.11 minimum on both cases. Keep the name and address fixed, use the shared template, and check ResourceActionUpdate on each transition. Create with writeOnly(A,1), rotate to writeOnly(B,2). Separately apply ordinary, writeOnly(B,1), then ordinary without a trigger. Check ExistsInAzure and import each time. Assert password_wo_version after each write-only apply and exclude only that key on those imports. Never compare the write-only value in state.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: acceptance.ParallelTest with a Terraform 1.11 minimum on both cases. Keep the name and address fixed, use the shared template, and check ResourceActionUpdate on each transition. Create with writeOnly(A,1), rotate to writeOnly(B,2). Separately apply ordinary, writeOnly(B,1), then ordinary without a trigger. Check ExistsInAzure and import each time. Assert password_wo_version after each write-only apply and exclude only that key on those imports. Never compare the write-only value in state.\nSkill used: aztf-acceptance-testing"
 }

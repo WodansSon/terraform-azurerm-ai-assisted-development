@@ -1,5 +1,5 @@
 ---
-applyTo: ".github/skills/review-advocate/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+applyTo: ".github/skills/review-advocate/SKILL.md,.github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
 description: "Advocate second-pass compliance contract (single source of truth) used by the review-advocate skill as the workflow false-positive-defense gate for the workflow candidate-Issue set before review output is frozen."
 ---
 
@@ -11,14 +11,14 @@ This file is the single source of truth for the advocate second-pass review tech
 
 - Consumer: `.github/skills/review-advocate/SKILL.md`
   - Role: Advocate
-  - Command: `review-advocate` skill, invoked by `/code-review-local-changes` and `/code-review-committed-changes`
+  - Command: `review-advocate` skill, invoked by `/aztf-code-review-local-changes` and `/aztf-code-review-committed-changes`
   - Requires EOF Load: yes
   - Goal: perform the workflow false-positive-defense step by challenging existing findings, defending intentional design where supported, and attaching evidence-backed advocate commentary before the review output is frozen.
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
 

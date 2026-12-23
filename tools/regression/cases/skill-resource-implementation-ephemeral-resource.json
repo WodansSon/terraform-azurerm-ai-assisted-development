@@ -101,7 +101,7 @@
       "website/docs/ephemeral-resources/",
       "Terraform 1.10",
       "ephemeral_test.go",
-      "Skill used: resource-implementation"
+      "Skill used: aztf-resource-implementation"
     ]
   },
   "notes": "Use this as the adjudicated implementation-guidance case for the framework ephemeral-resource workflow."

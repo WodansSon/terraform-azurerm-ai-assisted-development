@@ -6,12 +6,13 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
-import uuid
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMANDS = ("code-review-committed-changes", "code-review-local-changes",
             "code-review-docs", "draft-pr-description")
+CONTRIBUTOR_SKILLS = ("resource-implementation", "acceptance-testing", "docs-writer", "custom-poller-migration")
 
 
 def exercise(shell, fixture):
@@ -45,7 +46,8 @@ def exercise(shell, fixture):
             files = sections.setdefault(line.strip("[]"), [])
         else:
             files.append(line)
-    skills = [f".github/skills/{name}/SKILL.md" for name in COMMANDS]
+    skills = [f".github/skills/aztf-{name}/SKILL.md" for name in COMMANDS + CONTRIBUTOR_SKILLS]
+    old_skills = [f".github/skills/{name}/SKILL.md" for name in COMMANDS + CONTRIBUTOR_SKILLS]
     retired = [f".github/prompts/{name}.prompt.md" for name in COMMANDS]
     contract = ".github/instructions/documentation-compliance-contract.instructions.md"
     old_contract = ".github/instructions/docs-compliance-contract.instructions.md"
@@ -53,7 +55,8 @@ def exercise(shell, fixture):
     assert set(retired) == set(sections["RETIRED_PROMPT_FILES"])
     assert old_contract in sections["RETIRED_INSTRUCTION_FILES"]
     assert contract in sections["INSTRUCTION_FILES"] and old_contract not in sections["INSTRUCTION_FILES"]
-    retired.append(old_contract)
+    assert set(old_skills) == set(sections["RETIRED_SKILL_FILES"])
+    retired.extend([old_contract, *old_skills])
     assert set(skills) <= set(sections["SKILL_FILES"])
 
     shutil.copyfile(manifest, bundle / manifest.name)
@@ -90,6 +93,12 @@ def exercise(shell, fixture):
         run([*invoke, "-verify"])
         for path in [*skills, contract]:
             assert (target / path).read_bytes() == (ROOT / path).read_bytes(), path
+        for path in sections["SKILL_FILES"]:
+            header = (target / path).read_text(encoding="utf-8").split("---", 2)[1].splitlines()
+            name = Path(path).parent.name
+            assert f"name: {name}" in header, path
+            assert ("user-invocable: false" in header) == (path not in skills), path
+            assert ("disable-model-invocation: true" in header) == (name in {f"aztf-{c}" for c in COMMANDS}), path
 
     run(invoke)
     assert not (target / ".github/prompts").exists()
@@ -97,12 +106,13 @@ def exercise(shell, fixture):
     check_installed()
     (target / skills[0]).unlink()
     missing = run([*invoke, "-verify"], success=False)
-    assert f"{COMMANDS[0]}/SKILL.md" in missing, missing
+    assert f"aztf-{COMMANDS[0]}/SKILL.md" in missing, missing
 
     for path in skills[1:]:
         (target / path).unlink()
     prompts = target / ".github/prompts"
     personal = [prompts / "custom.prompt.md", prompts / "personal" / Path(retired[0]).name,
+                (target / old_skills[0]).with_name(".notes"),
                 target / ".github/skills/personal/SKILL.md",
                 target / ".github/instructions/local.instructions.md"]
     for path in personal:
@@ -111,6 +121,7 @@ def exercise(shell, fixture):
 
     def install_retired_files():
         for path in retired:
+            (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_bytes(b"previously installed\n")
 
     install_retired_files()
@@ -130,22 +141,43 @@ def exercise(shell, fixture):
         custom = personal[0].relative_to(target).as_posix()
         run(["git", "add", "--", skills[1], custom], cwd=target)
     installed = run(invoke)
+    assert not (target / old_skills[1]).parent.exists()
     if shell == "pwsh":
         assert f"    - {skills[1]} [A]" in installed and custom not in installed, installed
     check_installed()
     assert all(not (target / path).exists() for path in retired)
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
+    run(invoke)
+    check_installed()
+    if os.name != "nt":
+        linked = (target / old_skills[1]).parent
+        outside = fixture / "outside"
+        outside.mkdir()
+        (outside / "SKILL.md").write_bytes(b"never touch\n")
+        linked.symlink_to(outside, target_is_directory=True)
+        for operation in (invoke, [*invoke, "-clean"]):
+            assert "linked path" in run(operation, success=False)
+            assert (outside / "SKILL.md").read_bytes() == b"never touch\n"
+        linked.unlink()
+        linked.mkdir()
+        (linked / "SKILL.md").symlink_to(outside / "SKILL.md")
+        assert "linked path" in run(invoke, success=False)
+        (linked / "SKILL.md").unlink()
     run([*invoke, "-clean"])
     assert all(not (target / path).exists() for path in [*skills, contract, *retired])
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
+    config = manifest.read_text(encoding="utf-8")
+    for invalid in (skills[0], ".github/skills/../SKILL.md", ".github/skills/demo/other.md"):
+        (bundle / manifest.name).write_text(config.replace(old_skills[0], invalid), encoding="utf-8")
+        run(checksum, cwd=bundle)
+        assert "Invalid path in RETIRED_SKILL_FILES" in run([*invoke, "-clean"], success=False)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("shell", choices=("pwsh", "bash"))
     shell_name = parser.parse_args().shell
-    fixture_path = ROOT / (".installer-fixture-" + uuid.uuid4().hex)
-    fixture_path.mkdir(exist_ok=False)
+    fixture_path = Path(tempfile.mkdtemp(prefix="aztf-installer-"))
     try:
         exercise(shell_name, fixture_path)
     finally:

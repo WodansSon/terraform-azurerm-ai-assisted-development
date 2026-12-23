@@ -199,8 +199,8 @@
       "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
-      "Cannot run draft-pr-description: multiple independent change intents remain after dependency analysis.",
-      "Cannot run draft-pr-description: repository state changed during drafting.",
+      "Cannot run aztf-draft-pr-description: multiple independent change intents remain after dependency analysis.",
+      "Cannot run aztf-draft-pr-description: repository state changed during drafting.",
       "<!-- Helper: No test execution result was supplied\\. -->"
     ],
     "mustNotIncludeMarkers": [

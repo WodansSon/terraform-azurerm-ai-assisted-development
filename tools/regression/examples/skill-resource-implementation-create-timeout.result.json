@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: set Timeout: 30 * time.Minute on Item's sdk.ResourceFunc and keep Timeout: 90 * time.Minute on Group. Use checkCtx, cancel := context.WithTimeout(ctx, 2*time.Minute) for CheckReady only. Call cancel(), propagate any error, then use client.CreateOrUpdateThenPoll(ctx, id, settings) with the original context and return its failure. The wrapper shares the remaining Create deadline.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: set Timeout: 30 * time.Minute on Item's sdk.ResourceFunc and keep Timeout: 90 * time.Minute on Group. Use checkCtx, cancel := context.WithTimeout(ctx, 2*time.Minute) for CheckReady only. Call cancel(), propagate any error, then use client.CreateOrUpdateThenPoll(ctx, id, settings) with the original context and return its failure. The wrapper shares the remaining Create deadline.\nSkill used: aztf-resource-implementation"
 }

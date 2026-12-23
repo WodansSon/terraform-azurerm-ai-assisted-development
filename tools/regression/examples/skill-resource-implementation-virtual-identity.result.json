@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: pair the parent ID and ResourceTypeForIdentityVirtual in GenerateIdentitySchema, ImporterValidatingIdentityThen with the custom check, SetIDAndIdentityWithTypeCallback and SetResourceIdentityData after setting the ID on success and independently in Read. Propagate errors. Use -parent-id parent_id for every comparison including subscription and parent_name, and -test-sequential -parent-resource parent for scheduling. Verify the generated helper and register its unexported test once in the parent suite.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: pair the parent ID and ResourceTypeForIdentityVirtual in GenerateIdentitySchema, ImporterValidatingIdentityThen with the custom check, SetIDAndIdentityWithTypeCallback and SetResourceIdentityData after setting the ID on success and independently in Read. Propagate errors. Use -parent-id parent_id for every comparison including subscription and parent_name, and -test-sequential -parent-resource parent for scheduling. Verify the generated helper and register its unexported test once in the parent suite.\nSkill used: aztf-resource-implementation"
 }

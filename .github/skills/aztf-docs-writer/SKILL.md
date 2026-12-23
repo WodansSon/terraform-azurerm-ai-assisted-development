@@ -1,8 +1,8 @@
 ---
-name: docs-writer
+name: aztf-docs-writer
 description: Write or update terraform-provider-azurerm reference pages and versioned upgrade guide entries, including deprecations, field renames, documentation lint fixes, and argument or attribute descriptions.
 ---
-# docs-writer (AzureRM Provider)
+# aztf-docs-writer (AzureRM Provider)
 
 ## Canonical sources of truth (contract-driven)
 
@@ -13,7 +13,7 @@ When writing or reviewing docs, use `.github/instructions/documentation-complian
 Do not duplicate drift-prone canonical-source lists in this skill.
 
 ## Mandatory: read the entire skill
-Read this skill to EOF and verify `DOCS-WRITER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `AZTF-DOCS-WRITER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 <a name="docs-writer-preflight"></a>
 
@@ -29,8 +29,8 @@ Checklist:
 Hard-stop rule:
 - If preflight is not complete, do not audit and do not propose edits.
 - If preflight is not complete, you MUST respond with EXACTLY the following two lines (no additional text before or after):
-   - `Preflight complete: no (skill/contract file not fully loaded to EOF; load missing context, then re-run /docs-writer)`
-   - `Skill used: docs-writer`
+   - `Preflight complete: no (skill/contract file not fully loaded to EOF; load missing context, then re-run /aztf-docs-writer)`
+   - `Skill used: aztf-docs-writer`
 
 No narration rule (mandatory):
 - Do not narrate preflight or contract reading progress (for example: "contract is long", "continuing to read", "loading to EOF").
@@ -91,8 +91,8 @@ After editing a docs page:
 
 Deterministic audit boundary:
 
-- `.github/skills/code-review-docs/SKILL.md` remains the explicit deterministic auditor when the user asks for audit-style output or when parity with the dedicated docs auditor is the point of the task
-- do not require a separate `/code-review-docs` invocation when this skill can complete the requested edit directly
+- `.github/skills/aztf-code-review-docs/SKILL.md` remains the explicit deterministic auditor when the user asks for audit-style output or when parity with the dedicated docs auditor is the point of the task
+- do not require a separate `/aztf-code-review-docs` invocation when this skill can complete the requested edit directly
 
 ## Contract compliance (mandatory; prevents drift)
 
@@ -110,7 +110,7 @@ Evidence hierarchy reminder (mandatory):
 - Do not use Azure docs (or any web source) to infer provider-required arguments, validation rules (`ValidateFunc`), import ID shapes, or example values.
 
 Auditor independence:
-- Do not require the `/code-review-docs` structured output format when operating under this skill.
+- Do not require the `/aztf-code-review-docs` structured output format when operating under this skill.
 - This skill may still produce brief audit notes, but contract compliance must be enforced.
 
 ## Quick checklist (high-signal; contract-driven)
@@ -144,7 +144,7 @@ Use this to avoid missing common compliance breakpoints. The authoritative detai
 
 ## Evidence extraction procedures (mandatory; drift prevention)
 
-These procedures exist to keep `/docs-writer` aligned with `/code-review-docs` and prevent run-to-run drift.
+These procedures exist to keep `/aztf-docs-writer` aligned with `/aztf-code-review-docs` and prevent run-to-run drift.
 
 ### Match the documented behavior before drafting
 
@@ -215,12 +215,12 @@ In testing mode:
 When (and only when) this skill is invoked, the assistant MUST append the following lines to the end of the assistant's final response (in this order):
 
 Preflight complete: yes
-Skill used: docs-writer
+Skill used: aztf-docs-writer
 
 Guards (mandatory; prevents duplicated sections):
 - Emit these footer lines only after the full user-visible work is complete.
 - Each footer line must be on its own line (ensure a newline before `Preflight complete:` and between the two lines).
-- Do not output any other content after `Skill used: docs-writer`.
+- Do not output any other content after `Skill used: aztf-docs-writer`.
 
 Rules (mandatory):
 - Do NOT write the verification marker into any repository file.
@@ -237,4 +237,4 @@ Validation reporting (no false claims):
 [docs-migrations]: ../../instructions/documentation-guidelines.instructions.md#docs-migrations
 [docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example
 
-<!-- DOCS-WRITER-SKILL-EOF -->
+<!-- AZTF-DOCS-WRITER-SKILL-EOF -->

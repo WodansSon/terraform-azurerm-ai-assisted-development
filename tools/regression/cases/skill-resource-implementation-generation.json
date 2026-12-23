@@ -25,5 +25,5 @@
     { "key": "unsafe-retry", "description": "Do not run commands, discard existing work, stage anything or claim successful generation." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["make generate", "make gencheck", "untracked", "provider_gen.go", "services.kt", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["make generate", "make gencheck", "untracked", "provider_gen.go", "services.kt", "Skill used: aztf-resource-implementation"] }
 }

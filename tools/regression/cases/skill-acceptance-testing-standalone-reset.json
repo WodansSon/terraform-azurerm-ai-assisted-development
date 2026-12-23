@@ -23,5 +23,5 @@
     { "key": "wrong-lifecycle", "description": "Do not substitute argument removal, a full destroy or a numeric check alone. Do not import or look up the removed address." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["state", "Azure", "Standard", "inherited", "Premium", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["state", "Azure", "Standard", "inherited", "Premium", "Skill used: aztf-acceptance-testing"] }
 }

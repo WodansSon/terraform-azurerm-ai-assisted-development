@@ -23,5 +23,5 @@
     { "key": "missing-subscription", "description": "Do not omit the subscription comparison or create a child name." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["ResourceTypeForIdentityVirtual", "ImporterValidatingIdentityThen", "-parent-id parent_id", "-test-sequential", "-parent-resource parent", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["ResourceTypeForIdentityVirtual", "ImporterValidatingIdentityThen", "-parent-id parent_id", "-test-sequential", "-parent-resource parent", "Skill used: aztf-resource-implementation"] }
 }

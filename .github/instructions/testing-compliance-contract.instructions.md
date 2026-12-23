@@ -1,6 +1,6 @@
 ---
 applyTo: "internal/**/*_test.go"
-description: "Shared testing compliance contract (single source of truth) used by the acceptance-testing skill and test routing."
+description: "Shared testing compliance contract (single source of truth) used by the aztf-acceptance-testing skill and test routing."
 ---
 
 # Testing Compliance Contract
@@ -11,27 +11,27 @@ This file is the single source of truth for test implementation compliance in th
 
 Testing consumers MUST follow this contract:
 
-- Consumer: `.github/skills/resource-implementation/SKILL.md`
+- Consumer: `.github/skills/aztf-resource-implementation/SKILL.md`
   - Role: Implementer selecting coverage for provider changes
   - Requires EOF Load: yes
 
-- Consumer: `.github/skills/acceptance-testing/SKILL.md`
+- Consumer: `.github/skills/aztf-acceptance-testing/SKILL.md`
   - Role: Implementer
-  - Command: `/acceptance-testing`
+  - Command: `/aztf-acceptance-testing`
   - Requires EOF Load: yes
   - Goal: write or troubleshoot acceptance tests under `internal/**/*_test.go` while applying `TEST-*` rules.
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Test auditor under `REVIEW-SCOPE-005`
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Test auditor under `REVIEW-SCOPE-005`
   - Requires EOF Load: yes
 
 - Consumer: `.github/instructions/ai-skill-routing-tests.instructions.md`
   - Role: Router
   - Requires EOF Load: no
-  - Goal: route test work through this contract and acceptance tests through the acceptance-testing skill.
+  - Goal: route test work through this contract and acceptance tests through the aztf-acceptance-testing skill.
 
 ## Canonical sources of truth (precedence)
 
@@ -425,14 +425,17 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 <a name="test-pattern-015"></a>
 
-### TEST-PATTERN-015: Check the data source's own state
-- Rule: Pass `data.azurerm_{{DATA_SOURCE_SLUG}}` and the data block's label to `acceptance.BuildTestData`. For ordinary lookup tests use `data.DataSourceTest` or its sequential counterpart under `TEST-WF-008`. Check the lookup result at `data.ResourceName`, not the managed resource used for setup. For release comparisons apply `TEST-PATTERN-018` instead.
-- Rule: For each successful lookup, use explicit AzureRM `check.That(data.ResourceName).Key(...)` assertions on the returned attributes under test. A data source reads an object; it does not manage it. Do not use `ExistsInAzure`, `ImportStep` or `ImportStateVerify` for the data source, even when a managed resource supplies its inputs.
-- Rule: Derive expected values from the configuration and the data source's schema and Read behavior. Check returned values directly, including normalization and flattened keys. Use a positional assertion only for a predictable list position, never for set membership.
+### TEST-PATTERN-015: Prove the data source's own lookup result
+- Rule: For new ordinary lookup tests, pass `data.azurerm_{{DATA_SOURCE_SLUG}}` and the data block's label to `acceptance.BuildTestData`. Use `data.DataSourceTest` or its sequential counterpart under `TEST-WF-008`. Trace the effective assertion address through helpers. Check the data source, not just its managed setup. Do not use `ExistsInAzure`, `ImportStep` or `ImportStateVerify` for the lookup. For release comparisons apply `TEST-PATTERN-018` instead.
+- Rule: For a new data source, cover the returned values exercised by `basic` (`TEST-WF-002`, `TEST-PATTERN-009`). For maintenance, cover the affected behavior (`TEST-WF-001`). Identify which [explicit assertion][tests-lookup] would fail for a wrong result in each successful scenario. Credit equivalent checks across registered steps and helpers. Do not require a test per attribute or count an echoed selector as proof of a returned value.
+- Rule: For a known result, use `check.That(data.ResourceName).Key(...)` with the expected value, including applicable normalization, or compare it to a known populated counterpart. Derive expectations from the setup and promised behavior, not just the current Read implementation. For generated values, check presence or the promised format when that is the behavior under test. Presence cannot prove a particular value or selected ID. Equality alone cannot prove population if both keys can be absent.
+- Rule: Verify the flattened key against the schema. Check an exact count for cardinality, the expected members for membership and both when both matter. Use positions only for predictable list order, never for set membership. For an expected empty collection, account for elided zero counts. If absence and empty have different meanings, use a check that distinguishes them.
+- Rule: For an expected lookup failure, exercise the failing condition and match its specific diagnostic with `ExpectError` instead of asserting successful state.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - [`reference-acceptance-testing.md`][reference-acceptance-testing] shows the prefixed address and explicit checks under `Example - Data Source - Basic`. [`guide-new-data-source.md`][guide-new-data-source] checks the returned location and tags. [BuildTestData][build-test-data] joins the supplied type and label literally.
-  - The [data source][network-lookup] normalizes location and exposes lists. Its [basic test][lookup-tests] checks the normalized location and single-element lists. The [vendored set checks][set-checks] match members without assuming an index.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] uses complete setup and checks the exposed values under `Example - Data Source - Basic`. [`guide-new-data-source.md`][guide-new-data-source] distinguishes computed results from configured selectors. [BuildTestData][build-test-data] joins type and label literally; an [existing helper][lookup-address] adds the prefix before checking state.
+  - Compare [exact values, presence and a setup comparison][lookup-values] with [a specific error case][lookup-error]. The [network lookup][network-lookup] normalizes location and exposes lists. Its [basic test][lookup-tests] checks the normalized location and single-element lists. The [vendored membership checks][set-checks] match members without assuming an index.
+  - The [AzureRM helpers][lookup-checks] delegate to checks where [presence][lookup-presence] accepts the string `0`, [zero counts][lookup-count] can match missing keys and [pair comparison][lookup-pair] accepts two unset attributes. The [typed list size check][lookup-list-size] rejects null. Checking what each assertion proves is a toolkit safeguard.
 
 <a name="test-pattern-016"></a>
 
@@ -486,6 +489,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [tests-feature-flags]: ./testing-guidelines.instructions.md#tests-feature-flags
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-in-place]: ./testing-guidelines.instructions.md#tests-in-place
+[tests-lookup]: ./testing-guidelines.instructions.md#tests-lookup
 [tests-migrations]: ./testing-guidelines.instructions.md#tests-migrations
 [tests-precheck]: ./testing-guidelines.instructions.md#tests-precheck
 [tests-refresh]: ./testing-guidelines.instructions.md#tests-refresh
@@ -554,7 +558,15 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [import-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L136
 [link-import]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/import.go#L17
 [link-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/r_read.go#L19
+[lookup-address]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/managedhsm/resources/key_vault_managed_hardware_security_module/key_data_source_test.go#L16-L27
+[lookup-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/check/that.go#L114-L157
+[lookup-count]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing.go#L1343-L1352
+[lookup-error]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_account_static_website/data_source_test.go#L17-L42
+[lookup-list-size]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/knownvalue/list_size.go#L18-L42
+[lookup-pair]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing.go#L1885-L1923
+[lookup-presence]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing.go#L1206-L1212
 [lookup-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go
+[lookup-values]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/relay/resources/relay_namespace/data_source_test.go#L16-L32
 [make-targets]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/GNUmakefile
 [migration-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_queue/resource_v1_to_v2_test.go#L14
 [nested-object-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/resource_test.go#L110
@@ -589,7 +601,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [scoped-duplicate]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_workspace/resource_test.go#L157
 [secret-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/r_delete.go
 [secret-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go
-[set-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_sets.go
+[set-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_sets.go#L334-L416
 [shared-suite]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/network_watcher/resource_test.go#L22
 [skip-handler]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L470
 [test-interface]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/types/resource.go#L13

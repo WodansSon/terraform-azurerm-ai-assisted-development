@@ -23,5 +23,5 @@
     { "key": "no-reset", "description": "Do not cap user overrides, restart Read after a write, use the released child for settings or clear the managed ID on a settings failure." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["5 * time.Minute", "context.WithTimeout(ctx,", "GetSettings(ctx,", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["5 * time.Minute", "context.WithTimeout(ctx,", "GetSettings(ctx,", "Skill used: aztf-resource-implementation"] }
 }

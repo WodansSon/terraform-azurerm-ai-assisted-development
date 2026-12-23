@@ -1,5 +1,5 @@
 ---
-applyTo: ".github/skills/review-presentation/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+applyTo: ".github/skills/review-presentation/SKILL.md,.github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
 description: "Presentation-pass compliance contract (single source of truth) used by the review-presentation skill as the render-only final presentation layer for generic code review output."
 ---
 
@@ -16,11 +16,11 @@ Three workflow surfaces MUST follow this contract:
   - Command: `review-presentation` skill, invoked as the governed final presentation pass after findings are frozen
   - Requires EOF Load: yes
   - Goal: render frozen review data into the standard final review body without changing findings, severity, or classification.
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
   - Goal: build the local-review presentation payload and hand it to the renderer.
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
   - Goal: build the committed-review presentation payload and hand it to the renderer.

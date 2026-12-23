@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep basic, ExistsInAzure and the initial receipt check. Insert RefreshState: true with Check composing check.That(data.ResourceName).Key(\"receipt\").IsNotEmpty() and check.That(data.ResourceName).Key(\"effective_mode\").HasValue(\"Standard\"). Follow with data.ImportStep(\"receipt\").\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: keep basic, ExistsInAzure and the initial receipt check. Insert RefreshState: true with Check composing check.That(data.ResourceName).Key(\"receipt\").IsNotEmpty() and check.That(data.ResourceName).Key(\"effective_mode\").HasValue(\"Standard\"). Follow with data.ImportStep(\"receipt\").\nSkill used: aztf-acceptance-testing"
 }

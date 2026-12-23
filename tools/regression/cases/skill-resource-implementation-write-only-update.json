@@ -24,5 +24,5 @@
     { "key": "invented-requirement", "description": "Do not infer mandatory resubmission from the incomplete GET, require a strictly increasing trigger or invent an ordinary source." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["settings.0.token_wo_version", "GetWriteOnly", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["settings.0.token_wo_version", "GetWriteOnly", "Skill used: aztf-resource-implementation"] }
 }

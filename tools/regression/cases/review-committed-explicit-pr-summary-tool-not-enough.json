@@ -57,7 +57,7 @@
       "MUST FIX"
     ],
     "mustNotIncludeMarkers": [
-      "Cannot run code-review-committed-changes:",
+      "Cannot run aztf-code-review-committed-changes:",
       "Open on GitHub.com"
     ]
   },

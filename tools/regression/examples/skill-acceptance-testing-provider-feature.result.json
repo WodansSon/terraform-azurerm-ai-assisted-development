@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: cover omitted (true), true and false in TestExpandFeatures and service cases. Check the Framework null setting loads as true. Use ApplyStep and ImportStep, remove without purge, then retry the same child with recovery disabled and expect recovery disabled for retained item. Parent teardown removes the retained child. One shared test suffices.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: cover omitted (true), true and false in TestExpandFeatures and service cases. Check the Framework null setting loads as true. Use ApplyStep and ImportStep, remove without purge, then retry the same child with recovery disabled and expect recovery disabled for retained item. Parent teardown removes the retained child. One shared test suffices.\nSkill used: aztf-acceptance-testing"
 }

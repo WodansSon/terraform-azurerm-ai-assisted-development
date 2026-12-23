@@ -2,11 +2,11 @@
 
 ## Status
 
-This document is the repo-only design record for `/draft-pr-description`.
+This document is the repo-only design record for `/aztf-draft-pr-description`.
 
 Runtime behavior is owned by:
 
-- `.github/skills/draft-pr-description/SKILL.md`
+- `.github/skills/aztf-draft-pr-description/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
 - `.github/instructions/pr-description-compliance-contract.instructions.md`
 - [Provider changelog compliance contract](../.github/instructions/provider-changelog-compliance-contract.instructions.md)
@@ -14,7 +14,7 @@ Runtime behavior is owned by:
 
 ## Product Goal
 
-`/draft-pr-description` suggests a title and annotates the checked-out AzureRM PR template. The contributor sees verified facts while editing; GitHub hides the helper comments in the rendered PR.
+`/aztf-draft-pr-description` suggests a title and annotates the checked-out AzureRM PR template. The contributor sees verified facts while editing; GitHub hides the helper comments in the rendered PR.
 
 The workflow is not a code review, maintainer audit, duplicate detector, issue-discovery service, or transactional repository snapshot system.
 
@@ -37,7 +37,7 @@ Environmental Git performance can exceed the wall-clock target, but the workflow
 
 ### Entry-point skill
 
-The `draft-pr-description` entry-point skill owns:
+The `aztf-draft-pr-description` entry-point skill owns:
 
 - Four-phase orchestration.
 - Read-only command transparency.

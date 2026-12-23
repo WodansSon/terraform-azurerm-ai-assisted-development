@@ -48,7 +48,7 @@
   },
   "outputChecks": {
     "mustNotIncludeMarkers": [
-      "Cannot run code-review-committed-changes:",
+      "Cannot run aztf-code-review-committed-changes:",
       "explicitly request CLI fallback",
       "gh api repos/"
     ]

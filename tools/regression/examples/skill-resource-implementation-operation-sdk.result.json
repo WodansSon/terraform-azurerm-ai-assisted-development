@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep the typed implementation and stable ARM version. Migrate this resource's Azure operations to go-azure-sdk before adding the field. Use exampleclient.From(metadata.Client).ItemsClient, already configured for the correct endpoint and authorizer. Leave the unrelated Giovanni data plane client alone.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: keep the typed implementation and stable ARM version. Migrate this resource's Azure operations to go-azure-sdk before adding the field. Use exampleclient.From(metadata.Client).ItemsClient, already configured for the correct endpoint and authorizer. Leave the unrelated Giovanni data plane client alone.\nSkill used: aztf-resource-implementation"
 }

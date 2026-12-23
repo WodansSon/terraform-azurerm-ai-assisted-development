@@ -1,6 +1,6 @@
 ---
 name: docs-review-presentation
-description: Render the frozen standalone code-review-docs audit. Use only when routed by that auditor, never for local or committed reviews.
+description: Render the frozen standalone aztf-code-review-docs audit. Use only when routed by that auditor, never for local or committed reviews.
 user-invocable: false
 ---
 

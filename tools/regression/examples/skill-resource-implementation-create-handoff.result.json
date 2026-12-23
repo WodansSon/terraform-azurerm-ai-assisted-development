@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: client.Get(ctx, id) supplies the revision for client.Activate(ctx, id, *current.Model.Revision). Return errors immediately, including missing revision or reference. Assign model.CreationReference and return metadata.Encode(&model). Only on success does the wrapper call Read once within the remaining Create deadline. Decode prior state with error handling, copy only CreationReference into fresh state and encode the current status.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: client.Get(ctx, id) supplies the revision for client.Activate(ctx, id, *current.Model.Revision). Return errors immediately, including missing revision or reference. Assign model.CreationReference and return metadata.Encode(&model). Only on success does the wrapper call Read once within the remaining Create deadline. Decode prior state with error handling, copy only CreationReference into fresh state and encode the current status.\nSkill used: aztf-resource-implementation"
 }

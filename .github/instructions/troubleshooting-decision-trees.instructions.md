@@ -169,7 +169,7 @@ dev_overrides {
 
 **Build failure.** Inspect the first failed command in `make build` from the repository root in Bash. A failed check can leave an older binary in place. `go mod tidy` can change module files; it is not a routine diagnostic.
 
-**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the acceptance-testing skill's [execution workflow][acceptance-execution] for permission, prerequisites and package selection.
+**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the aztf-acceptance-testing skill's [execution workflow][acceptance-execution] for permission, prerequisites and package selection.
 
 **Test failure.** Identify the failing step and inspect its configuration helper locally. Generated Terraform can include passwords. For example, a diagnostic for an update can identify the test and step without printing the configuration:
 
@@ -215,8 +215,8 @@ The message describes one callback invocation, not the final plan. An unchanged 
 
 If the parser already describes the failure safely, [return its error directly][errors-parsing] (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation][errors-operation] under `IMPL-ERR-001`.
 
-[acceptance-execution]: ../skills/acceptance-testing/SKILL.md#acceptance-execution
-[acceptance-troubleshooting]: ../skills/acceptance-testing/SKILL.md#acceptance-troubleshooting
+[acceptance-execution]: ../skills/aztf-acceptance-testing/SKILL.md#acceptance-execution
+[acceptance-troubleshooting]: ../skills/aztf-acceptance-testing/SKILL.md#acceptance-troubleshooting
 [errors-operation]: ./error-patterns.instructions.md#errors-operation
 [errors-parsing]: ./error-patterns.instructions.md#errors-parsing
 [errors-throttling]: ./error-patterns.instructions.md#errors-throttling
@@ -226,7 +226,7 @@ If the parser already describes the failure safely, [return its error directly][
 [impl-id-parsers]: ./implementation-guide.instructions.md#impl-id-parsers
 [impl-ids]: ./implementation-guide.instructions.md#impl-ids
 [perf-parallelism]: ./performance-optimization.instructions.md#perf-parallelism
-[poller-integration]: ../skills/custom-poller-migration/SKILL.md#poller-integration
+[poller-integration]: ../skills/aztf-custom-poller-migration/SKILL.md#poller-integration
 [security-encryption]: ./security-compliance.instructions.md#security-encryption
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
 [troubleshoot-api]: #troubleshoot-api

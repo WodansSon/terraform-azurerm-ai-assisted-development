@@ -23,5 +23,5 @@
     { "key": "no-unneeded-read", "description": "Do not require an item or settings GET for settings-only changes or allocate an empty policy to complete the request." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["owner", "PUT", "PATCH", "false", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["owner", "PUT", "PATCH", "false", "Skill used: aztf-resource-implementation"] }
 }

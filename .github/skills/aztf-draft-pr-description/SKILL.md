@@ -1,11 +1,11 @@
 ---
-name: draft-pr-description
+name: aztf-draft-pr-description
 description: "Suggest an AzureRM PR title and annotate the checked-out template with branch evidence."
 disable-model-invocation: true
 ---
 # Draft AzureRM Pull Request Description
 
-Read this skill to EOF and verify `DRAFT-PR-DESCRIPTION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails Phase 1.
+Read this skill to EOF and verify `AZTF-DRAFT-PR-DESCRIPTION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails Phase 1.
 
 ## Purpose
 
@@ -33,18 +33,18 @@ Help the contributor write their own PR description using the checked-out AzureR
   - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
 - Read each selected companion to EOF and verify its final marker. Do not load the provider changelog examples for a file-status check.
 - If a prerequisite is missing or incomplete, hard-stop with exactly:
-  - `Cannot run draft-pr-description: required workflow files are missing, incomplete, or stale. Confirm the PR description and provider changelog contracts, skill, and schema are installed and readable to EOF.`
+  - `Cannot run aztf-draft-pr-description: required workflow files are missing, incomplete, or stale. Confirm the PR description and provider changelog contracts, skill, and schema are installed and readable to EOF.`
 - In one `[Read-only] Repository identity and base candidates` batch, run exactly this one-line command once:
   - `git rev-parse --show-toplevel; git remote -v; git branch --show-current; git rev-parse HEAD; git status --porcelain=v1 --untracked-files=all; git rev-parse --verify upstream/main; git rev-parse --verify origin/main; git rev-parse --verify main`
 - Do not issue the commands as newline-separated input or retry them in another shell form.
 - If the batch does not return repository root, remotes, branch, `HEAD`, status, and at least one usable base candidate, hard-stop with exactly:
-  - `Cannot run draft-pr-description: the fixed repository identity batch returned incomplete output. Run /draft-pr-description again in a fresh terminal.`
+  - `Cannot run aztf-draft-pr-description: the fixed repository identity batch returned incomplete output. Run /aztf-draft-pr-description again in a fresh terminal.`
 - Validate the `terraform-provider-azurerm` repository name, expected structure, and remotes using direct Git output plus tool-native file inspection.
 - Resolve the first usable local base in this order: `upstream/main`, `origin/main`, local `main`.
 - In one `[Read-only] Repository change scope` batch, substitute only the selected literal ref for `{{BASE_REFERENCE}}` and run exactly this one-line command once:
   - `git merge-base HEAD {{BASE_REFERENCE}}; git diff --name-status --find-renames {{BASE_REFERENCE}}...HEAD; git diff --name-status --find-renames HEAD; git ls-files --others --exclude-standard; git log --format=%s {{BASE_REFERENCE}}..HEAD`
 - Do not retry or reformat the batch. If merge base or path inventory output is incomplete, hard-stop with exactly:
-  - `Cannot run draft-pr-description: the fixed repository change-scope batch returned incomplete output. Run /draft-pr-description again in a fresh terminal.`
+  - `Cannot run aztf-draft-pr-description: the fixed repository change-scope batch returned incomplete output. Run /aztf-draft-pr-description again in a fresh terminal.`
 - Treat the union of committed, working-tree, and non-ignored untracked paths as the complete change scope.
 - Retain which inventory and status supplied each changed changelog path for `PRDESC-CHANGELOG-001`; a flattened filename list loses the distinction between committed and local-only work.
 - Classify whether the initial inventory is implausibly broad across service packages, commit subjects, or unrelated path families while keeping generated, vendored, test, documentation, registration, Resource Identity, and List Resource paths subordinate.
@@ -63,19 +63,19 @@ Help the contributor write their own PR description using the checked-out AzureR
 - When the developer supplied no branch or worktree, direct Git owns branch selection. Do not search for a branch named only by editor or pull request metadata.
 - When the current worktree is unsuitable, inspect only an explicit developer-supplied path or ask for one. Do not scan development roots or invoke WSL to locate another clone.
 - Hard-stop on the wrong repository or missing AzureRM structure with exactly:
-  - `Cannot run draft-pr-description: the current worktree is not terraform-provider-azurerm. Open or provide the AzureRM provider worktree and run /draft-pr-description again.`
+  - `Cannot run aztf-draft-pr-description: the current worktree is not terraform-provider-azurerm. Open or provide the AzureRM provider worktree and run /aztf-draft-pr-description again.`
 - Hard-stop on `main` with exactly:
-  - `Cannot run draft-pr-description: the current branch is main. Switch to the candidate pull request branch and run /draft-pr-description again.`
+  - `Cannot run aztf-draft-pr-description: the current branch is main. Switch to the candidate pull request branch and run /aztf-draft-pr-description again.`
 - Hard-stop when no local base or merge base resolves with exactly:
-  - `Cannot run draft-pr-description: no local comparison base could be resolved. Provide upstream/main, origin/main, or local main, then run /draft-pr-description again.`
+  - `Cannot run aztf-draft-pr-description: no local comparison base could be resolved. Provide upstream/main, origin/main, or local main, then run /aztf-draft-pr-description again.`
 - Hard-stop when the complete tracked and untracked scope is empty with exactly:
-  - `Cannot run draft-pr-description: no changes were found relative to the resolved local comparison base.`
+  - `Cannot run aztf-draft-pr-description: no changes were found relative to the resolved local comparison base.`
 
 ## Phase 2: Read Relevant Evidence
 
 - Read the current worktree's `.github/pull_request_template.md` once.
 - If the template is missing, hard-stop with exactly:
-  - `Cannot run draft-pr-description: required workflow source is missing: .github/pull_request_template.md.`
+  - `Cannot run aztf-draft-pr-description: required workflow source is missing: .github/pull_request_template.md.`
 - Classify the complete changed-path inventory before reading patches, but do not hard-stop from package, path, file, or surface counts alone.
 - Before opening material files, build one complete direct-read plan from the changed-path inventory.
 - In one and only one concurrent Phase 2 tool batch, inspect compact evidence only for:
@@ -96,7 +96,7 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Classify each existing-surface behavior as a bug fix or enhancement from its observable effect. Treat proven corrections to premature lifecycle success, failed cleanup, valid operations that failed or hung, drift, or API-retained residual state as bug fixes even when polling, serialization, or client changes implement them; keep implementation-only refactors subordinate.
 - Treat directly evidenced cross-service dependencies, shared provider or framework helpers, common abstractions, and resources consumed by other resources as one connected change intent.
 - Hard-stop only when two or more independent user-facing intents remain and one title plus one coherent description cannot honestly represent them, using exactly:
-  - `Cannot run draft-pr-description: multiple independent change intents remain after dependency analysis. Identify the primary change or split the branch, then run /draft-pr-description again.`
+  - `Cannot run aztf-draft-pr-description: multiple independent change intents remain after dependency analysis. Identify the primary change or split the branch, then run /aztf-draft-pr-description again.`
 - Use the checked-in contract for title, checklist, changelog, and body policy. Do not reload upstream contributor guides during drafting.
 
 ## Phase 3: Draft Once
@@ -123,7 +123,7 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Immediately before rendering, run one `[Read-only] Repository stability check` batch containing exactly this one-line command:
   - `git rev-parse HEAD; git status --porcelain=v1 --untracked-files=all`
 - Compare the final `HEAD` and status output with Phase 1. If either differs, hard-stop with exactly:
-  - `Cannot run draft-pr-description: repository state changed during drafting. Stop concurrent edits and run /draft-pr-description again.`
+  - `Cannot run aztf-draft-pr-description: repository state changed during drafting. Stop concurrent edits and run /aztf-draft-pr-description again.`
 - Apply the `PRDESC-BODY-001` round-trip check against the already-loaded template. Verify the inserted comments contain evidence rather than submission prose and that each changed checkbox is justified by its entire wording.
 - Check the Change Log annotation against `PRDESC-CHANGELOG-001`: in a file-based template it describes the observed file status, not proposed entry text. Only check line formatting for a legacy body-entry template.
 - Re-expand grouped description and changelog wording into atomic claims and remove or narrow any claim without a matching owner, lifecycle path, behavior kind, and observable outcome record.
@@ -131,7 +131,7 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Check the payload against the already-loaded `.github/instructions/pr-description-draft.schema.json`; do not convert or render a legacy body.
 - Do not invoke the terminal, serialize the payload into a command, reread the template, or construct a second payload solely for schema validation.
 - If validation fails, hard-stop with exactly:
-  - `Cannot run draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /draft-pr-description again.`
+  - `Cannot run aztf-draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /aztf-draft-pr-description again.`
 - Render exactly:
 
   ````markdown
@@ -154,4 +154,4 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Size the template's outer Markdown fence under `PRDESC-OUT-002`.
 - Emit no alternate titles, process narration, search section, or text after `Skill used: pr-description`.
 
-<!-- DRAFT-PR-DESCRIPTION-SKILL-EOF -->
+<!-- AZTF-DRAFT-PR-DESCRIPTION-SKILL-EOF -->

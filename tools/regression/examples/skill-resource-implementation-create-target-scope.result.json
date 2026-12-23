@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: strictly parse parent_id and build the child from parent.SubscriptionId (B), GroupB, ParentB and the child name. For the independent item use provider A on omission or commonids.ParseSubscriptionID and the parsed SubscriptionId for B. Return parse failures before writing. Parse linked_id separately and put linked.ID() in the link property only (C).\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: strictly parse parent_id and build the child from parent.SubscriptionId (B), GroupB, ParentB and the child name. For the independent item use provider A on omission or commonids.ParseSubscriptionID and the parsed SubscriptionId for B. Return parse failures before writing. Parse linked_id separately and put linked.ID() in the link property only (C).\nSkill used: aztf-resource-implementation"
 }

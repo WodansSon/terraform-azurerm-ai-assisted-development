@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: validate and parse item_id and parent_id, returning on failure. Pass the parsed item to GET. NewChildID inherits the subscription, group and parent name from B; subscription_id is the child key. Independent uses A unless a valid override is supplied. Return malformed override errors and keep the link in C.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: validate and parse item_id and parent_id, returning on failure. Pass the parsed item to GET. NewChildID inherits the subscription, group and parent name from B; subscription_id is the child key. Independent uses A unless a valid override is supplied. Return malformed override errors and keep the link in C.\nSkill used: aztf-resource-implementation"
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: declare Timeout: 5 * time.Minute. Use checkCtx, cancel := context.WithTimeout(ctx, time.Minute) for CheckAccess only. Call cancel() and return on failure. Use client.GetSettings(ctx, *id) with the remaining refresh or Update budget. Return contextual errors without clearing the ID and return the flattener result on success.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: declare Timeout: 5 * time.Minute. Use checkCtx, cancel := context.WithTimeout(ctx, time.Minute) for CheckAccess only. Call cancel() and return on failure. Use client.GetSettings(ctx, *id) with the remaining refresh or Update budget. Return contextual errors without clearing the ID and return the flattener result on success.\nSkill used: aztf-resource-implementation"
 }

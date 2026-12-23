@@ -37,20 +37,20 @@ The main contract files are:
 
 The entry-point skills, routed skills, and routing instructions consume those contracts:
 
-- `/code-review-local-changes`
-- `/code-review-committed-changes`
-- `/review-reviewer`
-- `/review-advocate`
-- `/review-skeptic`
-- `/review-architect`
-- `/review-moderator`
-- `/review-presentation`
-- `/review-coordinator`
-- `/code-review-docs`
-- `/draft-pr-description`
-- `/docs-writer`
-- `/resource-implementation`
-- `/acceptance-testing`
+- `/aztf-code-review-local-changes`
+- `/aztf-code-review-committed-changes`
+- `review-reviewer`
+- `review-advocate`
+- `review-skeptic`
+- `review-architect`
+- `review-moderator`
+- `review-presentation`
+- `review-coordinator`
+- `/aztf-code-review-docs`
+- `/aztf-draft-pr-description`
+- `/aztf-docs-writer`
+- `/aztf-resource-implementation`
+- `/aztf-acceptance-testing`
 
 The `review-skeptic` and `review-architect` skills are workflow-governed intermediate passes.
 The local and committed review entry-point skills invoke them after the primary review pass as governed intermediate passes.
@@ -260,6 +260,8 @@ Check the Delete default even for state-only release. A successful destroy can u
 
 The ordinary 30-minute Create and Update defaults are not universal limits. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
 
+For [typed data sources][impl-data-source-timeout], five minutes is the ordinary default, not a ceiling. Both reviews check the declared duration separately from the deadline and cancellation supplied to Read. Losing the default in a factory or detaching a later page from the caller is blocking. An unchanged SDK dispatch limitation is not a defect in the lookup.
+
 For [typed Update][impl-update-completion] and [typed Delete][impl-delete-completion], both reviews check each generated operation even when the diff shows no poller. HTTP 200 on Update or 204 on Delete can accompany a completed result or a response that still needs polling. Discarding a required poller before dependent work, automatic Read or state removal is a blocking Issue. A synchronous operation, a helper that waits internally or equivalent explicit polling is valid.
 
 For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes check how the developer implements a wait. The SDK can report success before the service is [ready for use][impl-create-readiness]. Checking the same status again is not a defect, and another resource's wait does not make one mandatory. Report proven failures such as replaying an accepted write to check status, ignoring cancellation or swallowing a polling error.
@@ -373,6 +375,7 @@ In practice, they require the workflow to:
 - surface any evidence-backed concern found in those required checks at the justified classification instead of silently dropping it just because another blocking issue was found first
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
 - under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks][tests-round-trip] from [explicit checks of read-only data source results][tests-lookup]. A successful import can reproduce the same incorrect value after an update
+- for new or materially changed lookups, inspect coverage even without a test diff. Both reviews block proven missing or ineffective coverage, not unrelated omissions. For example, the expected count can still pass with the wrong members. That is a test gap when membership matters, not proof that Read is broken
 - for [independent detachment or configuration reset][tests-detach], check that only the standalone resource leaves Terraform state. Before teardown or reapplication, verify the link is gone or the non-default setting has returned to the promised default or inheritance in Azure. The same parent, underlying object and unrelated configuration must survive where applicable. A gap in these checks does not establish a Delete defect or require a separate scenario for every resource
 - for a [standalone refresh regression][tests-refresh], check what the test observes after refresh. An apply assertion can pass before Read loses a value, and import can agree with the resulting state. Credit equivalent coverage without requiring a separate refresh step in every test
 - for [Optional + Computed arguments][schema-optional-computed], distinguish a planned reset from intentional retention and explicit clearing. For a new or changed reset, inspect focused coverage even without a test diff. Check the initial default, configured values and restored default after removing only that argument. Import agreement alone can hide a retained value
@@ -432,6 +435,10 @@ Check [typed managed Read][impl-read-absence] independently under `IMPL-WF-002G`
 For a typed data source, first check the [requested target][impl-data-source-scope] under `IMPL-SCHEMA-006A`. If the configured parent is in subscription B, querying a namesake in provider subscription A is one blocking Issue whether the request succeeds or returns 404. A verified same-subscription restriction calls for rejecting the mismatch, not silently changing the parent. A separate link in B does not redirect an independent lookup in A.
 
 For the [lookup result][impl-data-source-lookup], a missing required object must produce an error. Returning `MarkAsGone` can leave Terraform with null values and no diagnostic. Both reviews follow shared helpers separately for each caller. A failed page is not an empty search, and a successful empty search is valid only when the lookup permits zero results.
+
+For [multiple matches][impl-data-source-selection], both reviews check what the selector promises. If two distinct children can share a display name, silently picking one is blocking when exactly one match is required. A verified unique key, an explicit ranking and a collection are different cases. Check whether a later page could change the answer before accepting an early return.
+
+On success, both reviews check the [final Terraform ID][impl-data-source-id] under `IMPL-SCHEMA-006C`. A lookup can find the right child but publish its parent's ID. That is blocking, as is losing the ID or changing it on equivalent reads. A parent-scoped collection can legitimately share its ID with another lookup. A helper can supply the only ID write.
 
 During [typed Update][impl-update-absence], a missing required target or parent must stop the operation with a contextual error and the ID intact. Clearing the ID and returning success can make the wrapper's Read report an empty ID instead of the lookup failure. Returning success while skipping a required write is also blocking. Check what the lookup establishes: an optional setting may already be absent, or a verified alternate location may explain the first miss.
 
@@ -515,7 +522,7 @@ In practice, `REVIEW-HANDOFF-*` rules explain things such as:
 
 ## `REVIEW-SKEP-*` Rule Area
 
-These IDs come from `.github/instructions/review-skeptic-compliance-contract.instructions.md` and are consumed by `/review-skeptic` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
+These IDs come from `.github/instructions/review-skeptic-compliance-contract.instructions.md` and are consumed by `review-skeptic` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -530,7 +537,7 @@ In practice, `REVIEW-SKEP-*` rules explain things such as:
 
 ## `REVIEW-ARCH-*` Rule Area
 
-These IDs come from `.github/instructions/review-architect-compliance-contract.instructions.md` and are consumed by `/review-architect` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
+These IDs come from `.github/instructions/review-architect-compliance-contract.instructions.md` and are consumed by `review-architect` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -560,7 +567,7 @@ In practice, `REVIEW-MOD-*` rules explain things such as:
 
 ## `REVIEW-PRESENT-*` Rule Area
 
-These IDs come from `.github/instructions/review-presentation-compliance-contract.instructions.md` and are consumed by `/review-presentation`, which the local and committed review entry-point skills invoke as the render-only final step after moderation freezes the review data.
+These IDs come from `.github/instructions/review-presentation-compliance-contract.instructions.md` and are consumed by `review-presentation`, which the local and committed review entry-point skills invoke as the render-only final step after moderation freezes the review data.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -576,7 +583,7 @@ In practice, `REVIEW-PRESENT-*` rules explain things such as:
 
 ## `PRDESC-*` Rule Areas
 
-These IDs come from `.github/instructions/pr-description-compliance-contract.instructions.md`. `/draft-pr-description` suggests a title and annotates the checked-out template; it does not author the contributor's PR description.
+These IDs come from `.github/instructions/pr-description-compliance-contract.instructions.md`. `/aztf-draft-pr-description` suggests a title and annotates the checked-out template; it does not author the contributor's PR description.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -596,7 +603,7 @@ The hidden `pr-description` skill produces the handoff defined by `.github/instr
 
 ## `DOCS-PRESENT-*` Standalone Review Output
 
-The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.md) renders the frozen `/code-review-docs` audit. Its [presentation contract](../.github/instructions/docs-review-presentation-compliance-contract.instructions.md) covers the handoff (`001`), nine sections (`002`), severity-led Issue cards with one numbered fix each (`003`) and assessment with a patch question only when Issues exist (`004`). Each card uses the code review labels Impact, Evidence and Suggested Change. Evidence includes the location and supporting documentation rule IDs. Presentation IDs cannot justify documentation findings. Local and committed reviews retain `REVIEW-PRESENT-*`, even for documentation-only changes.
+The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.md) renders the frozen `/aztf-code-review-docs` audit. Its [presentation contract](../.github/instructions/docs-review-presentation-compliance-contract.instructions.md) covers the handoff (`001`), nine sections (`002`), severity-led Issue cards with one numbered fix each (`003`) and assessment with a patch question only when Issues exist (`004`). Each card uses the code review labels Impact, Evidence and Suggested Change. Evidence includes the location and supporting documentation rule IDs. Presentation IDs cannot justify documentation findings. Local and committed reviews retain `REVIEW-PRESENT-*`, even for documentation-only changes.
 
 ## `DOCS-*` Rule Areas
 
@@ -623,7 +630,7 @@ These IDs come from the [documentation contract](../.github/instructions/documen
 
 ## `IMPL-*` Rule Areas
 
-These IDs come from `.github/instructions/implementation-compliance-contract.instructions.md` and are primarily used by the implementation contract, Go routing, and the `resource-implementation` skill for `internal/**/*.go` work.
+These IDs come from `.github/instructions/implementation-compliance-contract.instructions.md` and are primarily used by the implementation contract, Go routing, and the `aztf-resource-implementation` skill for `internal/**/*.go` work.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -637,7 +644,7 @@ These IDs come from `.github/instructions/implementation-compliance-contract.ins
 
 ## `TEST-*` Rule Areas
 
-These IDs come from `.github/instructions/testing-compliance-contract.instructions.md` and are primarily used by the testing contract, test routing, and the `acceptance-testing` skill for `internal/**/*_test.go` work.
+These IDs come from `.github/instructions/testing-compliance-contract.instructions.md` and are primarily used by the testing contract, test routing, and the `aztf-acceptance-testing` skill for `internal/**/*_test.go` work.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -668,10 +675,10 @@ This reference is most useful when:
 ## Short Version
 
 - `REVIEW-*` IDs are generic code review contract rules.
-- `REVIEW-ADV-*` IDs are advocate second-pass contract rules consumed by `/review-advocate`.
+- `REVIEW-ADV-*` IDs are advocate second-pass contract rules consumed by `review-advocate`.
 - `DOCS-*` IDs are documentation review contract rules.
 - `IMPL-*` IDs are Go implementation contract rules.
-- `TEST-*` IDs are acceptance-testing contract rules.
+- `TEST-*` IDs are aztf-acceptance-testing contract rules.
 - The stable authority for those IDs lives in the contract files, not in companion guides.
 - The area code tells you what kind of rule is being cited.
 - The IDs are there to make reviews traceable, not cryptic.
@@ -706,9 +713,12 @@ This reference is most useful when:
 [impl-create-readiness]: ../.github/instructions/implementation-guide.instructions.md#impl-create-readiness
 [impl-create-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-create-timeout
+[impl-data-source-id]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-id
 [impl-data-source-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-inputs
 [impl-data-source-lookup]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-lookup
 [impl-data-source-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-scope
+[impl-data-source-selection]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-selection
+[impl-data-source-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-timeout
 [impl-data-sources]: ../.github/instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-delete]: ../.github/instructions/implementation-guide.instructions.md#impl-delete
 [impl-delete-completion]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-completion

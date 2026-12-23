@@ -1,5 +1,6 @@
 ---
 name: review-reviewer
+user-invocable: false
 description: Primary review pass for code reviews — inspect the in-scope change-set, apply mandatory issue-class checks, emit schema-conformant handoff records, and freeze the pre-routed findings set for later review roles. Invoked by the local and committed review entry-point skills at Step 5.
 ---
 
@@ -56,8 +57,8 @@ Rules:
 
 This skill is the reusable primary reviewer technique orchestrated inside:
 
-- `.github/skills/code-review-local-changes/SKILL.md`
-- `.github/skills/code-review-committed-changes/SKILL.md`
+- `.github/skills/aztf-code-review-local-changes/SKILL.md`
+- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
 
 It runs after scope resolution, coverage-matrix build and validation, and the entry-point-owned linter step when applicable.
 It produces the frozen pre-routed findings set for later architect, skeptic, advocate, moderator, and presentation stages.
@@ -113,8 +114,11 @@ You are the **reviewer** for the change-set. Your job is to:
   - Under `REVIEW-SCOPE-005G`, trace `IMPL-WF-002C` independently of Create. Start with the managed ID alone, then compare saved identity and both supported import paths. Follow each key under `IMPL-WF-002D` through the actual Read and List writers and error paths. Check generated coverage separately and link distinct findings to the affected rows and matrix even without a test diff.
   - Under `IMPL-WF-002F`, follow Create and typed Update returns through the registered wrapper or applicable explicit handoff. Count lifecycle Read calls on success and failure, not GET requests. Check the effective deadline and propagated errors. Trace each required generated output through the final state write, distinguishing a replacement from its previous value.
   - For affected typed managed Reads under `REVIEW-SCOPE-005G`, trace `IMPL-WF-002G` through each lookup and caller, including helper-only changes. Compare confirmed absence with a failed request that leaves no model. Check which ID is cleared, whether the error reaches Terraform and whether mapping or identity writes still run. Verify what a related lookup or incomplete search can actually prove.
-  - For typed data source Read under `REVIEW-SCOPE-005G`, derive the requested target under `IMPL-SCHEMA-006A` before judging the result. Distinguish target and parent IDs from linked IDs and service-specific keys. Where scopes can differ, trace a namesake in another scope through the request builder, selection and state. Check whether validation actually prevents a redirect.
+  - For typed data source Read under `REVIEW-SCOPE-005G`, resolve `IMPL-WF-007` through any factory and the registered wrapper. Compare the returned default separately from the context entering the callback. Trace cancellation during retry waits and later pages to the affected call, not just a helper name or copied deadline.
+  - Derive the requested data source target under `IMPL-SCHEMA-006A` before judging the result. Distinguish target and parent IDs from linked IDs and service-specific keys. Where scopes can differ, trace a namesake in another scope through the request builder, selection and state. Check whether validation actually prevents a redirect.
   - Trace `IMPL-WF-002G` from the required data source result through each lookup to the diagnostic or encoded state. Contrast a missing target with a missing optional component, an incomplete search with no match, and a required match with a permitted empty collection. Check remaining alternatives before accepting a not-found conclusion.
+  - For selection under `IMPL-WF-002G`, check whether the selector is unique in the actual scope after filtering. Trace reachable changes in response order, later matches and page failures through the client and caller (`IMPL-WF-010`). Compare the final result with the promised ambiguity error, ranked winner or collection.
+  - On successful typed lookups, trace `IMPL-SCHEMA-006C` through helpers and later overwrites to the final `.id`. Compare the selected object with the search scope, check the empty collection path and contrast equivalent reads with a genuine change of selection. For migrations compare the same inputs before and after.
   - For typed Update under `IMPL-WF-002G`, trace the same lookup separately. Identify what is missing, which writes still run and what ID the wrapper passes to Read if Update returns nil. Check for skipped work even when the ID is unchanged.
   - For typed Delete under `REVIEW-SCOPE-005G`, trace required inputs back to the persisted ID, saved fields or current Azure lookup. Compare ordinary refresh with fresh supported import. Check which links survive the final state writer, what an empty decode means and whether replacement could redirect cleanup to the new instance.
   - For `destructive-path-gating` under `REVIEW-SCOPE-005G`, trace omitted and explicit feature values to each guarded Delete operation under `IMPL-WF-009`. Check the first destructive call, protection lookup failures, request options and which objects survive. Distinguish refusal from permitted removal with retention.
@@ -126,6 +130,7 @@ You are the **reviewer** for the change-set. Your job is to:
   - Under `REVIEW-SCOPE-004A`, check page wording (`DOCS-WORD-005`) independently of behavior (`DOCS-EVID-002`). Trace changed claims through the documented surface, including `DOCS-SEC-001` where applicable. Check Terraform dependencies under `DOCS-EX-017` separately from provider keys.
   - For functions under `REVIEW-SCOPE-004A`, resolve the registered name and page format (`DOCS-EVID-003`). Compare the signature, arguments, and return shape (`DOCS-ARG-013`) with the page. Check calls and results in the page and any `.tf` examples against the function (`DOCS-EX-025`), even on a Go-only or example-only diff.
   - Apply exact `TEST-*` rules to in-scope tests and their setup helpers. Under `REVIEW-TEST-005`, trace shared and specialized checks against the inputs each case consumes. Verify timing and distinguish new checks from unchanged equivalents.
+  - For lookup coverage under `REVIEW-TEST-001`, apply `TEST-PATTERN-015` even without a test diff. Follow the generated configuration, runner and helpers to the actual data address. Identify which assertion distinguishes the expected result from a wrong selection, echoed input, missing value or unrelated diagnostic. Check the whole scenario before judging an individual assertion.
   - Under `REVIEW-TEST-001`, distinguish the state checked after apply from the state available after standalone refresh and at import. For a claimed refresh result, identify which assertion would catch a lost or incorrectly reconstructed value.
   - For a claimed independent detach or configuration reset, trace the standalone address and Azure target before and after removal. Check whether a retained state entry, skipped detach or reset, lost sibling or fixed value masquerading as inheritance would pass unnoticed before reapplication or teardown.
   - For Update coverage, follow the builders through prior state, planning and the runner's final checks. Record which inputs change on the tested address. Check the claimed field separately from whether the suite exercises any Update at all (`REVIEW-TEST-001`, `REVIEW-TEST-002A`).

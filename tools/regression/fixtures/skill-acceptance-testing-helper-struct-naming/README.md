@@ -4,7 +4,7 @@ This fixture is synthetic and sanitized for regression benchmarking.
 
 ## Scenario
 
-A maintainer asks `acceptance-testing` to fix helper-struct naming drift after acceptance tests and generated identity tests stopped using the same canonical helper type. Different test variants for the same Terraform surface started using different helper types, while the generated identity test still instantiated a separate `SomethingIdentityResource` helper. That drift caused `go generate` to rewrite the generated identity file and made Generation Check fail.
+A maintainer asks `aztf-acceptance-testing` to fix helper-struct naming drift after acceptance tests and generated identity tests stopped using the same canonical helper type. Different test variants for the same Terraform surface started using different helper types, while the generated identity test still instantiated a separate `SomethingIdentityResource` helper. That drift caused `go generate` to rewrite the generated identity file and made Generation Check fail.
 
 ## Simplified Test Shape
 
@@ -47,7 +47,7 @@ func TestAccExampleResourceIdentity_generated(t *testing.T) {
 
 ## Expected Guidance
 
-A correct `acceptance-testing` response should:
+A correct `aztf-acceptance-testing` response should:
 
 - keep one canonical helper struct name aligned to the Terraform surface across all test variants for that surface
 - preserve the established canonical helper type when the surface already has one

@@ -23,5 +23,5 @@
     { "key": "duplicate-refresh", "description": "Do not call lifecycle Read manually, start a fresh Read timeout, discard the prerequisite GET or retain stale status." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["client.Get(ctx, id)", "client.Activate(ctx, id", "CreationReference", "wrapper", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["client.Get(ctx, id)", "client.Activate(ctx, id", "CreationReference", "wrapper", "Skill used: aztf-resource-implementation"] }
 }

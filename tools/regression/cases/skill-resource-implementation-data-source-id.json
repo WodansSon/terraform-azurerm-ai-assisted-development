@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-data-source-id",
+  "title": "Publish typed lookup IDs for selected children, parent-scoped results and existing queries",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Successful typed lookups share a list endpoint but promise different results.",
+    "whyItMattered": "Using the request ID for every caller hides the selected child. Encoding alone loses state.",
+    "genericCondition": "Choose the ID from the promised result and preserve it across equivalent reads."
+  },
+  "sanitized": true,
+  "description": "Complete the successful returns of four typed lookups. The first selects one named child from a parent list and has its canonical childID. The second lists zero or more names under parentID. The third returns the parent's single setting, identified by parentID. The fourth is a typed conversion whose shared writer already sets query:west:active from the same validated scope and key and encodes the model. Equivalent requests can return rows in any order. All requests, mapping and error paths are complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/data_source.go", "internal/services/example/resources/names/data_source.go", "internal/services/example/resources/setting/data_source.go", "internal/services/example/resources/query/data_source.go"] },
+  "expectedRules": ["IMPL-SCHEMA-006", "IMPL-SCHEMA-006C"],
+  "mustCatch": [
+    { "key": "selected-child", "severity": "high", "description": "Set the selected childID, not the list request's parentID, and propagate the encoding result." },
+    { "key": "shared-parent", "severity": "high", "description": "Write parentID for the setting and collection, including the empty collection, before returning the encoding result." },
+    { "key": "existing-query", "severity": "high", "description": "Retain the delegated query ID and encoding across the conversion regardless of row order." }
+  ],
+  "mustNotFlag": [
+    { "key": "invented-identity", "description": "Do not add unique suffixes, a second setter, managed identity or a synthetic ARM path." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["SetID(childID)", "SetID(parentID)", "query:west:active", "Skill used: aztf-resource-implementation"] }
+}

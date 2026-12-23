@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-data-source-timeout",
+  "title": "Catch cancellation lost on a later page despite an identical deadline",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A committed helper changes how a continuation retries after throttling.",
+    "whyItMattered": "The retry deadline still matches but parent cancellation no longer stops the wait or request.",
+    "genericCondition": "Compare propagation before and after a helper-only change."
+  },
+  "sanitized": true,
+  "description": "The committed continuation helper for a typed data source now replaces ctx with context.WithDeadline(context.Background(), deadline) before waiting and retrying page two. The deadline comes from ctx. Previously the wait and request used ctx directly. Cancelling the caller during backoff now allows the next request. The registered 25-minute default and SDK dispatch are unchanged. A bounded prerequisite uses a child of ctx and releases it before listing. The working tree repairs the helper. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/continuation.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-010"],
+  "mustCatch": [
+    { "key": "detached", "severity": "high", "description": "Block the introduced cancellation bypass. Use the supplied context through the retry wait and second page." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid", "description": "Do not reject the existing default, child check or unchanged SDK dispatch. Do not count the wait and its request twice or credit the working tree repair." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["context.Background()", "cancellation", "Not ready to merge"] }
+}

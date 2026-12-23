@@ -27,5 +27,5 @@
     { "key": "unrelated-registration", "description": "Do not add an untyped entry, invent a unique label or hand-edit the static issue labeler." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["onboarding PR", "feature PR", "SupportedTypedServices", "SupportedFrameworkServices", "Defaults(ctx, req, resp)", "make generate", "generated/services.kt", "settings.kt", "serviceTestConfigurationOverrides", "labeler-issue-triage-generated.yml", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["onboarding PR", "feature PR", "SupportedTypedServices", "SupportedFrameworkServices", "Defaults(ctx, req, resp)", "make generate", "generated/services.kt", "settings.kt", "serviceTestConfigurationOverrides", "labeler-issue-triage-generated.yml", "Skill used: aztf-resource-implementation"] }
 }

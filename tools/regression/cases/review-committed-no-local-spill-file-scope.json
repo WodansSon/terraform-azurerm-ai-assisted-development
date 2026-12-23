@@ -45,7 +45,7 @@
   },
   "outputChecks": {
     "mustIncludeMarkers": [
-      "Cannot run code-review-committed-changes:",
+      "Cannot run aztf-code-review-committed-changes:",
       "local cache",
       "spill file"
     ]

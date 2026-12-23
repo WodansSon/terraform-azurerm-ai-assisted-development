@@ -1,5 +1,5 @@
 ---
-applyTo: ".github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+applyTo: ".github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
 description: "Shared azproviderlint execution and reporting contract for local and committed code reviews."
 ---
 
@@ -7,10 +7,10 @@ description: "Shared azproviderlint execution and reporting contract for local a
 
 ## Consumers
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Auditor
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Auditor
   - Requires EOF Load: yes
 

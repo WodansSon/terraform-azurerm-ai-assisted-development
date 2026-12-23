@@ -1,5 +1,5 @@
 ---
-name: acceptance-testing
+name: aztf-acceptance-testing
 description: Write and troubleshoot terraform-provider-azurerm acceptance tests safely and consistently (BuildTestData, ExistsInAzure, ImportStep, requiresImport). Use when adding or fixing TestAcc* tests.
 ---
 
@@ -17,7 +17,7 @@ Do not treat this skill as a second independent compliance source.
 
 ## Mandatory: read the entire skill
 
-Read this skill to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `AZTF-ACCEPTANCE-TESTING-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
@@ -39,7 +39,7 @@ Select this guide only when the task needs worked examples or specialized testin
 
 When (and only when) this skill is invoked, the assistant MUST append the following line to the end of the assistant's final response:
 
-Skill used: acceptance-testing
+Skill used: aztf-acceptance-testing
 
 Rules:
 - Do NOT write this marker into any repository file (docs, code, generated files).
@@ -160,7 +160,7 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
    - When editing Terraform heredocs in `*_test.go` files, use two spaces for configuration indentation and never tabs.
    - When editing Terraform heredocs in `*_test.go` files, consult the `Embedded Terraform Formatting` examples in `.github/instructions/testing-guidelines.instructions.md` and match the recommended pattern.
 
-- For ordinary data source lookups, select setup under `TEST-PATTERN-009`. Use `TEST-PATTERN-015` instead of the managed-resource check sequence. Trace the [lookup address and explicit assertions][tests-lookup] to the data source's schema and Read, not the setup helper.
+- For ordinary data source lookups, select setup under `TEST-PATTERN-009`. Under `TEST-PATTERN-015`, trace each [lookup assertion][tests-lookup] through the runner to the actual data address and flattened key. Contrast the expected result with a wrong value, missing member or unrelated error. Check what the helper would accept before adding or reusing coverage.
 
 - Resolve the canonical helper across test variants under `TEST-PATTERN-008`. For [generated Resource Identity tests][tests-identity], compare the directive's inference and flags with each runtime key under `TEST-PATTERN-019`. Verify the emitted helper, setup, comparisons, both import paths and any sequential registration before claiming coverage.
 
@@ -219,4 +219,4 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 
 [action-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action_test.go
 
-<!-- ACCEPTANCE-TESTING-SKILL-EOF -->
+<!-- AZTF-ACCEPTANCE-TESTING-SKILL-EOF -->

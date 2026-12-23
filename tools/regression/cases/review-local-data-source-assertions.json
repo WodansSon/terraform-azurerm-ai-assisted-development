@@ -1,0 +1,26 @@
+{
+  "id": "review-local-data-source-assertions",
+  "title": "Reject a count-only membership regression while crediting an equivalent helper",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A test-only edit removes checks for the returned names.",
+    "whyItMattered": "An unrelated member can replace the intended one without changing the count.",
+    "genericCondition": "Determine what all effective assertions prove, not how many checks are visible."
+  },
+  "sanitized": true,
+  "description": "A staged lookup test change removes the only checks for blue and red from a filter regression. The unordered result must contain those two names. The remaining data address checks are names.# HasValue(\"2\") and the echoed filter. The same setup can return blue and green if the filter is ignored. A separate unstaged helper adds the data. prefix before checking another lookup's exact normalized location and generated revision presence. A third case explicitly tests only cardinality with an exact count. No implementation diff. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/items/data_source_test.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-TEST-001", "TEST-PATTERN-015"],
+  "mustCatch": [
+    { "key": "membership", "severity": "high", "description": "Block the lost membership coverage. The wrong pair passes both remaining checks. Restore order-independent member verification." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid", "description": "Do not flag the helper-built data address, generated revision presence or count-only cardinality case. Do not infer a Read bug." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["blue", "green", "Not ready to merge"] }
+}

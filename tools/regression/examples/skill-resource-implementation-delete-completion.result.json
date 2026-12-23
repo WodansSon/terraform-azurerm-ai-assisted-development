@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: for Item check client.DeleteThenPoll(ctx, *id, opts) before custompollers.NewEventualConsistencyPoller(2, get, custompollers.DefaultDeletionEventualConsistencyPollerOptions()). Return the GET response and error from get and check poller.PollUntilDone(ctx). For Binding check client.Delete(ctx, *id, opts) before result.Poller.PollUntilDone(ctx). Return each failure with context and the ID intact.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: for Item check client.DeleteThenPoll(ctx, *id, opts) before custompollers.NewEventualConsistencyPoller(2, get, custompollers.DefaultDeletionEventualConsistencyPollerOptions()). Return the GET response and error from get and check poller.PollUntilDone(ctx). For Binding check client.Delete(ctx, *id, opts) before result.Poller.PollUntilDone(ctx). Return each failure with context and the ID intact.\nSkill used: aztf-resource-implementation"
 }

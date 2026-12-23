@@ -98,15 +98,15 @@ The repository now includes:
 - One adjudicated docs-review example that pairs a scored result with a sample review Markdown output
 - One adjudicated committed-review example that pairs a scored result with a sample review Markdown output
 
-The current direct target-skill scope for the harness is:
+The harness keeps its existing `task` IDs for filtering cases and comparing historical results. Use the `aztf-` prefix when invoking the corresponding skill or checking its verification footer. The direct tasks are:
 
 - `docs-writer`
 - `resource-implementation`
 - `acceptance-testing`
 
-For the `/draft-pr-description` task, the harness records coverage of the routed `pr-description` skill when the output contains `Skill used: pr-description`.
+For the `/aztf-draft-pr-description` task, the harness records coverage of the routed `pr-description` skill when the output contains `Skill used: pr-description`.
 
-The repo-only `ai-toolkit-maintenance` skill is intentionally excluded from this benchmark surface.
+The repo-only `aztf-maintainer-toolkit` skill is intentionally excluded from this benchmark surface.
 
 ## Starter Commands
 
@@ -279,7 +279,7 @@ pwsh -NoProfile -File ./tools/regression/run-regression-suite.ps1 -Task docs-wri
 `run-regression-suite.ps1` now emits two coverage sections:
 
 - `Direct skill task coverage` tracks cases whose top-level `task` is a direct skill task such as `docs-writer`, `resource-implementation`, or `acceptance-testing`.
-- `Routed and companion skill coverage` tracks skills that are exercised indirectly through benchmark markers, for example `Skill used: review-coordinator` or `Skill used: custom-poller-migration`, even when the case task itself is a broader review or implementation flow.
+- `Routed and companion skill coverage` tracks skills that are exercised indirectly through benchmark markers, for example `Skill used: review-coordinator` or `Skill used: aztf-custom-poller-migration`, even when the case task itself is a broader review or implementation flow.
 
 That split matters because many newer workflow skills are not invoked as top-level case tasks. They are validated through routed review cases, moderated outputs, or companion-skill markers instead.
 

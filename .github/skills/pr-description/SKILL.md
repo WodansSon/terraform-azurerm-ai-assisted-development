@@ -8,7 +8,7 @@ user-invocable: false
 
 ## Scope
 
-Use this skill only when routed by `.github/skills/draft-pr-description/SKILL.md` inside `terraform-provider-azurerm` or a fork with the same repository name and expected structure.
+Use this skill only when routed by `.github/skills/aztf-draft-pr-description/SKILL.md` inside `terraform-provider-azurerm` or a fork with the same repository name and expected structure.
 
 This skill turns one compact local evidence set into one draft. It does not perform repository discovery, GitHub searches, network refreshes, policy reloads, tests, or final presentation.
 
@@ -17,7 +17,7 @@ This skill turns one compact local evidence set into one draft. It does not perf
 - Read this skill to EOF and verify `PRDESC-SKILL-EOF` as the final marker. Return an incomplete preflight to the entry point on any partial read or incorrect final HTML comment.
 - Read `.github/instructions/pr-description-compliance-contract.instructions.md` to EOF and verify `PRDESC-CONTRACT-EOF`. Reuse the entry point's verified reads from this invocation.
 - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
-- Use only evidence collected by this invocation of `/draft-pr-description`.
+- Use only evidence collected by this invocation of `/aztf-draft-pr-description`.
 - Apply relevant `PRDESC-*` rules from the contract.
 
 ## Input handoff

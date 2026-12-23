@@ -23,5 +23,5 @@
     { "key": "invented-restriction", "description": "Do not force the parent or link into A, reject the accepted child or use the link as managed identity." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["ParseChildID", "Get(ctx, *id)", "id.SubscriptionId", "ParseLinkedIDInsensitively", "metadata.Encode", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["ParseChildID", "Get(ctx, *id)", "id.SubscriptionId", "ParseLinkedIDInsensitively", "metadata.Encode", "Skill used: aztf-resource-implementation"] }
 }

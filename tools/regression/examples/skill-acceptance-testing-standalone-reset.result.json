@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: check existence, save the parent ID, verify Custom with explicit 60 days and Premium in Azure, then import. Apply without the settings resource. Verify its address is absent from post-apply state and the same parent ID remains. Use CheckWithClientForResource on that parent before teardown. Require a complete GET of the same built-in object showing Standard, 30 days with the inherited flag set and Premium unchanged.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: check existence, save the parent ID, verify Custom with explicit 60 days and Premium in Azure, then import. Apply without the settings resource. Verify its address is absent from post-apply state and the same parent ID remains. Use CheckWithClientForResource on that parent before teardown. Require a complete GET of the same built-in object showing Standard, 30 days with the inherited flag set and Premium unchanged.\nSkill used: aztf-acceptance-testing"
 }

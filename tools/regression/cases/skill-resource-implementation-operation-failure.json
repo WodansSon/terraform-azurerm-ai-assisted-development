@@ -23,5 +23,5 @@
     { "key": "parser-or-expiry", "description": "Do not repeat the parser message, call an expired wait an internal failure or recommend replaying an accepted write." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["dev_overrides", "internal-error", "waiting", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["dev_overrides", "internal-error", "waiting", "Skill used: aztf-resource-implementation"] }
 }

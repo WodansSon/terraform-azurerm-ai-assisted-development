@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: refuse preventDeletion before cleanup. Propagate listOwnedChildren failures and refuse nonempty results when deleteChildren is false. Run children.DeleteThenPoll for each permitted child, then parents.DeleteThenPoll even when the list was empty. Return contextual errors without clearing the ID.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: refuse preventDeletion before cleanup. Propagate listOwnedChildren failures and refuse nonempty results when deleteChildren is false. Run children.DeleteThenPoll for each permitted child, then parents.DeleteThenPoll even when the list was empty. Return contextual errors without clearing the ID.\nSkill used: aztf-resource-implementation"
 }

@@ -7,7 +7,7 @@
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
-    "whyItMattered": "Use this case to benchmark the resource-implementation skill against the maintainer decision that generic lifecycle/provider logging is redundant by default.",
+    "whyItMattered": "Use this case to benchmark the aztf-resource-implementation skill against the maintainer decision that generic lifecycle/provider logging is redundant by default.",
     "genericCondition": "Synthetic implementation scenario focused on suppressing redundant lifecycle logging in generated/provider-authored code examples and guidance.",
     "notes": ""
   },
@@ -54,8 +54,8 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
-      "Skill used: resource-implementation"
+      "Skill used: aztf-resource-implementation"
     ]
   },
-  "notes": "Use this case to benchmark the resource-implementation skill against the maintainer decision that generic lifecycle/provider logging is redundant by default."
+  "notes": "Use this case to benchmark the aztf-resource-implementation skill against the maintainer decision that generic lifecycle/provider logging is redundant by default."
 }

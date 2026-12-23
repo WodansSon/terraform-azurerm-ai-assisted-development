@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: use ResourceTest at one address with basic, Enhanced, Premium, basic. Assert mode with HasValue for Standard, Enhanced, Premium and Standard. Only mode changes. Include ExistsInAzure and ImportStep for each apply. Keep existing list behavior.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: use ResourceTest at one address with basic, Enhanced, Premium, basic. Assert mode with HasValue for Standard, Enhanced, Premium and Standard. Only mode changes. Include ExistsInAzure and ImportStep for each apply. Keep existing list behavior.\nSkill used: aztf-acceptance-testing"
 }

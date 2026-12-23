@@ -23,5 +23,5 @@
     { "key": "no-waiver", "description": "Do not add a Terraform field to the parent, treat any member as proof of blue, exempt the binding just because it is an association or run Azure tests." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["blue", "Exists", "preservation", "Update", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["blue", "Exists", "preservation", "Update", "Skill used: aztf-acceptance-testing"] }
 }

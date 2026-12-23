@@ -9,13 +9,13 @@ For unit and acceptance tests under `internal/**/*_test.go`, consult and follow 
 
 - `.github/instructions/testing-compliance-contract.instructions.md`
 
-For unit-test decisions, use `TEST-WF-006` and `TEST-PATTERN-005`. For acceptance tests, also follow `.github/skills/acceptance-testing/SKILL.md` even if the user does not explicitly request it. The contract owns the rules; the skill applies them.
+For unit-test decisions, use `TEST-WF-006` and `TEST-PATTERN-005`. For acceptance tests, also follow `.github/skills/aztf-acceptance-testing/SKILL.md` even if the user does not explicitly request it. The contract owns the rules; the skill applies them.
 
 ## Verification marker (assistant response only)
 
-Only when the acceptance-testing skill is used, the assistant's final response must include this line:
+Only when the aztf-acceptance-testing skill is used, the assistant's final response must include this line:
 
-Skill used: acceptance-testing
+Skill used: aztf-acceptance-testing
 
 Rules:
 - Do not write this marker into repository files.

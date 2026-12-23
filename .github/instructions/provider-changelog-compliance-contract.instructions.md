@@ -9,13 +9,13 @@ These rules apply to AzureRM revisions that use file-based changelogs. They do n
 
 ## Consumers
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Auditor of local changes
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Auditor of committed changes
   - Requires EOF Load: yes
-- Consumer: `.github/skills/draft-pr-description/SKILL.md`
+- Consumer: `.github/skills/aztf-draft-pr-description/SKILL.md`
   - Role: Drafter reporting file status, not validating entry contents
   - Requires EOF Load: yes
 

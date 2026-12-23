@@ -1,5 +1,5 @@
 ---
-applyTo: ".github/skills/review-skeptic/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+applyTo: ".github/skills/review-skeptic/SKILL.md,.github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
 description: "Skeptic adversarial pass compliance contract (single source of truth) used by the review-skeptic skill as a workflow-governed intermediate pass to surface additional evidence-backed findings before review output is frozen."
 ---
 
@@ -11,14 +11,14 @@ This file is the single source of truth for the skeptic adversarial review techn
 
 - Consumer: `.github/skills/review-skeptic/SKILL.md`
   - Role: Skeptic
-  - Command: `review-skeptic` skill, invocable as a governed workflow pass during `/code-review-local-changes` and `/code-review-committed-changes`, not as an independent final-output review stage
+  - Command: `review-skeptic` skill, invocable as a governed workflow pass during `/aztf-code-review-local-changes` and `/aztf-code-review-committed-changes`, not as an independent final-output review stage
   - Requires EOF Load: yes
   - Goal: surface additional evidence-backed findings the primary audit may have missed, then pass them into the workflow's moderation path before output is frozen.
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
 

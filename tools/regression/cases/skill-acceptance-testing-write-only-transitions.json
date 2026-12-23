@@ -25,5 +25,5 @@
     { "key": "secret-state", "description": "Do not compare a write-only password in state or skip ordinary import verification." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["acceptance.ParallelTest", "1.11", "ResourceActionUpdate", "password_wo_version", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["acceptance.ParallelTest", "1.11", "ResourceActionUpdate", "password_wo_version", "Skill used: aztf-acceptance-testing"] }
 }

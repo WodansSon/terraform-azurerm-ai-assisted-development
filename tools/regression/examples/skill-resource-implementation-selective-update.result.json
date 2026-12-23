@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep conflict protection in Create. In Update use the saved ID and gate the settings operation with HasChanges(\"owner\", \"size\"). Check the GET error and model. Use separate HasChange checks to assign owner and expandSize(model.Size) before CreateOrUpdateThenPoll. This retains latest when only size changes and handles both changes together. Continue to the other operation.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: keep conflict protection in Create. In Update use the saved ID and gate the settings operation with HasChanges(\"owner\", \"size\"). Check the GET error and model. Use separate HasChange checks to assign owner and expandSize(model.Size) before CreateOrUpdateThenPoll. This retains latest when only size changes and handles both changes together. Continue to the other operation.\nSkill used: aztf-resource-implementation"
 }

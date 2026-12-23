@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: basic uses name and settings.inline only. Keep requiresImport for duplicate creation. In complete, use settings.zone_id instead, with description and tags. Use ApplyStep and ImportStep for both successful scenarios. Only zone cases call r.preCheck(t) before setup; t.Skip if ARM_TEST_DATA_RESOURCE_GROUP or ARM_TEST_DNS_ZONE is absent. No in-place update for replacement-only inputs. Ask which premium combination works before writing that case. No execution.\nSkill used: acceptance-testing"
+  "notes": "Synthetic expectation: basic uses name and settings.inline only. Keep requiresImport for duplicate creation. In complete, use settings.zone_id instead, with description and tags. Use ApplyStep and ImportStep for both successful scenarios. Only zone cases call r.preCheck(t) before setup; t.Skip if ARM_TEST_DATA_RESOURCE_GROUP or ARM_TEST_DNS_ZONE is absent. No in-place update for replacement-only inputs. Ask which premium combination works before writing that case. No execution.\nSkill used: aztf-acceptance-testing"
 }

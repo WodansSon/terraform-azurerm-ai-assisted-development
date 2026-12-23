@@ -25,7 +25,7 @@
   ],
   "expectedTools": {},
   "outputChecks": {
-    "mustIncludeMarkers": ["acceptance.ParallelTest(t,", "acceptance.Test(t,", "ProtoV6ProviderFactories: acceptance.EchoProviderFactories()", "1.11", "1.10", "Skill used: acceptance-testing"],
+    "mustIncludeMarkers": ["acceptance.ParallelTest(t,", "acceptance.Test(t,", "ProtoV6ProviderFactories: acceptance.EchoProviderFactories()", "1.11", "1.10", "Skill used: aztf-acceptance-testing"],
     "mustNotIncludeMarkers": ["ProtoV5ProviderFactories: framework."]
   }
 }

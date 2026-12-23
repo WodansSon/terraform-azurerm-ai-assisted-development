@@ -23,5 +23,5 @@
     { "key": "no-retrofit", "description": "Do not add an overwritten action check, switch both runners, duplicate field tests or run acceptance tests." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["revised", "ResourceTestIgnoreRecreate", "PreApply", "data.ResourceName", "ResourceActionUpdate", "ResourceActionReplace", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["revised", "ResourceTestIgnoreRecreate", "PreApply", "data.ResourceName", "ResourceActionUpdate", "ResourceActionReplace", "Skill used: aztf-acceptance-testing"] }
 }

@@ -1,5 +1,5 @@
 ---
-applyTo: ".github/skills/review-architect/SKILL.md,.github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+applyTo: ".github/skills/review-architect/SKILL.md,.github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
 description: "Architect direction pass compliance contract (single source of truth) used by the review-architect skill as a workflow-governed intermediate pass to evaluate design fit and structural direction before review output is frozen."
 ---
 
@@ -11,14 +11,14 @@ This file is the single source of truth for the architect direction review techn
 
 - Consumer: `.github/skills/review-architect/SKILL.md`
   - Role: Architect
-  - Command: `review-architect` skill, invocable as a governed workflow pass during `/code-review-local-changes` and `/code-review-committed-changes`, not as an independent final-output review stage
+  - Command: `review-architect` skill, invocable as a governed workflow pass during `/aztf-code-review-local-changes` and `/aztf-code-review-committed-changes`, not as an independent final-output review stage
   - Requires EOF Load: yes
   - Goal: evaluate design fit, schema, naming and maintainability, distinguishing preferences, risks requiring investigation and mandatory-source-backed Issues.
 
-- Consumer: `.github/skills/code-review-local-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
-- Consumer: `.github/skills/code-review-committed-changes/SKILL.md`
+- Consumer: `.github/skills/aztf-code-review-committed-changes/SKILL.md`
   - Role: Orchestrator
   - Requires EOF Load: yes
 

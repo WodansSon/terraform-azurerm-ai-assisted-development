@@ -36,16 +36,16 @@ Practical split:
 
 <a id="optional-ai-docs-review"></a>
 
-To audit the active docs page for standards and schema parity, run <a href="../skills/code-review-docs/SKILL.md"><code>/code-review-docs</code></a>.
+To audit the active docs page for standards and schema parity, run <a href="../skills/aztf-code-review-docs/SKILL.md"><code>/aztf-code-review-docs</code></a>.
 
 This audit is optional and user-invoked (no CI enforcement).
 
 Workflow note:
 
-- the `docs-writer` skill owns the normal docs-writing workflow
-- the `code-review-docs` entry-point skill handles explicitly requested formal audits
+- the `aztf-docs-writer` skill owns the normal docs-writing workflow
+- the `aztf-code-review-docs` entry-point skill handles explicitly requested formal audits
 
-## AI docs checks (migrated from docs-writer skill)
+## AI docs checks (migrated from aztf-docs-writer skill)
 
 <a id="ai-docs-checks"></a>
 
@@ -68,7 +68,7 @@ Use this file for companion guidance:
 - AzureRM-specific documentation heuristics
 - illustrative templates and snippets
 
-Use the `docs-writer` skill for workflow behavior such as preflight, note-categorization discipline, and post-edit validation.
+Use the `aztf-docs-writer` skill for workflow behavior such as preflight, note-categorization discipline, and post-edit validation.
 
 Practical authoring reminders:
 - Preserve the resource vs data source vs list-resource vs ephemeral-resource vs function distinction in tone and examples.
@@ -321,7 +321,7 @@ After editing a docs page, re-check:
 - Examples match the [page type][docs-examples], use the [appropriate fences][docs-format], and contain no hard-coded secrets
 - Import example ID shape matches importer/parser evidence
 
-The docs contract defines the pass/fail criteria; run `/code-review-docs` to apply them.
+The docs contract defines the pass/fail criteria; run `/aztf-code-review-docs` to apply them.
 
 ### Secrets in examples (mandatory)
 
@@ -366,10 +366,10 @@ The version is an ordinary argument. An ordinary sensitive input can persist in 
 
 After writing or updating a page, run a standards + schema parity pass.
 
-- For a deterministic audit procedure + output format, use `.github/skills/code-review-docs/SKILL.md`.
+- For a deterministic audit procedure + output format, use `.github/skills/aztf-code-review-docs/SKILL.md`.
 - If you cannot locate the schema under `internal/**` in the target repo, state that explicitly and perform a docs-standards-only review.
 
-The `docs-writer` skill owns the normal post-edit workflow; this section is the pointer to the dedicated auditor, not a second workflow authority.
+The `aztf-docs-writer` skill owns the normal post-edit workflow; this section is the pointer to the dedicated auditor, not a second workflow authority.
 
 ### Quick audit checklist (high-signal)
 
@@ -390,7 +390,7 @@ Companion reminders:
 
 <a id="ai-docs-post-edit"></a>
 
-The `docs-writer` skill owns the mandatory post-edit workflow for ordinary docs-writing tasks.
+The `aztf-docs-writer` skill owns the mandatory post-edit workflow for ordinary docs-writing tasks.
 
 Use this section as a companion reminder for the high-signal re-check areas:
 
@@ -399,7 +399,7 @@ Use this section as a companion reminder for the high-signal re-check areas:
 - examples, including fences, secrets, self-contained references, and implementation-backed values
 - import ID shape from implementation evidence when applicable
 
-When a deterministic audit is explicitly needed, use `.github/skills/code-review-docs/SKILL.md`.
+When a deterministic audit is explicitly needed, use `.github/skills/aztf-code-review-docs/SKILL.md`.
 
 The contract remains the source of truth for what constitutes an Issue.
 
@@ -450,7 +450,7 @@ Start with the registered object and schema path (`DOCS-EVID-002`). Follow the v
 
 ## **CRITICAL: PRE-IMPLEMENTATION REQUIREMENTS**
 
-The `docs-writer` skill owns the pre-edit documentation workflow.
+The `aztf-docs-writer` skill owns the pre-edit documentation workflow.
 
 Before documentation changes:
 

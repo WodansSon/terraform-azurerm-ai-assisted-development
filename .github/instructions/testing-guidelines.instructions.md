@@ -11,7 +11,7 @@ This guide is a companion to the [testing contract](./testing-compliance-contrac
 When selected, read this guide to EOF and verify `TESTING-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for testing patterns and Azure-specific testing heuristics.
-Use the `acceptance-testing` skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
+Use the `aztf-acceptance-testing` skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
 If this guide conflicts with the testing contract, follow the testing contract and update this guide to re-align.
 
 
@@ -994,7 +994,7 @@ resource "azurerm_binding" "duplicate" {
 
 ### Data source lookup and state
 
-The managed resource supplies the test data. The data source is the object being checked (`TEST-PATTERN-009` and `TEST-PATTERN-015`). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label.
+The managed resource supplies the test data. The data source is the object being checked (`TEST-PATTERN-009` and `TEST-PATTERN-015`). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label. An existing helper that adds `data.` before the assertion already checks the right address.
 
 Suppose `complete(data)` configures the primary location and one endpoint named `primary`. This read-only lookup normalizes the location and returns `endpoints` as a list of objects. Checking that the backing resource exists would not detect a missing endpoint in the lookup result. The test uses only explicit state assertions.
 
@@ -1036,6 +1036,52 @@ data "azurerm_{{DATA_SOURCE_SLUG}}" "test" {
 - Keep `complete(data)` inline when it supplies the endpoint. A lookup that only needs the name can use `basic(data)` if the fuller setup adds unrelated dependencies.
 - Here `location.Normalize` converts `West US` to `westus`. If Read preserves the input, expect that value instead. `Key("location").Exists()` checks for a nonempty value, not the correct location.
 - Index `0` is predictable because this list has one element. For an unordered collection, check membership rather than position. For a map, use the exact key and casing written to state.
+
+**Which wrong result would fail?** Suppose the lookup selects one child. The setup resource `azurerm_child.test` has a known ID and mode `Premium`. The service generates a nonempty `revision` whose value cannot be predicted.
+
+```go
+lookup := check.That(data.ResourceName)
+child := check.That("azurerm_child.test")
+checkResult := acceptance.ComposeTestCheckFunc(
+	lookup.Key("id").MatchesOtherKey(child.Key("id")),
+	lookup.Key("mode").HasValue("Premium"),
+	lookup.Key("revision").Exists(),
+)
+```
+
+Use `Check: checkResult` on the lookup step. An echoed `name` and a nonempty ID could both pass for a namesake in another parent. Comparing IDs works here because the child is the result. It would be wrong for a collection identified by its parent. If both sides of a comparison can omit `revision`, equality alone can pass with neither populated.
+
+**Unordered members.** Another lookup returns exactly `blue` and `red` in `names`. Its state contains no sensitive values. Here `resource` is `github.com/hashicorp/terraform-plugin-testing/helper/resource`. Its wildcard helper can print state on failure.
+
+```go
+checkNames := acceptance.ComposeTestCheckFunc(
+	check.That(data.ResourceName).Key("names.#").HasValue("2"),
+	resource.TestCheckTypeSetElemAttr(data.ResourceName, "names.*", "blue"),
+	resource.TestCheckTypeSetElemAttr(data.ResourceName, "names.*", "red"),
+)
+```
+
+The count alone proves cardinality, but `blue` and `green` would also pass. Both membership checks accept reversed order. `Exists()` on the count accepts `"0"` and cannot prove a nonempty result.
+
+**Empty list.** `Key("names.#").HasValue("0")` accepts an elided count. Verify the schema path because even a typo such as `name.#` could pass. When the lookup promises `[]` rather than `null` and the distinction survives into Terraform state, check the list itself on the successful step:
+
+```go
+empty := acceptance.TestStep{
+	Config: r.noMatches(data),
+	ConfigStateChecks: []statecheck.StateCheck{
+		statecheck.ExpectKnownValue(data.ResourceName, tfjsonpath.New("names"), knownvalue.ListSizeExact(0)),
+	},
+}
+```
+
+**Expected failure.** Here `r.ambiguous(data)` creates two distinct children with the same display name and queries that name without a unique selector. Match the diagnostic from the [single-result lookup][impl-data-source-selection], not just any error:
+
+```go
+step := acceptance.TestStep{
+	Config:      r.ambiguous(data),
+	ExpectError: regexp.MustCompile("multiple children match `display_name`"),
+}
+```
 
 ---
 
@@ -1346,7 +1392,7 @@ Here the original object alone stores `data.RandomString` as a recovery marker. 
 
 ## Related Specialized Guidance
 
-Use the `acceptance-testing` skill for:
+Use the `aztf-acceptance-testing` skill for:
 
 - acceptance-test execution workflow
 - environment prerequisites and narrow rerun commands
@@ -1368,6 +1414,7 @@ Other specialized references:
 ---
 
 [azure-diff]: ./azure-patterns.instructions.md#azure-diff
+[impl-data-source-selection]: ./implementation-guide.instructions.md#impl-data-source-selection
 [impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
 [impl-variants]: ./implementation-guide.instructions.md#impl-variants
 [schema-helpers]: ./schema-patterns.instructions.md#schema-helpers

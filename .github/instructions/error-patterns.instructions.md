@@ -427,7 +427,7 @@ properties.FeatureEnabled = enabled
 
 - **Retrying a request** sends it again. Check the SDK client's existing retry policy and whether that specific operation can safely be repeated. A timeout does not prove that a write failed to reach Azure. Do not wrap a whole CRUD operation in a second retry loop based on error text.
 - **Polling an accepted operation** checks its status or reads the object; it does not resubmit the write. Use the operation context and the service's completion criteria. For example, a not-found response during a documented post-create replication delay may mean “not visible yet”; the same response during a normal managed resource Read has a different meaning.
-- **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`custom-poller-migration`](../skills/custom-poller-migration/SKILL.md) under `IMPL-WF-001A`.
+- **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`aztf-custom-poller-migration`](../skills/aztf-custom-poller-migration/SKILL.md) under `IMPL-WF-001A`.
 
 ## Related Implementation Guidance (On-Demand)
 

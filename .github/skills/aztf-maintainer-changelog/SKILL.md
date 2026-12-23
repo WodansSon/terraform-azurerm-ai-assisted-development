@@ -1,5 +1,5 @@
 ---
-name: changelog-maintenance
+name: aztf-maintainer-changelog
 description: Validate this toolkit's pending LoggyPad entries against branch changes without editing them, write or preview notes, or assist with an explicitly requested release cut. Not for provider changelogs.
 ---
 
@@ -7,11 +7,11 @@ description: Validate this toolkit's pending LoggyPad entries against branch cha
 
 ## Scope and preflight
 
-Read this skill to EOF and verify `CHANGELOG-MAINTENANCE-SKILL-EOF` as the final marker. Stop if a required read is incomplete or its marker is incorrect.
+Read this skill to EOF and verify `AZTF-MAINTAINER-CHANGELOG-SKILL-EOF` as the final marker. Stop if a required read is incomplete or its marker is incorrect.
 
 - In the toolkit source root (alongside `installer/file-manifest.config`), read `AGENTS.md` to EOF and verify `AGENTS-EOF`. Never substitute a provider checkout's instructions.
 - This skill and LoggyPad are repo-only. Do not install them or use them for AzureRM's HCL entries.
-- Review the [contributor workflow][changelog-workflow]. For `/changelog-maintenance validate` or a request to check notes without editing, use only the read-only workflow below. Keep authoring and release preparation separate.
+- Review the [contributor workflow][changelog-workflow]. For `/aztf-maintainer-changelog validate` or a request to check notes without editing, use only the read-only workflow below. Keep authoring and release preparation separate.
 - Use `pwsh -File ./tools/LoggyPad.ps1 -Types` for the configured sections, groups and tags. Do not maintain a separate taxonomy here.
 
 <a name="changelog-validation"></a>
@@ -57,9 +57,9 @@ For edits, summarize the audience and chosen tags, whether pending notes or rele
 
 When this skill is used, end the response with the following line. Never add it to a repository deliverable or progress update.
 
-Skill used: changelog-maintenance
+Skill used: aztf-maintainer-changelog
 
 [changelog-layout]: ../../../CONTRIBUTING.md#changelog-layout
 [changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
 
-<!-- CHANGELOG-MAINTENANCE-SKILL-EOF -->
+<!-- AZTF-MAINTAINER-CHANGELOG-SKILL-EOF -->

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: return immediately on metadata.Decode(&model) failure in Update. For a tier change compare the previous tier from GetChange with model.Tier, check only Basic to Premium and propagate failure before assigning model.Tier. Independently apply pointer.To(model.Enabled) even for false and expand the raw identity list on its own change. Return expansion errors before PUT and preserve unchanged GET fields.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: return immediately on metadata.Decode(&model) failure in Update. For a tier change compare the previous tier from GetChange with model.Tier, check only Basic to Premium and propagate failure before assigning model.Tier. Independently apply pointer.To(model.Enabled) even for false and expand the raw identity list on its own change. Return expansion errors before PUT and preserve unchanged GET fields.\nSkill used: aztf-resource-implementation"
 }

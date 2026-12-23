@@ -23,5 +23,5 @@
     { "key": "no-blanket-reset", "description": "Do not infer a clear from raw null during an unrelated Update or force a default at Create." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["SetNew", "Standard", "false", "[]", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["SetNew", "Standard", "false", "[]", "Skill used: aztf-resource-implementation"] }
 }

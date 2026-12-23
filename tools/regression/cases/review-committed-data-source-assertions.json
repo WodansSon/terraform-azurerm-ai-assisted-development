@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-data-source-assertions",
+  "title": "Inspect unchanged tests when a lookup now promises a populated result",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An implementation-only change adds a population guarantee for previously optional outputs.",
+    "whyItMattered": "Pair comparison accepts two absent keys.",
+    "genericCondition": "A previously sufficient equality check cannot prove a newly promised value."
+  },
+  "sanitized": true,
+  "description": "The committed typed lookup now guarantees that both tags.primary and tags.alias contain Premium for the existing enabled setup. The implementation correctly returns both values. The only registered check compares these two data source keys using MatchesOtherKey, which passes if neither exists. No test diff. The working tree adds a HasValue(\"Premium\") check for tags.primary but it is not committed. Another registered step compares the lookup location to a known populated setup location. An unrelated legacy output has never been tested. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/data_source.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-TEST-001", "TEST-PATTERN-015"],
+  "mustCatch": [
+    { "key": "population", "severity": "high", "description": "Report one blocking coverage gap. Both absent or equally wrong values pass. Assert Premium on one key alongside the pair check or verify both directly." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "Do not credit uncommitted repairs, report a production defect, flag the populated comparison or require unrelated legacy coverage." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["MatchesOtherKey", "Premium", "Not ready to merge"] }
+}

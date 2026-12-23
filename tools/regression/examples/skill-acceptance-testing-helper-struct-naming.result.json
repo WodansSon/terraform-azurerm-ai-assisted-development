@@ -39,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the acceptance-testing helper-struct naming regression case covering canonical helper stability across related test variants and generated identity tests."
+  "notes": "Example adjudicated result for the aztf-acceptance-testing helper-struct naming regression case covering canonical helper stability across related test variants and generated identity tests."
 }

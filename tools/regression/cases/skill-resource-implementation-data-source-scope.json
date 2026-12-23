@@ -24,5 +24,5 @@
     { "key": "scope-expansion", "description": "Do not add another override, force the scopes to match or require a managed import check." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["item_id", "parent_id", "NewChildID", "subscription_id", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["item_id", "parent_id", "NewChildID", "subscription_id", "Skill used: aztf-resource-implementation"] }
 }

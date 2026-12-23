@@ -23,5 +23,5 @@
     { "key": "wrong-layer", "description": "Do not require a Terraform SDK conversion, new aggregate field, version upgrade or migration of the unrelated data plane client." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["go-azure-sdk", "exampleclient.From(metadata.Client).ItemsClient", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["go-azure-sdk", "exampleclient.From(metadata.Client).ItemsClient", "Skill used: aztf-resource-implementation"] }
 }

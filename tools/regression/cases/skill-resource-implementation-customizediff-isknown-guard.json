@@ -72,7 +72,7 @@
     "mustIncludeMarkers": [
       "IMPL-SCHEMA-013",
       "IsKnown()",
-      "Skill used: resource-implementation"
+      "Skill used: aztf-resource-implementation"
     ]
   },
   "notes": "Use this as the adjudicated implementation-guidance case for raw `cty.Value` traversal in `CustomizeDiff` so the `IsKnown()` guard requirement stays benchmarked explicitly."

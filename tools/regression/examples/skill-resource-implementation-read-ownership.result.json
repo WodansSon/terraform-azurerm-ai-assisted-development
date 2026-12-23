@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: state := ItemModel{Name: id.ItemName, Tags: pointer.From(tags.Filter(model.Tags, \"system-link\")), Enabled: props.Enabled, Mode: props.Mode, Link: props.Link}. On refresh and import this excludes only the case-insensitive reserved key, includes owner, drops team, clears nil tags and preserves false and the effective mode. Return metadata.Encode(&state).\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: state := ItemModel{Name: id.ItemName, Tags: pointer.From(tags.Filter(model.Tags, \"system-link\")), Enabled: props.Enabled, Mode: props.Mode, Link: props.Link}. On refresh and import this excludes only the case-insensitive reserved key, includes owner, drops team, clears nil tags and preserves false and the effective mode. Return metadata.Encode(&state).\nSkill used: aztf-resource-implementation"
 }

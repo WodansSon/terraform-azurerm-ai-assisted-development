@@ -420,10 +420,10 @@ The installer sets up a complete AI development environment:
   - `api-evolution-patterns.instructions.md` - API versioning
 
 ### 🧠 Agent Skills
-- `.github/skills/` - Agent Skills for specialized Copilot workflows (invocable via slash commands like `/docs-writer`)
+- `.github/skills/` - Agent Skills for specialized Copilot workflows (invocable via slash commands like `/aztf-docs-writer`)
 
 > [!TIP]
-> The `docs-writer` skill supports a dry run/testing mode for docs scaffolding: when you ask for a test/dry run, it uses `-website-path website_scaffold_tmp` to avoid overwriting `website/docs/**`.
+> The `aztf-docs-writer` skill supports a dry run/testing mode for docs scaffolding: when you ask for a test/dry run, it uses `-website-path website_scaffold_tmp` to avoid overwriting `website/docs/**`.
 
 ### ⚙️ VS Code Configuration
 - `.vscode/settings.json` supplies only the instructions Copilot uses to generate commit messages. It does not configure VS Code's native Review Selection command. Use the review skills below for toolkit reviews.
@@ -434,31 +434,31 @@ The installer sets up a complete AI development environment:
 ## How to Use the Workflow Skills
 
 ### **In GitHub Copilot Chat:**
-Type the same slash commands in a Copilot chat. These four skills run only when explicitly invoked:
+Type `/aztf-` in Copilot Chat to find toolkit commands. These four skills run only when explicitly invoked:
 
 | Slash Command | Installed Skill (under `.github/skills/`) | Description |
 | --- | --- | --- |
-| `/code-review-local-changes` | `code-review-local-changes/SKILL.md` | Review your uncommitted changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
-| `/code-review-committed-changes` | `code-review-committed-changes/SKILL.md` | Review committed changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
-| `/code-review-docs` | `code-review-docs/SKILL.md` | Review a `website/docs/**` page for docs standards + schema parity (includes deterministic checks like `hcl` example fences, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource docs shape, function docs shape, import ID shape, and timeout readability) |
-| `/draft-pr-description` | `draft-pr-description/SKILL.md` | Suggest a title and return the checked-out AzureRM PR template with helper comments and evidence-backed boxes checked |
+| `/aztf-code-review-local-changes` | `aztf-code-review-local-changes/SKILL.md` | Review your uncommitted changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
+| `/aztf-code-review-committed-changes` | `aztf-code-review-committed-changes/SKILL.md` | Review committed changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
+| `/aztf-code-review-docs` | `aztf-code-review-docs/SKILL.md` | Review a `website/docs/**` page for docs standards + schema parity (includes deterministic checks like `hcl` example fences, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource docs shape, function docs shape, import ID shape, and timeout readability) |
+| `/aztf-draft-pr-description` | `aztf-draft-pr-description/SKILL.md` | Suggest a title and return the checked-out AzureRM PR template with helper comments and evidence-backed boxes checked |
 
 **Example Usage:**
 ```
-/code-review-local-changes
-/code-review-committed-changes
-/code-review-docs
-/draft-pr-description
+/aztf-code-review-local-changes
+/aztf-code-review-committed-changes
+/aztf-code-review-docs
+/aztf-draft-pr-description
 ```
 
 #### Workflow Examples
 
 | Skill | Purpose | Usage |
 | --- | --- | --- |
-| `code-review-local-changes/SKILL.md` | **Review uncommitted changes** with Terraform provider best practices | Use before committing to get expert feedback on your local changes; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
-| `code-review-committed-changes/SKILL.md` | **Review committed changes** for pull request feedback | Use to review git commits with detailed technical analysis; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
-| `code-review-docs/SKILL.md` | **Review a docs page** for required sections and schema parity | Open a file under `website/docs/**` and run to get patch-ready fixes (examples must use `hcl`, resource examples must be self-contained, data source examples must reflect existing-object lookups, list-resource pages must use list query examples and the correct list-resource doc shape, ephemeral-resource pages must use the `Ephemeral:` workflow, function pages must use the `Function:` workflow, include correct import IDs, and document readable timeouts) |
-| `draft-pr-description/SKILL.md` | **Annotate the current PR template** using branch evidence | Read the HTML comments as you write your own explanation and AI disclosure. Related issues are suggested only when supplied by you or referenced in branch commit messages. |
+| `aztf-code-review-local-changes/SKILL.md` | **Review uncommitted changes** with Terraform provider best practices | Use before committing to get expert feedback on your local changes; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
+| `aztf-code-review-committed-changes/SKILL.md` | **Review committed changes** for pull request feedback | Use to review git commits with detailed technical analysis; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
+| `aztf-code-review-docs/SKILL.md` | **Review a docs page** for required sections and schema parity | Open a file under `website/docs/**` and run to get patch-ready fixes (examples must use `hcl`, resource examples must be self-contained, data source examples must reflect existing-object lookups, list-resource pages must use list query examples and the correct list-resource doc shape, ephemeral-resource pages must use the `Ephemeral:` workflow, function pages must use the `Function:` workflow, include correct import IDs, and document readable timeouts) |
+| `aztf-draft-pr-description/SKILL.md` | **Annotate the current PR template** using branch evidence | Read the HTML comments as you write your own explanation and AI disclosure. Related issues are suggested only when supplied by you or referenced in branch commit messages. |
 
 ## 🎛️ Command Reference
 
@@ -724,11 +724,11 @@ graph TD
     F --> G
 ```
 
-## Upgrading from prompt files
+## Upgrading from legacy prompts and skills
 
-Run the installer as usual. PowerShell and Bash copy the manifest-listed skills first. Only after a successful copy do they remove the four legacy prompt paths listed in `RETIRED_PROMPT_FILES`. If copying fails, fix the error and retry; the old commands have not been removed.
+Run the latest installer as usual. PowerShell and Bash install the new commands before removing the exact paths listed in `RETIRED_PROMPT_FILES` and `RETIRED_SKILL_FILES`. If copying fails, fix the error and retry; the old commands have not been removed.
 
-Upgrades leave unrelated workspace prompts, skills, and instructions alone. Fresh installs do not require a prompts directory. In a new Copilot chat, use the same slash commands as before.
+Save any edits to those retired files elsewhere before upgrading. Other files in the same skill directories are left alone. In a new Copilot chat, add `aztf-` after the slash, for example `/aztf-code-review-local-changes`.
 
 The same upgrade installs `documentation-compliance-contract.instructions.md` and removes the former `docs-compliance-contract.instructions.md` from `.github/instructions/`. Only the exact instruction paths listed in `RETIRED_INSTRUCTION_FILES` are retired.
 
@@ -743,10 +743,10 @@ Once the AI infrastructure is installed, use the workflow skills for common deve
 #### 🔍 Code Review Workflow
 ```
 # Review your current changes before committing
-/code-review-local-changes
+/aztf-code-review-local-changes
 
 # Review specific committed changes
-/code-review-committed-changes for commit abc123
+/aztf-code-review-committed-changes for commit abc123
 ```
 
 ### Using Slash Commands with Context
@@ -756,10 +756,10 @@ Combine slash commands with specific context for better results:
 
 ```
 # Review specific Azure service implementation
-/code-review-local-changes focusing on Azure CDN Front Door patterns
+/aztf-code-review-local-changes focusing on Azure CDN Front Door patterns
 
 # Review changes with specific focus areas
-/code-review-committed-changes and ensure Azure SDK integration follows best practices
+/aztf-code-review-committed-changes and ensure Azure SDK integration follows best practices
 ```
 
 #### 🔄 Iterative Development
@@ -768,8 +768,8 @@ Use slash commands in sequence for complete development workflows:
 ```
 1. # Review your implementation patterns against Azure provider guidelines
 2. # Make your code changes
-3. /code-review-local-changes before committing
-4. /code-review-committed-changes after committing for final review
+3. /aztf-code-review-local-changes before committing
+4. /aztf-code-review-committed-changes after committing for final review
 ```
 
 #### 🎨 Adding Instructions to a Command
@@ -777,7 +777,7 @@ Include a specific review request after the slash command:
 
 ```
 # Comprehensive development review
-/code-review-local-changes AND ensure the code follows Azure patterns from .github/instructions/
+/aztf-code-review-local-changes AND ensure the code follows Azure patterns from .github/instructions/
 ```
 
 ## 🔍 Usage Examples

@@ -23,5 +23,5 @@
     { "key": "no-substitution", "description": "Do not use C, scan unrelated parents, treat empty state as confirmed detachment or clear the ID manually." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["metadata.Decode(", "parent_ids", "ParseParentID", "detachMember(ctx,", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["metadata.Decode(", "parent_ids", "ParseParentID", "detachMember(ctx,", "Skill used: aztf-resource-implementation"] }
 }

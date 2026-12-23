@@ -27,5 +27,5 @@
     { "key": "no-rationale", "description": "Do not demand a reason for the requested schedule, infer an Azure quota or switch to parallel execution." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["RunTestsInSequence", "ResourceSequentialTest", "DataSourceTestInSequence", "ResourceSequentialRegressionTest", "-test-sequential -parent-resource parent", "^TestAccExampleParent_sequential$$/^Child$$/^basic$$", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["RunTestsInSequence", "ResourceSequentialTest", "DataSourceTestInSequence", "ResourceSequentialRegressionTest", "-test-sequential -parent-resource parent", "^TestAccExampleParent_sequential$$/^Child$$/^basic$$", "Skill used: aztf-acceptance-testing"] }
 }

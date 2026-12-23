@@ -2,7 +2,7 @@
   {
     "section": "Notes",
     "tag": "Major Version",
-    "body": "The four review and PR drafting commands now ship as Agent Skills. Their slash commands are unchanged. Upgrade with the latest installer to replace the retired prompts and renamed documentation contract."
+    "body": "All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the commands. Internal workflow stages no longer appear in the slash menu."
   },
   {
     "section": "Features",
@@ -32,7 +32,7 @@
   {
     "section": "Enhancements",
     "tag": "Documentation",
-    "body": "`/draft-pr-description` suggests a title and annotates the PR template with verified branch facts and changelog status. Contributors write the rationale, impact and AI disclosure."
+    "body": "`/aztf-draft-pr-description` suggests a title and annotates the PR template with verified branch facts and changelog status. Contributors write the rationale, impact and AI disclosure."
   },
   {
     "section": "Bug Fixes",
@@ -87,7 +87,7 @@
   {
     "section": "Features",
     "tag": "LoggyPad",
-    "body": "Create entries with the interactive PowerShell wizard, validate and preview release notes, and archive completed major versions. Use `/changelog-maintenance validate` to compare notes with branch changes in Copilot without editing them."
+    "body": "Create entries with the interactive PowerShell wizard, validate and preview release notes, and archive completed major versions. Use `/aztf-maintainer-changelog validate` to compare notes with branch changes in Copilot without editing them."
   },
   {
     "section": "Enhancements",
@@ -137,7 +137,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Verify read-only data source results with explicit assertions on normalized values and unordered collections, not managed resource existence or import checks."
+    "body": "Generate and review data source tests that catch incorrect lookup results, including wrong normalized values, missing collection members and unexpected errors. Check the data source itself rather than relying on setup, echoed inputs or import checks."
   },
   {
     "section": "Bug Fixes",
@@ -167,7 +167,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Require positive timeout defaults for typed Create, Read, Delete and supported Update operations. Check the Delete default independently of saved timeouts. Preserve cancellation and user overrides across writes, waits, cleanup and automatic Read. Apply the provider's five-minute Read limit to defaults only. Verify that Update and Delete wait for completion and required service checks before dependent work or success, even when no wait is visible in the diff. Check polling failures and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
+    "body": "Require positive timeout defaults for typed data source Read and managed Create, Read, Delete and supported Update operations. Check the lookup default separately from the supplied deadline and cancellation. The five-minute Read limit applies only to managed resource defaults. Check the Delete default independently of saved timeouts. Preserve cancellation and user overrides across writes, waits, cleanup and automatic Read. Verify that Update and Delete wait for completion and required service checks before dependent work or success, even when no wait is visible in the diff. Check polling failures and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
   },
   {
     "section": "Bug Fixes",
@@ -402,11 +402,11 @@
   {
     "section": "Enhancements",
     "tag": "Upstream Drift",
-    "body": "Use `/ai-toolkit-maintenance -show-upstream-changes` to inspect contributor history and section changes from each document's recorded revision without advancing baselines."
+    "body": "Use `/aztf-maintainer-toolkit -show-upstream-changes` to inspect contributor history and section changes from each document's recorded revision without advancing baselines."
   },
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Generate and review typed data sources against their own schema without requiring every managed resource or Azure API field. Catch ignored lookup arguments, missing declared results and failed searches reported as success. Accept absent optional settings and valid empty collections."
+    "body": "Generate and review typed data sources against their own schema without requiring every managed resource or Azure API field. Catch ignored arguments, missing outputs and failed searches reported as success. Reject ambiguous matches when uniqueness is required, honor explicit ranking and check later pages. Require stable result IDs while accepting shared parent IDs, absent optional settings and valid empty collections."
   }
 ]

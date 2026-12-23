@@ -1,13 +1,13 @@
 ---
-applyTo: ".github/skills/draft-pr-description/SKILL.md,.github/skills/pr-description/SKILL.md"
-description: "Shared PR description drafting contract for the draft-pr-description entry-point skill and the routed pr-description skill."
+applyTo: ".github/skills/aztf-draft-pr-description/SKILL.md,.github/skills/pr-description/SKILL.md"
+description: "Shared PR description drafting contract for the aztf-draft-pr-description entry-point skill and the routed pr-description skill."
 ---
 
 # PR Description Drafting Compliance Contract
 
 ## Consumers
 
-- Consumer: `.github/skills/draft-pr-description/SKILL.md`
+- Consumer: `.github/skills/aztf-draft-pr-description/SKILL.md`
   - Role: orchestration, hard stops, payload validation, and presentation
   - Requires EOF Load: yes
 - Consumer: `.github/skills/pr-description/SKILL.md`
@@ -29,7 +29,7 @@ Conflict resolution:
 - Current changed-file evidence owns implementation, documentation, and test-existence claims.
 - Explicit current-run validation output or developer-provided results own test-execution claims.
 - The checked-out template owns the body text and structure. The contract governs helper comments and checkbox evidence; the contributor writes the submitted PR description.
-- The `draft-pr-description` entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
+- The `aztf-draft-pr-description` entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
 - The routed `pr-description` skill owns drafting procedure but must not redefine this contract.
 - The schema owns the lean handoff shape only and must not introduce policy defaults.
 

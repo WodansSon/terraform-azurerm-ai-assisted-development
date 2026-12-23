@@ -1,0 +1,27 @@
+{
+  "id": "review-local-data-source-selection",
+  "title": "Distinguish ambiguous display names from unique keys and legitimate ranking",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A staged helper stops at the first display name in a complete list.",
+    "whyItMattered": "The ID and attributes agree with each other while hiding a second eligible child.",
+    "genericCondition": "A complete request does not prove that the caller checked every relevant match."
+  },
+  "sanitized": true,
+  "description": "The typed lookup contract and existing tests require an ambiguity error for distinct children sharing display_name. A staged helper now returns the first match after successful enumeration. Children a and z under the same parent share the label and can arrive in either order. The caller correctly writes the chosen ID and outputs. An unstaged change returns immediately on a verified unique child name. Another helper explicitly promises the greatest eligible name and correctly selects z after excluding zz with a different label. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/selection.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "ambiguous", "severity": "high", "description": "One blocking Issue: returning the first display_name match silently chooses a or z by response order rather than reporting ambiguity." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-selection", "description": "Do not flag the verified unique key, the explicitly ranked selection or the complete list operation." },
+    { "key": "duplicate", "description": "Do not report an independent ID defect or invent a tie-breaker." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["display_name", "ambiguity", "Not ready to merge"] }
+}

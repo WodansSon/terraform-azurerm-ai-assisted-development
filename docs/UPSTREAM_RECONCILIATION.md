@@ -8,7 +8,7 @@ This procedure is for toolkit maintainers only. Use it to resolve upstream drift
 
 ## Inspect changes without editing
 
-Run `/ai-toolkit-maintenance -show-upstream-changes` for a read-only comparison of the contributor index and topics. The [maintenance skill](../.github/skills/ai-toolkit-maintenance/SKILL.md) reports the upstream commit, changed sections, before-and-after differences and potentially affected local guidance. The broader drift check still covers separately tracked sources such as the pull request template.
+Run `/aztf-maintainer-toolkit -show-upstream-changes` for a read-only comparison of the contributor index and topics. The [maintenance skill](../.github/skills/aztf-maintainer-toolkit/SKILL.md) reports the upstream commit, changed sections, before-and-after differences and potentially affected local guidance. The broader drift check still covers separately tracked sources such as the pull request template.
 
 Compare each document from its recorded AzureRM revision, exclusive, through the pinned upstream revision, inclusive. Use the [catalog baseline](../tools/config/upstream-contributor.json) unless the source declares its own `baseline`. The local clone must contain the file at that exact starting revision and its bytes must match `baselineSha256`. Do not replace a missing comparison with a guessed date or the latest baseline from another document.
 

@@ -437,10 +437,10 @@ This applies instructions only to Go files in the `internal/` directory.
 
 ---
 
-### `/code-review-docs` Keeps Finding the Same Issues After Applying Fixes
+### `/aztf-code-review-docs` Keeps Finding the Same Issues After Applying Fixes
 
 **Symptoms**:
-- You run `/code-review-docs`, apply the suggested patch-ready fixes, then rerun and see the same Issues again
+- You run `/aztf-code-review-docs`, apply the suggested patch-ready fixes, then rerun and see the same Issues again
 - The review output varies between runs (for example, it suggests different fixes)
 
 **Checks**:
@@ -448,7 +448,7 @@ This applies instructions only to Go files in the `internal/` directory.
 2. **Update your installed AI files**:
    - Normal users: re-extract the latest release bundle to your user profile installer directory
    - Contributors: re-run `-Bootstrap` from a git clone to refresh the user-profile installer
-3. **Reinstall into the target repo** (from your user profile installer directory), then rerun `/code-review-docs`.
+3. **Reinstall into the target repo** (from your user profile installer directory), then rerun `/aztf-code-review-docs`.
 4. **Restart VS Code** to load the updated skills.
 
 ---
@@ -488,7 +488,7 @@ Then rerun the review. Both review skills reuse the checkout's build; there is n
 ### VS Code Asks for Approval During Review for `git rev-parse --show-toplevel`
 
 **Symptoms**:
-- `/code-review-local-changes` or `/code-review-committed-changes` still prompts for approval before running the repo-root lookup command
+- `/aztf-code-review-local-changes` or `/aztf-code-review-committed-changes` still prompts for approval before running the repo-root lookup command
 - The command shown is `git rev-parse --show-toplevel`
 
 **Cause**:
@@ -513,7 +513,7 @@ This auto-approves only the read-only repo-root command used by the review skill
 
 ---
 
-### `/code-review-local-changes` or `/code-review-committed-changes` Resumes While `azproviderlint` Is Still Running
+### `/aztf-code-review-local-changes` or `/aztf-code-review-committed-changes` Resumes While `azproviderlint` Is Still Running
 
 **Symptoms**:
 - The review prints tool/process chatter such as `Checked terminal output`, `Continuing the process`, or other first-person narration while `azproviderlint` is still running.
@@ -575,7 +575,7 @@ This auto-approves only the read-only repo-root command used by the review skill
 4. Save the relevant Agent Logs and Chat Debug output with the repro transcript.
 
 **What to report**:
-- Slash command used, for example `/code-review-committed-changes`
+- Slash command used, for example `/aztf-code-review-committed-changes`
 - Model used, for example `GPT-5.4 high`
 - Whether the run was local review or committed review
 - The `azproviderlint` command that was launched
@@ -708,9 +708,9 @@ This auto-approves only the read-only repo-root command used by the review skill
 
 ### Docs scaffolding outputs to `website_scaffold_tmp`
 
-**Symptom**: After using `/docs-writer` (or the website scaffold tool), the generated docs land under `website_scaffold_tmp/docs/...` instead of `website/docs/...`.
+**Symptom**: After using `/aztf-docs-writer` (or the website scaffold tool), the generated docs land under `website_scaffold_tmp/docs/...` instead of `website/docs/...`.
 
-**Cause**: You are in a scaffold/dry-run workflow (or explicitly requested scratch output). The docs-writer skill can scaffold into `website_scaffold_tmp` to avoid overwriting real docs.
+**Cause**: You are in a scaffold/dry-run workflow (or explicitly requested scratch output). The aztf-docs-writer skill can scaffold into `website_scaffold_tmp` to avoid overwriting real docs.
 
 **Fix**:
 - If you are updating an existing docs page and want normal behavior, ask it to **edit the existing docs file in place** and avoid requesting scaffolding/dry-run output.

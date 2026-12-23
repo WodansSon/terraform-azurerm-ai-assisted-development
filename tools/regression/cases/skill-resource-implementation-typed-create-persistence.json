@@ -23,5 +23,5 @@
     { "key": "validation", "description": "Do not save the ID on validation, repeat polling or invoke wrapper Read manually." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["CreateOrUpdateCallbackThenPoll", "metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType())", "metadata.SetID(id)", "SetResourceIdentityData(metadata.ResourceData, &id, r.IdentityType())", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["CreateOrUpdateCallbackThenPoll", "metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType())", "metadata.SetID(id)", "SetResourceIdentityData(metadata.ResourceData, &id, r.IdentityType())", "Skill used: aztf-resource-implementation"] }
 }

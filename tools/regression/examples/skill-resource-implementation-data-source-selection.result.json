@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-data-source-selection",
+  "runId": "sample-implementation-data-source-selection-001",
+  "timestampUtc": "2026-12-23T06:26:37Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["unique", "ranked", "collection", "page-failure"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 4, "total": 4 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation: propagate ListByParentComplete errors before selection. Filter by display_name to exclude zz. For the unique lookup distinguish no match, one child and ambiguity across a and z. Rank z first in either order for the second caller. Keep both names or an empty list for the collection. Leave the exact name lookup alone.\nSkill used: aztf-resource-implementation"
+}

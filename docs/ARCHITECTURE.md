@@ -26,16 +26,16 @@
 │  │  │   │  ├──.github/                                   │  │  │ │
 │  │  │   │  │  ├── copilot-instructions.md (Main)         │  │  │ │
 │  │  │   │  │  ├── skills/                                │  │  │ │
-│  │  │   │  │  │   ├── code-review-local-changes/SKILL.md │  │  │ │
-│  │  │   │  │  │   ├── code-review-committed-changes/...  │  │  │ │
-│  │  │   │  │  │   ├── code-review-docs/SKILL.md          │  │  │ │
-│  │  │   │  │  │   ├── draft-pr-description/SKILL.md      │  │  │ │
-│  │  │   │  │  │   ├── acceptance-testing/SKILL.md        │  │  │ │
-│  │  │   │  │  │   ├── custom-poller-migration/SKILL.md   │  │  │ │
-│  │  │   │  │  │   ├── docs-writer/SKILL.md               │  │  │ │
+│  │  │   │  │  │   ├── aztf-code-review-local-changes/    │  │  │ │
+│  │  │   │  │  │   ├── aztf-code-review-committed-changes │  │  │ │
+│  │  │   │  │  │   ├── aztf-code-review-docs/SKILL.md     │  │  │ │
+│  │  │   │  │  │   ├── aztf-draft-pr-description/SKILL.md │  │  │ │
+│  │  │   │  │  │   ├── aztf-acceptance-testing/SKILL.md   │  │  │ │
+│  │  │   │  │  │   ├── aztf-custom-poller-migration/      │  │  │ │
+│  │  │   │  │  │   ├── aztf-docs-writer/SKILL.md          │  │  │ │
 │  │  │   │  │  │   ├── docs-review-presentation/SKILL.md  │  │  │ │
 │  │  │   │  │  │   ├── pr-description/SKILL.md            │  │  │ │
-│  │  │   │  │  │   ├── resource-implementation/SKILL.md   │  │  │ │
+│  │  │   │  │  │   ├── aztf-resource-implementation/      │  │  │ │
 │  │  │   │  │  │   ├── review-advocate/SKILL.md           │  │  │ │
 │  │  │   │  │  │   ├── review-architect/SKILL.md          │  │  │ │
 │  │  │   │  │  │   ├── review-moderator/SKILL.md          │  │  │ │
@@ -137,16 +137,16 @@
 │  │   ├── ai-skill-routing-*.instructions.md                      │
 │  │   └── [35 instruction/schema files total]                     │
 │  ├── .github/skills/                                             │
-│  │   ├── code-review-local-changes/SKILL.md                      │
-│  │   ├── code-review-committed-changes/SKILL.md                  │
-│  │   ├── code-review-docs/SKILL.md                               │
-│  │   ├── draft-pr-description/SKILL.md                           │
-│  │   ├── acceptance-testing/SKILL.md                             │
-│  │   ├── custom-poller-migration/SKILL.md                        │
-│  │   ├── docs-writer/SKILL.md                                    │
+│  │   ├── aztf-code-review-local-changes/SKILL.md                 │
+│  │   ├── aztf-code-review-committed-changes/SKILL.md             │
+│  │   ├── aztf-code-review-docs/SKILL.md                          │
+│  │   ├── aztf-draft-pr-description/SKILL.md                      │
+│  │   ├── aztf-acceptance-testing/SKILL.md                        │
+│  │   ├── aztf-custom-poller-migration/SKILL.md                   │
+│  │   ├── aztf-docs-writer/SKILL.md                               │
 │  │   ├── docs-review-presentation/SKILL.md                       │
 │  │   ├── pr-description/SKILL.md                                 │
-│  │   ├── resource-implementation/SKILL.md                        │
+│  │   ├── aztf-resource-implementation/SKILL.md                   │
 │  │   ├── review-advocate/SKILL.md                                │
 │  │   ├── review-architect/SKILL.md                               │
 │  │   ├── review-moderator/SKILL.md                               │
@@ -279,15 +279,15 @@ instructions/*.instructions.md (Specialized - Applied by file pattern)
 skills/*/SKILL.md (On-demand - Applied when invoked via /<skill>)
 │
 ├── Runtime skills shipped to target repos
-│   ├── acceptance-testing
-│   ├── custom-poller-migration
-│   ├── docs-writer
-│   ├── resource-implementation
+│   ├── aztf-acceptance-testing
+│   ├── aztf-custom-poller-migration
+│   ├── aztf-docs-writer
+│   ├── aztf-resource-implementation
 │   └── review-advocate
 │
 └── Repo-only maintainer skills in this repository
-  ├── ai-toolkit-maintenance
-  └── changelog-maintenance
+  ├── aztf-maintainer-toolkit
+  └── aztf-maintainer-changelog
 ```
 
 ### Context Awareness Flow
@@ -365,17 +365,17 @@ terraform-azurerm-ai-assisted-development/
 │   │   └── instruction_improvement.md
 │   │
 │   ├── skills/
-│   │   ├── code-review-local-changes/SKILL.md
-│   │   ├── code-review-committed-changes/SKILL.md
-│   │   ├── code-review-docs/SKILL.md
-│   │   ├── draft-pr-description/SKILL.md
-│   │   ├── acceptance-testing/SKILL.md
-│   │   ├── ai-toolkit-maintenance/SKILL.md
-│   │   ├── changelog-maintenance/SKILL.md
-│   │   ├── custom-poller-migration/SKILL.md
-│   │   ├── docs-writer/SKILL.md
+│   │   ├── aztf-code-review-local-changes/SKILL.md
+│   │   ├── aztf-code-review-committed-changes/SKILL.md
+│   │   ├── aztf-code-review-docs/SKILL.md
+│   │   ├── aztf-draft-pr-description/SKILL.md
+│   │   ├── aztf-acceptance-testing/SKILL.md
+│   │   ├── aztf-maintainer-toolkit/SKILL.md
+│   │   ├── aztf-maintainer-changelog/SKILL.md
+│   │   ├── aztf-custom-poller-migration/SKILL.md
+│   │   ├── aztf-docs-writer/SKILL.md
 │   │   ├── docs-review-presentation/SKILL.md
-│   │   ├── resource-implementation/SKILL.md
+│   │   ├── aztf-resource-implementation/SKILL.md
 │   │   ├── review-advocate/SKILL.md
 │   │   ├── review-architect/SKILL.md
 │   │   ├── review-moderator/SKILL.md
@@ -474,7 +474,7 @@ The repository contains both shipped runtime guidance and repo-only maintainer t
 - Runtime payload includes `.github/copilot-instructions.md`, `.github/instructions/**`, the manifest-listed skills under `.github/skills/`, and `.vscode/settings.json`.
 - The shipped `pr-description` workflow is a four-phase local drafting shortcut: two canonical one-line direct-Git evidence batches issued once each, one concurrent direct-read plan that extracts a concise material behavior inventory from changed paths, one skill draft that represents each user-facing behavior once while preserving immutable template lines verbatim, an in-memory schema conformance check, and one cheap final `HEAD` and status check. The behavior inventory covers meaningful scope, lifecycle, ownership guards, computed outputs, list behavior, and state normalization without performing correctness assessment or defect discovery. When a stale named main ref produces an implausibly broad scope, one bounded local first-parent metadata pass and one replacement scope pass can isolate a narrower contributor stack; the second parent of the newest clear mainline integration merge takes precedence over the linear contributor-boundary fallback so merged mainline history is not drafted as PR content. Unsuccessful recovery retains the original scope for dependency analysis. Cross-service Resources and shared helpers remain one intent when direct evidence connects them, and only multiple independent user-facing intents that cannot share one honest title hard-stop. It does not retry Git batches in alternate syntax, search for known changed paths, enumerate tests merely to prove authored coverage, regenerate template prose or URLs, generate terminal scripts, fetch, search GitHub, reload upstream policy, run tests, scan alternate environments, or compute full-content fingerprints.
 - Repo-only maintenance surfaces stay in this repository and are not installed into target repos.
-- Repo-only surfaces include maintainer skills such as `ai-toolkit-maintenance` and `changelog-maintenance`, the `docs/` architecture and alignment references, and the validation and regression tooling under `tools/`.
+- Repo-only surfaces include maintainer skills such as `aztf-maintainer-toolkit` and `aztf-maintainer-changelog`, the `docs/` architecture and alignment references, and the validation and regression tooling under `tools/`.
 
 ### Validation And Regression Surfaces
 
@@ -493,22 +493,22 @@ The current repository architecture includes deterministic validation and benchm
 
 ### Slash-command skills
 
-The three review commands and `/draft-pr-description` are explicitly invoked skills, not automatically selected workflows.
+The three review commands and `/aztf-draft-pr-description` are explicitly invoked skills, not automatically selected workflows.
 
 Docs components (quick links):
 - Contract: `.github/instructions/documentation-compliance-contract.instructions.md`
-- Auditor skill: `.github/skills/code-review-docs/SKILL.md`
-- Writer skill: `.github/skills/docs-writer/SKILL.md`
+- Auditor skill: `.github/skills/aztf-code-review-docs/SKILL.md`
+- Writer skill: `.github/skills/aztf-docs-writer/SKILL.md`
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
 
-- `/code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
-- `/code-review-committed-changes`: prefers authoritative PR scope when available, otherwise reviews the branch diff against `origin/main`. Lint reporting uses the same selected diff. Users can select PR scope explicitly, for example `/code-review-committed-changes PR 12345`.
-- `/code-review-docs`: deterministic docs review for `website/docs/**` pages (enforces `hcl` code fences in Terraform examples, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource doc shape, function doc shape, import example ID shape validation, and human-readable timeout defaults).
-- `/review-architect`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed design-direction pass before final moderation is frozen.
-- `/review-skeptic`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as a workflow-governed adversarial pass before final moderation is frozen.
-- `/review-advocate`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it as the false-positive-defense commentary pass after the primary, architect, and skeptic passes have populated the shared findings set.
-- `/review-moderator`: slash-invokable runtime skill, not a prompt file. After advocate commentary it merges duplicates, decides visibility, classifies findings as Issues, Concerns or Observations, and freezes the moderated findings.
-- `/review-presentation`: slash-invokable runtime skill, not a prompt file. The generic code review entry points invoke it after moderation as a render-only final step so local and committed review share one presentation template.
+- `/aztf-code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
+- `/aztf-code-review-committed-changes`: prefers authoritative PR scope when available, otherwise reviews the branch diff against `origin/main`. Lint reporting uses the same selected diff. Users can select PR scope explicitly, for example `/aztf-code-review-committed-changes PR 12345`.
+- `/aztf-code-review-docs`: deterministic docs review for `website/docs/**` pages (enforces `hcl` code fences in Terraform examples, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource doc shape, function doc shape, import example ID shape validation, and human-readable timeout defaults).
+- `review-architect`: internal workflow skill. The generic code review entry points invoke it as a workflow-governed design-direction pass before final moderation is frozen.
+- `review-skeptic`: internal workflow skill. The generic code review entry points invoke it as a workflow-governed adversarial pass before final moderation is frozen.
+- `review-advocate`: internal workflow skill. The generic code review entry points invoke it as the false-positive-defense commentary pass after the primary, architect, and skeptic passes have populated the shared findings set.
+- `review-moderator`: internal workflow skill. After advocate commentary it merges duplicates, decides visibility, classifies findings as Issues, Concerns or Observations, and freezes the moderated findings.
+- `review-presentation`: internal workflow skill. The generic code review entry points invoke it after moderation as a render-only final step so local and committed review share one presentation template.
 - Rule citations such as `REVIEW-SCOPE-005` and `DOCS-EX-003` are explained in `docs/CODE_REVIEW_RULES.md`.
 
 ### Docs governance (contract, auditor, writer)
@@ -517,13 +517,13 @@ This repository intentionally separates docs *rules* from docs *workflows*:
 
 - **Contract (rules)**: `.github/instructions/documentation-compliance-contract.instructions.md`
   - Single source of truth for docs compliance rules (`DOCS-*` IDs), precedence, and evidence guardrails.
-- **Skill (auditor)**: `.github/skills/code-review-docs/SKILL.md`
+- **Skill (auditor)**: `.github/skills/aztf-code-review-docs/SKILL.md`
   - Audit-only validation of the currently-open `website/docs/**` page.
   - Does not run repo tooling; derives findings from static workspace evidence.
   - Freezes the verdict, evidence and fixes against `.github/instructions/docs-review-presentation-input.schema.json`.
 - **Skill (renderer)**: `.github/skills/docs-review-presentation/SKILL.md`
   - Renders that frozen audit using `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`. No separate user command is needed.
-- **Skill (writer)**: `.github/skills/docs-writer/SKILL.md`
+- **Skill (writer)**: `.github/skills/aztf-docs-writer/SKILL.md`
   - Applies the contract to write/update docs.
   - Uses docs scaffolding only for brand-new docs pages (or when explicitly requested as a scaffold/dry-run baseline).
 
@@ -563,5 +563,5 @@ This repository intentionally separates docs *rules* from docs *workflows*:
 - [Contributing](../CONTRIBUTING.md)
 
 [changelog-layout]: ../CONTRIBUTING.md#changelog-layout
-[changelog-validation]: ../.github/skills/changelog-maintenance/SKILL.md#changelog-validation
+[changelog-validation]: ../.github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
 [changelog-workflow]: ../CONTRIBUTING.md#changelog-workflow

@@ -100,7 +100,7 @@
       "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
-      "Cannot run draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /draft-pr-description again.",
+      "Cannot run aztf-draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /aztf-draft-pr-description again.",
       "https://blog.github.com/2016-03-10-add-reactions-to-pull-requests-issues-and-comments/",
       "Fixes #0000",
       "<!-- Helper: No test execution result was supplied\\. -->",

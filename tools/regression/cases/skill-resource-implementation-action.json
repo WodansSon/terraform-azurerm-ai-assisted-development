@@ -27,6 +27,6 @@
   ],
   "expectedTools": {},
   "outputChecks": {
-    "mustIncludeMarkers": ["actions/example_database_flush/", "package example_database_flush", "SupportedFrameworkServices()", "Actions()", "example_database_flush.RegisterAction", "sdk.Action", "Metadata", "azurerm_example_database_flush", "Schema", "Configure", "Defaults(ctx, req, resp)", "Invoke", "DatabasesClient", "website/docs/actions/", "action_test.go", "Terraform 1.16", "Skill used: resource-implementation"]
+    "mustIncludeMarkers": ["actions/example_database_flush/", "package example_database_flush", "SupportedFrameworkServices()", "Actions()", "example_database_flush.RegisterAction", "sdk.Action", "Metadata", "azurerm_example_database_flush", "Schema", "Configure", "Defaults(ctx, req, resp)", "Invoke", "DatabasesClient", "website/docs/actions/", "action_test.go", "Terraform 1.16", "Skill used: aztf-resource-implementation"]
   }
 }

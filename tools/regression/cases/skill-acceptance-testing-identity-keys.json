@@ -23,5 +23,5 @@
     { "key": "ordinary-steps", "description": "Do not hand-edit generated code, change runtime naming or insert ordinary existence and import checks." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["tenant,slot:slot_number", "-no-subscription-id", "ResourceIdentityTest", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["tenant,slot:slot_number", "-no-subscription-id", "ResourceIdentityTest", "Skill used: aztf-acceptance-testing"] }
 }

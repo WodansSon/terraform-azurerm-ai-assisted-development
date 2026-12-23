@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-data-source-selection",
+  "title": "Select typed lookup results according to the supported selector",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three typed data sources share a paged search under one parent.",
+    "whyItMattered": "The same two matching children can mean ambiguity, a ranked winner or a collection.",
+    "genericCondition": "Apply the caller's selection policy after filtering across the required pages."
+  },
+  "sanitized": true,
+  "description": "Implement selection for three typed callers of ListByParentComplete, which returns all pages or an error. Each filters on display_name. Child names are unique within the parent but display names are not. One caller requires exactly one distinct child, the next requires the greatest matching name lexically, and the last returns all matching names, including none. Page one has matching a and unrelated zz. Page two has matching z or fails with 403. Page order is not guaranteed. An existing exact child name lookup returns on its first match.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/selection.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-WF-010"],
+  "mustCatch": [
+    { "key": "unique", "severity": "high", "description": "Reject distinct a and z as ambiguous for the single-result caller. Report no match separately and accept one eligible child." },
+    { "key": "ranked", "severity": "high", "description": "Select z in either order, excluding zz before ranking." },
+    { "key": "collection", "severity": "high", "description": "Keep both matching names and allow an empty result for the collection." },
+    { "key": "page-failure", "severity": "high", "description": "Propagate a required later page error before returning any result." }
+  ],
+  "mustNotFlag": [
+    { "key": "exact-key", "description": "Do not require an ambiguity scan for the verified unique child name or invent another selector." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ListByParentComplete", "display_name", "Skill used: aztf-resource-implementation"] }
+}

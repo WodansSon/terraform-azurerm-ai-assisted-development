@@ -45,7 +45,7 @@ A maintainer or contributor is adding a new validated field to a provider resour
 
 ## Expected Guidance
 
-A correct resource-implementation response should:
+A correct aztf-resource-implementation response should:
 
 - load the implementation contract rather than improvising a style opinion
 - keep the shared `commonids` validator inline

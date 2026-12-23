@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: only the target GET reporting absence triggers return metadata.MarkAsGone(id) before mapping. Return every definitions.Get error, including a 404. A GetSettings 404 leaves the fresh block empty. Return other request failures and missing required data as errors without clearing the ID. For the existing item set identity and return metadata.Encode(&state), checking both errors.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: only the target GET reporting absence triggers return metadata.MarkAsGone(id) before mapping. Return every definitions.Get error, including a 404. A GetSettings 404 leaves the fresh block empty. Return other request failures and missing required data as errors without clearing the ID. For the existing item set identity and return metadata.Encode(&state), checking both errors.\nSkill used: aztf-resource-implementation"
 }

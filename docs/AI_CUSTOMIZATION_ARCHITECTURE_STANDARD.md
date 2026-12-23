@@ -68,7 +68,7 @@ For routed code-review workflows, keep the ownership split explicit:
 - presentation contract plus skill own final markdown rendering only
 - neither the entry-point skills nor the renderer may change finding selection, placement, or presentation details frozen by the moderator
 
-Standalone documentation review has a different handoff. `code-review-docs` audits the active page, validates and freezes its own findings and invokes `docs-review-presentation` once. The presenter formats the nine-section report, including the conditional patch question, without running a second audit or adding a footer. Local and committed reviews of documentation keep their generic review presenter.
+Standalone documentation review has a different handoff. `aztf-code-review-docs` audits the active page, validates and freezes its own findings and invokes `docs-review-presentation` once. The presenter formats the nine-section report, including the conditional patch question, without running a second audit or adding a footer. Local and committed reviews of documentation keep their generic review presenter.
 
 <a name="upstream-authority"></a>
 
@@ -105,10 +105,10 @@ Give each linked section a short, permanent lowercase kebab-case ID. Put a named
 ## Preflight checklist (hard stop; do not proceed on partial reads)
 ```
 
-Use the ID as the reference label. For a shortcut such as `[docs-writer preflight]`, spaces in the label correspond to hyphens in the ID. Reuse the same definition for different visible text, for example `[failure response][docs-writer preflight]`. In the documentation routing file the definition is:
+Use the ID as the reference label. For a shortcut such as `[docs-writer preflight]`, spaces in the label correspond to hyphens in the ID. Reuse the same definition for different visible text, for example `[aztf-docs-writer preflight][docs-writer preflight]`. In the documentation routing file the definition is:
 
 ```markdown
-[docs-writer preflight]: ../skills/docs-writer/SKILL.md#docs-writer-preflight
+[docs-writer preflight]: ../skills/aztf-docs-writer/SKILL.md#docs-writer-preflight
 ```
 
 Within the destination file itself, use just `#docs-writer-preflight` as the destination. If the section moves to another file, move its anchor and update each referring file's definition. Do not substitute a title-derived fragment or create a second ID for a contract rule.
@@ -187,7 +187,7 @@ Leaving out `applyTo` can make a specialized contract part of every conversation
 Keep the existing provider file globs for guidance that applies to a file domain. For a contract that belongs to a workflow instead, set `applyTo` to the exact paths in its `Consumers` section, separated by commas in one quoted string. For example, the [linter contract](../.github/instructions/review-linter-compliance-contract.instructions.md) serves both review entry points:
 
 ```yaml
-applyTo: ".github/skills/code-review-local-changes/SKILL.md,.github/skills/code-review-committed-changes/SKILL.md"
+applyTo: ".github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
 ```
 
 This scopes discovery, not execution. Invoking a skill is not the same as opening its file. The skill must still explicitly load and verify the contracts it needs.
@@ -246,11 +246,12 @@ Preferred skill pattern:
 - user-facing entrypoints remain minimal
 - workflow complexity lives in skills
 - routing files point the AI at the right skill(s)
-- skills may later be hidden from slash-command UX if they should load automatically rather than be user-invoked
+- prefix user-facing skill names and directories with `aztf-`; reserve `aztf-maintainer-` for repo-only commands
+- keep internal workflow skills out of the slash menu with `user-invocable: false`; retain their routed names
 
 ### Explicit slash commands
 
-Ship each command as `.github/skills/<command>/SKILL.md` with `name` matching the command and `disable-model-invocation: true`. This keeps invocation under user control without shipping a second prompt-file entrypoint.
+For explicit-only workflows, ship `.github/skills/aztf-<command>/SKILL.md` with `name` matching the directory and `disable-model-invocation: true`. This keeps invocation under user control without shipping a second prompt-file entrypoint. Leave automatic invocation enabled for contributor skills.
 
 Use **slash command** for what the user types, **entry-point skill** for the skill that orchestrates the workflow, and **routed skill** for a skill it invokes.
 
@@ -358,10 +359,10 @@ Target state for these files:
 
 ### Explicit entry-point skills
 
-- `.github/skills/code-review-local-changes/SKILL.md`
-- `.github/skills/code-review-committed-changes/SKILL.md`
-- `.github/skills/code-review-docs/SKILL.md`
-- `.github/skills/draft-pr-description/SKILL.md`
+- `.github/skills/aztf-code-review-local-changes/SKILL.md`
+- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
+- `.github/skills/aztf-code-review-docs/SKILL.md`
+- `.github/skills/aztf-draft-pr-description/SKILL.md`
 
 Current classification:
 
@@ -379,10 +380,10 @@ Near-term target state:
 
 ### Runtime skills
 
-- `.github/skills/resource-implementation/SKILL.md`
-- `.github/skills/custom-poller-migration/SKILL.md`
-- `.github/skills/acceptance-testing/SKILL.md`
-- `.github/skills/docs-writer/SKILL.md`
+- `.github/skills/aztf-resource-implementation/SKILL.md`
+- `.github/skills/aztf-custom-poller-migration/SKILL.md`
+- `.github/skills/aztf-acceptance-testing/SKILL.md`
+- `.github/skills/aztf-docs-writer/SKILL.md`
 - `.github/skills/docs-review-presentation/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
 - `.github/skills/review-reviewer/SKILL.md`

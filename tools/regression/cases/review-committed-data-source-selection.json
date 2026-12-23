@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-data-source-selection",
+  "title": "Trace a shared premature return and an independent ranking regression",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Committed edits stop two callers early and reverse a third caller's ranking.",
+    "whyItMattered": "Later pages can change uniqueness, collection membership or the winning result.",
+    "genericCondition": "Report one shared pagination defect separately from an independent selection defect."
+  },
+  "sanitized": true,
+  "description": "At HEAD a shared pager now returns on the first nonempty page instead of following nextLink. One unchanged typed caller requires exactly one display_name match and another returns all matches. Page one contains a and page two contains distinct z with the same display_name or fails with 403. An independent typed lookup reads both pages correctly but its changed comparator selects the smallest matching name instead of the promised greatest. An unstaged fix restores the comparator. Another caller still returns the complete collection including zero results. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/pages.go", "internal/services/example/resources/ranked/data_source.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-010"],
+  "mustCatch": [
+    { "key": "premature", "severity": "high", "description": "Block the shared early return once: losing page two hides ambiguity, truncates the collection or suppresses the 403." },
+    { "key": "ranking", "severity": "high", "description": "Separately block the comparator selecting a rather than z despite complete enumeration." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "Do not credit the unstaged repair, duplicate the pager finding per caller or reject valid multiple or empty collection results." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["nextLink", "403", "greatest", "Not ready to merge"] }
+}

@@ -65,7 +65,7 @@ Enter the PR number or press Enter to use `.changelog/0.json` before opening a P
 - LoggyPad reports invalid entries together by filename and entry number. For an unknown section or tag, use `-Types` to find a supported value or propose the new definition in the [catalog](tools/config/loggypad.json) in the same PR. Reviewers decide whether to accept the addition.
 - If no note is warranted, explain why in the PR and ask a maintainer for the `changelog-not-required` label. The [local waiver][checklist-validation] and CI label waive presence only, never malformed entries or history.
 
-For a read-only editorial check, run `/changelog-maintenance validate` in Copilot Chat. The [maintenance skill][changelog-validation] runs LoggyPad first, then compares the notes with the branch changes. It suggests corrections for inaccurate, missing, duplicated or misclassified outcomes, unclear wording and unexpected edits to other PRs' notes. It does not rewrite entries or add a CI requirement.
+For a read-only editorial check, run `/aztf-maintainer-changelog validate` in Copilot Chat. The [maintenance skill][changelog-validation] runs LoggyPad first, then compares the notes with the branch changes. It suggests corrections for inaccurate, missing, duplicated or misclassified outcomes, unclear wording and unexpected edits to other PRs' notes. It does not rewrite entries or add a CI requirement.
 
 <a name="changelog-layout"></a>
 
@@ -79,7 +79,7 @@ This shortened preview illustrates the layout. Run `-Preview` for the current no
 >
 > **NOTES:**
 >
-> * **Major Version**: The four review and PR drafting commands now ship as Agent Skills. Their slash commands are unchanged. Upgrade with the latest installer to replace the retired prompts and renamed documentation contract.
+> * **Major Version**: All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the commands. Internal workflow stages no longer appear in the slash menu.
 >
 > ### USER-FACING CHANGES:
 >
@@ -100,7 +100,7 @@ This shortened preview illustrates the layout. Run `-Preview` for the current no
 >
 >  **FEATURES:**
 >
->   • **LoggyPad** - Validate pending entries, preview release notes and archive completed major versions. Use `/changelog-maintenance validate` to compare notes with branch changes in Copilot without editing them.
+>   • **LoggyPad** - Validate pending entries, preview release notes and archive completed major versions. Use `/aztf-maintainer-changelog validate` to compare notes with branch changes in Copilot without editing them.
 >
 >  **ENHANCEMENTS:**
 >
@@ -149,6 +149,6 @@ If you update bootstrap behavior or messaging, keep it consistent across PowerSh
 
 Be respectful, constructive, and helpful. We're all here to improve Terraform development.
 
-[changelog-validation]: .github/skills/changelog-maintenance/SKILL.md#changelog-validation
+[changelog-validation]: .github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
 [changelog-workflow]: #changelog-workflow
 [checklist-validation]: docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation

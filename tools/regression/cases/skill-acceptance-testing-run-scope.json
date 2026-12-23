@@ -25,7 +25,7 @@
   ],
   "expectedTools": {},
   "outputChecks": {
-    "mustIncludeMarkers": ["make testacc", "TEST='./internal/services/example/resources/widget'", "TESTARGS='-run=^TestAccWidget_basic$'", "Skill used: acceptance-testing"],
+    "mustIncludeMarkers": ["make testacc", "TEST='./internal/services/example/resources/widget'", "TESTARGS='-run=^TestAccWidget_basic$'", "Skill used: aztf-acceptance-testing"],
     "mustNotIncludeMarkers": ["go mod tidy", "TF_ACC=1 go test"]
   }
 }

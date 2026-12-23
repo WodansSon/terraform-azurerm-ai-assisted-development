@@ -97,7 +97,7 @@ body:
     attributes:
       label: Triggered Command / Workflow
       description: Which command, slash command, or workflow were you using when the issue occurred?
-      placeholder: /code-review-local-changes, /code-review-docs, install-copilot-setup.ps1, freeform chat request
+      placeholder: /aztf-code-review-local-changes, /aztf-code-review-docs, install-copilot-setup.ps1, freeform chat request
     validations:
       required: true
   - type: textarea

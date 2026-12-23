@@ -276,13 +276,13 @@ The starter corpus is intentionally small and covers the main current review and
 
 The direct skill surface currently in scope for this harness is narrower:
 
-- `docs-writer`
-- `resource-implementation`
-- `acceptance-testing`
+- `aztf-docs-writer`
+- `aztf-resource-implementation`
+- `aztf-acceptance-testing`
 
 This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
 
-The repo-only `ai-toolkit-maintenance` skill is intentionally excluded from the regression benchmark surface because it exists to keep repository guidance aligned before commit rather than to benchmark the end-user AI workflow itself.
+The repo-only `aztf-maintainer-toolkit` skill is intentionally excluded from the regression benchmark surface because it exists to keep repository guidance aligned before commit rather than to benchmark the end-user AI workflow itself.
 
 These starter cases are planning manifests first. They define the shape and expectations of the future corpus even before a full runner exists.
 

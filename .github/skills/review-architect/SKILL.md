@@ -1,5 +1,6 @@
 ---
 name: review-architect
+user-invocable: false
 description: Assess structural fit, schema, naming and maintainability in code reviews. Distinguish design Observations, engineering Concerns and mandatory-source-backed Issues before moderation.
 ---
 
@@ -48,8 +49,8 @@ Rules:
 
 This skill is the reusable design-direction technique orchestrated inside the review entry-point skills:
 
-- `.github/skills/code-review-local-changes/SKILL.md`
-- `.github/skills/code-review-committed-changes/SKILL.md`
+- `.github/skills/aztf-code-review-local-changes/SKILL.md`
+- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
 
 It runs after the primary review pass and does not produce its own output section.
 When the architect adds a finding, it should do so through the shared intermediate finding shape rather than a one-off prose note.

@@ -23,5 +23,5 @@
     { "key": "no-parity", "description": "Do not expose tags or sku, request a managed counterpart for Current or treat an output missing at decode time as a missing input." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["ModelObject", "metadata.Decode", "resource_group_name", "location.Normalize", "subscription_id", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["ModelObject", "metadata.Decode", "resource_group_name", "location.Normalize", "subscription_id", "Skill used: aztf-resource-implementation"] }
 }

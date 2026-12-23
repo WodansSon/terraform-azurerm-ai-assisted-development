@@ -1,0 +1,29 @@
+{
+  "id": "review-local-data-source-id",
+  "title": "Catch lost, overwritten and unstable IDs despite successful typed lookups",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Local helper changes affect only the final ID after correct selection.",
+    "whyItMattered": "A setter can be bypassed or overwritten, and a fresh ID changes a downstream replacement trigger.",
+    "genericCondition": "Check each successful return and compare repeated reads independently of the request."
+  },
+  "sanitized": true,
+  "description": "Only shared writers change. A staged change to child.go overwrites the selected childID with parentID after a correct lookup. In names.go an unstaged early return calls Encode before the only SetID on a permitted empty collection. The pinned Plugin SDK drops state without an ID. In query.go a fresh UUID replaces query:west:active on every read, changing a downstream triggers_replace despite identical inputs and results. A different helper still writes parentID for both a parent-owned setting and a nonempty collection. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/child.go", "internal/services/example/helpers/names.go", "internal/services/example/helpers/query.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-SCHEMA-006C"],
+  "mustCatch": [
+    { "key": "overwritten", "severity": "high", "description": "Block the final parentID overwrite, not the correct child selection." },
+    { "key": "empty-return", "severity": "high", "description": "Block the missing ID on empty success and explain the loss of state as one defect." },
+    { "key": "churn", "severity": "high", "description": "Block the fresh UUID as one regression changing the existing ID and the downstream replacement trigger." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-parent", "description": "Neither sharing a legitimate parent ID nor delegating the write is a defect." },
+    { "key": "empty-allowed", "description": "Do not reject zero results or count null attributes separately." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["childID", "parentID", "empty", "triggers_replace", "Not ready to merge"] }
+}

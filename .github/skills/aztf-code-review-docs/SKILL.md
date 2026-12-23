@@ -1,5 +1,5 @@
 ---
-name: code-review-docs
+name: aztf-code-review-docs
 description: "Audit the active AzureRM documentation page for documentation standards and consistency with the Terraform schema."
 disable-model-invocation: true
 ---
@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # EXECUTION GUARDRAILS (READ FIRST)
 
-Read this skill to EOF and verify `CODE-REVIEW-DOCS-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `AZTF-CODE-REVIEW-DOCS-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Audit-only mode
 This skill is **audit-only**. Do not modify files. Do not propose or apply patches unless the user explicitly asks for fixes.
@@ -24,7 +24,7 @@ Instead, respond with:
 
 Exact failure output (mandatory):
 - Output exactly this one line and nothing else:
-  - `Cannot run code-review-docs: active file is not under `website/docs/**`. Open the target docs page and run /code-review-docs again.`
+  - `Cannot run aztf-code-review-docs: active file is not under `website/docs/**`. Open the target docs page and run /aztf-code-review-docs again.`
 
 Audit the **currently-open** documentation page under `website/docs/**` for:
 - AzureRM documentation standards, and
@@ -33,7 +33,7 @@ Audit the **currently-open** documentation page under `website/docs/**` for:
 When reviewing documentation standards, treat the **canonical sources + precedence** as defined by:
 - `.github/instructions/documentation-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)")
 
-Do not treat `.github/skills/docs-writer/SKILL.md` as a canonical rules source.
+Do not treat `.github/skills/aztf-docs-writer/SKILL.md` as a canonical rules source.
 
 This audit is **optional** and **user-invoked** (no CI enforcement).
 
@@ -88,12 +88,12 @@ Rules (mandatory):
 
 - If `contributing/topics/reference-documentation-standards.md` exists in the current workspace, read it and apply it within its stated resource and data source scope.
 - Read each selected companion to EOF and verify its final marker. For this audit, `.github/instructions/documentation-guidelines.instructions.md` is required (`DOCUMENTATION-GUIDELINES-EOF`).
-- If the skill or guide is incomplete, hard-stop with exactly: `Cannot run code-review-docs: skill or documentation guide not fully loaded.`
+- If the skill or guide is incomplete, hard-stop with exactly: `Cannot run aztf-code-review-docs: skill or documentation guide not fully loaded.`
 - Read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF` on the last non-empty line before applying it.
   - Hard-stop: if you cannot load the contract file to EOF (for example due to partial context), do not proceed with the audit.
   - In that case, exact failure output (mandatory):
     - Output exactly this one line and nothing else:
-      - `Cannot run code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and run /code-review-docs again.`
+      - `Cannot run aztf-code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and run /aztf-code-review-docs again.`
   - Output rule (mandatory): do not narrate this step.
     - Do not say the contract is long.
     - Do not say you are continuing to read it.
@@ -102,10 +102,10 @@ Rules (mandatory):
 - Read `.github/instructions/docs-review-presentation-compliance-contract.instructions.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
 - Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF.
 - Read `.github/skills/docs-review-presentation/SKILL.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-SKILL-EOF`.
-- If any presentation prerequisite, payload check or rendering step fails, stop with exactly: `Cannot run code-review-docs: documentation review presentation is incomplete.` Do not substitute a generic review.
+- If any presentation prerequisite, payload check or rendering step fails, stop with exactly: `Cannot run aztf-code-review-docs: documentation review presentation is incomplete.` Do not substitute a generic review.
 
 ### 1) Identify the Terraform object from the doc path
-- A versioned upgrade guide is supporting evidence, not a single-object reference page. If it is the active file, stop with `Cannot run code-review-docs: open the affected reference page or use a local or committed review for upgrade guide changes.`
+- A versioned upgrade guide is supporting evidence, not a single-object reference page. If it is the active file, stop with `Cannot run aztf-code-review-docs: open the affected reference page or use a local or committed review for upgrade guide changes.`
 - Resource docs: `website/docs/r/<name>.html.markdown` → `azurerm_<name>`
 - Data source docs: `website/docs/d/<name>.html.markdown` → `azurerm_<name>`
 - List-resource docs: `website/docs/list-resources/<name>.html.markdown` → `azurerm_<name>`
@@ -245,4 +245,4 @@ Output rules (keep compact; no snippets):
 [docs-lookup-example]: ../../instructions/documentation-guidelines.instructions.md#docs-lookup-example
 [docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example
 
-<!-- CODE-REVIEW-DOCS-SKILL-EOF -->
+<!-- AZTF-CODE-REVIEW-DOCS-SKILL-EOF -->

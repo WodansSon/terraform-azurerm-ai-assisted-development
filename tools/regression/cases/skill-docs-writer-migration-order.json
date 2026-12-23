@@ -27,5 +27,5 @@
     { "key": "future", "description": "Do not publish a future default note or change the data source heading." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: docs-writer"] }
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: aztf-docs-writer"] }
 }

@@ -23,5 +23,5 @@
     { "key": "shortcuts", "description": "Do not attach ValidateFunc to a list, coalesce invalid aliases, reject repeated member IDs, infer removal from a summary or duplicate conversions for List." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["aliases", "TypeList", "CustomizeDiff", "member_ids", "TypeSet", "false", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["aliases", "TypeList", "CustomizeDiff", "member_ids", "TypeSet", "false", "Skill used: aztf-resource-implementation"] }
 }

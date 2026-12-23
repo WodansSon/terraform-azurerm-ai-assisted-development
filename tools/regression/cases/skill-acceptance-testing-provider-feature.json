@@ -23,5 +23,5 @@
     { "key": "single-proof", "description": "Do not require direct Azure setup, duplicate shared coverage, a fresh-name success as proof, or a live run." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["TestExpandFeatures", "Framework", "recovery disabled for retained item", "Skill used: acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["TestExpandFeatures", "Framework", "recovery disabled for retained item", "Skill used: aztf-acceptance-testing"] }
 }

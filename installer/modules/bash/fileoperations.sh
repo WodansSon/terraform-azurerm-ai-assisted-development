@@ -206,16 +206,31 @@ validate_operation_allowed() {
     return 0
 }
 
+validate_skill_paths() {
+    local workspace_root="$1" paths="$2" path
+    while IFS= read -r path; do
+        [[ "${path}" == .github/skills/* ]] || continue
+        if [[ -L "${workspace_root}/.github" || -L "${workspace_root}/.github/skills" ||
+              -L "${workspace_root}/${path%/*}" || -L "${workspace_root}/${path}" ]]; then
+            write_error_message "Cannot manage skills through a linked path: ${path}" >&2
+            return 1
+        fi
+    done <<< "${paths}"
+}
+
 get_retired_files() {
     local workspace_root="$1"
     local manifest_file="$2"
     local section directory pattern retired active path
-    for section in PROMPT_FILES INSTRUCTION_FILES; do
+    for section in PROMPT_FILES INSTRUCTION_FILES SKILL_FILES; do
         retired=$(get_manifest_files "RETIRED_${section}" "${manifest_file}") || return 1
         [[ -n "${retired}" ]] || continue
         if [[ "${section}" == PROMPT_FILES ]]; then
             directory=.github/prompts
             pattern='^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$'
+        elif [[ "${section}" == SKILL_FILES ]]; then
+            directory=.github/skills
+            pattern='^\.github/skills/[a-z0-9][a-z0-9-]*/SKILL\.md$'
         else
             directory=.github/instructions
             pattern='^\.github/instructions/[a-z0-9][a-z0-9-]*\.instructions\.md$'
@@ -230,6 +245,7 @@ get_retired_files() {
                 write_error_message "Invalid path in RETIRED_${section}: ${path}" >&2
                 return 1
             fi
+            validate_skill_paths "${workspace_root}" "${path}" || return 1
             if [[ -f "${workspace_root}/${path}" ]]; then
                 printf '%s\n' "${path}"
             fi
@@ -245,6 +261,12 @@ remove_deprecated_files() {
     while IFS= read -r path; do
         [[ -n "${path}" ]] || continue
         rm -f -- "${workspace_root}/${path}" || return 1
+        if [[ "${path}" == .github/skills/*/SKILL.md ]]; then
+            local directory="${workspace_root}/${path%/*}"
+            if [[ -z "$(ls -A "${directory}")" ]]; then
+                rmdir "${directory}" || return 1
+            fi
+        fi
         if [[ "${quiet}" == "false" ]]; then echo "  Removed retired file: ${path}"; fi
     done <<< "${retired}"
 }
@@ -336,6 +358,7 @@ install_infrastructure() {
 
     local all_files=() file payload_paths
     payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
+    validate_skill_paths "${workspace_root}" "${payload_paths}" || return 1
     if [[ -z "${payload_paths}" ]]; then
         write_error_message "No files found in manifest to install"
         return 1
@@ -455,6 +478,7 @@ clean_infrastructure() {
     local manifest_file="${INSTALLER_DIR:-${HOME}/.terraform-azurerm-ai-installer}/file-manifest.config"
     local cleanup_files=() file payload_paths retired
     payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
+    validate_skill_paths "${workspace_root}" "${payload_paths}" || return 1
     retired=$(get_retired_files "${workspace_root}" "${manifest_file}") || return 1
     while IFS= read -r file; do
         [[ -n "${file}" ]] || continue
@@ -919,4 +943,4 @@ bootstrap_files_to_profile() {
 export -f validate_operation_allowed
 export -f get_file_size get_directory_size create_directory_structure
 export -f remove_path backup_file verify_file make_executable
-export -f get_retired_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile
+export -f validate_skill_paths get_retired_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile

@@ -23,5 +23,5 @@
     { "key": "invalid-vs-replace", "description": "Do not replace validation of nonpositive capacity, reject a valid create, require a shim or change the immutable name." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["metadata.ResourceDiff", "ForceNew", "capacity", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["metadata.ResourceDiff", "ForceNew", "capacity", "Skill used: aztf-resource-implementation"] }
 }

@@ -23,5 +23,5 @@
     { "key": "no-replay", "description": "Do not resubmit either request, impose Item's propagation check on Binding or add a lifecycle Read." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["DeleteThenPoll(ctx,", "NewEventualConsistencyPoller(2,", "DefaultDeletionEventualConsistencyPollerOptions", ".Poller.PollUntilDone(ctx)", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["DeleteThenPoll(ctx,", "NewEventualConsistencyPoller(2,", "DefaultDeletionEventualConsistencyPollerOptions", ".Poller.PollUntilDone(ctx)", "Skill used: aztf-resource-implementation"] }
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: set Timeout: 30 * time.Minute on Item and retain Timeout: 5 * time.Minute in the Group factory without a remote operation. Call client.DeleteThenPoll(ctx, *id) then helpers.DeleteThenPoll(ctx, helperID), returning each error before continuing. Cleanup inherits cancellation and only the remaining 45 seconds or two hours, not a fresh default.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: set Timeout: 30 * time.Minute on Item and retain Timeout: 5 * time.Minute in the Group factory without a remote operation. Call client.DeleteThenPoll(ctx, *id) then helpers.DeleteThenPoll(ctx, helperID), returning each error before continuing. Cleanup inherits cancellation and only the remaining 45 seconds or two hours, not a fresh default.\nSkill used: aztf-resource-implementation"
 }

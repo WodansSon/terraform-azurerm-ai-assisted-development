@@ -1,6 +1,6 @@
 # Sanitized Fixture: Streamlined PR Description Evidence
 
-This fixture models independent `draft-pr-description` shortcut runs.
+This fixture models independent `aztf-draft-pr-description` shortcut runs.
 
 ## Current Worktree
 

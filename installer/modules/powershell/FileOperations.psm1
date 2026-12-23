@@ -345,6 +345,7 @@ function Install-AllAIFile {
     $results.DebugInfo.SourceMode = $sourceMode
     $results.DebugInfo.SourceRoot = $sourceRoot
 
+    Assert-SkillPaths -Paths $manifestConfig.Sections.SKILL_FILES -WorkspaceRoot $WorkspaceRoot
     Write-Host "Preparing to install $($allFiles.Count) files..." -ForegroundColor Cyan
     Write-Host ""
 
@@ -792,6 +793,19 @@ function Remove-AllAIFile {
     return $results
 }
 
+function Assert-SkillPaths {
+    param([string[]]$Paths, [string]$WorkspaceRoot)
+
+    foreach ($path in $Paths) {
+        foreach ($part in '.github', '.github/skills', (Split-Path $path -Parent), $path) {
+            $item = Get-Item -LiteralPath (Join-Path $WorkspaceRoot $part) -Force -ErrorAction SilentlyContinue
+            if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Cannot manage skills through a linked path: $part"
+            }
+        }
+    }
+}
+
 function Get-RetiredFile {
     param(
         [Parameter(Mandatory)]
@@ -801,12 +815,16 @@ function Get-RetiredFile {
         [string]$WorkspaceRoot
     )
 
-    foreach ($section in 'PROMPT_FILES', 'INSTRUCTION_FILES') {
+    Assert-SkillPaths -Paths $ManifestConfig.Sections.SKILL_FILES -WorkspaceRoot $WorkspaceRoot
+    foreach ($section in 'PROMPT_FILES', 'INSTRUCTION_FILES', 'SKILL_FILES') {
         $retired = $ManifestConfig.Sections["RETIRED_$section"]
         if (-not $retired) { continue }
         if ($section -eq 'PROMPT_FILES') {
             $directory = '.github/prompts'
             $pattern = '^\.github/prompts/[a-z0-9][a-z0-9-]*\.prompt\.md$'
+        } elseif ($section -eq 'SKILL_FILES') {
+            $directory = '.github/skills'
+            $pattern = '^\.github/skills/[a-z0-9][a-z0-9-]*/SKILL\.md$'
         } else {
             $directory = '.github/instructions'
             $pattern = '^\.github/instructions/[a-z0-9][a-z0-9-]*\.instructions\.md$'
@@ -820,6 +838,9 @@ function Get-RetiredFile {
         foreach ($path in $retired) {
             if ($path -cnotmatch $pattern -or $path -in $ManifestConfig.Sections[$section]) {
                 throw "Invalid path in RETIRED_${section}: $path"
+            }
+            if ($section -eq 'SKILL_FILES') {
+                Assert-SkillPaths -Paths $path -WorkspaceRoot $WorkspaceRoot
             }
             if (Test-Path -LiteralPath (Join-Path $WorkspaceRoot $path) -PathType Leaf) {
                 $path
@@ -840,7 +861,14 @@ function Remove-DeprecatedFile {
     )
 
     foreach ($path in (Get-RetiredFile -ManifestConfig $ManifestConfig -WorkspaceRoot $WorkspaceRoot)) {
-        Remove-Item -LiteralPath (Join-Path $WorkspaceRoot $path) -Force -ErrorAction Stop
+        $file = Join-Path $WorkspaceRoot $path
+        Remove-Item -LiteralPath $file -Force -ErrorAction Stop
+        if ($path -in $ManifestConfig.Sections.RETIRED_SKILL_FILES) {
+            $directory = Split-Path $file -Parent
+            if (!(Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop)) {
+                [IO.Directory]::Delete($directory)
+            }
+        }
         if (-not $Quiet) { Write-Host "  Removed retired file: $path" -ForegroundColor Green }
         $path
     }

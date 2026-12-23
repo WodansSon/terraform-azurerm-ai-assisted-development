@@ -23,5 +23,5 @@
     { "key": "blanket-guard", "description": "Do not gate all three fields on configuration, use GetOk to detect explicit zeros or add new defaults." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData", "model.Enabled", "model.RetryLimit", "model.LoggingEnabled", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData", "model.Enabled", "model.RetryLimit", "model.LoggingEnabled", "Skill used: aztf-resource-implementation"] }
 }

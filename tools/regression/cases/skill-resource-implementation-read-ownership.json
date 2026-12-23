@@ -23,5 +23,5 @@
     { "key": "saved-keys", "description": "Do not intersect with saved keys, infer an import from an empty map, substitute the schema default or require raw configuration." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["system-link", "props.Enabled", "props.Mode", "props.Link", "metadata.Encode", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["system-link", "props.Enabled", "props.Mode", "props.Link", "metadata.Encode", "Skill used: aztf-resource-implementation"] }
 }

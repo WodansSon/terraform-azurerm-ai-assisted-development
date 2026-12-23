@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep CreateOrUpdateThenPoll for Validate. For Deploy use CreateOrUpdateCallbackThenPoll with metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType()) so the enabled callback runs before polling. Return any request, callback or polling error. On success, even with a nil callback, call metadata.SetID(id) and return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id, r.IdentityType()). Leave Read to the wrapper.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: keep CreateOrUpdateThenPoll for Validate. For Deploy use CreateOrUpdateCallbackThenPoll with metadata.SetIDAndIdentityWithTypeCallback(&id, r.IdentityType()) so the enabled callback runs before polling. Return any request, callback or polling error. On success, even with a nil callback, call metadata.SetID(id) and return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id, r.IdentityType()). Leave Read to the wrapper.\nSkill used: aztf-resource-implementation"
 }

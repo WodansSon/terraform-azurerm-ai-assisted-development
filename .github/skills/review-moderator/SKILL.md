@@ -1,5 +1,6 @@
 ---
 name: review-moderator
+user-invocable: false
 description: Final moderation and synthesis pass for code reviews — merge schema-conformant workflow findings, deduplicate overlaps, normalize severity and wording, and produce a final merged-and-normalized finding set. Use when a code-review workflow already has structured handoff records and needs deterministic moderation.
 ---
 

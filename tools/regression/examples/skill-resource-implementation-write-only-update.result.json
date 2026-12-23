@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: if the decoded singleton is absent, send removeSettings=true only on removal and never enter its getter. Otherwise map the changed label independently. When settings.0.token_wo_version changes, including 2 to 1, use GetWriteOnly on settings.0.token_wo, return errors and reject null before converting. With a fixed version omit the token regardless of raw configuration or GET.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: if the decoded singleton is absent, send removeSettings=true only on removal and never enter its getter. Otherwise map the changed label independently. When settings.0.token_wo_version changes, including 2 to 1, use GetWriteOnly on settings.0.token_wo, return errors and reject null before converting. With a fixed version omit the token regardless of raw configuration or GET.\nSkill used: aztf-resource-implementation"
 }

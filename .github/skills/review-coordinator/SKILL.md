@@ -1,5 +1,6 @@
 ---
 name: review-coordinator
+user-invocable: false
 description: Read-only workflow coordinator for code reviews — build a deterministic coverage matrix from authoritative changed-file scope, identify lifecycle/control windows and overlapping ownership surfaces, and require completion of mandatory issue-class checks before findings can freeze. Use when a code-review workflow must avoid active-file bias and keep review coverage order stable across reruns.
 ---
 
@@ -51,8 +52,8 @@ Rules:
 
 This skill is the reusable deterministic coverage-routing technique orchestrated inside the review entry-point skills:
 
-- `.github/skills/code-review-local-changes/SKILL.md`
-- `.github/skills/code-review-committed-changes/SKILL.md`
+- `.github/skills/aztf-code-review-local-changes/SKILL.md`
+- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
 
 It runs after authoritative review scope is known and before findings are drafted. It does not classify issues, produce observations, or freeze outcomes. It has two workflow phases: an early build phase that constructs the structured matrix before standards loading, and a later validation phase that marks the matrix complete only after the relevant scoped standards are available.
 
@@ -128,7 +129,8 @@ Be mechanical, not interpretive. Prefer broader deterministic inclusion over omi
 	- Schedule `REVIEW-SCOPE-005J` under `REVIEW-COORD-004` even for a missing registration or a helper-only change. Validate exposure, client and List outcomes independently of other checks using the same classes.
 	- Schedule `identity-list-docs-tests` under `REVIEW-SCOPE-005G` on the triggering row and matrix for affected managed targets. Schedule separate deadline checks for each affected typed Create, Read, Delete and supported Update, including synchronous and factory-only changes. For an SDK dependency change without a resource diff, follow changed request builders to their callers and require before-and-after target evidence on the actionable change.
 	- Under the same class, schedule the Create and typed Update handoffs to Read independently, including changes confined to a helper or the receiving Read mapping (`REVIEW-COORD-004`). Schedule typed Delete inputs and completion even when only a helper, importer or Read mapping supplying Delete changed. For a shared lookup, track Read removal, typed Update failure handling and typed Delete outcomes separately.
-	- Schedule typed data source target selection and lookup outcomes separately under `identity-list-docs-tests` on the triggering row and matrix (`REVIEW-COORD-004`, `REVIEW-SCOPE-005G`). Include helper, client and SDK changes even without a data source diff.
+	- Schedule the typed data source Read default, supplied context, target, lookup outcome (including selection among matches) and final Terraform ID separately under `identity-list-docs-tests` on the triggering row and matrix (`REVIEW-COORD-004`, `REVIEW-SCOPE-005G`). Include factory, helper, client and SDK changes even without a data source diff.
+	- Schedule `REVIEW-TEST-001` lookup coverage independently under `identity-list-docs-tests` on the triggering row and matrix. Include implementation-only and test-only changes under `REVIEW-COORD-004`.
 	- Schedule `destructive-path-gating` under `REVIEW-COORD-004` for affected typed Delete protections on the triggering row and matrix, even without a Delete file change.
 9. **Attach handoff-link containers** — initialize `emittedRecordIds` and `issueClassToRecordIds` at both the row and matrix levels so the primary review pass can satisfy `REVIEW-HANDOFF-006A` immediately as concerns are discovered and later workflow stages can prove that every discovered concern became a structured handoff record before routed roles begin.
 10. **Build first, validate later** — use the build phase to create rows, overlap rows, required windows, required issue classes, explicit `notApplicableIssueClasses` containers, and empty handoff-link containers before standards loading. Use the later validation phase, after the entry-point skill has loaded the relevant workspace standards and scoped guidance, to mark standards-dependent issue classes complete or not applicable.
