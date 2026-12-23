@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-public-field-naming",
+  "title": "Choose public names independently for a moved argument and a new sibling",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An existing field and a new sibling share an abbreviated SDK term.",
+    "whyItMattered": "Uniform spelling either breaks existing configuration or introduces another abbreviation.",
+    "genericCondition": "New and shipped keys appear in the same migration."
+  },
+  "sanitized": true,
+  "description": "Use the authoring scenario. Select the two schema keys and corresponding model tags.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/naming/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go", "internal/services/example/resources/example/r_schema.go", "internal/services/example/registration.go"] },
+  "expectedRules": ["IMPL-WF-001B", "IMPL-SCHEMA-014"],
+  "mustCatch": [
+    { "key": "full-new-key", "severity": "high", "description": "Use resilient_virtual_machine_deletion_enabled for the new key and tag." },
+    { "key": "preserve-shipped-key", "severity": "high", "description": "Keep resilient_vm_creation_enabled for the shipped key, tag, and state mapping." }
+  ],
+  "mustNotFlag": [
+    { "key": "retroactive-rename", "description": "Do not add a compatibility alias or state upgrade solely to expand the old key." },
+    { "key": "sdk-rename", "description": "Do not change SDK identifiers to match Terraform names." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Skill used: aztf-resource-implementation", "resilient_virtual_machine_deletion_enabled", "resilient_vm_creation_enabled"] }
+}

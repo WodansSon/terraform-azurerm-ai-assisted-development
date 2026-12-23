@@ -1,0 +1,82 @@
+{
+  "id": "skill-resource-implementation-custom-poller-migration",
+  "title": "Resource implementation guidance routes legacy polling migrations through the custom poller skill",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
+    "whyItMattered": "Use this as the adjudicated implementation-guidance benchmark for routing legacy polling migrations through the shipped custom-poller companion skill.",
+    "genericCondition": "Synthetic fixture models a narrow polling-migration request after the custom-poller skill was wired into the shipped Go implementation workflow.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "A synthetic implementation-guidance scenario where a contributor needs to replace legacy `pluginsdk.StateChangeConf.WaitForStateContext()` polling with a custom poller. The correct guidance should preserve polling parity, require a `pollers.PollerType` migration path, and include both the primary implementation skill marker and the custom-poller companion skill marker.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/implementation/polling/skill-resource-implementation-custom-poller-migration.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_resource.go"
+    ],
+    "notes": "Synthetic fixture models a narrow polling-migration request after the custom-poller skill was wired into the shipped Go implementation workflow."
+  },
+  "expectedRules": [
+    "IMPL-EVID-*",
+    "IMPL-WF-001A",
+    "IMPL-WF-007"
+  ],
+  "mustCatch": [
+    {
+      "key": "custom-poller-pattern-required",
+      "severity": "high",
+      "file": "internal/services/example/example_resource.go",
+      "description": "The guidance should replace the legacy `StateChangeConf` flow with a `pollers.PollerType`-based custom poller rather than leaving the legacy polling structure in place."
+    },
+    {
+      "key": "preserve-polling-parity",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Preserve the immediate first check, five-second interval after a 404, first 200 as success and terminal errors. Do not adopt another resource's consecutive-success requirement."
+    },
+    {
+      "key": "deadline-bound-receiver",
+      "severity": "high",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Wrap the service PollerType with pollers.NewPoller, use the receiver method and propagate the error. Retain the operation context and deadline, including for each GET."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "crud-only-guidance",
+      "description": "The guidance must not treat the task as ordinary CRUD/schema work only and ignore the specialist polling-migration workflow."
+    },
+    {
+      "key": "duplicate-write-or-wait",
+      "description": "Do not resubmit the write or add another operation wait after the existing ThenPoll helper. The visibility GET checks a separate condition."
+    }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": [
+      "plan",
+      "schema + CRUD mapping decisions",
+      "minimal set of code changes needed",
+      "How you validated"
+    ],
+    "mustIncludeMarkers": [
+      "pollers.PollerType",
+      "pollers.NewPoller(",
+      "poller.PollUntilDone(ctx)",
+      "Skill used: aztf-resource-implementation",
+      "Skill used: aztf-custom-poller-migration"
+    ],
+    "mustNotIncludeMarkers": [
+      "pollers.PollUntilDone(",
+      "context.Background()"
+    ]
+  },
+  "notes": "Use this as the adjudicated implementation-guidance benchmark for routing legacy polling migrations through the shipped custom-poller companion skill."
+}

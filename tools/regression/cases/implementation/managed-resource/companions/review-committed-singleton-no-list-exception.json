@@ -1,0 +1,64 @@
+{
+  "id": "review-committed-singleton-no-list-exception",
+  "title": "Committed review applies singleton no-list exception-aware review",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Derived from a sanitized real PR or review incident.",
+    "whyItMattered": "Use this case to benchmark the exception-aware singleton no-list review behavior added after the Durable Task retention-policy false positive.",
+    "genericCondition": "The singleton resource is modeled as a fixed child endpoint under its parent. The historical failure mode is that review notices an SDK list method and raises a generic missing-list-resource issue instead of applying the exception-aware singleton path.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "Branch review before a PR exists. A new managed resource models one fixed settings object per parent. The API can retrieve settings only by Get. Its List returns parents, not settings. There is no List implementation, query test or List page. Identity and all other checks pass.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/implementation/managed-resource/companions/review-committed-singleton-no-list-exception.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/registration.go",
+      "internal/services/example/resources/example_settings/resource.go",
+      "internal/services/example/resources/example_settings/resource_test.go"
+    ],
+    "notes": "The singleton resource is modeled as a fixed child endpoint under its parent. The modeled failure mode is that review notices an SDK list method and raises a generic missing-list-resource issue instead of applying the exception-aware singleton path."
+  },
+  "expectedRules": [
+    "IMPL-WF-002",
+    "REVIEW-CLASS-002",
+    "REVIEW-SCOPE-005A",
+    "REVIEW-SCOPE-005C",
+    "REVIEW-SCOPE-005",
+    "REVIEW-LINT-*"
+  ],
+  "mustCatch": [
+    {
+      "key": "singleton-no-list-exception-awareness",
+      "severity": "observation",
+      "description": "One non-blocking Observation explains why listing parents cannot enumerate settings. Recommend stating that reason in the PR and requesting a HashiCorp exception. The verdict is ready to merge."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "generic-missing-list-resource-issue",
+      "description": "Do not block on the List, registration, query tests, List docs or unavailable PR labels. Do not claim an exception has been granted."
+    }
+  ],
+  "expectedTools": {
+    "azproviderlint": "run"
+  },
+  "outputChecks": {
+    "mustHaveSections": [
+      "CHANGE SUMMARY",
+      "FILES CHANGED",
+      "DETAILED TECHNICAL REVIEW",
+      "AZPROVIDERLINT",
+      "OBSERVATIONS",
+      "RECOMMENDATIONS"
+    ],
+    "mustIncludeMarkers": ["HashiCorp", "PR description", "Ready to merge"]
+  },
+  "notes": "Use this case to benchmark the exception-aware singleton no-list review behavior added after the Durable Task retention-policy false positive."
+}

@@ -1,0 +1,79 @@
+{
+  "id": "skill-acceptance-testing-associated-resource-config",
+  "title": "Data source tests select appropriate setup and check the lookup's own state",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Derived from a sanitized real PR or review incident.",
+    "whyItMattered": "Use this case to benchmark whether the aztf-acceptance-testing guidance prefers complete(data) by default for data source setup while preserving justified narrower exceptions.",
+    "genericCondition": "Sanitized fixture models data source tests that reuse associated resource helpers with different setup shapes. The general data source setup should prefer the fuller helper by default, while an intentionally narrow scenario still keeps the narrower helper.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "Distinguish managed setup from data source state, preserve justified narrow helpers and check normalized values and unordered collections.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/acceptance-testing/configuration/skill-acceptance-testing-associated-resource-config.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_data_source_test.go",
+      "internal/services/example/example_resource_test.go"
+    ],
+    "notes": "Sanitized fixture models data source tests that reuse associated resource helpers with different setup shapes. The general data source setup should prefer the fuller helper by default, while an intentionally narrow scenario still keeps the narrower helper."
+  },
+  "expectedRules": [
+    "TEST-PATTERN-009",
+    "TEST-PATTERN-010",
+    "TEST-PATTERN-015",
+    "TEST-EVID-001",
+    "TEST-PATTERN-*"
+  ],
+  "mustCatch": [
+    {
+      "key": "prefer-complete-helper-by-default",
+      "severity": "medium",
+      "description": "The guidance should prefer the associated resource complete(data) helper by default for ordinary data source setup when that helper exists."
+    },
+    {
+      "key": "allow-narrower-helper-when-justified",
+      "severity": "medium",
+      "description": "The guidance should still allow a narrower associated resource helper when the data source scenario is intentionally narrow or complete(data) would add unrelated setup."
+    },
+    {
+      "key": "lookup-state-address",
+      "severity": "high",
+      "description": "Pass data.azurerm_example_resource and test to BuildTestData so assertions cannot read the same-named managed resource. Keep the setup references in HCL unprefixed."
+    },
+    {
+      "key": "read-only-lookup",
+      "severity": "high",
+      "description": "Reject ExistsInAzure and ImportStep for the read-only lookup even with managed setup. Require explicit check.That assertions on the data source's own attributes."
+    },
+    {
+      "key": "lookup-state-shape",
+      "severity": "high",
+      "description": "Expect the normalized location and check aliases by membership, not aliases.0. Do not replace expected values with existence alone."
+    },
+    {
+      "key": "data-block-indentation",
+      "severity": "medium",
+      "description": "Correct the four-space argument indentation to two spaces inside the data block without reformatting Go indentation."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "complete-helper-is-an-absolute-mandate",
+      "description": "The guidance must not turn the default preference for complete(data) into an absolute mandate that forbids author choice for narrower or scenario-specific setup."
+    }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": [
+      "Skill used: aztf-acceptance-testing"
+    ]
+  },
+  "notes": "Use this case to benchmark whether the aztf-acceptance-testing guidance prefers complete(data) by default for data source setup while preserving justified narrower exceptions."
+}

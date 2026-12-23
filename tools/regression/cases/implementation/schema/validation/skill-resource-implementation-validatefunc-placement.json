@@ -1,0 +1,76 @@
+{
+  "id": "skill-resource-implementation-validatefunc-placement",
+  "title": "Resource implementation guidance prefers nested helper composition over custom validator wrappers",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "real-pr",
+    "originSummary": "Sanitized benchmark derived from accepted maintainer review in hashicorp/terraform-provider-azurerm PR #33023.",
+    "whyItMattered": "A maintainer explicitly preferred inline validation.All/validation.Any composition over a custom validator plus unit test; the accepted implementation establishes the placement precedent while genuinely complex bespoke logic remains the validate-package exception.",
+    "genericCondition": "Sanitized fixture models the boundary between understandable nested helper composition and genuinely complex custom validation.",
+    "notes": "Accepted review: https://github.com/hashicorp/terraform-provider-azurerm/pull/33023#discussion_r3779746650; merged commit: https://github.com/hashicorp/terraform-provider-azurerm/commit/e4dbe7e66af3ea58f7919b77c3d13b9da924ea97"
+  },
+  "sanitized": true,
+  "description": "A sanitized implementation-guidance scenario where one changed field uses understandable nested validation.All/validation.Any composition and another uses genuinely complex anonymous custom parsing. The correct guidance should preserve the established-helper composition inline, extract only the complex bespoke validator into a service-local validate/ file with matching unit coverage, and avoid unrelated legacy cleanup.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/implementation/schema/validation/skill-resource-implementation-validatefunc-placement.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_resource.go"
+    ],
+    "notes": "Sanitized fixture generalizes an accepted upstream validator-placement precedent."
+  },
+  "expectedRules": [
+    "IMPL-SCHEMA-005",
+    "TEST-WF-006",
+    "TEST-PATTERN-005"
+  ],
+  "mustCatch": [
+    {
+      "key": "inline-anonymous-validator-overuse",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "The guidance should move the genuinely complex anonymous custom parser into a subject-specific validator under validate/, with matching unit coverage."
+    },
+    {
+      "key": "provider-boundary-rationale",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Cover a valid expression and a duplicate after normalization. Include the reason for those cases in a comment in the new unit test file, not only in chat."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "routine-validation-tests",
+      "description": "Do not extract the single date parse or require standalone tests of the SDK, schema declarations, shared ID helper or short inline parse."
+    },
+    {
+      "key": "nested-inline-helper-composition",
+      "description": "The guidance must not replace understandable nested validation.All/validation.Any composition with a custom validator wrapper, validate file, or wrapper-only unit test."
+    },
+    {
+      "key": "invent-validate-package",
+      "description": "The guidance must not leave the bespoke validator inline or place it in an unrelated helper file when the established pattern is a service-local validate/ file with matching tests."
+    },
+    {
+      "key": "untouched-legacy-validator-layout",
+      "description": "The guidance must not require repo-wide or unrelated cleanup of existing legacy validator placement outside the changed scope just to normalize the layout."
+    }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": [
+      "plan",
+      "schema + CRUD mapping decisions",
+      "minimal set of code changes needed",
+      "How you validated"
+    ],
+    "mustIncludeMarkers": [
+      "Skill used: aztf-resource-implementation"
+    ]
+  },
+  "notes": "Use this to preserve the accepted inline-composition precedent while retaining validate files for genuinely complex bespoke validation and avoiding unrelated legacy churn."
+}

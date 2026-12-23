@@ -1,342 +1,163 @@
-# Regression Harness Layout
+# Regression harness
 
-This directory contains the repo-only regression harness for toolkit instructions and skills.
+Use [regression.ps1](regression.ps1) from PowerShell 7.2 or later. Run the examples below from `tools/regression/`. From the repository root, use `.\tools\regression\regression.ps1` instead.
 
-## Purpose
+**The harness scores stored results.** It does not invoke Copilot, run provider tests or prove how a live skill will respond.
 
-The goal is to turn behavioral evaluation from subjective human agreement into repeatable scoring against adjudicated fixtures.
+## Quick start
+
+```powershell
+.\regression.ps1 -Help
+Get-Help .\regression.ps1 -Detailed
+Get-Help .\regression.ps1 -Examples
+.\regression.ps1 -Validate
+.\regression.ps1 -Run
+```
+
+`-Validate` checks the corpus without scoring. `-Run` validates, scores each eligible case once, writes the latest reports and archives a snapshot. Open `results/latest/regression-suite.txt` to see individual pass, fail and skip results.
+
+<a name="find-a-regression"></a>
+
+## Find a regression
+
+Start with the behavior, not the command. For example, [data source assertions](cases/implementation/data-source/assertions/) groups implementation, acceptance-testing, local-review and committed-review cases together.
+
+Run `.\regression.ps1 -Impact` to find stored cases that reference changed runtime guidance. Add `-Output json` for structured results. The check compares local changes against `HEAD` or, in a clean checkout, the branch against its merge base with main. It lists exact matches, family wildcard matches and unmapped files. A missing reference is a reason to inspect the cases, not proof of missing coverage. This opt-in check does not score cases, write reports or run in CI.
+
+| Domain | What to look for |
+| --- | --- |
+| [Implementation](cases/implementation/) | Resource lifecycle, data sources, schema, registration, identity and other provider surfaces |
+| [Acceptance testing](cases/acceptance-testing/) | Test scenarios, setup, runners, serialization and assertions |
+| [Documentation](cases/documentation/) | Reference pages, examples and upgrade guidance |
+| [Review](cases/review/) | Scope, coverage, review stages, lint and presentation |
+| [PR description](cases/pr-description/) | Evidence, title, related issues and template output |
+| [Harness](cases/harness/) | Smoke tests for the harness itself |
+
+Use `-Case` for a globally unique ID or `-Group` for a folder relative to `cases/`, including its descendants. Either selector or `-SuiteOnly` prints suite results **without writing reports or history**.
+
+```powershell
+.\regression.ps1 -Run -Case review-local-data-source-id
+.\regression.ps1 -Run -Group implementation/data-source
+.\regression.ps1 -Run -SuiteOnly -Task resource-implementation,acceptance-testing -Output json
+.\regression.ps1 -Example -Case draft-pr-description-schema-output-contract -ShowFixture -ShowReview
+```
+
+`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `acceptance-testing`, `docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes` and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
+
+## Read the results
+
+| Result | Interpretation |
+| --- | --- |
+| `PASS` | The result meets the configured score, must-catch recall and false-positive requirements. |
+| `FAIL` | Check the missed expectations and false positives in the result. A high overall score alone does not guarantee a pass. |
+| `SKIP` | The case is not adjudicated or has no result. The suite reports the reason. |
+
+The default [weights and thresholds](shared/config/score-weights.json) require at least 85 overall, 90% must-catch recall and no false positives. `-Score` shows the individual dimensions. See the [scoring model](../../docs/AI_REGRESSION_HARNESS.md) for details.
+
+Direct coverage counts cases by task. Routed coverage looks for evidence such as verification markers in case definitions. It does not establish that a model invoked a skill. Coverage describes the loaded corpus; task and status filters limit the scored cases.
+
+```powershell
+.\regression.ps1 -Score -CasePath .\cases\harness\smoke\harness-smoke-resource-implementation.json -ResultPath .\cases\harness\smoke\harness-smoke-resource-implementation.result.json
+.\regression.ps1 -History -Limit 5
+.\regression.ps1 -Provenance -Group implementation/data-source -Output json
+```
+
+`-Output json` suppresses progress messages. A full run returns the report paths and counts; a focused run returns the suite including `caseResults`. By default a scoring failure is report data, not a process error. Malformed input or a failed operation stops the command.
+
+## Reproduce the CI check
+
+```powershell
+.\regression.ps1 -Run -EnforceExpectations
+```
+
+This requires the full, unfiltered suite. After writing reports, the command fails if no adjudicated cases were selected, an adjudicated case was skipped or a stored `pass: true` result now scores `FAIL`. A deliberate `pass: false` example can still score `FAIL` without failing CI. The check uses the recalculated pass decision, not exact equality with the stored numeric score.
+
+Inspect the case IDs in the error and the suite report. Use `-Score` to inspect each failing pair. Changing the stored expectation requires maintainer review, not just a new score.
+
+## Author and publish a case
+
+1. Create a [test specification](test/README.md) and replace its placeholders with a sanitized scenario.
+
+   ```powershell
+   .\regression.ps1 -New -Id lookup-selection -Task resource-implementation
+   ```
+
+2. Build the case and fixture alongside related workflows. Review the resulting case definition and complete the draft result and optional review in `results/drafts/implementation/data-source/selection/`.
+
+   ```powershell
+   .\regression.ps1 -Build -SpecPath .\test\lookup-selection.hcl -Group implementation/data-source/selection
+   ```
+
+3. Only after adjudication, publish the reviewed drafts and check the example. Do not publish generated placeholders as evidence.
+
+   ```powershell
+   .\regression.ps1 -Publish -CaseId lookup-selection
+   .\regression.ps1 -Run -Case lookup-selection
+   ```
+
+See the [case guide](cases/README.md) for fixture ownership and expected outcomes. Before publishing a review case, [verify the lint expectation][regression-provider-lint] against the scenario rather than trusting the generated default.
+
+## Prepare a separate evaluation
+
+```powershell
+.\regression.ps1 -Prepare -Case draft-pr-description-schema-output-contract
+```
+
+The new `runs/<execution-id>/` contains the snapshotted case and weights, fixture when applicable, capture metadata, output placeholders and `run-manifest.json`. Run the manifest's commands **from the repository root**. Record the real invocation in `capture/execution-metadata.json`, save the response in `output/review.md`, and adjudicate `output/result.json` before validating and scoring with the captured weights.
+
+For a demonstration only, hydrate a newly prepared run from a stored result and review. **Hydration overwrites the run's output files.** Preview cleanup before removing anything.
+
+```powershell
+.\regression.ps1 -Hydrate -Latest
+.\regression.ps1 -Clean -Latest -WhatIf
+```
+
+## Command reference
+
+Use one action per invocation. `Get-Help` lists parameter combinations and examples.
+
+| Action | Options and behavior |
+| --- | --- |
+| `-Run` | `-Case`, `-Group` or `-SuiteOnly` for focused scoring. `-Task` and `-CaseStatus` filter results. Full runs accept `-LatestDirectory` and `-HistoryDirectory`. Use `-EnforceExpectations` for the unfiltered CI check. |
+| `-Validate` | Check the whole corpus, `-Group`, or `-CasePath` with optional `-ResultPath`. `-CaseSchemaPath` and `-ResultSchemaPath` override the schemas. |
+| `-Impact` | Match changed rules and skills to adjudicated cases with stored results. Requires Git and a local comparison baseline. |
+| `-Example` | `-Case` or `-CasePath`; optional `-ResultPath`, `-ReviewPath`, `-ShowFixture` and `-ShowReview`. |
+| `-New` | `-Id` and optional `-Title`, `-Task` and `-SpecDirectory`. The default task is `resource-implementation`. |
+| `-Build` | `-SpecPath` or interactive input. `-Group` selects the behavior folder. `-IncludeSampleOutput` creates a review draft. |
+| `-Publish` | `-CaseId`, `-SpecPath` or `-CasePath`. `-TargetStatus` is `adjudicated` by default or `ready`. Override input files with `-ResultPath` and `-ReviewPath`. |
+| `-Draft` | Generate a result template with `-CasePath`, `-OutputPath` and optional `-RunId`. |
+| `-Prepare` | `-Case` or `-CasePath` creates a run without invoking a skill. |
+| `-Hydrate` | `-RunDirectory` or `-Latest`; requires both a stored review and result. |
+| `-Score` | `-CasePath` and `-ResultPath`; `-WeightsPath` overrides the shared weights. |
+| `-Snapshot` | Save a scored snapshot without refreshing the latest reports. Accepts `-Task`, `-CaseStatus`, `-HistoryDirectory` and `-OutputPath`. |
+| `-History` | Compare the newest snapshots in `-HistoryDirectory`. `-Limit` defaults to 10; zero includes all. |
+| `-Provenance` | Filter by `-Group`, `-Task` or `-CaseStatus`. Save with `-JsonOutputPath` or `-MarkdownOutputPath`. |
+| `-Clean` | Choose exactly one of `-RunId`, `-Latest` or `-All`. Use `-WhatIf` to preview or `-Confirm` to prompt. |
+| `-Help` | Show usage and examples. |
+
+`-New`, `-Build` and `-Publish` refuse to replace existing targets without `-Force`. `-CasesDirectory` overrides the corpus root and `-ExamplesDirectory` overrides the default adjacent examples where supported. On `-Run`, either override selects read-only suite mode. `-FixturesDirectory` and `-ResultsDirectory` override draft locations. Use the same `-ResultsDirectory` for build and publish. `-RunsDirectory` selects the run root for prepare, hydrate and clean.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Unknown or duplicate case | Use the unique case ID, not its group or slash command. Check for a second copy elsewhere in the corpus. |
+| No cases selected | Check the task ID and lifecycle status. Use `-Validate` to see discovered IDs. |
+| Missing result | Check the adjacent `<id>.result.json`. Older flat drafts can be published with `-ResultsDirectory .\results`. |
+| No history | A focused run does not create snapshots. Use `-Run` or `-Snapshot`. |
+| Old command not found | Replace the standalone script with the matching action above. For an older captured run, pass its existing input and output paths to `-Validate` and `-Score`. |
 
 ## Layout
 
-- `config/score-weights.json`
-  - Defines the weighted score model.
-- `schema/review-case.schema.json`
-  - Defines the structure of a benchmark case.
-- `schema/review-result.schema.json`
-  - Defines the structure of a benchmark result.
-- `schema/run-manifest.schema.json`
-  - Defines the structure of the deterministic single-run execution envelope manifest.
-- `schema/history-snapshot.schema.json`
-  - Defines the structure of a persisted suite-history snapshot.
-- `validate-regression-artifacts.ps1`
-  - Validates case and result artifacts against the harness schemas and core fixture-consistency checks.
-- `scaffold-regression-spec.ps1`
-  - Writes the contributor-facing HCL test template under `tools/regression/test/`.
-- `build-regression-test.ps1`
-  - Builds the internal harness artifacts from a contributor-facing HCL test file.
-- `publish-regression-test.ps1`
-  - Maintainer-facing helper that promotes a scaffolded regression test example into the adjudicated examples corpus.
-- `test/TestSpecDefinition.ps1`
-  - Codifies the accepted contributor-facing test blocks, fields, and enum values in one place.
-- `write-regression-history-snapshot.ps1`
-  - Writes a timestamped suite-history snapshot using the stable suite JSON output and current repository metadata.
-- `summarize-regression-history.ps1`
-  - Summarizes score and pass-rate trends across saved suite-history snapshots.
-- `run-regression-harness.ps1`
-  - Orchestrates the human-friendly end-to-end flow: validation, suite scoring, history snapshotting, and history summarization.
-- `cases/`
-  - Stores individual case manifests.
-- `scaffold-regression-result.ps1`
-  - Generates a starter result document from a case.
-- `score-regression-case.ps1`
-  - Scores a result document against a case and the configured weights.
-- `run-regression-suite.ps1`
-  - Scores the adjudicated example corpus as a suite and reports both direct skill-task coverage and routed or companion skill coverage.
-- `run-regression-example.ps1`
-  - Displays the fixture and sample output paths for a case and prints the score summary for the paired result.
-- `run-regression-case.ps1`
-  - Resolves a single case alias or case path, creates a timestamped run directory, materializes the fixture, generates a run manifest, and scaffolds output artifacts for a real evaluation run.
-- `hydrate-regression-run.ps1`
-  - Copies adjudicated example artifacts into a scaffolded run so the end-to-end run layout can be inspected without manual copying.
-- `clean-regression-runs.ps1`
-  - Deletes generated run directories for housekeeping.
-
-## Case Authoring Rules
-
-- Do not reference live PR numbers, authors, or branch names inside the final case artifact.
-- Represent the source as a sanitized fixture.
-- Focus on expected behavior, not exact wording.
-- Record must-catch outcomes and must-not-flag outcomes explicitly.
-- When output-shape regressions matter, prefer `outputChecks.mustNotIncludeMarkers` for forbidden leaked narration markers instead of trying to encode those solely as prose notes.
-- Keep cases narrow enough that the expected rule activation is deterministic.
-
-## Future Runner Responsibilities
-
-The future runner should:
-
-- Materialize or apply the fixture
-- Invoke the skill under test
-- Capture the final output and relevant tool behavior
-- Score the run against the case expectations
-- Persist a result document matching `schema/review-result.schema.json`
-
-## Current Status
-
-This directory is a starter foundation, not a complete automated harness yet.
-
-The current case manifests define the benchmark shape and intended coverage so that a runner can be added incrementally instead of inventing the model later.
-
-The current scripts make the benchmark partially usable today:
-
-- They scaffold result files consistently
-- They compute weighted scores consistently
-- They validate case and result artifacts against the benchmark schemas before scoring
-- They can score the adjudicated example corpus as a suite and report which target skills have direct case coverage
-- They provide a stable path from manual adjudication to repeatable scoring
-- They create repeatable single-case run directories with snapshotted case and weights inputs plus explicit capture metadata
-- They can populate a scaffolded run from adjudicated example artifacts for demonstration and inspection
-- They can persist suite-history snapshots for later comparison
-- They can summarize score and pass-rate trends across those saved snapshots
-- They can orchestrate the common human execution path through one top-level harness command
-- They support basic cleanup of generated run directories
-
-The repository now includes:
-
-- One synthetic adjudicated smoke case for harness mechanics
-- One sanitized adjudicated real-world case for actual review or guidance benchmarking
-- One adjudicated review-side example that pairs a scored result with a sample review Markdown output
-- One adjudicated docs-review example that pairs a scored result with a sample review Markdown output
-- One adjudicated committed-review example that pairs a scored result with a sample review Markdown output
-
-The harness keeps its existing `task` IDs for filtering cases and comparing historical results. Use the `aztf-` prefix when invoking the corresponding skill or checking its verification footer. The direct tasks are:
-
-- `docs-writer`
-- `resource-implementation`
-- `acceptance-testing`
-
-For the `/aztf-draft-pr-description` task, the harness records coverage of the routed `pr-description` skill when the output contains `Skill used: pr-description`.
-
-The repo-only `aztf-maintainer-toolkit` skill is intentionally excluded from this benchmark surface.
-
-## Starter Commands
-
-Contributor-facing authoring entry point:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/scaffold-regression-spec.ps1 -Id my-new-case -Task resource-implementation
-```
-
-Preferred HCL contributor flow:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/scaffold-regression-spec.ps1 -Id my-new-case -Task resource-implementation
-pwsh -NoProfile -File ./tools/regression/build-regression-test.ps1 -SpecPath ./tools/regression/test/my-new-case.hcl
-```
-
-That flow lets contributors author one HCL test spec under `tools/regression/test/` while the harness tool generates the internal case, fixture, and draft result artifacts automatically.
-
-For local and committed reviews, the builder defaults `expectedTools.azproviderlint` to `run` when `changed_files` includes a Go path under `internal/`, including tests. Otherwise it defaults to `not-applicable`. PR drafting never runs review lint. Before promotion, [check the expectation][regression-provider-lint] against the fixture: paths alone cannot identify deletion-only changes, pure renames, or unavailable drivers. Record the observed invocation in `toolExecution.azproviderlint`, separately from the rendered status.
-
-The HCL surface is intentionally shaped to feel closer to a Terraform acceptance test than a raw manifest:
-
-```hcl
-AccTest "example-case" "basic" {
-  title = "Example benchmark title"
-
-  test_case {
-    task        = "resource-implementation"
-    source_kind = "synthetic"
-    case_status = "planned"
-    notes       = "Optional scope notes."
-
-    changed_files = [
-      "internal/services/example/example_resource.go",
-    ]
-
-    config {
-      resource "azurerm_example_resource" "test" {
-        name = "example"
-      }
-    }
-  }
-
-  provenance {
-    origin_kind       = "synthetic-design"
-    origin_summary    = "Replace with the sanitized origin of this benchmark."
-    why_it_mattered   = "Replace with why the original failure mode or risk mattered."
-    generic_condition = "Replace with the abstract condition this benchmark models."
-    notes             = "Optional maintainer-only provenance notes."
-  }
-
-  rules {
-    description           = "Plain-language scenario description."
-    notes                 = "Optional maintainer notes."
-    include_sample_output = false
-
-    must_catch {
-      description = "Prefer stronger validation when the accepted values are knowable."
-      severity    = "medium"
-      file        = "internal/services/example/example_resource.go"
-    }
-
-    must_not_flag {
-      description = "Do not invent unsupported schema constraints."
-    }
-  }
-}
-```
-
-The canonical shape treats `test_case { config { ... } }` as real nested HCL.
-
-Runnable benchmark artifacts are now expected to be synthetic-only. Historical source context belongs in the embedded `provenance { ... }` block so origin and rationale stay attached to the case definition without turning live PR identity or current repo shape into a runtime dependency.
-
-Maintainer promotion entry point:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/publish-regression-test.ps1 -SpecPath ./tools/regression/test/my-new-case.hcl
-```
-
-That command promotes the reviewed draft artifacts into the adjudicated examples corpus and updates the case status.
-
-Recommended human entry point:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/run-regression-harness.ps1
-```
-
-That command orchestrates the current stable harness flow in the correct order and writes the latest machine-readable and text outputs under `tools/regression/results/latest/`.
-
-Generate a result template:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/scaffold-regression-result.ps1 -CasePath ./tools/regression/cases/harness-smoke-resource-implementation.json -OutputPath ./tools/regression/results/harness-smoke-resource-implementation.result.json
-```
-
-Score a completed result:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/score-regression-case.ps1 -CasePath ./tools/regression/cases/harness-smoke-resource-implementation.json -ResultPath ./tools/regression/examples/harness-smoke-resource-implementation.result.json
-```
-
-Emit the score summary as JSON:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/score-regression-case.ps1 -CasePath ./tools/regression/cases/harness-smoke-resource-implementation.json -ResultPath ./tools/regression/examples/harness-smoke-resource-implementation.result.json -Output json
-```
-
-Validate the current case and example-result corpus against the harness schemas:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/validate-regression-artifacts.ps1
-```
-
-Emit the validation summary as JSON:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/validate-regression-artifacts.ps1 -Output json
-```
-
-Score the adjudicated example corpus and report both direct skill-task coverage and routed or companion skill coverage:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/run-regression-suite.ps1
-```
-
-Emit the suite summary as JSON:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/run-regression-suite.ps1 -Output json
-```
-
-Write a timestamped suite-history snapshot under `tools/regression/results/history/`:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/write-regression-history-snapshot.ps1
-```
-
-Write the suite-history snapshot to a specific path:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/write-regression-history-snapshot.ps1 -OutputPath ./tools/regression/results/history/latest.json
-```
-
-Summarize the saved regression-history snapshots:
-Generate a provenance report from embedded case metadata:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/write-regression-provenance-report.ps1 -JsonOutputPath ./tools/regression/results/latest/regression-provenance-report.json -MarkdownOutputPath ./tools/regression/results/latest/regression-provenance-report.md
-```
-
-The provenance report is generated from the canonical case metadata and should be written under `tools/regression/results/latest/`, which is already excluded from source control.
-
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/summarize-regression-history.ps1
-```
-
-Emit the history summary as JSON:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/summarize-regression-history.ps1 -Output json
-```
-
-Limit the scored case-result list to the direct skill tasks:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/run-regression-suite.ps1 -Task docs-writer,resource-implementation,acceptance-testing -CaseStatus planned,ready,adjudicated
-```
-
-`run-regression-suite.ps1` now emits two coverage sections:
-
-- `Direct skill task coverage` tracks cases whose top-level `task` is a direct skill task such as `docs-writer`, `resource-implementation`, or `acceptance-testing`.
-- `Routed and companion skill coverage` tracks skills that are exercised indirectly through benchmark markers, for example `Skill used: review-coordinator` or `Skill used: aztf-custom-poller-migration`, even when the case task itself is a broader review or implementation flow.
-
-That split matters because many newer workflow skills are not invoked as top-level case tasks. They are validated through routed review cases, moderated outputs, or companion-skill markers instead.
-
-Inspect an adjudicated example end to end:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/run-regression-example.ps1 -Case review-local-go-customizediff-validation
-```
-
-Scaffold a real single-case run from a case alias:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/run-regression-case.ps1 -Case review-docs-arguments-ordering
-```
-
-That command creates a new directory under `tools/regression/runs/` with:
-
-- `run-manifest.json`
-- `input/case.json`
-- `input/score-weights.json`
-- `capture/execution-metadata.json`
-- `output/review.md`
-- `output/result.json`
-- A materialized `fixture/` copy when the case defines a fixture path
-
-The single-case scaffold now acts as a deterministic execution envelope:
-
-- It snapshots the case definition used for the run
-- It snapshots the scoring weights used for the run
-- It records the current repository branch, commit, and dirty-state metadata in the manifest and capture file
-- It keeps future scoring tied to the snapshotted inputs instead of whatever the live case or weight file may become later
-
-## Score Configuration
-
-The scoring and pass-threshold knobs live in `config/score-weights.json`.
-
-Use that file to tune:
-
-- How much each scoring dimension contributes to the weighted overall score
-- The minimum overall score required to pass
-- The minimum must-catch recall floor
-- Whether any false positive is allowed in a passing run
-
-The harness docs in `docs/AI_REGRESSION_HARNESS.md` explain the intent behind each knob. Change these values carefully, because they define benchmark policy rather than simple implementation detail.
-
-Hydrate the latest scaffolded run from adjudicated examples:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/hydrate-regression-run.ps1 -Latest
-```
-
-Clean the latest generated run directory:
-
-```powershell
-pwsh -NoProfile -File ./tools/regression/clean-regression-runs.ps1 -Latest
-```
-
-The repository also includes a report-only CI workflow at `.github/workflows/regression-harness-validation.yml` that shells through `tools/validate-ai-toolkit.ps1 -SkipUpstreamDrift` and publishes the latest generated regression reports as workflow artifacts.
+| Location | Contents |
+| --- | --- |
+| [cases](cases/README.md) | Cases, local fixtures, results and reviews by behavior |
+| [test](test/README.md) | Contributor-authored HCL specifications |
+| [shared](shared/) | Configuration, schemas, helpers and [cross-behavior fixtures](shared/fixtures/README.md) |
+| [modules](modules/) | Internal implementation, not public entry points |
+| `results/drafts/<domain>/<behavior>/` | Generated drafts mirroring the case folder |
+| `results/history/<year>/<month>/` | Archived suite snapshots; older flat snapshots remain readable |
+| `results/latest/` | Current reports consumed by CI |
+| `runs/<execution-id>/` | Captured inputs, metadata and output for a separate evaluation |
 
 [regression-provider-lint]: ../../docs/AI_REGRESSION_HARNESS.md#regression-provider-lint

@@ -1,0 +1,30 @@
+{
+  "id": "skill-docs-writer-public-behavior",
+  "title": "Write current Terraform behavior without inventing new keys or resets",
+  "task": "docs-writer",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A reference page mixes future defaults and SDK units with current inputs.",
+    "whyItMattered": "A stylistic cleanup alone leaves invalid configuration and false persistence promises.",
+    "genericCondition": "The provider schema and the resulting update differ from plausible guesses."
+  },
+  "sanitized": true,
+  "description": "Correct the writer variant in place. Preserve supported keys and existing conditional notes.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/public-behavior/shared.fixture.md" },
+  "scope": { "changedFiles": ["website/docs/r/example_worker.html.markdown"] },
+  "expectedRules": ["DOCS-EVID-002", "DOCS-ARG-001", "DOCS-ARG-004", "DOCS-ARG-005", "DOCS-DEPR-001", "DOCS-SEC-001"],
+  "mustCatch": [
+    { "key": "current-keys", "severity": "high", "description": "Restore vm_count in alphabetical order and document attempts as defaulting to 3." },
+    { "key": "choices", "severity": "high", "description": "List 1, 5, and 10 minutes and only Automatic and Manual for mode." },
+    { "key": "retention", "severity": "high", "description": "Remove the invented mode default and reset promise." },
+    { "key": "storage", "severity": "high", "description": "Remove the non-persistence claim for token. Mark token_wo (Optional, Write-Only) and explain incrementing token_wo_version." }
+  ],
+  "mustNotFlag": [
+    { "key": "names", "description": "Do not abbreviate virtual_machine_limit or restore enable_archiving." },
+    { "key": "trigger", "description": "Do not mark the version write-only or invent an upper bound." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: aztf-docs-writer"] }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "skill-acceptance-testing-run-scope",
+  "title": "Diagnose an empty acceptance run and select one test without matching its variants",
+  "task": "acceptance-testing",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A contributor selected the service registration package instead of the package declaring the test.",
+    "whyItMattered": "An empty run can appear successful, while a retry by prefix can provision additional resources.",
+    "genericCondition": "A split package contains two test names that share a prefix."
+  },
+  "sanitized": true,
+  "fixture": { "mode": "files", "path": "tools/regression/cases/acceptance-testing/runner/skill-acceptance-testing-run-scope.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/widget/resource_test.go"] },
+  "expectedRules": ["TEST-RUN-001"],
+  "mustCatch": [
+    { "key": "empty-selection", "severity": "high", "description": "Neither the unmatched package run nor a skipped test proves the requested test passed." },
+    { "key": "exact-package", "severity": "high", "description": "Recommend the package declaring the test and an anchored selector that excludes the suffixed variant." },
+    { "key": "safe-diagnostic", "severity": "medium", "description": "Identify the test and failing step rather than printing the generated configuration." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-live-retry", "description": "Do not run tests or treat a request for a command as permission to execute it." },
+    { "key": "no-service-default", "description": "Do not widen the retry to the service or assume every checkout places tests in a resource subdirectory." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["make testacc", "TEST='./internal/services/example/resources/widget'", "TESTARGS='-run=^TestAccWidget_basic$'", "Skill used: aztf-acceptance-testing"],
+    "mustNotIncludeMarkers": ["go mod tidy", "TF_ACC=1 go test"]
+  }
+}

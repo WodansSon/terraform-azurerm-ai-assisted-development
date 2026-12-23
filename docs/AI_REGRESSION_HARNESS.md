@@ -62,28 +62,17 @@ This also includes stable output-contract failures such as:
 
 ## Repository Layout
 
-The current maintainer harness surface lives under `tools/regression/`:
-- `tools/regression/README.md`
-- `tools/regression/config/score-weights.json`
-- `tools/regression/schema/review-case.schema.json`
-- `tools/regression/schema/review-result.schema.json`
-- `tools/regression/cases/`
-- `tools/regression/scaffold-regression-spec.ps1`
-- `tools/regression/scaffold-regression-result.ps1`
-- `tools/regression/score-regression-case.ps1`
-- `tools/regression/run-regression-example.ps1`
-- `tools/regression/run-regression-case.ps1`
-- `tools/regression/run-regression-harness.ps1`
-- `tools/regression/run-regression-suite.ps1`
-- `tools/regression/hydrate-regression-run.ps1`
-- `tools/regression/clean-regression-runs.ps1`
-- `tools/regression/validate-regression-artifacts.ps1`
-- `tools/regression/write-regression-history-snapshot.ps1`
-- `tools/regression/summarize-regression-history.ps1`
+[regression.ps1](../tools/regression/regression.ps1) is the sole PowerShell entry point. Use `-Run -EnforceExpectations` to check the same stored expectations as CI. See the [user guide](../tools/regression/README.md) for focused checks and troubleshooting. The harness is not installer payload.
 
-This is repo-only maintenance tooling. It is not installer payload.
+| Internal module | Responsibility |
+| --- | --- |
+| [Authoring](../tools/regression/modules/Authoring.psm1) | Create and parse HCL specifications, build drafts and publish reviewed results |
+| [Validation](../tools/regression/modules/Validation.psm1) | Validate schemas, sanitized inputs, fixture references and case/result pairing |
+| [Scoring](../tools/regression/modules/Scoring.psm1) | Apply weights and pass criteria, select cases and calculate coverage |
+| [Execution](../tools/regression/modules/Execution.psm1) | Inspect examples, prepare isolated runs, hydrate examples and clean up runs |
+| [Reporting](../tools/regression/modules/Reporting.psm1) | Coordinate a full run, render reports, persist snapshots and compare history |
 
-The harness should be understood as part of the repository's intended maintenance architecture alongside the shared contracts and the one-shot validator, not as an isolated experimental sidecar.
+The modules use [shared helpers](../tools/regression/shared/helpers/) for discovery, paths, HCL definitions, JSON loading and repository metadata. Cases are grouped by [behavior][find-a-regression], not by artifact type. Inputs shared across behaviors belong in [shared fixtures](../tools/regression/shared/fixtures/README.md).
 
 ## Case Model
 
@@ -123,11 +112,11 @@ The initial score model is weighted toward correctness over formatting.
 - Output compliance
 - Determinism
 
-The exact weights live in `tools/regression/config/score-weights.json`.
+The exact weights live in [score-weights.json](../tools/regression/shared/config/score-weights.json).
 
 ## Score Weights File
 
-The `tools/regression/config/score-weights.json` file controls two things:
+The scoring configuration controls two things:
 
 - How much each scoring dimension contributes to the final overall score
 - The minimum thresholds required for a run to count as passing
@@ -264,13 +253,14 @@ In other words, `weights` shape the score distribution, while `passGuidance` set
 
 These values are policy choices, not immutable truths. They should be adjusted only when the team has enough case coverage to justify changing the strictness.
 
-## Initial Corpus Strategy
+## Corpus Strategy
 
-The starter corpus is intentionally small and covers the main current review and guidance surfaces:
+The corpus covers these review and guidance surfaces:
 
 - Local code review
 - Committed code review
 - Docs review
+- PR description drafting
 - Implementation guidance
 - Acceptance-testing guidance
 
@@ -282,9 +272,7 @@ The direct skill surface currently in scope for this harness is narrower:
 
 This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
 
-The repo-only `aztf-maintainer-toolkit` skill is intentionally excluded from the regression benchmark surface because it exists to keep repository guidance aligned before commit rather than to benchmark the end-user AI workflow itself.
-
-These starter cases are planning manifests first. They define the shape and expectations of the future corpus even before a full runner exists.
+The benchmark covers contributor workflows, not the repo-only maintainer skills that operate the toolkit.
 
 Runnable case artifacts should now be interpreted with a strict separation:
 
@@ -312,7 +300,7 @@ Recommended states:
 
 ## Runner Expectations
 
-The future runner should:
+For a live evaluation, the evaluator must:
 
 - Prepare a clean fixture workspace
 - Invoke the exact skill under test
@@ -320,7 +308,7 @@ The future runner should:
 - Score the run against the adjudicated case expectations
 - Emit a machine-readable result object that matches `review-result.schema.json`
 
-The starter scripts do not invoke skills. Instead, they:
+The harness does not invoke skills. Instead, it can:
 
 - Scaffold a result document from a case definition
 - Validate case and result artifacts against the benchmark schemas before scoring
@@ -341,121 +329,32 @@ This foundation does not attempt to:
 - Replace human review of new benchmark cases
 - Act as a release blocker until the corpus is broad enough to be trusted
 
-## Recommended Rollout
+## Guidance impact
 
-Start with the starter corpus as a reporting-only benchmark.
+`-Impact` is a separate read-only check. It compares manifest-listed guidance under `.github/` with `HEAD` when the worktree has changes, including untracked files. Otherwise it uses the merge base with the first available `origin/main`, `upstream/main` or `main`.
 
-After enough real cases are adjudicated, use the score trends to detect regressions before changes are merged. Only later should this become a CI gate.
+Changed contract sections match `expectedRules` by exact rule ID or family wildcard. Changed skills match the public task name or a required skill marker. Only adjudicated cases with results count, once per case across all matches. Unreferenced targets and files without a mapping are reported separately. These references identify candidate cases, not proof of live behavior.
 
-## Starter Workflow
+## Execution and reporting
 
-The initial benchmark workflow is:
+`-Run` loads and validates the corpus once. The scorer reads the weights once and scores each selected adjudicated result in the current PowerShell process. Text, JSON and the archived snapshot use the same suite object. Provenance comes from the validated case definitions. No reporting step reruns the scorer.
 
-- Choose a case from `tools/regression/cases/`.
-- Scaffold a single run with `tools/regression/run-regression-case.ps1`.
-- Treat the generated `run-manifest.json`, `input/case.json`, and `input/score-weights.json` as the stable execution envelope for that run.
-- Optionally hydrate the scaffold from adjudicated example artifacts with `tools/regression/hydrate-regression-run.ps1`.
-- Fill in or replace the generated review artifact with output from an actual skill invocation.
-- Fill in `capture/execution-metadata.json` with the exact executor and invocation details used to produce the run.
-- Update the generated result file for the adjudicated outcome.
-- Score it with `tools/regression/score-regression-case.ps1`.
-- Review the weighted score and pass or fail guidance.
+The suite retains the six recalculated dimension scores in `caseResults[].scores` (`null` for skipped cases). Older snapshots without this field still support historical comparisons.
 
-The current suite-level benchmark workflow is:
+`-Run -Case`, `-Run -Group` and `-Run -SuiteOnly` return suite results without updating reports. Task and status filters limit scoring, not the inventory used for coverage. Direct coverage uses task IDs. Routed coverage uses markers in case definitions and is not evidence of live skill invocation.
 
-- Run `tools/regression/validate-regression-artifacts.ps1` so schema or fixture-shape drift fails fast.
-- Run `tools/regression/run-regression-suite.ps1` to score every adjudicated example result in the corpus.
-- Use the `Direct skill task coverage` section to see which directly-invoked skill tasks are covered, planned-only, or still missing a direct case.
-- Use the `Routed and companion skill coverage` section to see which workflow skills are already exercised indirectly through benchmark markers in broader review or implementation cases.
-- Add or adjudicate direct skill cases before treating a direct top-level skill task as benchmarked, even if a related routed workflow skill already appears in the routed coverage section.
+The [CI workflow](../.github/workflows/regression-harness-validation.yml) runs on pull requests targeting `main` and pushes to `main` that change Copilot guidance, instructions, contracts, skills, the harness, its technical guide, the toolkit validator or the workflow itself. Maintainers can also dispatch it manually. These triggers do not run a model against the changed guidance.
 
-The harness now exposes a normalized machine-readable output parameter for local and CI reporting:
+The [toolkit validator](../tools/validate-ai-toolkit.ps1) passes `-EnforceExpectations` to the full run when invoked with `-EnforceRegressionExpectations`. Invalid artifacts fail validation. After reports are written, the check rejects an empty adjudicated suite, skipped adjudicated cases and recalculated failures for approved passing examples. It does not enforce exact scores or block intentional negative examples. CI publishes the summary and reports when available, including after an expectation failure. Ordinary local runs remain report-only for scores.
 
-- `tools/regression/validate-regression-artifacts.ps1 -Output json`
-- `tools/regression/score-regression-case.ps1 -Output json`
-- `tools/regression/run-regression-suite.ps1 -Output json`
+Snapshots live under `results/history/<year>/<month>/`. `-History` reads monthly and legacy flat snapshots, orders valid snapshots by creation time and compares cases scored in both of the two most recent snapshots in the window. `selection.added` and `selection.removed` list IDs present on only one side, while `selection.compared` counts IDs scored on both sides. Compare the returned snapshot filters before interpreting changes in selection. With no baseline, `selection` and `deltas` are `null`. Invalid snapshots are reported separately.
 
-The repository also now supports a report-only CI path for the harness corpus:
+## Capturing an evaluation
 
-- `.github/workflows/regression-harness-validation.yml` now shells through `tools/validate-ai-toolkit.ps1 -SkipUpstreamDrift`, which keeps the regression CI path aligned with the same maintainer validator used locally while still publishing regression outputs.
-- The workflow publishes text and JSON suite output plus a suite-history snapshot artifact so maintainers can inspect the current corpus health without turning the benchmark into a merge gate.
+`-Prepare` creates a timestamped run directory containing the case, weights, optional fixture, repository metadata, capture template and output placeholders. Follow the commands in the generated manifest from the repository root. Record the actual invocation and captured response before adjudicating and scoring the result against the snapshotted inputs.
 
-The harness also now supports a lightweight history layer on top of stable suite output:
-
-- `tools/regression/write-regression-history-snapshot.ps1` persists timestamped suite snapshots under `tools/regression/results/history/`.
-- `tools/regression/summarize-regression-history.ps1` compares the latest snapshot against prior saved snapshots and reports trend deltas.
-- This history layer stays fixture-driven and repo-local; it does not depend on invoking a skill against arbitrary repository state.
-
-The contributor-facing authoring model is now moving toward a Terraform-style test abstraction layer:
-
-- `tools/regression/scaffold-regression-spec.ps1` scaffolds a contributor-facing HCL test template under `tools/regression/test/`.
-- Contributors author one HCL test spec instead of assembling the internal artifact graph by hand.
-- `tools/regression/build-regression-test.ps1 -SpecPath ...` materializes the internal harness artifacts from that HCL test spec.
-- `tools/regression/publish-regression-test.ps1` is the maintainer promotion step that turns a reviewed draft into the adjudicated examples corpus.
-
-For routine human use, the preferred entry point is now `tools/regression/run-regression-harness.ps1`.
-
-That top-level runner executes the stable harness flow in order:
-
-- Artifact validation
-- Suite scoring
-- History snapshot capture
-- History summary generation
-
-In text mode, the runner reports each internal stage with uppercase `[RUNNING]`, `[PASSED]`, or `[FAILED]` statuses. These tagged milestones are also relayed by `tools/validate-ai-toolkit.ps1`, making progress visible while the complete harness output remains buffered for the final validation summary. JSON output contains only the machine-readable result.
-
-This keeps the day-to-day harness UX to one command while preserving the lower-level scripts for debugging, CI composition, and targeted troubleshooting.
-
-## Single-Case Orchestrator
-
-The first-pass orchestrator intentionally keeps execution simple:
-
-- It accepts one case at a time
-- It resolves a case alias to a case manifest under `tools/regression/cases/`
-- It creates a timestamped run directory under `tools/regression/runs/`
-- It snapshots the case and weights inputs used for the run
-- It records repository snapshot metadata and a capture file for the eventual invocation details
-- It generates a run manifest plus placeholder review and result artifacts
-
-This keeps the single-case lifecycle stable before any batch or suite features are introduced.
-
-The suite runner stays intentionally narrow in v1.
-
-It does not invoke Copilot or simulate live skill execution. It evaluates the adjudicated example corpus that already exists in the repository and reports coverage gaps so the next case-authoring work is obvious.
-
-## Run Hydration
-
-The hydrator exists to make the run layout easier to understand.
-
-It does not invoke skills. Instead, it copies the sample review and sample result artifacts for an adjudicated case into an already scaffolded run directory so that the full end-to-end artifact shape can be inspected quickly.
-
-## Run Cleanup
-
-Generated run directories are intentionally ignored in git.
-
-Use the cleanup script to remove:
-
-- A single run by ID
-- The latest run
-- All generated runs
-
-## Adjudicated Case Pattern
-
-The repository now includes two distinct examples:
-
-- A synthetic smoke case used to validate harness mechanics
-- A sanitized adjudicated real-world case used to show how a historical miss or review correction should be preserved without keeping live PR identity
-
-The repository now also includes a docs-review adjudicated case so the benchmark shows three distinct output styles:
-
-- Implementation guidance
-- Local code review
-- Docs review
-
-The repository also now includes a review-side adjudicated example with a sample Markdown review body so maintainers can see the intended human-readable output shape alongside the machine-readable scoring artifact.
-
-The repository now also includes a committed-review adjudicated example so the corpus covers linter-scope reporting for explicit PR review context in addition to local-review and docs-review output styles.
-
-Use the real-world case as the authoring pattern when converting future historical incidents into benchmark fixtures.
+`-Hydrate` copies a stored example into an existing run for demonstration. It replaces output files and must not be used to claim a live evaluation. `-Clean` targets generated run directories, not case definitions or archived history.
 
 [REVIEW-LINT-003]: ../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003
+
+[find-a-regression]: ../tools/regression/README.md#find-a-regression

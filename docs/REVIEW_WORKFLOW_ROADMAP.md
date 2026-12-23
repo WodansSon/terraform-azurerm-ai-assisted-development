@@ -343,8 +343,8 @@ If the current branch also contains the following staged artifacts, treat **Phas
 - `.github/instructions/review-workflow-handoff.schema.json`
 - `.github/instructions/review-moderator-compliance-contract.instructions.md`
 - `.github/skills/review-moderator/SKILL.md`
-- `tools/regression/cases/review-local-handoff-schema-preserved-through-advocate.json`
-- `tools/regression/cases/review-local-moderator-duplicate-merge-ready.json`
+- `tools/regression/cases/review/advocate/review-local-handoff-schema-preserved-through-advocate.json`
+- `tools/regression/cases/review/moderation/review-local-moderator-duplicate-merge-ready.json`
 
 ### Phase 1: Land Current Role Expansion
 

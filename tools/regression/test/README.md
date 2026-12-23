@@ -4,7 +4,7 @@ This directory stores contributor-facing HCL test specs for the regression harne
 
 Terraform contributors should be able to read this directory as the harness equivalent of an acceptance-test surface: author one HCL test spec here, then let the scaffolding tools generate the internal JSON and Markdown artifacts.
 
-The accepted blocks, fields, and enum values for this DSL are codified in `tools/regression/test/TestSpecDefinition.ps1`.
+The accepted blocks, fields, and enum values for this DSL are codified in [TestSpecDefinition.ps1](../shared/helpers/TestSpecDefinition.ps1).
 
 The canonical form uses real nested HCL inside `test_case { config { ... } }`.
 
@@ -68,7 +68,11 @@ AccTest "example-case" "basic" {
 
 ## Build Flow
 
-1. Create a template with `scaffold-regression-spec.ps1` or write the HCL test manually.
-2. Materialize the internal harness artifacts with `build-regression-test.ps1 -SpecPath ...`.
-3. Review and refine the generated drafts.
-4. Promote the reviewed drafts with `publish-regression-test.ps1`.
+Use the [regression command](../README.md) from `tools/regression/`:
+
+1. Create a template with `-New -Id <case-id> -Task <task>` or write the HCL test manually.
+2. Use `-Build -SpecPath <file> -Group <domain>/<behavior>` to generate the case, fixture and drafts. Choose the [behavior folder](../cases/README.md) shared by related workflows.
+3. Review the case and replace placeholder findings, checks and sample output under `results/drafts/<domain>/<behavior>/`.
+4. Use `-Publish -SpecPath <file>` to promote the reviewed drafts, then `-Run -Case <case-id>` to verify scoring.
+
+Without `-SpecPath`, `-Build` prompts for missing information. Supply `-Id`, `-Title`, `-Task`, `-Description`, `-ChangedFiles`, `-SourceKind`, `-CaseStatus`, `-ScopeNotes` and `-CaseNotes` to set case metadata. `-OriginKind`, `-OriginSummary`, `-WhyItMattered`, `-GenericCondition` and `-ProvenanceNotes` describe provenance. Use `-MustCatchDescription` and `-MustNotFlagDescription` for expectations and `-IncludeSampleOutput` for a review draft.

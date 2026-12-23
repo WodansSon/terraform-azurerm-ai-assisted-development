@@ -127,7 +127,7 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 - Rule: Placeholder tokens such as `${changeDescription}` are schematic placeholders only. The renderer must substitute payload values and must not emit those placeholder tokens literally.
 - Rule: The sample shows empty finding sections. Use the structured cards below for non-empty findings.
 - Rule: If the sample block and the explicit `REVIEW-PRESENT-*` rules would ever appear to disagree, the explicit rule text and the presentation input schema win.
-- Rule: For a concrete maintainer-only rendered example, use the adjudicated review outputs under `tools/regression/examples/`; those repo-only examples are not runtime contract authority.
+- Rule: For a concrete maintainer-only rendered example, use the adjudicated `*.review.md` outputs under `tools/regression/cases/`; those repo-only examples are not runtime contract authority.
 - Rule: Local review uses the same overall shape, but replaces `## 📊 **CHANGE SUMMARY**` with `## 🔄 **CHANGE SUMMARY**`.
 
 ````markdown

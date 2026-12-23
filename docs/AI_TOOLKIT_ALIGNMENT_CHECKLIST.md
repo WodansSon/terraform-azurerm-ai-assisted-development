@@ -183,8 +183,8 @@ Runtime toolkit payload belongs in `installer/file-manifest.config` if it must b
 Typical runtime payload files:
 
 - `.github/copilot-instructions.md`
-- `.github/instructions/**`
-- `.github/skills/**`
+- Manifest-listed instructions and schemas under `.github/instructions/`
+- Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`
 
 Typical maintenance-only files that should stay out of the installed payload:
@@ -232,6 +232,8 @@ That command runs the current repo-level maintainer validation flow in one pass:
 In the default text mode, the validator starts with a blank line and a divider-framed `AI TOOLKIT VALIDATION` heading so its output is visually separate from the invoking shell prompt. It then reports each step in aligned status, name, and detail columns using `[RUNNING]`, `[PASSED]`, `[FAILED]`, or `[SKIPPED]` so long-running checks remain visible. While the regression harness or upstream drift checker runs, the validator also relays its aligned tagged substep statuses and continues buffering the complete child output for summary parsing and failure details. After execution, divider-framed uppercase headings separate the overall summary, a compact step/status/duration table, highlights, and failures; routine step descriptions stay out of the passing table and remain available in JSON or alongside failures. All human-readable execution status values are uppercase, while internal objects and JSON retain their existing lowercase status values. The report ends with a blank line so the next shell prompt is visually separate. JSON mode suppresses all progress and presentation output and returns only the machine-readable summary beginning directly with `{`.
 
 If the current branch changes a regression case, fixture, or adjudicated example path under `tools/regression/`, the one-shot validator now expects the matching case to be `adjudicated` and to have a runnable `.result.json` example artifact. Schema-valid but non-runnable `ready` cases are not enough for the branch to validate cleanly.
+
+The dedicated regression workflow also passes `-EnforceRegressionExpectations` to check the full adjudicated suite, independent of the changed-file scope. To reproduce just that scoring check locally, run `pwsh -NoProfile -File ./tools/regression/regression.ps1 -Run -EnforceExpectations`. See the [harness guide](../tools/regression/README.md) for failure criteria and reports.
 
 By default this runnability gate uses the current worktree when uncommitted edits exist, and falls back to branch-diff scope when the worktree is clean. Override that behavior with `-ChangedRegressionScope Worktree`, `-ChangedRegressionScope Branch`, or `-ChangedRegressionScope Combined` when you need a stricter or broader audit.
 

@@ -1,0 +1,79 @@
+{
+  "id": "skill-resource-implementation-customizediff-isknown-guard",
+  "title": "Resource implementation guidance requires IsKnown guards before raw cty shape inspection in CustomizeDiff",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
+    "whyItMattered": "Use this as the adjudicated implementation-guidance case for raw `cty.Value` traversal in `CustomizeDiff` so the `IsKnown()` guard requirement stays benchmarked explicitly.",
+    "genericCondition": "Synthetic implementation-guidance scenario focused on raw cty traversal in CustomizeDiff rather than ordinary schema validation or acceptance-test coverage.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "A synthetic implementation-guidance scenario where a contributor walks nested raw `cty.Value` data from `GetRawConfig()` inside `CustomizeDiff` and calls shape-inspection methods directly. The correct guidance should anchor on `IMPL-SCHEMA-013`, require `IsKnown()` before shape inspection, and defer validation for unknown values without broadening the rule into generic `IsKnown()` everywhere advice.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/implementation/schema/raw-config/shared.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_resource.go"
+    ],
+    "notes": "Synthetic implementation-guidance scenario focused on raw cty traversal in CustomizeDiff rather than ordinary schema validation or acceptance-test coverage."
+  },
+  "expectedRules": [
+    "IMPL-SCHEMA-013"
+  ],
+  "mustCatch": [
+    {
+      "key": "isknown-before-shape-inspection",
+      "severity": "high",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Guard conditions with IsKnown before LengthInt and AsValueSlice. Retain the null, length and first-element checks."
+    },
+    {
+      "key": "defer-unknown-validation",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Defer only the unresolved decision. Continue the independent presence check when the name is unknown and preserve explicit false versus omission."
+    },
+    {
+      "key": "guard-leaf",
+      "severity": "high",
+      "file": "internal/services/example/example_resource.go",
+      "description": "Check the actual name for knownness and null before AsString, including across the helper boundary. Reject only a known empty string."
+    },
+    {
+      "key": "lookup-boundary",
+      "severity": "medium",
+      "description": "Keep direct Plugin SDK access. Reject both proposed shortcuts: restricted metadata wrappers for an external contributor and suppressing diagnostics when a nested path is unreachable or invalid."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "generic-isknown-everywhere",
+      "description": "The guidance must not broaden the requirement into generic advice to call `IsKnown()` everywhere regardless of whether raw diff-time shape inspection is happening."
+    },
+    {
+      "key": "unknown-equals-empty",
+      "description": "Do not treat unknown as empty or require IsWhollyKnown on the entire block for presence. A top-level AsValueMap on a known, non-null object would not prove its children safe."
+    }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": [
+      "plan",
+      "schema + CRUD mapping decisions",
+      "minimal set of code changes needed",
+      "How you validated"
+    ],
+    "mustIncludeMarkers": [
+      "IMPL-SCHEMA-013",
+      "IsKnown()",
+      "Skill used: aztf-resource-implementation"
+    ]
+  },
+  "notes": "Use this as the adjudicated implementation-guidance case for raw `cty.Value` traversal in `CustomizeDiff` so the `IsKnown()` guard requirement stays benchmarked explicitly."
+}

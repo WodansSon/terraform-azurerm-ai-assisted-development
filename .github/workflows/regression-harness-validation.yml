@@ -4,6 +4,9 @@ on:
   push:
     branches: [ main ]
     paths:
+      - '.github/copilot-instructions.md'
+      - '.github/instructions/**'
+      - '.github/skills/**'
       - 'tools/regression/**'
       - 'tools/validate-ai-toolkit.ps1'
       - 'docs/AI_REGRESSION_HARNESS.md'
@@ -11,6 +14,9 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - '.github/copilot-instructions.md'
+      - '.github/instructions/**'
+      - '.github/skills/**'
       - 'tools/regression/**'
       - 'tools/validate-ai-toolkit.ps1'
       - 'docs/AI_REGRESSION_HARNESS.md'
@@ -31,9 +37,10 @@ jobs:
       - name: Run AI toolkit validator for regression scope
         shell: pwsh
         run: |
-          ./tools/validate-ai-toolkit.ps1 -SkipChangelog -SkipUpstreamDrift
+          ./tools/validate-ai-toolkit.ps1 -SkipChangelog -SkipUpstreamDrift -EnforceRegressionExpectations
 
       - name: Publish workflow summary
+        if: ${{ !cancelled() && hashFiles('tools/regression/results/latest/regression-history-summary.txt') != '' }}
         shell: pwsh
         run: |
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "## Regression Harness"
@@ -43,6 +50,7 @@ jobs:
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '```'
 
       - name: Upload regression harness reports
+        if: ${{ !cancelled() && hashFiles('tools/regression/results/latest/regression-harness-summary.json') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: regression-harness-reports

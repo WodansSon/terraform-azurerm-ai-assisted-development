@@ -89,7 +89,7 @@ body:
     attributes:
       label: Affected Component(s)
       description: Please list the affected toolkit component, prompt, workflow, document, or script.
-      placeholder: installer/install-copilot-setup.ps1, .github/copilot-instructions.md, tools/run-regression-harness.ps1
+      placeholder: installer/install-copilot-setup.ps1, .github/copilot-instructions.md, tools/regression/regression.ps1
     validations:
       required: true
   - type: input

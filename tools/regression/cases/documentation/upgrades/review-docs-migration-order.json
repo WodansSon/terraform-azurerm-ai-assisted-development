@@ -1,0 +1,31 @@
+{
+  "id": "review-docs-migration-order",
+  "title": "Verify child lookup order and a missing data source migration",
+  "task": "code-review-docs",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A child lookup has the same Terraform name as a managed resource.",
+    "whyItMattered": "The resource guide entry cannot cover the data source.",
+    "genericCondition": "A deprecated output is absent from the reference and the correct guide section."
+  },
+  "sanitized": true,
+  "description": "Audit the standalone data source variant.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/upgrades/shared.fixture.md" },
+  "scope": { "changedFiles": ["website/docs/d/example_worker.html.markdown"] },
+  "expectedRules": ["DOCS-ARG-002", "DOCS-ARG-010", "DOCS-ATTR-005", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004", "DOCS-PRESENT-*"],
+  "mustCatch": [
+    { "key": "lookup", "severity": "medium", "description": "Require name, resource_group_name, parent_name. Cite the Read path." },
+    { "key": "removed-output", "severity": "high", "description": "Record legacy_code removal under the existing worker heading in Breaking Changes in Data Sources." }
+  ],
+  "mustNotFlag": [
+    { "key": "outputs", "description": "Do not promote computed location, require nested id first, or restore legacy_code to the reference." },
+    { "key": "duplicate", "description": "Do not create a duplicate heading or treat the data source as retired." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": ["Code Review - Docs", "COMPLIANCE RESULT", "SCHEMA SNAPSHOT", "DOC STANDARDS CHECK", "STRENGTHS", "OBSERVATIONS", "ISSUES", "MINIMAL FIXES (PATCH-READY)", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["DOCS-ARG-010", "DOCS-DEPR-004", "Breaking Changes in Data Sources", "legacy_code", "**Result:** Needs Changes", "Do you want me to apply a patch?"]
+  }
+}

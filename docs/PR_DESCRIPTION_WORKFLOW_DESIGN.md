@@ -172,7 +172,7 @@ The response contains exactly:
 - `Preflight complete: yes`
 - `Skill used: pr-description`
 
-The [annotated example](../tools/regression/examples/draft-pr-description-schema-output-contract.review.md) shows the only permitted edits: standalone `<!-- Helper: ... -->` lines and supported checkbox changes. Original placeholders, comments, formatting, and unproven attestations remain untouched. Evidence that tests exist is not evidence that they passed.
+The [annotated example](../tools/regression/cases/pr-description/schema-output/draft-pr-description-schema-output-contract.review.md) shows the only permitted edits: standalone `<!-- Helper: ... -->` lines and supported checkbox changes. Original placeholders, comments, formatting, and unproven attestations remain untouched. Evidence that tests exist is not evidence that they passed.
 
 ## Validation Strategy
 

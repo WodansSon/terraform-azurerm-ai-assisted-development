@@ -14,6 +14,8 @@ param(
 
     [switch]$SkipRegressionHarness,
 
+    [switch]$EnforceRegressionExpectations,
+
     [switch]$SkipUpstreamDrift,
 
     [switch]$AllowCatalogIssues,
@@ -28,6 +30,10 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+if ($SkipRegressionHarness -and $EnforceRegressionExpectations) {
+    throw 'cannot enforce regression expectations when skipping the regression harness'
+}
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $loggyPadPath = Join-Path $PSScriptRoot 'LoggyPad.ps1'
 $architectureLayoutScriptPath = Join-Path $PSScriptRoot 'validate-architecture-layout.ps1'
@@ -38,7 +44,7 @@ $manifestPath = Join-Path $repoRoot 'installer/file-manifest.config'
 $npmSecurityScriptPath = Join-Path $PSScriptRoot 'Test-NpmSecurity.ps1'
 $releaseBundleScriptPath = Join-Path $PSScriptRoot 'build-release-bundle_dry_run.ps1'
 $runtimeLineEndingsScriptPath = Join-Path $PSScriptRoot 'validate-runtime-line-endings.ps1'
-$regressionHarnessScriptPath = Join-Path $PSScriptRoot 'regression/run-regression-harness.ps1'
+$regressionHarnessScriptPath = Join-Path $PSScriptRoot 'regression/regression.ps1'
 $projectReadyTestScriptPath = Join-Path $PSScriptRoot 'Test-PRReady.ps1'
 
 $npmCommandName = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
@@ -209,7 +215,7 @@ function Get-WorktreeChangedPaths {
     }
 
     $paths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-    $statusLines = @(Invoke-GitCommand -RepoRoot $RepoRoot -Arguments @('status', '--porcelain') -AllowFailure)
+    $statusLines = @(Invoke-GitCommand -RepoRoot $RepoRoot -Arguments @('status', '--porcelain', '--untracked-files=all') -AllowFailure)
 
     foreach ($statusLine in $statusLines) {
         if ([string]::IsNullOrWhiteSpace($statusLine) -or $statusLine.Length -lt 4) {
@@ -310,67 +316,7 @@ function Resolve-ChangedRegressionScopePaths {
     throw "unsupported changed regression scope '$Scope'"
 }
 
-function Get-ChangedRegressionCases {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$RepoRoot,
-
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyCollection()]
-        [string[]]$ChangedPaths
-    )
-
-    $caseIds = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-
-    foreach ($changedPath in $ChangedPaths) {
-        if ($changedPath -match '^tools/regression/cases/(?<id>[^/]+)\.json$') {
-            [void]$caseIds.Add($Matches['id'])
-            continue
-        }
-
-        if ($changedPath -match '^tools/regression/fixtures/(?<id>[^/]+)/') {
-            [void]$caseIds.Add($Matches['id'])
-            continue
-        }
-
-        if ($changedPath -match '^tools/regression/examples/(?<id>[^/]+)\.(result\.json|review\.md)$') {
-            [void]$caseIds.Add($Matches['id'])
-            continue
-        }
-    }
-
-    $changedCases = @()
-    foreach ($caseId in @($caseIds | Sort-Object)) {
-        $caseRelativePath = "tools/regression/cases/$caseId.json"
-        $caseFullPath = Join-Path $RepoRoot ($caseRelativePath.Replace('/', '\'))
-        $resultRelativePath = "tools/regression/examples/$caseId.result.json"
-        $resultFullPath = Join-Path $RepoRoot ($resultRelativePath.Replace('/', '\'))
-        $reviewRelativePath = "tools/regression/examples/$caseId.review.md"
-        $reviewFullPath = Join-Path $RepoRoot ($reviewRelativePath.Replace('/', '\'))
-
-        $caseStatus = $null
-        $task = $null
-        if (Test-Path -LiteralPath $caseFullPath) {
-            $caseDefinition = Get-Content -LiteralPath $caseFullPath -Raw | ConvertFrom-Json
-            $caseStatus = [string]$caseDefinition.caseStatus
-            $task = [string]$caseDefinition.task
-        }
-
-        $changedCases += [pscustomobject]@{
-            id = $caseId
-            task = $task
-            casePath = $caseRelativePath
-            casePathExists = (Test-Path -LiteralPath $caseFullPath)
-            caseStatus = $caseStatus
-            resultPath = $resultRelativePath
-            resultPathExists = (Test-Path -LiteralPath $resultFullPath)
-            reviewPath = $reviewRelativePath
-            reviewPathExists = (Test-Path -LiteralPath $reviewFullPath)
-        }
-    }
-
-    return @($changedCases)
-}
+. (Join-Path $PSScriptRoot 'regression/shared/helpers/RegressionCases.ps1')
 
 Push-Location $repoRoot
 try {
@@ -443,11 +389,6 @@ try {
 
         $errors = New-Object 'System.Collections.Generic.List[string]'
         foreach ($changedCase in $changedCases) {
-            if (-not $changedCase.casePathExists) {
-                $errors.Add("changed regression artifacts reference missing case file '$($changedCase.casePath)'")
-                continue
-            }
-
             if ($changedCase.caseStatus -ne 'adjudicated') {
                 $errors.Add("changed regression case '$($changedCase.id)' is '$($changedCase.caseStatus)'; expected 'adjudicated' so the regression suite can score it")
             }
@@ -512,7 +453,11 @@ try {
     }
 
     $steps += Invoke-ValidationStep -Name 'regression-harness' -Detail 'Run the regression harness validation, suite scoring, and history snapshot flow.' -Skipped:$SkipRegressionHarness -RelayStatusOutput -Command {
-        & pwsh -NoProfile -File $regressionHarnessScriptPath
+        $regressionArguments = @('-Run')
+        if ($EnforceRegressionExpectations) {
+            $regressionArguments += '-EnforceExpectations'
+        }
+        & pwsh -NoProfile -File $regressionHarnessScriptPath @regressionArguments
     }
 
     $driftArguments = @(

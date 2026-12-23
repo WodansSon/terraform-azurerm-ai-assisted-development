@@ -1,0 +1,30 @@
+{
+  "id": "review-committed-docs-migration-order",
+  "title": "Detect missing migration companions on a Go-only PR",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only schema changes reached the reviewed commit.",
+    "whyItMattered": "Working-tree documentation corrections cannot satisfy committed review.",
+    "genericCondition": "Neither a reference nor an upgrade guide appears in the changed files."
+  },
+  "sanitized": true,
+  "description": "Review the committed variant at the PR head. Preserve distinct companion findings.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/upgrades/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_worker/r_schema.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-004B", "DOCS-DEPR-001", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004"],
+  "mustCatch": [
+    { "key": "reference", "severity": "high", "description": "Replace enable_archiving with archiving_enabled in the committed reference and example." },
+    { "key": "guide-rename", "severity": "high", "description": "Locate the 6.0 guide under website/docs/guides/ and require the worker rename in Breaking Changes in Resources." },
+    { "key": "guide-default", "severity": "high", "description": "Cover the separate change to an attempts default of 5 under the same heading." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-guide", "description": "Do not report a missing guide file, create a second guide at the root, or credit the 7.0 draft for a 6.0 change." },
+    { "key": "current-default", "description": "Do not change 3 on the reference page or demand a future preview." },
+    { "key": "scope", "description": "Do not count unchanged pages as changed, credit working edits or fenced samples, or invent a lint finding." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["DOCS-DEPR-001", "DOCS-DEPR-004", "website/docs/guides/", "6.0-upgrade-guide.html.markdown", "archiving_enabled", "attempts", "Not ready to merge"] }
+}

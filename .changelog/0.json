@@ -408,5 +408,20 @@
     "section": "Enhancements",
     "tag": "Implementation",
     "body": "Generate and review typed data sources against their own schema without requiring every managed resource or Azure API field. Catch ignored arguments, missing outputs and failed searches reported as success. Reject ambiguous matches when uniqueness is required, honor explicit ranking and check later pages. Require stable result IDs while accepting shared parent IDs, absent optional settings and valid empty collections."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Tooling",
+    "body": "Use `regression.ps1` to author and validate cases or score one case, a behavior group or the full suite. Full runs score each case once for all reports. Cases, examples and drafts are grouped by behavior, and history is organized by month. Changing a shared fixture selects every case that uses it."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "CI/CD",
+    "body": "Regression CI runs for instruction, contract and skill changes. It rejects missing adjudicated results and unexpected failures of approved passing examples while retaining reports for diagnosis."
+  },
+  {
+    "section": "Features",
+    "tag": "Tooling",
+    "body": "Use `.\\tools\\regression\\regression.ps1 -Impact` to identify stored regression cases affected by guidance changes and highlight potential coverage gaps without scoring cases or updating history."
   }
 ]

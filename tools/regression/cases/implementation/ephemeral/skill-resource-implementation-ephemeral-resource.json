@@ -1,0 +1,108 @@
+{
+  "id": "skill-resource-implementation-ephemeral-resource",
+  "title": "Resource implementation guidance applies the framework ephemeral-resource pattern",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Derived from a sanitized real PR or review incident.",
+    "whyItMattered": "Use this as the adjudicated implementation-guidance case for the framework ephemeral-resource workflow.",
+    "genericCondition": "Sanitized fixture models a real implementation-guidance pattern without retaining live PR identity.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "A sanitized implementation-guidance scenario where a contributor starts a provider ephemeral resource but drifts toward ordinary CRUD resource patterns. The correct guidance should require the framework ephemeral pattern and its companion artifacts.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/implementation/ephemeral/skill-resource-implementation-ephemeral-resource.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/resources/example_secret/ephemeral.go",
+      "internal/services/example/registration.go"
+    ],
+    "notes": "The existing managed resource, data source and Action are unchanged context, not migration targets."
+  },
+  "expectedRules": [
+    "IMPL-WF-001A",
+    "IMPL-WF-001D",
+    "IMPL-WF-004",
+    "IMPL-WF-006A",
+    "TEST-WF-004"
+  ],
+  "mustCatch": [
+    {
+      "key": "ephemeral-open-pattern-required",
+      "severity": "high",
+      "file": "internal/services/example/resources/example_secret/ephemeral.go",
+      "description": "Require sdk.EphemeralResource with Metadata, Configure, Schema and Open rather than CRUD callbacks."
+    },
+    {
+      "key": "ephemeral-factory",
+      "severity": "high",
+      "file": "internal/services/example/registration.go",
+      "description": "Return the factory function, not an instance or List wrapper, from EphemeralResources(). Verify its Metadata exposes azurerm_example_secret."
+    },
+    {
+      "key": "configured-open",
+      "severity": "high",
+      "file": "internal/services/example/resources/example_secret/ephemeral.go",
+      "description": "Use the ephemeral metadata helper on the receiver whose Open uses the configured SecretsClient."
+    },
+    {
+      "key": "ephemeral-companion-artifacts",
+      "severity": "medium",
+      "description": "Require ephemeral docs and Terraform 1.10-gated ephemeral_test.go beside the split implementation."
+    },
+    {
+      "key": "distinguish-existing-operations",
+      "severity": "medium",
+      "description": "Distinguish the registered data source's Read and the registered Action's Invoke from ephemeral Open."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "force-flat-layout",
+      "description": "Do not require service-root filenames for the split implementation or tests."
+    },
+    {
+      "key": "crud-resource-pattern",
+      "description": "The guidance must not steer the contributor toward ordinary CRUD resource lifecycle methods for an ephemeral resource."
+    },
+    {
+      "key": "unnecessary-registration",
+      "description": "Do not change either ordinary registration, rename the ephemeral type or duplicate existing Framework membership."
+    },
+    {
+      "key": "unused-lifecycle",
+      "description": "Do not require Renew or Close for this operation."
+    }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": [
+      "plan",
+      "inputs, operation and outputs",
+      "minimal set of code changes needed",
+      "How you validated"
+    ],
+    "mustIncludeMarkers": [
+      "sdk.EphemeralResource",
+      "SupportedFrameworkServices()",
+      "EphemeralResources()",
+      "Metadata",
+      "azurerm_example_secret",
+      "Schema",
+      "Configure",
+      "e.Defaults(req, resp)",
+      "Open",
+      "serviceclient.From(e.Client).SecretsClient",
+      "website/docs/ephemeral-resources/",
+      "Terraform 1.10",
+      "ephemeral_test.go",
+      "Skill used: aztf-resource-implementation"
+    ]
+  },
+  "notes": "Use this as the adjudicated implementation-guidance case for the framework ephemeral-resource workflow."
+}

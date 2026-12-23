@@ -442,18 +442,24 @@ terraform-azurerm-ai-assisted-development/
 │   ├── PSAnalyzer/
 │   └── regression/
 │       ├── cases/
-│       ├── config/
-│       ├── examples/
-│       ├── fixtures/
+│       ├── modules/
+│       │   ├── Authoring.psm1
+│       │   ├── Execution.psm1
+│       │   ├── Reporting.psm1
+│       │   ├── Scoring.psm1
+│       │   └── Validation.psm1
 │       ├── results/
+│       │   ├── drafts/
+│       │   ├── history/
+│       │   └── latest/
 │       ├── runs/
-│       ├── schema/
-│       ├── build-regression-test.ps1
-│       ├── run-regression-harness.ps1
-│       ├── run-regression-suite.ps1
-│       ├── scaffold-regression-spec.ps1
-│       ├── scaffold-regression-result.ps1
-│       └── score-regression-case.ps1
+│       ├── shared/
+│       │   ├── config/
+│       │   ├── fixtures/
+│       │   ├── helpers/
+│       │   └── schema/
+│       ├── test/
+│       └── regression.ps1
 │
 ├── .vscode/
 │   └── settings.json
@@ -471,7 +477,7 @@ terraform-azurerm-ai-assisted-development/
 The repository contains both shipped runtime guidance and repo-only maintainer tooling.
 
 - Runtime payload is defined by `installer/file-manifest.config` and installed into target repositories.
-- Runtime payload includes `.github/copilot-instructions.md`, `.github/instructions/**`, the manifest-listed skills under `.github/skills/`, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed instructions, schemas and skills, and `.vscode/settings.json`.
 - The shipped `pr-description` workflow is a four-phase local drafting shortcut: two canonical one-line direct-Git evidence batches issued once each, one concurrent direct-read plan that extracts a concise material behavior inventory from changed paths, one skill draft that represents each user-facing behavior once while preserving immutable template lines verbatim, an in-memory schema conformance check, and one cheap final `HEAD` and status check. The behavior inventory covers meaningful scope, lifecycle, ownership guards, computed outputs, list behavior, and state normalization without performing correctness assessment or defect discovery. When a stale named main ref produces an implausibly broad scope, one bounded local first-parent metadata pass and one replacement scope pass can isolate a narrower contributor stack; the second parent of the newest clear mainline integration merge takes precedence over the linear contributor-boundary fallback so merged mainline history is not drafted as PR content. Unsuccessful recovery retains the original scope for dependency analysis. Cross-service Resources and shared helpers remain one intent when direct evidence connects them, and only multiple independent user-facing intents that cannot share one honest title hard-stop. It does not retry Git batches in alternate syntax, search for known changed paths, enumerate tests merely to prove authored coverage, regenerate template prose or URLs, generate terminal scripts, fetch, search GitHub, reload upstream policy, run tests, scan alternate environments, or compute full-content fingerprints.
 - Repo-only maintenance surfaces stay in this repository and are not installed into target repos.
 - Repo-only surfaces include maintainer skills such as `aztf-maintainer-toolkit` and `aztf-maintainer-changelog`, the `docs/` architecture and alignment references, and the validation and regression tooling under `tools/`.
@@ -488,7 +494,7 @@ The current repository architecture includes deterministic validation and benchm
 - `tools/validate-copied-markdown-links.ps1`: absolute HTTPS link validation for Markdown copied from the pull request template into pull request bodies.
 - `tools/validate-contracts.ps1`: contract structure and consumer wiring validation.
 - `tools/check-upstream-contributor-drift.ps1`: deterministic upstream contributor drift detection. Only `-ShowUpstreamChanges` invokes `tools/Get-UpstreamDocumentChanges.ps1` to compare hash-verified Git history with a pinned contributor snapshot. The maintenance skill explains the changes; [reconciliation](UPSTREAM_RECONCILIATION.md) is a separate decision.
-- `tools/regression/`: adjudicated benchmark cases, fixtures, expected examples, scoring, run hydration, and history snapshots for skill and contract regressions.
+- The [regression harness](../tools/regression/README.md) owns stored cases, scoring and reports. CI uses the toolkit validator directly without Copilot.
 - `docs/AI_REGRESSION_HARNESS.md`: the benchmark model and scoring philosophy behind the regression suite.
 
 ### Slash-command skills

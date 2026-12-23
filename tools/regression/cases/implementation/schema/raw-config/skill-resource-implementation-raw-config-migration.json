@@ -1,0 +1,37 @@
+{
+  "id": "skill-resource-implementation-raw-config-migration",
+  "title": "Preserve raw plan decisions when converting an untyped callback and extracting a helper",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An SDK conversion moves a nested plan check into a helper and changes how a defaulted boolean is read.",
+    "whyItMattered": "A conversion can compile while dropping diagnostics, rejecting omission or skipping an independent error.",
+    "genericCondition": "Partially known configuration and distinct configured and effective values cross a helper boundary."
+  },
+  "sanitized": true,
+  "description": "Implement the typed conversion and compare its plan decisions with the original callback.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/raw-config/skill-resource-implementation-raw-config-migration.fixture.md" },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_item_resource.go",
+      "internal/services/example/resources/example_item/r_schema.go",
+      "internal/services/example/resources/example_item/r_customizediff.go",
+      "internal/services/example/registration.go"
+    ]
+  },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001C", "IMPL-SCHEMA-013"],
+  "mustCatch": [
+    { "key": "typed-diff", "severity": "high", "description": "Use the Plugin SDK diff exposed by metadata.ResourceDiff, not the restricted metadata wrapper or a CRUD receiver." },
+    { "key": "guard-before-extraction", "severity": "high", "description": "Protect the root, list length and index, block and name on the actual call path. Do not evaluate AsString on an unresolved or null argument before entering the helper. Reject the known empty string." },
+    { "key": "independent-decisions", "severity": "high", "description": "Show that an unknown name or list defers only its own decision. Explicit false must still fail. A known empty name must fail even if enabled is unknown." },
+    { "key": "configured-boolean", "severity": "high", "description": "Distinguish omission and unknown from explicit false despite the default. Propagate lookup errors separately from these three outcomes." }
+  ],
+  "mustNotFlag": [
+    { "key": "move-changes-sdk", "description": "Do not prescribe a receiver change or state upgrader for a layout-only move." },
+    { "key": "duplicate-guards", "description": "Do not duplicate a caller guarantee inside a helper when every call path establishes it." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Skill used: aztf-resource-implementation", "metadata.ResourceDiff", "IMPL-SCHEMA-013"] }
+}

@@ -27,5 +27,6 @@ hosted_copilot/regression/results/
 
 # Regression harness generated run artifacts
 tools/regression/runs/
+tools/regression/results/drafts/
 tools/regression/results/latest/
 tools/regression/results/history/

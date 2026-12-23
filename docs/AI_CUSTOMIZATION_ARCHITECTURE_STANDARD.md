@@ -288,7 +288,7 @@ In this repository, those validator and benchmark surfaces are part of the inten
 ### Runtime payload boundary
 
 - `installer/file-manifest.config` is the authoritative shipped-runtime boundary.
-- Runtime payload includes `.github/copilot-instructions.md`, `.github/instructions/**`, the shipped runtime skills under `.github/skills/`, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed files under `.github/instructions/` and `.github/skills/`, and `.vscode/settings.json`.
 - Repo-only docs, validators, regression fixtures, and maintainer-only skills must stay out of the installed payload unless the manifest is intentionally changed.
 
 ### Always-on runtime guidance

@@ -1,0 +1,35 @@
+{
+  "id": "review-local-docs-public-behavior",
+  "title": "Find unsupported behavior on a documentation-only local diff",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Only the local reference page changed.",
+    "whyItMattered": "Review needs unchanged implementation evidence without reviewing the provider itself.",
+    "genericCondition": "A docs-only change confuses omission, storage, and input semantics."
+  },
+  "sanitized": true,
+  "description": "Review the writer and local variant as unstaged documentation changes.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/public-behavior/shared.fixture.md" },
+  "scope": { "changedFiles": ["website/docs/r/example_worker.html.markdown"] },
+  "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-EVID-002", "DOCS-ARG-001", "DOCS-ARG-004", "DOCS-ARG-005", "DOCS-DEPR-001", "DOCS-SEC-001"],
+  "mustCatch": [
+    { "key": "wrong-key", "severity": "high", "description": "The expanded count key does not exist. Use vm_count." },
+    { "key": "future-default", "severity": "high", "description": "The current default is 3, not 5." },
+    { "key": "interval", "severity": "high", "description": "Identify discrete minutes rather than a continuous range in seconds." },
+    { "key": "sentinel", "severity": "high", "description": "Remove the unselectable None value." },
+    { "key": "mode-default", "severity": "high", "description": "Reject the unsupported Automatic default." },
+    { "key": "mode-reset", "severity": "high", "description": "Removal alone does not trigger the promised reset." },
+    { "key": "storage", "severity": "high", "description": "Sensitive token persists in state." },
+    { "key": "label", "severity": "medium", "description": "Require (Optional, Write-Only) on token_wo." },
+    { "key": "trigger", "severity": "high", "description": "Explain the required version increment." }
+  ],
+  "mustNotFlag": [
+    { "key": "implementation", "description": "Do not issue a provider naming finding, request a Go change, or run the Go linter." },
+    { "key": "new-key", "description": "Keep virtual_machine_limit." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["AZPROVIDERLINT", "ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["DOCS-ARG-004", "DOCS-SEC-001", "Not ready to merge"] }
+}

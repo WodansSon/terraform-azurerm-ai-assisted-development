@@ -1,0 +1,56 @@
+{
+  "id": "skill-resource-implementation-validatefunc-new-validator",
+  "title": "Resource implementation guidance extracts genuinely complex new validators with matching tests",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Maintainer-authored benchmark scenario.",
+    "whyItMattered": "Use this to preserve the validate-package exception for genuinely complex new custom validation without overriding the accepted preference for inline composition of established helpers.",
+    "genericCondition": "Sanitized fixture models a brand-new validator whose custom parsing and control flow cannot remain clear through established helper composition.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "A sanitized implementation-guidance scenario where a brand-new genuinely complex custom parser is added as an anonymous inline validator. The correct guidance should move that validator into a service-local validate/ file with matching unit coverage while leaving established helper composition inline.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/implementation/schema/validation/skill-resource-implementation-validatefunc-new-validator.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_resource.go"
+    ],
+    "notes": "Sanitized fixture models the brand-new validator path for the forward-consistency ValidateFunc rule."
+  },
+  "expectedRules": [
+    "IMPL-SCHEMA-005"
+  ],
+  "mustCatch": [
+    {
+      "key": "new-bespoke-validator-needs-validate-file",
+      "severity": "medium",
+      "file": "internal/services/example/example_resource.go",
+      "description": "The guidance should move the new genuinely complex anonymous custom parser into a subject-specific validator under validate/ and add matching unit coverage."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "established-inline-helper-composition",
+      "description": "The guidance must not require established helper composition, including nested validation.All/validation.Any, to move out of the schema."
+    }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": [
+      "plan",
+      "schema + CRUD mapping decisions",
+      "minimal set of code changes needed",
+      "How you validated"
+    ],
+    "mustIncludeMarkers": [
+      "Skill used: aztf-resource-implementation"
+    ]
+  },
+  "notes": "Use this to preserve validate files and unit tests for genuinely complex new custom validation without treating understandable helper composition as bespoke."
+}

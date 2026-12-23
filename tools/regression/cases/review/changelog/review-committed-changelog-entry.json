@@ -1,0 +1,29 @@
+{
+  "id": "review-committed-changelog-entry",
+  "title": "Check the PR filename and each changelog block against the reviewed revision",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A user-facing provider change includes one misnumbered entry with mixed valid and invalid blocks.",
+    "whyItMattered": "Checking only presence, a group heading, or the first block accepts entries that the provider rejects.",
+    "genericCondition": "An authoritative PR inventory and the reviewed revision's type catalog are available."
+  },
+  "sanitized": true,
+  "fixture": { "mode": "files", "path": "tools/regression/cases/review/changelog/review-committed-changelog-entry.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go", ".changelog/41.hcl"] },
+  "expectedRules": ["CHANGELOG-FILE-001", "CHANGELOG-ENTRY-001", "REVIEW-SCOPE-007", "REVIEW-FILE-004", "REVIEW-HANDOFF-006A"],
+  "mustCatch": [
+    { "key": "wrong-destination", "severity": "high", "description": "Request the confirmed PR filename, without also calling the renamed entry absent." },
+    { "key": "kind-not-type", "severity": "high", "description": "Flag the second block's kind-only label; cite the nested types from the reviewed catalog." },
+    { "key": "type-specific-body", "severity": "high", "description": "Separately flag the last block's body for violating its selected type's pattern." }
+  ],
+  "mustNotFlag": [
+    { "key": "repeated-types-are-valid", "description": "Accept both matching example-field bodies; only the remove-field body violates that type's pattern." },
+    { "key": "no-pattern-is-not-invalid", "description": "Accept the first block's approved revision-specific label and do not invent a body regex." },
+    { "key": "duplicate-missing-or-linter-issue", "description": "Do not report a second missing-file defect or put changelog findings in MUST FIX." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustIncludeMarkers": [".changelog/42.hcl", "enhancement", "example-field"] }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "review-local-acceptance-cleanup",
+  "title": "Local review reports uncertain cleanup without blocking ordinary acceptance tests",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Contrast ordinary teardown with two unresolved cleanup questions.",
+    "whyItMattered": "A missing manual delete, an untracked object and a skipped absence check do not establish the same outcome.",
+    "genericCondition": "Managed and lookup tests share a file with two exceptional scenarios."
+  },
+  "sanitized": true,
+  "fixture": { "mode": "files", "path": "tools/regression/cases/acceptance-testing/cleanup/review-local-acceptance-cleanup.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource_test.go"] },
+  "expectedRules": ["REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
+  "mustCatch": [
+    { "key": "unknown-child", "severity": "concern", "description": "Ask whether deleting the managed parent also removes the callback-created child." },
+    { "key": "unexplained-skip", "severity": "concern", "description": "Ask why absence verification is omitted without claiming Terraform destroy is skipped." }
+  ],
+  "mustNotFlag": [
+    { "key": "routine-teardown", "description": "Acknowledge tracked setup in Standards Check only. No manual teardown or data source absence check is missing." },
+    { "key": "owned-binding", "description": "Accept the proven parent cleanup of the binding without assuming it also covers the child." },
+    { "key": "unsupported-leak", "description": "Do not claim a leak or block merge based on either uncertainty." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["STANDARDS CHECK", "OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["automatic teardown", "withBinding", "withChild", "otherMode", "Please investigate each concern", "Recommended Investigation", "Ready to merge — 2 concerns identified.", "address or explain"],
+    "mustNotIncludeMarkers": ["Not ready to merge", "Suggested Change", "Suggested Code"]
+  }
+}

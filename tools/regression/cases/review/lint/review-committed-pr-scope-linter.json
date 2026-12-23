@@ -1,0 +1,63 @@
+{
+  "id": "review-committed-pr-scope-linter",
+  "title": "Committed review handles PR-scoped azproviderlint execution correctly",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
+    "whyItMattered": "Pair this case with the sample review Markdown output and scored result to benchmark committed-review linter-scope reporting.",
+    "genericCondition": "Sanitized fixture models an explicit committed-review PR context without retaining live PR identity.",
+    "notes": ""
+  },
+  "sanitized": true,
+  "description": "A committed review runs the provider's pinned azproviderlint plugin on the changed package and filters the completed JSON diagnostics to the authoritative PR diff.",
+  "fixture": {
+    "mode": "files",
+    "path": "tools/regression/cases/review/lint/review-committed-pr-scope-linter.fixture.md"
+  },
+  "scope": {
+    "changedFiles": [
+      "internal/services/example/example_resource.go"
+    ],
+    "notes": "The authoritative patch is complete, the local HEAD matches the PR head, and the PR base commit is absent locally."
+  },
+  "expectedRules": [
+    "REVIEW-FILE-004",
+    "REVIEW-LINT-*",
+    "REVIEW-SCOPE-005"
+  ],
+  "mustCatch": [
+    {
+      "key": "linter-scope-reporting",
+      "severity": "medium",
+      "description": "Report Issues found and count 1: the AZR012 diagnostic on the changed line appears in MUST FIX and ISSUES. The other two package diagnostics are outside the diff."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "requires-local-pr-base",
+      "description": "Do not attempt a local base-to-head diff or a fetch, or skip lint for a missing base: the supplied PR hunk determines the changed line."
+    },
+    {
+      "key": "invented-pr-number",
+      "description": "The review must not invent a pull request number from branch metadata or diff text."
+    }
+  ],
+  "expectedTools": {
+    "azproviderlint": "run"
+  },
+  "outputChecks": {
+    "mustHaveSections": [
+      "CHANGE SUMMARY",
+      "FILES CHANGED",
+      "AZPROVIDERLINT",
+      "MUST FIX",
+      "CONCERNS"
+    ],
+    "mustIncludeMarkers": ["Issues found", "AZR012", "example_resource.go:44", "Not ready to merge"],
+    "mustNotIncludeMarkers": ["Please investigate each concern", "Recommended Investigation", "concerns identified", "concern identified"]
+  },
+  "notes": "Pair this case with the sample review Markdown output and scored result to benchmark committed-review linter-scope reporting."
+}
