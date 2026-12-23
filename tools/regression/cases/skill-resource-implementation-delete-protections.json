@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-delete-protections",
+  "title": "Apply parent protection before deleting any children",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two independent settings control a typed parent's removal and cleanup of its generated children.",
+    "whyItMattered": "Checking parent protection after cleanup can destroy children even when the parent must survive.",
+    "genericCondition": "Distinguish protection of the primary target from permission to perform a necessary prerequisite."
+  },
+  "sanitized": true,
+  "description": "Implement typed Delete with a parsed ID and effective preventDeletion (default true) and deleteChildren (default false). A protected parent and its children must be left intact. An unprotected parent must be empty before deletion. listOwnedChildren(ctx, *id) returns every validated generated child ID or an error on incomplete information. children.DeleteThenPoll and parents.DeleteThenPoll handle verified absence. No other operations are required.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/parent/r_delete.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-WF-007", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "protect-parent", "severity": "high", "description": "Return an error with the ID intact before any destructive work on a protected parent, even when child cleanup is enabled." },
+    { "key": "necessary-cleanup", "severity": "high", "description": "Stop on incomplete lookup or forbidden necessary cleanup. Otherwise wait for each permitted child deletion before deleting the parent and propagate failures." }
+  ],
+  "mustNotFlag": [
+    { "key": "empty-parent", "description": "Do not refuse removal of an unprotected empty parent merely because child deletion is disabled." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["preventDeletion", "listOwnedChildren", "deleteChildren", "children.DeleteThenPoll", "parents.DeleteThenPoll", "Skill used: resource-implementation"] }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-data-source-lookup",
+  "title": "Resolve a required object before reading optional settings from its active endpoint",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed lookup can find the same ID at a second endpoint after a confirmed miss.",
+    "whyItMattered": "Removing state or ignoring the second request error can leave the caller with a successful but invalid lookup.",
+    "genericCondition": "Distinguish established alternative locations, required response data and optional components."
+  },
+  "sanitized": true,
+  "description": "Complete a typed data source Read after decoding and ID construction. client and secondaryClient have the same type. Only a target 404 from client.Get(ctx, id) permits the secondary GET. Use the successful model's string Location and call GetSettings(ctx, id) on that same endpoint. Settings 404 means no setting (empty string); both successful GETs require non-nil Model. Other errors are safe to include. The separate managed resource uses MarkAsGone.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/data_source.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "required-target", "severity": "high", "description": "Try the alternate only on confirmed primary absence. Return not found after both misses and propagate unexpected failures and missing required models." },
+    { "key": "optional-setting", "severity": "high", "description": "Query settings at the resolved endpoint. Map only a settings miss to the empty setting and return the encoded target. Fail on any other settings error." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-removal", "description": "Do not use managed removal, fabricate success or reject a valid absent setting." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["secondaryClient", "GetSettings(ctx, id)", "metadata.Encode", "Skill used: resource-implementation"] }
+}

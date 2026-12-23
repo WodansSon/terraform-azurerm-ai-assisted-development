@@ -188,9 +188,15 @@ Rules:
 
 - Typed managed Delete:
    - Resolve the [registered Delete default][impl-delete-timeout] under `IMPL-WF-007` independently of any saved timeout, including for delegated and state-only callbacks. Follow the supplied context and cancellation from the first prerequisite through the final wait or cleanup.
-   - Select the [Delete path][impl-delete] under `IMPL-WF-009` from the persisted target and supported lifecycle. Trace who owns each link, setting and cleanup target. Check feature settings, protections and required inputs before the first destructive call.
+   - Select the [Delete path][impl-delete] under `IMPL-WF-009` from the persisted target and supported lifecycle. Trace who owns each link, setting and cleanup target. Apply [Delete protections][impl-delete-protections] before the work they govern. Compare the default and configured paths through the actual request options, including which objects must survive.
    - Trace [Delete inputs][impl-delete-inputs] under `IMPL-WF-001C` from the instance being removed. Separate ID components, additional saved fields and current Azure facts. Verify the saved values after refresh and supported import, including what an empty result means and where decoding or validation failures stop deletion.
-   - Apply `IMPL-WF-002G` and `IMPL-WF-007` to each operation. Contrast confirmed absence with a failed lookup or incomplete result. Follow each return through the caller and identify what remains after an already missing target, a failed wait or a partial detach. Verify the result reaches Terraform without relying on a follow-up Read.
+   - Inspect the generated client for [each Delete write][impl-delete-completion] under `IMPL-WF-007`, including detach, reset, purge and cleanup. Distinguish SDK completion from any required consistency check. Verify that either failure stops dependent work.
+   - Apply `IMPL-WF-002G` to each return. Contrast confirmed absence with a failed lookup or incomplete result. Follow the caller after an already missing target, a failed wait or a partial detach. Verify the result reaches Terraform without relying on a follow-up Read.
+
+- New or changed typed data source Read paths:
+   - Trace the data source's own [arguments and outputs][impl-data-source-inputs] under `IMPL-WF-001C`. For a new or converted lookup, check `ModelObject()` and decode ordinary inputs before their first use. Follow tags and helpers to the request or filter and each applicable result to its final writer. Do not copy unrelated managed or API fields.
+   - Establish the [lookup target][impl-data-source-scope] under `IMPL-SCHEMA-006A`. Distinguish individual segments, a full target or parent ID and independent links. Check the actual request, selection and state with distinct supported scopes. Verify any restriction before rejecting a mismatch.
+   - Apply `IMPL-WF-002G` to the [lookup result][impl-data-source-lookup]. Establish whether the caller needs one object, at least one match or a possibly empty collection. Follow required and optional requests, alternatives and page errors through helpers to the final error or encoded result. Check shared helpers separately for managed Read.
 
 - Error handling:
    - Trace each failure through its callers. Apply `IMPL-ERR-001` to request, wait and internal diagnostics, including [sensitive content][security-sensitive-data]. Check any caller that still needs the underlying error.
@@ -327,9 +333,14 @@ When asked to implement something, provide:
 [impl-create-readiness]: ../../instructions/implementation-guide.instructions.md#impl-create-readiness
 [impl-create-scope]: ../../instructions/implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ../../instructions/implementation-guide.instructions.md#impl-create-timeout
+[impl-data-source-inputs]: ../../instructions/implementation-guide.instructions.md#impl-data-source-inputs
+[impl-data-source-lookup]: ../../instructions/implementation-guide.instructions.md#impl-data-source-lookup
+[impl-data-source-scope]: ../../instructions/implementation-guide.instructions.md#impl-data-source-scope
 [impl-data-sources]: ../../instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-delete]: ../../instructions/implementation-guide.instructions.md#impl-delete
+[impl-delete-completion]: ../../instructions/implementation-guide.instructions.md#impl-delete-completion
 [impl-delete-inputs]: ../../instructions/implementation-guide.instructions.md#impl-delete-inputs
+[impl-delete-protections]: ../../instructions/implementation-guide.instructions.md#impl-delete-protections
 [impl-delete-timeout]: ../../instructions/implementation-guide.instructions.md#impl-delete-timeout
 [impl-ephemeral]: ../../instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../../instructions/implementation-guide.instructions.md#impl-existing-service

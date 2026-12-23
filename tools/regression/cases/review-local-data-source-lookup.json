@@ -1,0 +1,26 @@
+{
+  "id": "review-local-data-source-lookup",
+  "title": "Review both callers of a shared missing-object helper",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper-only edit applies managed removal to two different Read callers.",
+    "whyItMattered": "The data source promises an existing target but returns no diagnostic when it is missing.",
+    "genericCondition": "Trace the same confirmed absence independently for managed and lookup callers."
+  },
+  "sanitized": true,
+  "description": "Only a staged helper changed. On a confirmed target 404 it now returns metadata.MarkAsGone(id) for both typed managed Read and a typed data source requiring that object. Both callers return the helper result directly. There are no alternative locations. Unexpected failures propagate. An unrelated optional settings 404 means unconfigured and is handled as such. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/lookup.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "missing-diagnostic", "severity": "high", "description": "Report one blocking Issue on the changed helper. MarkAsGone clears the ID and returns nil; the required data source lookup needs a not-found error instead." }
+  ],
+  "mustNotFlag": [
+    { "key": "managed-control", "description": "Do not flag managed target removal, an absent optional setting or the mere use of a shared helper." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["MarkAsGone", "data source", "404", "Not ready to merge"] }
+}

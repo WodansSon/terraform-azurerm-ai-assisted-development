@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-delete-completion",
+  "title": "Follow a parent reset and a separate propagation failure through typed Delete",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A parent write and a distinct service consistency check can both outlive reported Delete success.",
+    "whyItMattered": "Checking the primary DELETE alone misses failures before cleanup or state removal.",
+    "genericCondition": "Trace each actual operation and required wait to its dependent work and final return."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit Setting's typed Delete resets a parent with asynchronous CreateOrUpdate and checks only the request error. It discards the poller and immediately deletes a generated helper that must survive until reset completes. CreateOrUpdateThenPoll is available. Separately Item correctly calls DeleteThenPoll then checks propagation using established consecutive GETs. A terminal 403 from that check is now logged and swallowed before returning nil. A working-tree fix returns the error. A third path has no extra consistency check and no evidence one is needed. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/setting/r_delete.go", "internal/services/example/resources/item/r_delete.go", "internal/services/example/resources/group/r_delete.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-007", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "reset-before-cleanup", "severity": "high", "description": "Require completion of the parent reset before helper cleanup. Use CreateOrUpdateThenPoll instead of the raw submission." },
+    { "key": "propagation-error", "severity": "high", "description": "Block swallowing the required GET wait failure. Propagate it with the ID intact instead of allowing the Plugin SDK to drop state." }
+  ],
+  "mustNotFlag": [
+    { "key": "service-choice", "description": "Do not credit the unstaged repair, remove the established GET check as redundant, repeat the write or require a similar check elsewhere." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["CreateOrUpdateThenPoll", "403", "GET", "Not ready to merge"] }
+}

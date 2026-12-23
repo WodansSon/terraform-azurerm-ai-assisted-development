@@ -238,6 +238,8 @@ When a PR **moves the resource itself**, the [before-and-after review walkthroug
 
 For new ordinary typed managed resources and explicit Typed SDK conversions, [IMPL-WF-001C] requires a tagged model. Both reviews check [Create decoding][impl-create-inputs] and [Update decoding][impl-update-inputs] independently. Missing or discarded decoding of ordinary inputs or continuing after a decode error is a blocking Issue under this toolkit rule. A shared decoder or an Update-only model counts. Using `GetChange` to compare tiers does not replace the decoded tier sent to the API. Routine maintenance and layout moves do not require a retrofit.
 
+New and converted [typed data sources][impl-data-source-inputs] follow the same model rule for Read. Check the lookup's own arguments and exported attributes, not the managed resource's field list. A misspelled tag that silently changes the lookup target or a declared output lost before state is written is blocking. A deliberately smaller schema, a partial model with a separate output writer or a lookup with no arguments to decode is valid.
+
 Authoring and both review modes use [IMPL-WF-001C] to identify one owner for equivalent behavior. The [mapping examples][impl-mapping] show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
 
 For [new collection fields][schema-collections], the toolkit prefers `TypeList` under `IMPL-SCHEMA-009A`. Use `TypeSet` only when the field needs set semantics. This is a toolkit safeguard, not a HashiCorp mandate or a reason to migrate existing sets.
@@ -258,7 +260,7 @@ Check the Delete default even for state-only release. A successful destroy can u
 
 The ordinary 30-minute Create and Update defaults are not universal limits. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
 
-For [typed Update writes][impl-update-completion], both reviews check the generated client even when the diff shows no poller. HTTP 200 can accompany a completed result or a response that still needs polling. Discarding a required poller and proceeding to a dependent write or automatic Read is a blocking Issue. A synchronous operation, a helper that waits internally or equivalent explicit polling is valid.
+For [typed Update][impl-update-completion] and [typed Delete][impl-delete-completion], both reviews check each generated operation even when the diff shows no poller. HTTP 200 on Update or 204 on Delete can accompany a completed result or a response that still needs polling. Discarding a required poller before dependent work, automatic Read or state removal is a blocking Issue. A synchronous operation, a helper that waits internally or equivalent explicit polling is valid.
 
 For changed polling paths, `REVIEW-COORD-004` applies [IMPL-WF-007]. Both review modes check how the developer implements a wait. The SDK can report success before the service is [ready for use][impl-create-readiness]. Checking the same status again is not a defect, and another resource's wait does not make one mandatory. Report proven failures such as replaying an accepted write to check status, ignoring cancellation or swallowing a polling error.
 
@@ -427,9 +429,15 @@ Check the handoff from [Create][impl-create-handoff] or [typed Update][impl-upda
 
 Check [typed managed Read][impl-read-absence] independently under `IMPL-WF-002G`, including changes confined to a helper. Clearing the ID on an unexpected error, retaining a confirmed missing resource or continuing to write state after removal is blocking. A missing optional setting can leave the resource intact, while a complete membership check can prove a relationship is gone without a 404.
 
+For a typed data source, first check the [requested target][impl-data-source-scope] under `IMPL-SCHEMA-006A`. If the configured parent is in subscription B, querying a namesake in provider subscription A is one blocking Issue whether the request succeeds or returns 404. A verified same-subscription restriction calls for rejecting the mismatch, not silently changing the parent. A separate link in B does not redirect an independent lookup in A.
+
+For the [lookup result][impl-data-source-lookup], a missing required object must produce an error. Returning `MarkAsGone` can leave Terraform with null values and no diagnostic. Both reviews follow shared helpers separately for each caller. A failed page is not an empty search, and a successful empty search is valid only when the lookup permits zero results.
+
 During [typed Update][impl-update-absence], a missing required target or parent must stop the operation with a contextual error and the ID intact. Clearing the ID and returning success can make the wrapper's Read report an empty ID instead of the lookup failure. Returning success while skipping a required write is also blocking. Check what the lookup establishes: an optional setting may already be absent, or a verified alternate location may explain the first miss.
 
 Check [typed Delete inputs][impl-delete-inputs] even when only a Read or import helper changes. The persisted ID often suffices. If cleanup needs additional saved links, trace them through refresh and supported import. An empty or partial list can decode successfully. Report a proven loss of required inputs or use of the replacement's values against the change that caused it, not a missing decoder call.
+
+Check [Delete protections][impl-delete-protections] independently of completion. Both review modes trace defaults and overrides to the actual requests. A protected parent must not lose children before deletion is refused. A detach-only setting still requires detachment, and disabling purge need not prevent soft deletion. A proven bypass is blocking even if every request succeeds.
 
 For [typed Delete][impl-delete], success lets the Plugin SDK remove the resource from state without another Read. A missing parent can settle one detach without settling the others. Both review modes flag a failed lookup treated as absence or a successful return that skips required work, including a wait, reset or applicable purge. A parent update can be the correct Delete operation. An intentional release with no remote change is valid when the resource has no removal or reset obligation.
 
@@ -698,9 +706,14 @@ This reference is most useful when:
 [impl-create-readiness]: ../.github/instructions/implementation-guide.instructions.md#impl-create-readiness
 [impl-create-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-create-scope
 [impl-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-create-timeout
+[impl-data-source-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-inputs
+[impl-data-source-lookup]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-lookup
+[impl-data-source-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-scope
 [impl-data-sources]: ../.github/instructions/implementation-guide.instructions.md#impl-data-sources
 [impl-delete]: ../.github/instructions/implementation-guide.instructions.md#impl-delete
+[impl-delete-completion]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-completion
 [impl-delete-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-inputs
+[impl-delete-protections]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-protections
 [impl-delete-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-timeout
 [impl-ephemeral]: ../.github/instructions/implementation-guide.instructions.md#impl-ephemeral
 [impl-existing-service]: ../.github/instructions/implementation-guide.instructions.md#impl-existing-service

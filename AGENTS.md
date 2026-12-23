@@ -13,20 +13,24 @@ It must not be added to `installer/file-manifest.config` unless maintainers inte
 
 ## Purpose
 
-Use these rules during ad hoc chat, diagnosis, and design discussion in this repository.
+This repository builds a toolkit for AzureRM contributors and reviewers. The installer copies selected guidance into a provider checkout. We are maintaining that guidance here, not implementing the provider or reviewing the adjacent checkout unless explicitly asked. The provider's own maintainer instructions are separate.
 
-These rules govern maintainer collaboration behavior before any formal review workflow or code edit begins.
+Use these rules during ad hoc chat, diagnosis, and design discussion before any formal review workflow or code edit begins.
 
 ## Toolkit Modernization and Behavioral Preservation
 
 **Modernize the toolkit to follow current AzureRM provider standards while preserving its original, opinionated behavior. Modernization is not authorization to redesign the toolkit.**
 
+During the v4 modernization, adapting to new SDKs and package layouts turned some established decisions into choices for the AI. That made generation and review less predictable. Use toolkit `v3.9.1` as the behavioral reference for this migration, not as a source of current AzureRM syntax. For the same supported inputs, an author should know what to implement and a reviewer should know what would violate the same rule.
+
 - **Start from the original behavior.** Compare what the original guidance and examples told authors and reviewers to do with the proposed outcome for the same inputs. Preserve that decision unless the change has a specific justification. Distinguish HashiCorp requirements from toolkit choices and pre-existing problems from regressions.
 - **Prescribe the decision.** State the condition, the required action and any narrowly defined exception. The AI identifies which condition applies; it does not choose among implementations the toolkit has already decided between. If evidence is missing, identify what is unknown rather than inventing a requirement or workaround.
+- **Check the precedent.** A merged implementation can contain a defect or reflect a legacy convention. Check comparable constraints and recent additions, not just how often a pattern appears. For a toolkit safeguard, explain the technical reason and cite verified provider precedent where available. State when none was found. Do not present the safeguard as a HashiCorp requirement. Use the [upstream reconciliation procedure](docs/UPSTREAM_RECONCILIATION.md) when auditing a decision.
 - **Respect developer ownership.** Validate the submitted implementation against its intended scope and applicable requirements. Do not infer missing functionality from a broader SDK or a different implementation. A difference alone does not warrant an investigation or a blocking finding. Conversely, working code does not excuse a proven violation of a mandatory rule.
-- **Keep responsibilities separate.** Contracts own enforceable rules, companion guides demonstrate them, and skills perform their assigned tasks. Review skills share evidence without taking over one another's decisions. Remove conflicting guidance rather than adding another layer to reconcile it.
+- **Complement human review.** The change set determines what the author is accountable for, not where the evidence ends. For example, an SDK update can redirect a request even when the caller looks correct. Compare the same inputs through both revisions, including unchanged callers, helpers and generated clients as needed. Tie findings to the change, not unrelated defects discovered along the way.
+- **Keep responsibilities separate.** Contracts own enforceable rules. Show each distinct prescribed implementation path with a concrete companion example or a link to an existing one. Skills perform their assigned tasks. Review skills share evidence without taking over one another's decisions. Remove conflicting guidance rather than adding another layer to reconcile it.
 - **Keep the scope bounded.** Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval.
-- **Verify behavior, not just mechanics.** Check what the toolkit generates and what it reports in review. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from expected outcomes. Passing mechanical checks alone does not establish correct behavior.
+- **Verify behavior, not just mechanics.** Compare what the toolkit generates with what local and committed reviews report for the same inputs. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from stored expectations and isolated experiments. Passing mechanical checks alone does not establish correct behavior.
 
 ## Ad Hoc Triage Rules
 

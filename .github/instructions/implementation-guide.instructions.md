@@ -904,6 +904,211 @@ internal/services/service/
 
 The standalone lookup needs no `resource.go`. Placing that new lookup in `service/service_names_data_source.go` would use the wrong layout. By contrast, adding an attribute to an [existing flat data source][impl-flat-resources] leaves its implementation and tests in place.
 
+<a name="impl-data-source-inputs"></a>
+
+### Decoding typed data source inputs
+
+Under [IMPL-WF-001C], start with the data source's own `Arguments()` and `Attributes()`. In this example `name` and `resource_group_name` select the object. Only `location` and `setting` are exported. The managed resource also supports `tags` and `sku`, but neither belongs in this lookup.
+
+```go
+type ServiceNameDataSourceModel struct {
+	Name          string `tfschema:"name"`
+	ResourceGroup string `tfschema:"resource_group_name"`
+	Location      string `tfschema:"location"`
+	Setting       string `tfschema:"setting"`
+}
+
+func (DataSource) ModelObject() any {
+	return &ServiceNameDataSourceModel{}
+}
+```
+
+**Direct lookup.** Start the [required target example][impl-data-source-lookup] with this code in the Read callback. The same pattern applies to an explicit Typed SDK conversion in a flat package.
+
+```go
+var state ServiceNameDataSourceModel
+if err := metadata.Decode(&state); err != nil {
+	return fmt.Errorf("decoding: %+v", err)
+}
+subscriptionId := account.From(metadata.Client).SubscriptionId
+id := servicenametype.NewServiceNameID(subscriptionId, state.ResourceGroup, state.Name)
+```
+
+`state.Location` is empty at this point because it is an output. The GET supplies it before `metadata.Encode`. By contrast, a tag of `resource_group` instead of `resource_group_name` can leave the configured group unread without a decode error. Check the resulting ID, not just the call to `Decode`.
+
+**Shared selection after enumeration.** Two lookups list the same provider-scoped items independently of their filters. Each delegates selection to a helper after checking the complete list response. Both accept `include_disabled` with a default of `true`, but use different required scope keys. Only the caller-selected key needs direct access.
+
+```go
+type LookupFilter struct {
+	IncludeDisabled bool `tfschema:"include_disabled"`
+}
+
+func matchingNames(metadata sdk.ResourceMetaData, scopeKey string, items []serviceapi.Item) ([]string, error) {
+	var filter LookupFilter
+	if err := metadata.Decode(&filter); err != nil {
+		return nil, fmt.Errorf("decoding: %+v", err)
+	}
+	scope := metadata.ResourceData.Get(scopeKey).(string)
+	names := make([]string, 0)
+	for _, item := range items {
+		if item.Scope == scope && (filter.IncludeDisabled || item.Enabled) {
+			names = append(names, item.Name)
+		}
+	}
+	return names, nil
+}
+```
+
+This caller supplies `parent_id`, the required key for the parsed `parentID`. Scope strings are canonical here. Omitting `include_disabled` selects the schema default, while an explicit `false` excludes disabled items. The partial filter model needs no `names` field because this caller writes the result directly. An error must not become an empty list.
+
+```go
+names, err := matchingNames(metadata, "parent_id", result.Items)
+if err != nil {
+	return err
+}
+metadata.SetID(parentID)
+if err := metadata.ResourceData.Set("names", names); err != nil {
+	return fmt.Errorf("setting `names`: %+v", err)
+}
+return nil
+```
+
+**No lookup arguments.** A separate data source returns the current subscription from the configured provider. Its `ModelObject()` returns `&CurrentSubscriptionModel{}`. There is no input to decode.
+
+```go
+type CurrentSubscriptionModel struct {
+	SubscriptionID string `tfschema:"subscription_id"`
+}
+
+func readCurrentSubscription(ctx context.Context, metadata sdk.ResourceMetaData) error {
+	state := CurrentSubscriptionModel{SubscriptionID: account.From(metadata.Client).SubscriptionId}
+	metadata.SetID(commonids.NewSubscriptionID(state.SubscriptionID))
+	return metadata.Encode(&state)
+}
+```
+
+<a name="impl-data-source-scope"></a>
+
+### Choosing the typed data source target
+
+Under [IMPL-SCHEMA-006A], start with what the caller asked to find. In the [direct lookup above][impl-data-source-inputs], the group and name identify an object in the provider subscription. The following alternatives start after decoding. Use the matching [input validator and parser][impl-ids] for each configured ARM ID.
+
+**Full target ID.** Here `item_id` identifies the object itself. Its schema uses `serviceapi.ValidateItemID`. Pass the parsed value to the [required target GET][impl-data-source-lookup] rather than rebuilding it with the provider subscription:
+
+```go
+target, err := serviceapi.ParseItemID(state.ItemId)
+if err != nil {
+	return err
+}
+id := *target
+```
+
+**Child selected under a parent.** Here `parent_id` uses `serviceapi.ValidateParentID`. The service lists children under that parent. Use the following prefix for the [required match example][impl-data-source-lookup]:
+
+```go
+parent, err := serviceapi.ParseParentID(state.ParentId)
+if err != nil {
+	return err
+}
+parentID := *parent
+id := serviceapi.NewChildID(parent.SubscriptionId, parent.ResourceGroupName, parent.ParentName, state.Name)
+```
+
+With provider A and an accepted parent in B, both `ListByParentComplete(ctx, parentID)` and the matching child's ID refer to B. Listing in A can return a namesake or a false miss. A direct child GET uses the same `id`. If the service calls the child key `subscription_id`, it still supplies only the final segment:
+
+```go
+id := serviceapi.NewChildID(parent.SubscriptionId, parent.ResourceGroupName, parent.ParentName, state.SubscriptionId)
+```
+
+**Other scopes.** Reuse the [worked target selection examples][impl-create-scope] for a verified restriction, a supported override, a separate link or a management group. Apply the restriction check before the lookup. An override selects the target only when the lookup defines it that way. A linked ID identifies the related object, not the primary target. The management group ID needs no subscription. None of these lookups needs a managed import check.
+
+<a name="impl-data-source-lookup"></a>
+
+### Typed data source lookup results
+
+Under [IMPL-WF-002G], a data source that promises an existing object must find it or return an error. Unlike [managed Read][impl-read-absence], it has no managed object to remove. These excerpts start after [decoding the inputs][impl-data-source-inputs] and building the typed IDs. The IDs and underlying errors are safe to include.
+
+**Required target, optional setting.** Here the target GET must return a model. Only the settings API uses 404 to mean that the existing target has no custom setting. The lookup represents that case with an empty string.
+
+```go
+resp, err := client.Get(ctx, id)
+if err != nil {
+	if response.WasNotFound(resp.HttpResponse) {
+		return fmt.Errorf("%s was not found", id)
+	}
+	return fmt.Errorf("retrieving %s: %+v", id, err)
+}
+if resp.Model == nil {
+	return fmt.Errorf("retrieving %s: `model` was nil", id)
+}
+state.Location = location.Normalize(resp.Model.Location)
+
+settings, err := client.GetSettings(ctx, id)
+if err != nil {
+	if !response.WasNotFound(settings.HttpResponse) {
+		return fmt.Errorf("retrieving settings for %s: %+v", id, err)
+	}
+	state.Setting = ""
+} else {
+	if settings.Model == nil {
+		return fmt.Errorf("retrieving settings for %s: `model` was nil", id)
+	}
+	state.Setting = settings.Model.Value
+}
+
+metadata.SetID(id)
+return metadata.Encode(&state)
+```
+
+**Alternative endpoint.** Here a primary 404 directs the lookup to another endpoint for the same ID. Replace the first GET above with these lines. Keep the subsequent error and model checks and read settings from the endpoint that found the target. A primary 403 stops the lookup. Only two confirmed misses establish absence.
+
+```go
+resp, err := client.Get(ctx, id)
+if err != nil && response.WasNotFound(resp.HttpResponse) {
+	client = secondaryClient
+	resp, err = client.Get(ctx, id)
+}
+```
+
+**One required match under a parent.** Here the list endpoint returns 404 for a missing parent. `ListByParentComplete` follows every page or returns an error. Each item has a unique, case-sensitive name within that parent. `id` identifies the requested child.
+
+```go
+result, err := client.ListByParentComplete(ctx, parentID)
+if err != nil {
+	if response.WasNotFound(result.LatestHttpResponse) {
+		return fmt.Errorf("%s was not found", parentID)
+	}
+	return fmt.Errorf("listing items in %s: %+v", parentID, err)
+}
+for _, item := range result.Items {
+	if item.Name == state.Name {
+		state.Location = location.Normalize(item.Location)
+		metadata.SetID(id)
+		return metadata.Encode(&state)
+	}
+}
+return fmt.Errorf("%s was not found", id)
+```
+
+**Zero or more matches.** A different data source lists all names in the parent. Keep the complete request and error handling above, but replace the loop and final return. A successful empty list now produces `[]`, not a missing-parent error.
+
+```go
+state.Names = make([]string, 0, len(result.Items))
+for _, item := range result.Items {
+	state.Names = append(state.Names, item.Name)
+}
+metadata.SetID(parentID)
+return metadata.Encode(&state)
+```
+
+If the lookup instead promises **at least one** matching name, check the final selection after any filtering and before setting the ID:
+
+```go
+if len(state.Names) == 0 {
+	return fmt.Errorf("no matching items were found in %s", parentID)
+}
+```
+
 <a name="impl-typed-crud"></a>
 
 ### Typed CRUD Operations Pattern
@@ -1123,7 +1328,7 @@ if len(features) > 0 {
 
 ### Completing a typed managed Delete
 
-Start with [what the resource owns][IMPL-WF-009]. In the [ordinary asynchronous example][impl-typed-crud], `DeleteThenPoll` completes the only operation. For [a reference, membership, binding or standalone setting][impl-associations], the required operation may instead be a parent write, a binding deletion or a reset. Apply [IMPL-WF-007] to the actual request, not the lifecycle method name.
+Start with [what the resource owns][IMPL-WF-009] and [what the effective settings permit][impl-delete-protections]. In the [ordinary asynchronous example][impl-typed-crud], `DeleteThenPoll` completes the only operation. For [a reference, membership, binding or standalone setting][impl-associations], the required operation may instead be a parent write, a binding deletion or a reset. Check [when each request completes][impl-delete-completion], not just the lifecycle method name.
 
 Under [IMPL-WF-002G], a successful return tells Terraform it can forget the resource. There is no automatic Read to discover unfinished work. These independent excerpts use the parsed persisted ID and the supplied `ctx`. The example errors are safe to include.
 
@@ -1204,6 +1409,102 @@ return nil
 ```go
 if _, err := policies.ParsePolicyID(metadata.ResourceData.Id()); err != nil {
 	return err
+}
+return nil
+```
+
+<a name="impl-delete-completion"></a>
+
+### Waiting for typed Delete operations
+
+Under [IMPL-WF-007], the [synchronous Delete][impl-delete] and a long-running DELETE can both return HTTP 204. Inspect the generated client for the selected API version. These independent examples use a parsed `id`, the operation's `opts` and the supplied `ctx`. Errors are safe to include.
+
+**Wait on the original response.** Use `DeleteThenPoll` for a new long-running DELETE when available. If only a response poller is available, or existing code already waits explicitly, check both phases:
+
+```go
+result, err := client.Delete(ctx, *id, opts)
+if err != nil {
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+if err := result.Poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("polling for deletion of %s: %+v", id, err)
+}
+return nil
+```
+
+Calling `DeleteThenPoll` after `Delete` would submit another DELETE. Discarding the poller instead would let Terraform remove the instance from state before completion.
+
+**Confirm propagation after SDK completion.** Here the developer has established that the target can reappear briefly. The existing check requires two consecutive GETs returning 404 at the deletion poller's default interval. A 200 restarts the count. This is not a requirement for other resources.
+
+```go
+if err := client.DeleteThenPoll(ctx, *id, opts); err != nil {
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+poller := custompollers.NewEventualConsistencyPoller(2, func(pollerCtx context.Context) (*http.Response, error) {
+	result, err := client.Get(pollerCtx, *id)
+	return result.HttpResponse, err
+}, custompollers.DefaultDeletionEventualConsistencyPollerOptions())
+if err := poller.PollUntilDone(ctx); err != nil {
+	return fmt.Errorf("confirming deletion of %s: %+v", id, err)
+}
+return nil
+```
+
+Both waits share the [Delete deadline][impl-delete-timeout]. A failed wait stops dependent cleanup and reaches Terraform. The GETs check visibility, not the status of a second DELETE.
+
+<a name="impl-delete-protections"></a>
+
+### Applying Delete protections to the right operation
+
+Under [IMPL-WF-009], compare these independent callbacks after parsing the persisted ID. The booleans represent effective settings from `features.From(metadata.Client)`, including defaults when omitted. The clients handle verified absence and wait for completion. Errors here are safe to include.
+
+**Refuse a prohibited deletion.** Here parent protection defaults to enabled. The service requires an empty parent. `listOwnedChildren` returns all validated child IDs, an explicit empty slice for none, or an error for an incomplete lookup. Disabling child deletion does not prevent removal of an empty parent.
+
+```go
+if preventDeletion {
+	return fmt.Errorf("deleting %s: `prevent_deletion` is enabled", id)
+}
+childIDs, err := listOwnedChildren(ctx, *id)
+if err != nil {
+	return fmt.Errorf("listing children of %s: %+v", id, err)
+}
+if len(childIDs) > 0 && !deleteChildren {
+	return fmt.Errorf("deleting %s: children remain and `delete_children` is disabled", id)
+}
+for _, childID := range childIDs {
+	if err := children.DeleteThenPoll(ctx, childID); err != nil {
+		return fmt.Errorf("deleting %s: %+v", childID, err)
+	}
+}
+if err := parents.DeleteThenPoll(ctx, *id); err != nil {
+	return fmt.Errorf("deleting %s: %+v", id, err)
+}
+return nil
+```
+
+**Detach and optionally retain.** Both IDs are recoverable from the persisted target even on retry. The link must go in either mode. Only the generated object is retained in detach-only mode. `detach` succeeds if the link is already gone.
+
+```go
+if err := detach(ctx, parentID, objectID); err != nil {
+	return fmt.Errorf("detaching %s from %s: %+v", objectID, parentID, err)
+}
+if !detachOnly {
+	if err := objects.DeleteThenPoll(ctx, objectID); err != nil {
+		return fmt.Errorf("deleting %s: %+v", objectID, err)
+	}
+}
+return nil
+```
+
+**Select a request option.** Unlike the [separate purge operation][impl-delete], this API soft-deletes by default and accepts a permanent deletion option on the same request. Here the setting alone determines permission. The generated client omits a nil option. No second request or protection lookup is needed.
+
+```go
+opts := items.DefaultDeleteOperationOptions()
+if purgeEnabled {
+	opts.ForceToPurge = pointer.To(true)
+}
+if err := client.DeleteThenPoll(ctx, *id, opts); err != nil {
+	return fmt.Errorf("deleting %s: %+v", id, err)
 }
 return nil
 ```
@@ -3073,7 +3374,7 @@ For example, if both variants support `Standard` but only the second supports `P
 #### Template Selection Guide
 
 - **New managed resource:** On current AzureRM, use the [typed resource package][impl-resource-package] and [typed operations][impl-typed-crud]. For example, start `Resource` in `resources/service_name/resource.go` and register `service_name.Resource{}` in the service's `Resources()`. Split methods into files as the resource grows.
-- **New data source:** Use the [typed data source layout][impl-data-sources] and implement `Read` on the registered `sdk.DataSource`.
+- **New data source:** Use the [typed data source layout][impl-data-sources]. In `Read` on the registered `sdk.DataSource`, [decode the inputs][impl-data-source-inputs], [select the target][impl-data-source-scope] and [handle the lookup result][impl-data-source-lookup].
 - **Maintenance:** Follow the registered receiver in its [existing typed layout][impl-typed-resource] or use the [untyped maintenance example][impl-untyped-resource]. A new argument or operation does not make the resource new.
 - **Migration or older checkout:** Use the [migration decision matrix][migration-matrix] and the checkout's layout evidence under `IMPL-WF-001B`.
 
@@ -3253,9 +3554,14 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-create-readiness]: #impl-create-readiness
 [impl-create-scope]: #impl-create-scope
 [impl-create-timeout]: #impl-create-timeout
+[impl-data-source-inputs]: #impl-data-source-inputs
+[impl-data-source-lookup]: #impl-data-source-lookup
+[impl-data-source-scope]: #impl-data-source-scope
 [impl-data-sources]: #impl-data-sources
 [impl-delete]: #impl-delete
+[impl-delete-completion]: #impl-delete-completion
 [impl-delete-inputs]: #impl-delete-inputs
+[impl-delete-protections]: #impl-delete-protections
 [impl-delete-timeout]: #impl-delete-timeout
 [impl-diff]: #impl-diff
 [impl-ephemeral]: #impl-ephemeral

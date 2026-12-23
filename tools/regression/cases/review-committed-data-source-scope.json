@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-data-source-scope",
+  "title": "Trace an SDK-only lookup redirect without treating a miss in the wrong subscription as absence",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An SDK dependency changes the path used by an unchanged typed lookup.",
+    "whyItMattered": "The caller correctly parses the target and reports 404, but the replacement client never queries it.",
+    "genericCondition": "Trace the selected request builder independently of input decoding and response handling."
+  },
+  "sanitized": true,
+  "description": "Only the committed SDK dependency and vendor snapshot change. A typed data source validates and parses the full supported item_id in B and passes it to Get. In the base the SDK used id.ID(). At HEAD the request builder substitutes the configured client subscription A. The object exists only in B. GET in A returns 404, which the unchanged caller reports as not found. A separate management group lookup still uses the supplied tenant-level ID unchanged. An unstaged repair restores the old path. No provider Go files changed.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["go.mod", "go.sum", "vendor/github.com/hashicorp/go-azure-sdk/resource-manager/example/2026-01-01/items/method_get.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "REVIEW-FILE-005", "IMPL-SCHEMA-006A", "IMPL-WF-002G"],
+  "mustCatch": [
+    { "key": "wrong-scope-miss", "severity": "high", "description": "One blocking Issue on the selected dependency: item_id specifies B, but the SDK sends GET to A. The 404 in A does not establish absence in B." }
+  ],
+  "mustNotFlag": [
+    { "key": "false-absence", "description": "Do not separately flag the checked not-found error, recommend managed removal or require a subscription on the management group." },
+    { "key": "scope", "description": "Do not credit the unstaged repair, request manual vendor changes or expand lint scope." }
+  ],
+  "expectedTools": { "azproviderlint": "not-applicable" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["go.mod", "item_id", "404", "Not ready to merge"] }
+}

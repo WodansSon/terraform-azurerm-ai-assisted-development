@@ -1,0 +1,26 @@
+{
+  "id": "review-committed-delete-protections",
+  "title": "Do not turn a disabled purge option into successful no-op deletion",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared Delete helper guards the whole request instead of its optional purge parameter.",
+    "whyItMattered": "A successful return drops Terraform state while the primary object is still live.",
+    "genericCondition": "Identify the operation controlled by a feature and verify that the permitted operation still occurs."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit a typed Delete helper now returns nil before DeleteThenPoll when purge is false, including the default. The API requires soft deletion with ForceToPurge omitted in that mode and permanent deletion with ForceToPurge=true otherwise. The generated client omits nil. Existing tests cover both modes. A second changed helper correctly omits the option and submits the request when disabled. The working tree fixes the first helper only after the commit. Lint cannot run against that snapshot.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/delete.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "skipped-delete", "severity": "high", "description": "Block the committed nil return. The SDK drops state without soft deletion. Guard the request option, not the request, and propagate request and wait errors." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-option", "description": "Do not credit the working tree repair, duplicate the root finding, flag the second helper or require a preliminary GET, explicit false or separate purge." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["ForceToPurge", "soft deletion", "state", "Not ready to merge"] }
+}

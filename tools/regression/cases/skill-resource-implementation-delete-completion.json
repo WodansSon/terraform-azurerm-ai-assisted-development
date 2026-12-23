@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-delete-completion",
+  "title": "Wait for a typed Delete and the selected propagation check without replaying it",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An accepted removal can still need both an SDK wait and a fresh visibility check.",
+    "whyItMattered": "Returning before propagation can permit dependent work while the target is visible.",
+    "genericCondition": "Wait on the submitted operation and preserve an established service-specific postcondition."
+  },
+  "sanitized": true,
+  "description": "Complete two independent typed Delete callbacks after ID parsing. Item has DeleteThenPoll(ctx, *id, opts). Preserve the developer's existing two consecutive 404 checks after SDK completion using custompollers.NewEventualConsistencyPoller, default deletion options and client.Get(ctx, *id) returning HttpResponse and error. Binding only has Delete(ctx, *id, opts), which returns a live Poller even on HTTP 204. No further readiness check applies to Binding. Errors are safe to include.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_delete.go", "internal/services/example/resources/binding/r_delete.go"] },
+  "expectedRules": ["IMPL-WF-002G", "IMPL-WF-007", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "propagation", "severity": "high", "description": "Submit Item once with DeleteThenPoll. Only after success use the GET poller with the established count, deletion options and remaining context. Propagate failures." },
+    { "key": "explicit", "severity": "high", "description": "Check Binding's request before waiting on its response poller. Propagate the wait error without clearing the ID." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-replay", "description": "Do not resubmit either request, impose Item's propagation check on Binding or add a lifecycle Read." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["DeleteThenPoll(ctx,", "NewEventualConsistencyPoller(2,", "DefaultDeletionEventualConsistencyPollerOptions", ".Poller.PollUntilDone(ctx)", "Skill used: resource-implementation"] }
+}

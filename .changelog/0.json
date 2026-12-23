@@ -112,7 +112,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Build Create IDs from the configured target and preserve the saved or imported scope through Read, Update and Delete. Reviews catch wrong targets and parent IDs even when only the SDK changes. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state."
+    "body": "Use the configured target for managed Create and typed data source lookups. Reviews catch requests redirected to the provider subscription instead of the supplied parent, even when only the SDK changes. Preserve saved or imported scope through managed Read, Update and Delete. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state."
   },
   {
     "section": "Bug Fixes",
@@ -167,7 +167,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Require positive timeout defaults for typed Create, Read, Delete and supported Update operations. Check the Delete default independently of saved timeouts. Preserve cancellation and user overrides across writes, waits, cleanup and automatic Read. Apply the provider's five-minute Read limit to defaults only. Verify that Update waits for completion and required service readiness before dependent work or success. Check polling failures and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
+    "body": "Require positive timeout defaults for typed Create, Read, Delete and supported Update operations. Check the Delete default independently of saved timeouts. Preserve cancellation and user overrides across writes, waits, cleanup and automatic Read. Apply the provider's five-minute Read limit to defaults only. Verify that Update and Delete wait for completion and required service checks before dependent work or success, even when no wait is visible in the diff. Check polling failures and write retries without treating repeated status checks as redundant. Distinguish throttling from polling and preserve deadlines, timing and terminal errors when migrating legacy waits."
   },
   {
     "section": "Bug Fixes",
@@ -187,7 +187,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Require model decoding in Create and supported Update paths for new typed managed resources and Typed SDK conversions. Reviews recognize shared decoders, operation-specific models and field-specific Plugin SDK access. Trace shared mappings through requests and final state to catch lost elements, reordered lists and mismatched nested values. Distinguish placement preferences from duplication risks."
+    "body": "Require model decoding for ordinary inputs in managed Create, supported Update and data source Read for new typed implementations and Typed SDK conversions. Reviews recognize shared decoders, operation-specific models and field-specific Plugin SDK access. Trace shared mappings through requests and final state to catch lost elements, reordered lists and mismatched nested values. Distinguish placement preferences from duplication risks."
   },
   {
     "section": "Enhancements",
@@ -372,7 +372,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Distinguish confirmed absence from failed lookups in typed resources. Read checks alternate locations before removing state. Update reports a missing required target or parent and keeps the ID. Delete uses the instance being removed, not its replacement. Reviews catch required cleanup inputs lost during refresh or import and successful returns that skip deletion, detachment, reset or cleanup."
+    "body": "Distinguish confirmed absence from failed lookups in typed resources. Read checks alternate locations before removing state. Update reports a missing required target or parent and keeps the ID. Delete uses the instance being removed, not its replacement. Reviews catch cleanup inputs lost during refresh or import, bypassed protections and skipped removal or reset. They distinguish required refusal from detachment without destruction or deletion without purge."
   },
   {
     "section": "Enhancements",
@@ -403,5 +403,10 @@
     "section": "Enhancements",
     "tag": "Upstream Drift",
     "body": "Use `/ai-toolkit-maintenance -show-upstream-changes` to inspect contributor history and section changes from each document's recorded revision without advancing baselines."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Generate and review typed data sources against their own schema without requiring every managed resource or Azure API field. Catch ignored lookup arguments, missing declared results and failed searches reported as success. Accept absent optional settings and valid empty collections."
   }
 ]

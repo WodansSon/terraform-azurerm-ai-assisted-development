@@ -1,0 +1,28 @@
+{
+  "id": "review-local-data-source-scope",
+  "title": "Catch a successful lookup of a namesake and silent substitution under a verified restriction",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two helper changes redirect typed lookups to the provider subscription.",
+    "whyItMattered": "The same response and ID can be internally consistent but belong to another parent.",
+    "genericCondition": "Distinguish an accepted parent from a forbidden mismatch before choosing the correction."
+  },
+  "sanitized": true,
+  "description": "Provider subscription A. A staged helper used by an unchanged typed child lookup now rebuilds a validated parent_id from B with A and the original group and parent name. B is supported. The list, matching child, secondary GET and saved ID all consistently use the namesake in A. A separate unstaged helper change silently replaces B with A for a lookup verified to require a same-subscription parent; its validator checks syntax only. A third helper correctly keeps an independent lookup in A and queries its linked object in B. All inputs decode correctly. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/child.go", "internal/services/example/helpers/restricted.go", "internal/services/example/helpers/linked.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-SCHEMA-006A"],
+  "mustCatch": [
+    { "key": "namesake", "severity": "high", "description": "One blocking Issue on the child helper. Preserve the supplied parent in B throughout the search, dependent GET and state instead of selecting the namesake in A." },
+    { "key": "forbidden-mismatch", "severity": "high", "description": "Block the restricted helper separately. Reject the mismatch before the lookup rather than silently substituting A or querying B." }
+  ],
+  "mustNotFlag": [
+    { "key": "one-cause", "description": "Do not duplicate the redirected parent finding for each dependent call or state write." },
+    { "key": "linked-scope", "description": "Do not treat a separate linked object in B as the primary target or require all scopes to match." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["parent_id", "namesake", "reject the mismatch", "Not ready to merge"] }
+}

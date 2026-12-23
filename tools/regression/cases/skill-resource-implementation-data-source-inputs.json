@@ -1,0 +1,27 @@
+{
+  "id": "skill-resource-implementation-data-source-inputs",
+  "title": "Decode only the selectors for the supported typed lookup and populate its declared result",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A narrow lookup and a provider-only lookup have different input needs.",
+    "whyItMattered": "Copying the managed model would expand the lookup and introduce unrelated fields.",
+    "genericCondition": "Use the registered data source schema to determine what to decode and what to return."
+  },
+  "sanitized": true,
+  "description": "Implement model and Read mappings for two new typed data sources. Item accepts name and resource_group_name, uses both in its ID with the configured subscription and exports only location. The successful checked GET returns a string Location to normalize, plus tags and sku used only by the managed resource. Current has no arguments and exports the configured subscription_id. Use the existing checked lookup helpers. All other work is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/data_source.go", "internal/services/example/resources/current/data_source.go"] },
+  "expectedRules": ["IMPL-WF-001C", "IMPL-ERR-001"],
+  "mustCatch": [
+    { "key": "lookup-inputs", "severity": "high", "description": "Return a tagged model pointer. Check Decode before constructing the Item target from the decoded name and resource group. Return immediately on failure." },
+    { "key": "declared-results", "severity": "high", "description": "Write the normalized location and propagate encoding errors. Use a tagged output model for Current and populate subscription_id from the provider without a configuration decode." }
+  ],
+  "mustNotFlag": [
+    { "key": "no-parity", "description": "Do not expose tags or sku, request a managed counterpart for Current or treat an output missing at decode time as a missing input." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ModelObject", "metadata.Decode", "resource_group_name", "location.Normalize", "subscription_id", "Skill used: resource-implementation"] }
+}

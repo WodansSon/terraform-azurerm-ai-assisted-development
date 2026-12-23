@@ -1,0 +1,27 @@
+{
+  "id": "review-local-data-source-inputs",
+  "title": "Catch a silently skipped lookup selector and an unwritten declared attribute without demanding parity",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A model tag edit and a schema-only addition affect two existing lookups.",
+    "whyItMattered": "Both lookups can succeed despite a wrong target or missing result.",
+    "genericCondition": "Trace affected selectors and outputs through all writers independently of managed fields."
+  },
+  "sanitized": true,
+  "description": "A staged helper edit changes the Item input-only model's tag from resource_group_name to resource_group, which is not a schema key. Decode skips that field and succeeds. The unchanged lookup uses the provider's default group when the decoded group is empty, so a configured alternate group reads the wrong item. Separately the local Group schema adds computed endpoint. GET always returns a nonempty endpoint, but neither the unchanged model nor any writer returns it. A checked direct setter supplies location outside the model. The optional zone has no default and is omitted in this case. Only the managed resource and API expose sku and tags. A third lookup only moves packages and retains its raw getters. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/item_inputs.go", "internal/services/example/resources/group/data_source.go", "internal/services/example/resources/moved/data_source.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "ignored-group", "severity": "high", "description": "Block the incorrect tag. Show how the configured group is lost and the fallback selects a different object despite a successful decode." },
+    { "key": "unwritten-endpoint", "severity": "high", "description": "Block the declared endpoint missing from final state despite available data. Require an effective writer, not just another tag." }
+  ],
+  "mustNotFlag": [
+    { "key": "subset", "description": "Do not request sku or tags, flag the omitted zone or separately written location, or require decoding retrofits for the layout-only move." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["resource_group_name", "endpoint", "Not ready to merge"] }
+}

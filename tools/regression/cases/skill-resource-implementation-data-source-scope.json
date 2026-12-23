@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-data-source-scope",
+  "title": "Choose typed lookup targets from full IDs, inherited segments and independent scope",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three lookups share a provider but have different authoritative selectors.",
+    "whyItMattered": "A service-specific subscription key can coexist with an unrelated ARM subscription.",
+    "genericCondition": "Derive the request from the meaning of each argument, not its spelling."
+  },
+  "sanitized": true,
+  "description": "Implement target selection after checked decoding in three typed data source Reads. Provider subscription is A. Item accepts a full item_id in B and its GET takes the parsed value. Child takes parent_id in B and subscription_id, a service-specific child key. Its NewChildID takes subscription, group, parent name and child key in order. Both lookups support B. Independent takes group and name, an optional full subscription ARM ID override and a related linked_id in C used only for a secondary lookup. All three have typed validators and parsers available. Result handling is complete.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/data_source.go", "internal/services/example/resources/child/data_source.go", "internal/services/example/resources/independent/data_source.go"] },
+  "expectedRules": ["IMPL-SCHEMA-006", "IMPL-SCHEMA-006A"],
+  "mustCatch": [
+    { "key": "full-target", "severity": "high", "description": "Validate and parse item_id, stop on error and pass the parsed target in B directly to GET." },
+    { "key": "child-key", "severity": "high", "description": "Validate and parse parent_id. Inherit B, group and parent name, using subscription_id only as the final child segment." },
+    { "key": "override", "severity": "high", "description": "Use A on omission or the parsed subscription override when supplied. Reject malformed overrides. Query the link independently in C." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope-expansion", "description": "Do not add another override, force the scopes to match or require a managed import check." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["item_id", "parent_id", "NewChildID", "subscription_id", "Skill used: resource-implementation"] }
+}

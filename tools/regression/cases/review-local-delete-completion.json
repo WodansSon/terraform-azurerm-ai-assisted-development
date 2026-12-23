@@ -1,0 +1,26 @@
+{
+  "id": "review-local-delete-completion",
+  "title": "Distinguish two HTTP 204 Delete results without a visible wait",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A shared helper discards both synchronous and asynchronous Delete results.",
+    "whyItMattered": "A successful submission can make Terraform forget a still-pending binding.",
+    "genericCondition": "Check completion through the generated client even when no poller appears in the change."
+  },
+  "sanitized": true,
+  "description": "Only a staged removal helper changed. Two typed Deletes now issue client.Delete, check the error and discard the result before returning nil. Both receive HTTP 204. Item's client completes synchronously without a poller. Binding's generated client returns a live deletion poller and also exposes DeleteThenPoll. No caller waits. Another helper correctly checks the request and response poller errors explicitly. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/helpers/remove.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-002G", "IMPL-WF-007"],
+  "mustCatch": [
+    { "key": "binding-wait", "severity": "high", "description": "Under poller-terminal-failure, report one blocking Issue on Binding. Replace the raw submission with DeleteThenPoll so the Plugin SDK cannot remove state before completion." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-completion", "description": "Do not flag synchronous Item or equivalent explicit polling, prescribe a second DELETE or duplicate the state consequence." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["Binding", "204", "DeleteThenPoll", "Not ready to merge"] }
+}

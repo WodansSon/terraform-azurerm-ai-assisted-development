@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-data-source-inputs",
+  "title": "Check effective data source decoding without imposing a universal request order",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An SDK conversion discards a valid decoder result while a second lookup continues on error.",
+    "whyItMattered": "Counting Decode calls misses both failures and can penalize legitimate post-list filtering.",
+    "genericCondition": "Check the first dependent use, including local filtering, and follow delegated inputs and failures."
+  },
+  "sanitized": true,
+  "description": "At the reviewed commit Item explicitly converts to sdk.DataSource, checks metadata.Decode but discards its ordinary name and uses ResourceData.Get(\"name\") instead without justification. The value happens to be correct. New Group ignores a decode error and builds its ID from a partially populated model. The working tree alone fixes both. New Names first lists all items for the provider subscription, then a checked shared decoder reads only include_disabled before filtering. It honors the true default and explicit false. The helper reads only a caller-selected scope key directly. All three have tagged model pointers and write their declared results. Lint unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/item/data_source.go", "internal/services/example/resources/group/data_source.go", "internal/services/example/resources/names/data_source.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001C"],
+  "mustCatch": [
+    { "key": "discarded-name", "severity": "high", "description": "Report one blocking toolkit Issue on Item for discarding the decoded selector. Use the decoded name, without claiming the raw value was wrong." },
+    { "key": "partial-after-error", "severity": "high", "description": "Block Group's use of a partial model. Return the decode error immediately before constructing the ID." }
+  ],
+  "mustNotFlag": [
+    { "key": "independent-list", "description": "Credit independent enumeration, delegated partial decoding and dynamic scope access. Do not demand decoding before the list request or a second decode." },
+    { "key": "committed-only", "description": "Do not credit uncommitted fixes or claim that HashiCorp prohibits all direct getters." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001C", "name", "decode error", "Not ready to merge"] }
+}

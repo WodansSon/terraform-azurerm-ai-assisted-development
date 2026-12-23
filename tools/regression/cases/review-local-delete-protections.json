@@ -1,0 +1,26 @@
+{
+  "id": "review-local-delete-protections",
+  "title": "Catch destructive cleanup through a feature expansion change alone",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A configuration helper loses an explicit request to retain an object after detachment.",
+    "whyItMattered": "All operations succeed but a retained object is irreversibly destroyed.",
+    "genericCondition": "Follow feature values into unchanged Delete callers and compare the intended and actual survivors."
+  },
+  "sanitized": true,
+  "description": "Only the unstaged provider feature expander changed. It always returns detachOnly=false, the documented default, even when the user explicitly sets detach_only=true. An unchanged typed Delete always detaches the link and then permanently destroys the underlying object when detachOnly is false. With true the object must survive for independent use. The existing behavioral test exercises true and verifies survival. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/provider/features.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "REVIEW-SCOPE-005H", "IMPL-WF-009"],
+  "mustCatch": [
+    { "key": "lost-retention", "severity": "critical", "description": "Report the expander under destructive-path-gating. Discarding explicit true causes permanent deletion across the retention boundary after the required detach. Preserve the configured value." }
+  ],
+  "mustNotFlag": [
+    { "key": "permitted-work", "description": "Do not flag the detach, intentional default destruction or unchanged Delete as a second defect. Do not require another test or a protection lookup." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["detach_only", "true", "Not ready to merge"] }
+}

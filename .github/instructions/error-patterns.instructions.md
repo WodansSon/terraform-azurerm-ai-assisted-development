@@ -183,7 +183,7 @@ if err != nil {
 
 ### Resource Not Found Messaging
 
-Contrast the managed Reads above with a data source that must find one existing object. For a confirmed absence the lookup returns `fmt.Errorf("%s was not found", id)` using its safe typed ID, not success with an empty ID. A transient absence during an [accepted operation][errors-retries] is a separate decision.
+Contrast the managed Reads above with a [typed data source lookup][impl-data-source-lookup] under [IMPL-WF-002G]. For a confirmed missing required object, return `fmt.Errorf("%s was not found", id)` using its safe typed ID, not success with an empty ID. A transient absence during an [accepted operation][errors-retries] is a separate decision.
 
 <a name="errors-parsing"></a>
 
@@ -459,6 +459,7 @@ properties.FeatureEnabled = enabled
 [errors-import]: #errors-import
 [errors-retries]: #errors-retries
 [errors-throttling]: #errors-throttling
+[impl-data-source-lookup]: ./implementation-guide.instructions.md#impl-data-source-lookup
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-read-absence]: ./implementation-guide.instructions.md#impl-read-absence
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
