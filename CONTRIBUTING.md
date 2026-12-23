@@ -26,6 +26,16 @@ When in doubt, keep changes scoped and easy to review.
 - **AI skills**: [.github/skills/](.github/skills/)
 - **CI workflows**: [.github/workflows/](.github/workflows/)
 
+<a name="preferred-model"></a>
+
+### Preferred model
+
+[ai-model.json](tools/config/ai-model.json) owns the preferred development model. In repository code, read `modelId` (the lowercase, hyphenated slug) and `reasoningEffort` separately. Do not hardcode either the model ID or its display name. This preference does not override the user's Copilot settings.
+
+For rendered recommendations, copy the hidden `{{LLM}}` marker and its label from the source of the [README](README.md) or [bug report](.github/ISSUE_TEMPLATE/bug_report.yml). In Markdown the HTML comment follows the inline code label immediately. In YAML the comment follows the double-quoted `placeholder` value.
+
+To change the recommendation, edit the configuration and run `pwsh -File ./tools/Sync-AIModel.ps1 -Update` from the repository root. Commit the resolved labels with the configuration. Without `-Update`, the command checks for drift without writing, as CI does. Published notes, regression evidence and actual model selections are not recommendations.
+
 ### Pull request expectations
 
 - Use the PR template: [.github/pull_request_template.md](.github/pull_request_template.md)

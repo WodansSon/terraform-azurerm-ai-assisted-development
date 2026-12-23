@@ -44,7 +44,7 @@ body:
     attributes:
       label: Version Information
       description: |
-        Paste the full output of `./install-copilot-setup.sh --version` or `.\install-copilot-setup.ps1 -Version`.
+        From the toolkit installer directory, run `.\install-copilot-setup.ps1 -Version` (PowerShell) or `./install-copilot-setup.sh --version` (Bash) and paste the full output.
 
         This should include the toolkit version, manifest, and source information shown by the installer.
       render: shell
@@ -65,30 +65,30 @@ body:
     attributes:
       label: Selected LLM / Model
       description: Which model were you running when the issue occurred?
-      placeholder: GPT-5.4 high
+      placeholder: "GPT-6.3 Astra high" # {{LLM}}
     validations:
       required: true
   - type: input
     id: copilot
     attributes:
       label: GitHub Copilot / Copilot Chat Extension Version
-      description: Which GitHub Copilot or Copilot Chat extension version are you using?
-      placeholder: 1.300.0
+      description: In VS Code, open Extensions and select GitHub Copilot or GitHub Copilot Chat under Installed. Report the extension name and installed version.
+      placeholder: Extensions > Installed > Copilot extension > Version
     validations:
       required: true
   - type: input
     id: vscode
     attributes:
       label: VS Code Version
-      description: Which VS Code version are you using?
-      placeholder: 1.100.0
+      description: Report the version of VS Code you were using when the issue occurred. On macOS, open Code > About Visual Studio Code.
+      placeholder: Help > About > Version
     validations:
       required: true
   - type: input
     id: component
     attributes:
       label: Affected Component(s)
-      description: Please list the affected toolkit component, prompt, workflow, document, or script.
+      description: Please list the affected toolkit component, skill, workflow, document, or script.
       placeholder: installer/install-copilot-setup.ps1, .github/copilot-instructions.md, tools/regression/regression.ps1
     validations:
       required: true
@@ -133,7 +133,7 @@ body:
     attributes:
       label: Affected Environment(s)
       description: Please list the operating system and execution context you were using.
-      placeholder: Windows 11, VS Code Stable, local workspace or Ubuntu 24.04, WSL2, VS Code Insiders
+      placeholder: Windows, VS Code Stable, local workspace or Ubuntu, WSL, VS Code Insiders
     validations:
       required: true
   - type: textarea
@@ -180,7 +180,7 @@ body:
 
         1. Run `pwsh -NoProfile -File ./installer/install-copilot-setup.ps1`
         2. Open the workspace in VS Code
-        3. Trigger the failing prompt, workflow, or script
+        3. Trigger the failing skill, workflow, or script.
   - type: input
     id: facts
     attributes:

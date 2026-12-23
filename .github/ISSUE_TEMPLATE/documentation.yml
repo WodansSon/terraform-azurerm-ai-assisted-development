@@ -35,8 +35,10 @@ body:
     id: toolkit
     attributes:
       label: Toolkit Version
-      description: Which released version were you using when you found the documentation issue?
-      placeholder: v1.0.0
+      description: |
+        Which released version were you using when you found the documentation issue?
+        From the toolkit installer directory, run `.\install-copilot-setup.ps1 -Version` (PowerShell) or `./install-copilot-setup.sh --version` (Bash).
+      placeholder: Copy the Version value from the installer output
     validations:
       required: true
   - type: input

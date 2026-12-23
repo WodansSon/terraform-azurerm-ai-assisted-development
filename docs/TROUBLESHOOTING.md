@@ -557,7 +557,7 @@ This auto-approves only the read-only repo-root command used by the review skill
 - If you still see the behavior above, the runtime likely returned control early or surfaced intermediate tool-follow-up text anyway.
 
 **Recommended mitigations**:
-- Prefer `GPT-5.4 high` for review workflows in this repository.
+- Prefer `GPT-6.3 Astra high`<!-- {{LLM}} --> for review workflows in this repository.
 - Treat any review that emits pre-heading chatter, leaked first-person planning, or linter progress narration as suspect and rerun it.
 - If the linter is still running, do not trust findings that were drafted before the linter result was available.
 
@@ -576,7 +576,7 @@ This auto-approves only the read-only repo-root command used by the review skill
 
 **What to report**:
 - Slash command used, for example `/aztf-code-review-committed-changes`
-- Model used, for example `GPT-5.4 high`
+- Actual model and reasoning effort used for the failing run
 - Whether the run was local review or committed review
 - The `azproviderlint` command that was launched
 - The exact leaked narration or premature review text
@@ -829,8 +829,9 @@ If none of these solutions work:
 
 2. **Create a new issue**: Include:
    - OS and version
-   - VS Code version
-   - Copilot extension versions
+   - Toolkit version, manifest and source: from the installer directory, run `.\install-copilot-setup.ps1 -Version` (PowerShell) or `./install-copilot-setup.sh --version` (Bash).
+   - VS Code version: open **Help > About** or, on macOS, **Code > About Visual Studio Code**.
+   - Copilot extension names and versions: open **Extensions > Installed** and select each installed Copilot extension.
    - Full error message
    - Steps to reproduce
 

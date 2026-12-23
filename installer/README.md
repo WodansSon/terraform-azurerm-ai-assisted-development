@@ -235,22 +235,15 @@ Before using the AI-powered development features, ensure you have the following 
 - **[GitHub Copilot Chat](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)** - Interactive AI chat and slash commands
 
 #### Recommended Configuration
-For optimal performance and the best AI assistance experience:
-
-- **LLM Model**: **GPT-5.4 high** (the primary validated model for this toolkit)
-- **Copilot Chat Model**: Set to `GPT-5.4 high` in VS Code settings
-- **Alternative**: Other models may still be usable, but they are not expected to match `GPT-5.4 high` for instruction adherence and stable workflow behavior
+We recommend `GPT-6.3 Astra high`<!-- {{LLM}} --> for development and reviews. Other models may follow instructions or format reviews differently.
 
 #### Quick Setup
 1. Install the required extensions from VS Code marketplace
 2. Sign in to GitHub Copilot with your account
-3. Configure `GPT-5.4 high` as your preferred model:
-   - Open VS Code Settings (`Ctrl+,`)
-   - Search for "copilot chat model"
-   - Select `GPT-5.4 high` from the dropdown
+3. In Copilot Chat, select the recommended model and reasoning effort if available.
 
 > [!NOTE]
-> This repository's skills, contracts, and regression baseline are primarily validated against `GPT-5.4 high`.
+> The installer does not change your model selection. The recommended model can differ from the one used for earlier regression evaluations.
 
 ### First Time Setup
 

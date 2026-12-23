@@ -326,6 +326,10 @@ try {
 
     $steps = @()
 
+    $steps += Invoke-ValidationStep -Name 'preferred-model' -Detail 'Check the preferred model ID, documentation and issue form without rewriting files.' -Command {
+        & (Join-Path $PSScriptRoot 'Sync-AIModel.ps1')
+    }
+
     $npmSecurityArguments = @(
         '-NoProfile',
         '-File',

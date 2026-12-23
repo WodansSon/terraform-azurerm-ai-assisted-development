@@ -423,5 +423,15 @@
     "section": "Features",
     "tag": "Tooling",
     "body": "Use `.\\tools\\regression\\regression.ps1 -Impact` to identify stored regression cases affected by guidance changes and highlight potential coverage gaps without scoring cases or updating history."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Documentation",
+    "body": "The setup guide, review troubleshooting steps and bug report now share one preferred model and reasoning effort. Changing the recommendation leaves the recorded regression baseline intact."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Documentation",
+    "body": "Issue forms explain how to find the installed toolkit, VS Code and Copilot extension versions instead of suggesting fixed version numbers."
   }
 ]

@@ -190,6 +190,7 @@ Typical runtime payload files:
 Typical maintenance-only files that should stay out of the installed payload:
 
 - `tools/config/upstream-contributor.json`
+- [Preferred model configuration and synchronization][preferred-model]
 - `tools/validate-ai-toolkit.ps1`
 - `tools/LoggyPad.ps1`, `tools/Test-LoggyPad.ps1`, `tools/config/loggypad.json` and `.changelog/*.json`
 - `tools/validate-contracts.ps1`
@@ -216,6 +217,7 @@ pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1
 
 That command runs the current repo-level maintainer validation flow in one pass:
 
+- Preferred model slug and rendered label consistency, without changing the regression baseline
 - Explicit changelog-decision validation for current branch changes
 - LoggyPad catalog, entry and release history validation plus isolated release preparation tests
 - Contract validation
@@ -410,6 +412,7 @@ If all six are true, the toolkit is usually aligned enough to answer “yes” w
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
 [impl-ids]: ../.github/instructions/implementation-guide.instructions.md#impl-ids
 [markdown-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#markdown-links
+[preferred-model]: ../CONTRIBUTING.md#preferred-model
 [rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
 [section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
 [toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction

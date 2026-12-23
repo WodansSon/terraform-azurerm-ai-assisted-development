@@ -43,8 +43,10 @@ body:
     id: toolkit
     attributes:
       label: Toolkit Version
-      description: Which released version are you currently using?
-      placeholder: v1.0.0
+      description: |
+        Which released version are you currently using?
+        From the toolkit installer directory, run `.\install-copilot-setup.ps1 -Version` (PowerShell) or `./install-copilot-setup.sh --version` (Bash).
+      placeholder: Copy the Version value from the installer output
     validations:
       required: true
   - type: textarea
@@ -76,7 +78,7 @@ body:
     attributes:
       label: Relevant Environment(s)
       description: If this request is environment-specific, describe that context here.
-      placeholder: Windows 11, WSL2, VS Code Insiders, Remote SSH, dev container
+      placeholder: Windows, WSL, VS Code Insiders, Remote SSH, dev container
   - type: textarea
     id: references
     attributes:

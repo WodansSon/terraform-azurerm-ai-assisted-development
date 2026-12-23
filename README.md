@@ -35,9 +35,11 @@ This is a **community-maintained AI enhancement** for developers working on the 
 - **Building custom providers**: Learn proven patterns from the AzureRM provider
 - **Code reviews**: Automated checks against provider standards
 
+<a name="model-guidance"></a>
+
 ### Model Guidance
 
-This toolkit is designed and primarily validated for use with `GPT-5.4 high` in GitHub Copilot Chat.
+For development and reviews in GitHub Copilot Chat, we recommend `GPT-6.3 Astra high`<!-- {{LLM}} -->.
 
 That matters most for the stricter workflows in this repository, especially:
 
@@ -45,7 +47,7 @@ That matters most for the stricter workflows in this repository, especially:
 - contract-driven documentation work
 - implementation and aztf-acceptance-testing guidance that depends on exact output structure
 
-Other models may still be usable, but they are not expected to match `GPT-5.4 high` for instruction adherence, stable review formatting, or suppression of leaked planning and tool narration.
+Other models may follow instructions or format reviews differently. The current recommendation is separate from the [regression baseline][model-baseline].
 
 
 ### 📖 Origin Story
@@ -640,6 +642,7 @@ This tool is designed to assist developers working with the [official Terraform 
 
 [changelog-workflow]: CONTRIBUTING.md#changelog-workflow
 [how-review-coverage-works]: docs/CODE_REVIEW_RULES.md#how-review-coverage-works
+[model-baseline]: docs/AI_REGRESSION_HARNESS.md#model-baseline
 [review-response]: docs/CODE_REVIEW_RULES.md#review-response
 [troubleshoot-lint]: docs/TROUBLESHOOTING.md#troubleshoot-lint
 [troubleshoot-parameters]: docs/TROUBLESHOOTING.md#troubleshoot-parameters

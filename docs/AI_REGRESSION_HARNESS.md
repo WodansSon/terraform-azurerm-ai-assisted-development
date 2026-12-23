@@ -6,17 +6,13 @@ This document defines the benchmark model for evaluating the toolkit's instructi
 
 Benchmark each entry-point skill and the routed skills it invokes against their contracts as workflow details move between layers.
 
+<a name="model-baseline"></a>
+
 ## Model Baseline
 
-This toolkit is designed and regression-tested primarily against `GPT-5.4 high`.
+The documented historical baseline is `GPT-5.4 high`. It describes the model used to tune the original skills and contracts, not the [current development recommendation][model-guidance].
 
-The harness should be interpreted with that baseline in mind:
-
-- skill and contract behavior is tuned for `GPT-5.4 high`
-- adjudicated regression cases are meant to preserve behavior first observed and approved on `GPT-5.4 high`
-- weaker or differently aligned models may still run the same skills, but they are not expected to deliver equivalent instruction adherence or output stability
-
-This does not make other models unusable. It does mean that regression outcomes and user-facing behavior guarantees in this repository are primarily scoped to `GPT-5.4 high` unless a document explicitly says otherwise.
+Changing the recommendation does not revalidate existing cases on another model. Stored results labeled `sample` do not identify the model used. Record the actual model for live evaluations and retain that evidence when the recommendation changes.
 
 The current validation model is strong for structural correctness, but still weak for behavioral regressions.
 
@@ -358,3 +354,4 @@ Snapshots live under `results/history/<year>/<month>/`. `-History` reads monthly
 [REVIEW-LINT-003]: ../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003
 
 [find-a-regression]: ../tools/regression/README.md#find-a-regression
+[model-guidance]: ../README.md#model-guidance

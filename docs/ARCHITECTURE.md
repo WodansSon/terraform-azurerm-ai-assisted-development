@@ -430,6 +430,7 @@ terraform-azurerm-ai-assisted-development/
 │   ├── Get-UpstreamDocumentChanges.ps1
 │   ├── Get-PRReady.ps1
 │   ├── LoggyPad.ps1
+│   ├── Sync-AIModel.ps1
 │   ├── Test-LoggyPad.ps1
 │   ├── Test-PRReady.ps1
 │   ├── validate-architecture-layout.ps1

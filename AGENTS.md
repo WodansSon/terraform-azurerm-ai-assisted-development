@@ -61,6 +61,7 @@ During the v4 modernization, adapting to new SDKs and package layouts turned som
 - Formal review workflow behavior belongs in the shared review contracts and the skills that apply them.
 - Shipped runtime guidance belongs only in files intentionally included by `installer/file-manifest.config`.
 - Repo-only maintainer workflow guidance must stay outside the shipped payload by default.
+- Follow the [preferred model convention][preferred-model] in code and documentation. Never substitute a current preference for historical evidence or the model a user actually selected.
 
 ## Release Validation Safety
 
@@ -94,5 +95,7 @@ Before editing AI-toolkit files for a surfaced issue, identify all of the follow
 - which other files should only consume that behavior rather than redefine it
 
 If those answers are not clear yet, continue diagnosis and do not patch.
+
+[preferred-model]: CONTRIBUTING.md#preferred-model
 
 <!-- AGENTS-EOF -->
