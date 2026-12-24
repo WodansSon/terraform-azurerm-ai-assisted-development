@@ -69,6 +69,8 @@ The current contract-driven domains are:
 - `.github/instructions/documentation-compliance-contract.instructions.md`
 - `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
+- `.github/instructions/migration-presentation-compliance-contract.instructions.md`
+- `.github/instructions/resource-migration-compliance-contract.instructions.md`
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
 - `.github/instructions/review-architect-compliance-contract.instructions.md`
 - `.github/instructions/review-advocate-compliance-contract.instructions.md`
@@ -361,7 +363,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 
 Standard authoring pattern for AI-toolkit files:
 
-- Follow the [plain-text guidance standard][toolkit-direction]. Check links to renamed headings and preserve exact review output and pirate messages.
+- Follow the [plain-text guidance standard][toolkit-direction]. Check links to renamed headings and preserve exact review and migration output and pirate messages.
 - Follow the [Markdown link style][markdown-links], including evidence bullets. Keep [section anchors][section-links] stable when editing headings. Run [contract validation](../tools/validate-contracts.ps1) to check targets, reference labels, alphabetical order within each group, separation, and placement. Compare rendered destinations and verify that the [drift report](../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance

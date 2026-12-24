@@ -373,7 +373,9 @@ Use the schema and CRUD bodies below with `ServiceNameResource` as receiver in t
 
 #### New or migrated typed resource: use the resource package
 
-For the same change in a split resource, `Resources()` contains `service_name.Resource{}`. The service imports the child package; the child does not import the service root. Follow `(r Resource)` **within that package**: add `enabled` to the model and schema, write it in Create and Update, flatten it on Read, and extend the same resource's tests.
+For example, on current AzureRM a request to convert the flat untyped `azurerm_service_name` to typed uses the package below, even if the request does not mention files. If the callback already lives in `resources/service_name/`, convert it there. Compare the [registration changes][migration-registration] with the [flat maintenance example][impl-flat-resources].
+
+Here `Resources()` contains `service_name.Resource{}`. The service imports the child package; the child does not import the service root. If the task is instead to add `enabled` to an existing split resource, follow `(r Resource)` **within that package**: add the field to the model and schema, write it in Create and Update, flatten it on Read, and extend the same resource's tests.
 
 ```text
 internal/services/service/
@@ -1935,7 +1937,7 @@ func (b BaseResource) DeleteFunc() sdk.ResourceFunc {
 
 ### Decoding typed Create inputs
 
-For a new managed resource or an explicit conversion to the Typed SDK, pair the [tagged model and `ModelObject()`][impl-typed-resource] with the [Create method][impl-typed-crud] under [IMPL-WF-001C]. A conversion in the flat layout uses the same pattern. The method returns on a decode failure and uses `model.Name` in the ID and `model.Enabled` in the payload, including `false`. Declaring the model for Read or decoding it and ignoring the result would not do that.
+For a new managed resource or an explicit conversion to the Typed SDK, pair the [tagged model and `ModelObject()`][impl-resource-package] with the [Create method][impl-typed-crud] under [IMPL-WF-001C]. The method returns on a decode failure and uses `model.Name` in the ID and `model.Enabled` in the payload, including `false`. Declaring the model for Read or decoding it and ignoring the result would not do that.
 
 **Shared Create.** Two resources use different required scope keys. Each resource's full model includes its own scope. The shared helper decodes the common fields and reads only the scope by the key supplied by the caller:
 
@@ -2897,7 +2899,9 @@ if props.DisplayName != nil {
 
 ### Client Management Pattern
 
-For `IMPL-WF-006A`, identify the Azure method before choosing its client. A typed resource can still call the legacy Microsoft SDK: converting its Terraform model does not make that SDK eligible for a new field. Conversely, an untyped resource can use `go-azure-sdk` without converting its Terraform model.
+For [IMPL-WF-006A], identify the Azure method before choosing its client. A typed resource can still call the legacy Microsoft SDK: converting its Terraform model does not make that SDK eligible for a new field. Conversely, an untyped resource can use `go-azure-sdk` without converting its Terraform model.
+
+Suppose Read resolves the parent with a `go-azure-sdk` ARM client, then uses a Kermit data plane factory to retrieve a child by endpoint, name and version. The ARM client's `Get` cannot replace the child request. If the checkout provides an equivalent `go-azure-sdk` data plane operation, compare the [request targets][migration-target]: the replacement uses the child's endpoint and data plane authorizer, and its ID carries the same name and version. A shared factory can still serve other Kermit callers. Its import alone does not show that the migrated Read still uses Kermit.
 
 For example, when the service lacks an ARM client, this `NewClient` excerpt uses the checkout's `common.ClientOptions` and a generated constructor that returns an error:
 
@@ -3634,6 +3638,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-WF-004]: ./implementation-compliance-contract.instructions.md#impl-wf-004
 [IMPL-WF-004A]: ./implementation-compliance-contract.instructions.md#impl-wf-004a
 [IMPL-WF-005]: ./implementation-compliance-contract.instructions.md#impl-wf-005
+[IMPL-WF-006A]: ./implementation-compliance-contract.instructions.md#impl-wf-006a
 [IMPL-WF-007]: ./implementation-compliance-contract.instructions.md#impl-wf-007
 [IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 

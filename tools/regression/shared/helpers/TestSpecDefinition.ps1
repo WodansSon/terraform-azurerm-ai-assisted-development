@@ -12,6 +12,7 @@ function Get-RegressionTestDefinition {
                 "draft-pr-description",
                 "docs-writer",
                 "resource-implementation",
+                "resource-migration",
                 "acceptance-testing"
             )
             sourceKind = @("synthetic")

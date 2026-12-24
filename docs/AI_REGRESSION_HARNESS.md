@@ -258,15 +258,19 @@ The corpus covers these review and guidance surfaces:
 - Docs review
 - PR description drafting
 - Implementation guidance
+- Managed resource migration
 - Acceptance-testing guidance
 
 The direct skill surface currently in scope for this harness is narrower:
 
 - `aztf-docs-writer`
 - `aztf-resource-implementation`
+- `aztf-migrate`
 - `aztf-acceptance-testing`
 
 This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
+
+The `resource-migration` task maps to `/aztf-migrate`. Its `MIG-WF-*` references cover the executor and `MIG-PRESENT-*` references cover the renderer. Classification alone does not exercise presentation. The entry point appends a single verification footer for the executor and specialists actually used, not the renderer. Stored examples do not establish that a live migration ran.
 
 The benchmark covers contributor workflows, not the repo-only maintainer skills that operate the toolkit.
 

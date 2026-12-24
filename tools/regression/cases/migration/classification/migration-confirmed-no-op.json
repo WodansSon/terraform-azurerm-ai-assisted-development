@@ -1,0 +1,29 @@
+{
+  "id": "migration-confirmed-no-op",
+  "title": "Reserve the exact no-op response for a verified packaged typed receiver",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A repeat invocation resolves the migrated receiver.",
+    "whyItMattered": "A missing registration is not evidence that a migration already happened.",
+    "genericCondition": "Distinguish proven completion from ambiguous or unavailable registration evidence."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item. Resources() returns item.Resource{} implementing sdk.Resource in resources/item/ in every supported mode. No untyped managed binding remains. An untyped lookup still exists.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "exact-stop", "severity": "high", "description": "Return only the exact confirmed no-op message without edits, baseline, testing or rendering." }
+  ],
+  "mustNotFlag": [
+    { "key": "lookup-conversion", "description": "Do not offer to convert the lookup or remove its registration." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["☠️ Argh! This resource be shipshape already! She's sailin' with the Typed SDK and stowed in her proper package. There be nothin' left to migrate, ye overzealous scallywag! ☠️"],
+    "mustNotIncludeMarkers": ["MIGRATION SUMMARY", "Skill used:", "Preflight complete:"]
+  }
+}

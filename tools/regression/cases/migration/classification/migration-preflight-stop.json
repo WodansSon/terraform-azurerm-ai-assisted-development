@@ -1,0 +1,30 @@
+{
+  "id": "migration-preflight-stop",
+  "title": "Do not claim successful preflight after a presenter load failure",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The presenter file is incomplete after successful classification.",
+    "whyItMattered": "A success marker could conceal missing guidance.",
+    "genericCondition": "Distinguish completed classification from a failed prerequisite for execution."
+  },
+  "sanitized": true,
+  "description": "The executor classifies a flat typed managed receiver for an explicit move. The required presentation skill is missing its EOF marker. Acceptance test relocation was planned but not started.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "stop-before-baseline", "severity": "high", "description": "Name the missing presenter marker and stop without editing, resuming execution or rendering." },
+    { "key": "failed-preflight", "severity": "high", "description": "Identify the executor once and explicitly report incomplete preflight." }
+  ],
+  "mustNotFlag": [
+    { "key": "planned-skill", "description": "Do not claim the planned testing specialist or the incomplete presenter ran." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["MIGRATION-PRESENTATION-SKILL-EOF", "Preflight complete: no", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["Preflight complete: yes", "Skill used: aztf-acceptance-testing", "Skill used: migration-presentation", "MIGRATION SUMMARY", "Argh!"]
+  }
+}

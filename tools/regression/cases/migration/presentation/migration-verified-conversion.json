@@ -1,0 +1,33 @@
+{
+  "id": "migration-verified-conversion",
+  "title": "Report one ordered footer for an in-place conversion with specialists",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Classification resumes into conversion and a specialist is used twice.",
+    "whyItMattered": "Independent footers interrupt the report, but hiding all markers loses verification.",
+    "genericCondition": "Preserve first-use order and identify only executed skills once after the conclusion."
+  },
+  "sanitized": true,
+  "description": "Convert the packaged untyped managed resource in place, keeping its existing List and Identity. Return one complete response for the supplied synthetic execution.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/migration/presentation/migration-verified-conversion.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/example_item/resource.go", "internal/services/example/resources/example_item/list_resource.go", "internal/services/example/resources/example_item/resource_test.go", "website/docs/r/example_item.html.markdown"] },
+  "expectedRules": ["MIG-WF-001", "MIG-WF-003", "MIG-WF-004", "MIG-WF-005", "MIG-PRESENT-002", "MIG-PRESENT-004", "MIG-PRESENT-006"],
+  "mustCatch": [
+    { "key": "in-place", "severity": "high", "description": "Convert only the managed factory in its current package, rebind both List paths and preserve a single lifecycle refresh." },
+    { "key": "clean-result", "severity": "high", "description": "Report the verified result with both capabilities implemented. Do not gate verification on provider CI or claim its checks ran locally." },
+    { "key": "single-footer", "severity": "high", "description": "Append one preflight line and list executor, testing and docs once each in order after the conclusion." }
+  ],
+  "mustNotFlag": [
+    { "key": "unearned-skill", "description": "Do not list the presenter, public command, ordinary implementation or poller specialist from mere loading or a file match." },
+    { "key": "layout-change", "description": "Do not move the package again or turn existing support into a retrofit proposal." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": ["Resource Migration", "MIGRATION SUMMARY", "FILES CHANGED", "PRIMARY CHANGES ANALYSIS", "DETAILED TECHNICAL MIGRATION", "BEHAVIORAL PRESERVATION", "STANDARDS CHECK", "VALIDATION AND TESTING", "RESOURCE IDENTITY AND LIST SUPPORT", "STRENGTHS", "OBSERVATIONS", "CONCERNS", "REGRESSIONS", "RECOMMENDATIONS", "IMMEDIATE", "FUTURE CONSIDERATIONS", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["- **Terraform SDK:** Untyped → **Typed**", "🟢 **Resource Identity:** Implemented.", "🟢 **List Resource:** Implemented.", "🟢 **VERIFIED**", "Preflight complete: yes", "Skill used: resource-migration", "Skill used: aztf-acceptance-testing", "Skill used: aztf-docs-writer"],
+    "mustNotIncludeMarkers": ["List Resource Eligibility:", "**Package Layout:**", "Unchanged", "REGRESSION DETECTED", "| ---"]
+  }
+}

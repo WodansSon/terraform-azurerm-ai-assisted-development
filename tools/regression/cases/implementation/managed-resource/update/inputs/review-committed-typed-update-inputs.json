@@ -6,15 +6,15 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "Three flat SDK conversions have different Update input paths.",
+    "originSummary": "Three managed resource conversions have different Update input paths.",
     "whyItMattered": "A successful decode can be discarded and a failed decode can leave earlier fields populated.",
     "genericCondition": "Follow actual input uses and errors through helpers rather than counting decoder calls."
   },
   "sanitized": true,
-  "description": "The committed revision explicitly converts three flat managed resources to sdk.Resource. All have tagged models and correct Create decoding. Item Update checks Decode but replaces the ordinary planned size with ResourceData.Get(\"size\") for the write, with no special reason. Group Update ignores a shared decoder error and writes the partially populated model. Binding Update obtains a checked GET, then delegates to a helper that decodes just the mutable tier and enabled fields, returns on failure and uses those values for their respective changes. It uses GetChange only for transition ordering and passes a changed raw identity block to an existing expander requiring []any. Only the working tree fixes item and group. Other obligations are satisfied. Lint is unavailable.",
+  "description": "On current AzureRM the committed revision converts three flat untyped managed resources to sdk.Resource and moves each implementation and its tests into its own resource package. All have tagged models and correct Create decoding. Item Update checks Decode but replaces the ordinary planned size with ResourceData.Get(\"size\") for the write, with no special reason. Group Update ignores a shared decoder error and writes the partially populated model. Binding Update obtains a checked GET, then delegates to a helper that decodes just the mutable tier and enabled fields, returns on failure and uses those values for their respective changes. It uses GetChange only for transition ordering and passes a changed raw identity block to an existing expander requiring []any. Only the working tree fixes item and group. Other obligations are satisfied. Lint is unavailable.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/example_item_resource.go", "internal/services/example/example_group_resource.go", "internal/services/example/example_binding_resource.go", "internal/services/example/registration.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001C"],
+  "scope": { "changedFiles": ["internal/services/example/example_item_resource.go", "internal/services/example/example_group_resource.go", "internal/services/example/example_binding_resource.go", "internal/services/example/resources/example_item/resource.go", "internal/services/example/resources/example_group/resource.go", "internal/services/example/resources/example_binding/resource.go", "internal/services/example/registration.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001C"],
   "mustCatch": [
     { "key": "discarded-size", "severity": "high", "description": "Block item Update for discarding the decoded size. Use the planned model field." },
     { "key": "ignored-decode-error", "severity": "high", "description": "Block group Update for continuing after a decode error. Return it immediately before using the partial result." }

@@ -152,6 +152,36 @@ function Assert-DocsReviewPresentation {
     }
 }
 
+function Assert-MigrationPresentation {
+    param($Case, [string]$Content)
+
+    $lines = $Content.TrimEnd() -split '\r?\n'
+    $headings = @($lines -cmatch '^#{1,3} ' -creplace '^#{1,3} [^ ]+ \*\*(.+?)\*\*.*$', '$1')
+    if (($headings -join '|') -cne ($Case.outputChecks.mustHaveSections -join '|')) {
+        throw "Unexpected migration report headings for '$($Case.id)'"
+    }
+    foreach ($marker in $Case.outputChecks.mustIncludeMarkers) {
+        if (-not $Content.Contains($marker)) {
+            throw "Missing migration marker '$marker' for '$($Case.id)'"
+        }
+    }
+    foreach ($marker in $Case.outputChecks.mustNotIncludeMarkers) {
+        if ($Content.Contains($marker)) {
+            throw "Unexpected migration marker '$marker' for '$($Case.id)'"
+        }
+    }
+
+    $pattern = '^(?:Preflight complete:|Skill used:)'
+    $expected = @($Case.outputChecks.mustIncludeMarkers -cmatch $pattern)
+    $actual = @($lines -cmatch $pattern)
+    if ($expected.Count -lt 2 -or $expected[0] -cnotmatch '^Preflight complete: (yes|no)$' -or
+        $expected[1] -cne 'Skill used: resource-migration' -or
+        ($actual -join "`n") -cne ($expected -join "`n") -or
+        (($lines | Select-Object -Last $expected.Count) -join "`n") -cne ($expected -join "`n")) {
+        throw "Expected one ordered verification footer at the end of '$($Case.id)'"
+    }
+}
+
 function Read-RegressionArtifacts {
     param(
         [string[]] $CasePath,
@@ -234,14 +264,18 @@ function Read-RegressionArtifacts {
 
             $fixtureContent = Get-Content -LiteralPath $fixtureAbsolutePath -Raw
             Assert-NoForbiddenSyntheticAnchors -Content $fixtureContent -ArtifactPath $fixtureAbsolutePath -ArtifactKind 'fixture file'
+        }
 
-            $reviewExamplePath = Join-Path $directory ($case.id + '.review.md')
-            if (Test-Path -LiteralPath $reviewExamplePath) {
-                $reviewContent = Get-Content -LiteralPath $reviewExamplePath -Raw
-                Assert-NoForbiddenSyntheticAnchors -Content $reviewContent -ArtifactPath $reviewExamplePath -ArtifactKind 'review example'
-                if ($case.task -eq 'code-review-docs' -and $case.caseStatus -eq 'adjudicated') {
-                    Assert-DocsReviewPresentation -Case $case -Content $reviewContent
-                }
+        $reviewExamplePath = Join-Path $directory ($case.id + '.review.md')
+        $migrationReport = $case.task -eq 'resource-migration' -and $case.caseStatus -eq 'adjudicated' -and $case.outputChecks.mustHaveSections
+        if ($migrationReport -or ($case.fixture.path -and (Test-Path -LiteralPath $reviewExamplePath))) {
+            $reviewContent = Get-Content -LiteralPath $reviewExamplePath -Raw
+            Assert-NoForbiddenSyntheticAnchors -Content $reviewContent -ArtifactPath $reviewExamplePath -ArtifactKind 'review example'
+            if ($migrationReport) {
+                Assert-MigrationPresentation -Case $case -Content $reviewContent
+            }
+            elseif ($case.task -eq 'code-review-docs' -and $case.caseStatus -eq 'adjudicated') {
+                Assert-DocsReviewPresentation -Case $case -Content $reviewContent
             }
         }
 

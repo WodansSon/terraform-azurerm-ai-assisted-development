@@ -1,0 +1,27 @@
+{
+  "id": "migration-reject-false-success",
+  "title": "Reject a verified handoff contradicted by frozen evidence",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A producer incorrectly promotes a partial conversion to verified.",
+    "whyItMattered": "A renderer must not hide a failure, invent a fix or silently downgrade the outcome.",
+    "genericCondition": "A contradictory report fails validation rather than being rendered."
+  },
+  "sanitized": true,
+  "description": "Use the shared handoff but set outcome to Verified and clear remaining and assessment. Keep the failed test, unverified prior state and confirmed regression intact. Return the validation failure for this modified handoff.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/migration/presentation/shared.fixture.md" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-005", "MIG-PRESENT-001"],
+  "mustCatch": [
+    { "key": "reject-success", "severity": "high", "description": "Reject Verified because the confirmed Update loss, failed test and missing plan remain." },
+    { "key": "reject-report", "severity": "high", "description": "Report the specific contradiction and that edits occurred without emitting a migration body or rerunning execution." }
+  ],
+  "mustNotFlag": [
+    { "key": "optional-blocker", "description": "Do not reject verification merely because List was already absent." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["MIGRATION SUMMARY", "Migration Result:", "Skill used: migration-presentation"] }
+}

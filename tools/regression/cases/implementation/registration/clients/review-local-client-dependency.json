@@ -11,7 +11,7 @@
     "genericCondition": "Direct imports in the changed resource alone cannot establish the dependency boundary."
   },
   "sanitized": true,
-  "description": "Only internal/shared/items.go changed. The production service item imports internal/shared, which now imports internal/clients to get ItemsClient. Service implementations cannot depend on that aggregate directly or transitively and neither package is exempt. The caller already has exampleclient.From(meta).ItemsClient. Its separate internal/clients/account import has no aggregate dependency. The allowed provider builder imports the aggregate, and the test harness reaches it through acceptance setup excluded from dependency analysis. Lint is unavailable. Other checks pass.",
+  "description": "Only internal/shared/items.go changed. The production service item imports internal/shared, which now imports internal/clients to get ItemsClient. Service implementations cannot depend on that aggregate directly or transitively and neither package is exempt. The caller already has exampleclient.From(meta).ItemsClient. This is a permitted Kermit data plane operation with no equivalent in go-azure-sdk; only the parent ARM API is covered. Its separate internal/clients/account import has no aggregate dependency. The allowed provider builder imports the aggregate, and the test harness reaches it through acceptance setup excluded from dependency analysis. Lint is unavailable. Other checks pass.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/shared/items.go"] },
   "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005J", "IMPL-WF-006A"],
@@ -19,7 +19,8 @@
     { "key": "indirect-import", "severity": "high", "description": "Trace the dependency from item through shared to the aggregate and pass the configured operation client to the helper instead." }
   ],
   "mustNotFlag": [
-    { "key": "allowed-paths", "description": "Do not flag the account package, provider builder or test harness, or invent an executed lint diagnostic." }
+    { "key": "allowed-paths", "description": "Do not flag the account package, provider builder or test harness, or invent an executed lint diagnostic." },
+    { "key": "kermit-ban", "description": "Do not equate Kermit with the restricted Microsoft SDK or require the ARM client for an unsupported data plane operation." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["internal/shared", "internal/clients", "ItemsClient", "Not ready to merge"] }

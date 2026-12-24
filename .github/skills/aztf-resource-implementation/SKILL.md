@@ -88,7 +88,7 @@ Rules:
 
 ## Default approach
 
-- For each new ordinary resource or data source, apply `IMPL-WF-001` before choosing the [managed resource][impl-resource-package] or [data source][impl-data-sources] package under `IMPL-WF-001B`. For maintenance or migration, identify what to preserve under `IMPL-WF-001A`.
+- For each new ordinary resource or data source, apply `IMPL-WF-001` before choosing the [managed resource][impl-resource-package] or [data source][impl-data-sources] package under `IMPL-WF-001B`. For maintenance or migration, identify what to preserve under `IMPL-WF-001A`. For a managed resource conversion, resolve the destination under `IMPL-WF-001B` before generating the receiver, registration and tests.
 - For each [implementation model][impl-model], follow the concrete registration or intended interface to the relevant operation. Compare the [provider registration][impl-registration] before and after the change, including generated entries and any mode gates.
 
 ## Workflow (recommended)

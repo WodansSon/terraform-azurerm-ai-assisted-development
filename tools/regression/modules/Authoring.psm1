@@ -646,6 +646,12 @@ function Get-TaskProfile {
             outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: aztf-resource-implementation") }
             includeSampleOutput = $false
         }
+        "resource-migration" = [ordered]@{
+            expectedRules = @("MIG-WF-001")
+            expectedTools = [ordered]@{}
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Preflight complete: yes", "Skill used: resource-migration") }
+            includeSampleOutput = $false
+        }
         "acceptance-testing" = [ordered]@{
             expectedRules = @("TEST-PATTERN-*", "TEST-WF-*", "TEST-RUN-*")
             expectedTools = [ordered]@{}
@@ -764,7 +770,7 @@ function New-RegressionSpec {
 
         [string] $Title,
 
-        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "resource-implementation", "acceptance-testing")]
+        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
         [string] $Task = "resource-implementation",
 
         [string] $SpecDirectory = (Join-Path $RegressionRoot "test"),
@@ -925,7 +931,7 @@ function New-RegressionTest {
 
         [string] $Title,
 
-        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "resource-implementation", "acceptance-testing")]
+        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
         [string] $Task,
 
         [string] $Description,
@@ -1102,6 +1108,7 @@ function New-RegressionTest {
     else {
         $domain = switch ($Task) {
             'resource-implementation' { 'implementation' }
+            'resource-migration' { 'migration' }
             'acceptance-testing' { 'acceptance-testing' }
             'code-review-docs' { 'documentation' }
             'docs-writer' { 'documentation' }

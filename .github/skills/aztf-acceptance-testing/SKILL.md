@@ -37,7 +37,7 @@ Select this guide only when the task needs worked examples or specialized testin
 
 ## Verification (assistant response only)
 
-When (and only when) this skill is invoked, the assistant MUST append the following line to the end of the assistant's final response:
+When called by `resource-migration`, return the test evidence, failures and limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
 
 Skill used: aztf-acceptance-testing
 

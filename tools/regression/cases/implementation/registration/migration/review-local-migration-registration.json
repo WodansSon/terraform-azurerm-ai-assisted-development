@@ -1,6 +1,6 @@
 {
   "id": "review-local-migration-registration",
-  "title": "Block stale untyped membership and a List still bound to the old parent",
+  "title": "Block a flat managed conversion, stale untyped membership and a List bound to the old parent",
   "task": "code-review-local-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -11,18 +11,20 @@
     "genericCondition": "Unchanged supporting code can become stale when a parent changes SDK."
   },
   "sanitized": true,
-  "description": "Staged fallback. An SDK-only conversion replaces the only SupportedResources() entry with a typed resource at the service root. Its name azurerm_example_item, import, identity and operations are preserved in both modes. The same-name lookup was already typed. Generated typed membership and Framework membership are correct. Both effective untyped maps are now empty in all modes, but the unchanged provider list still returns this service in SupportedUntypedServices(). The unchanged List Metadata names the right resource, but ResourceFunc() returns the superseded callback with an obsolete identity schema. Another service has pre-existing empty maps and a third is explicitly registered only for CI. All other checks pass. Lint is unavailable.",
+  "description": "Current AzureRM, staged fallback. An SDK-only conversion replaces the only SupportedResources() entry with ExampleItemResource{} in Resources(), declared at the service root. Its name azurerm_example_item, import, identity and operations are preserved in both modes. An existing flat typed resource only changes a timeout. The same-name lookup was already typed. Generated typed membership and Framework membership are correct. Both effective untyped maps are now empty in all modes, but the unchanged provider list still returns this service in SupportedUntypedServices(). The unchanged List Metadata names the right resource, but ResourceFunc() returns the superseded callback with an obsolete identity schema. Another service has pre-existing empty maps and a third is explicitly registered only for CI. All other checks pass. Lint is unavailable.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go"] },
-  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-002E", "REVIEW-COORD-004", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_legacy_resource.go"] },
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001D", "IMPL-WF-002E", "REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
   "mustCatch": [
+    { "key": "converted-at-service-root", "severity": "high", "description": "Blocking IMPL-WF-001B Issue: the newly converted item receiver must move to resources/example_item/ even though the Terraform type is unchanged." },
     { "key": "empty-membership", "severity": "high", "description": "Blocking Issue on the conversion: remove the service from SupportedUntypedServices() after its final untyped type converts." },
     { "key": "stale-list-parent", "severity": "high", "description": "Separate Issue: bind ResourceFunc() to the migrated typed resource for the current identity schema." }
   ],
   "mustNotFlag": [
     { "key": "unrelated-empty", "description": "Do not flag the unrelated pre-existing or explicit CI-only registrations." },
-    { "key": "valid-membership", "description": "Do not flag the same-name typed lookup, generated membership, flat layout or empty methods themselves. Do not claim a startup panic from empty maps." }
+    { "key": "flat-maintenance", "description": "Do not require moving the already typed resource for a timeout adjustment or treat the converted item as a new resource." },
+    { "key": "valid-membership", "description": "Do not flag the same-name typed lookup, generated membership or empty methods themselves. Do not claim a startup panic from empty maps." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001D", "SupportedUntypedServices()", "ResourceFunc()", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001B", "resources/example_item/", "IMPL-WF-001D", "SupportedUntypedServices()", "ResourceFunc()", "Not ready to merge"] }
 }

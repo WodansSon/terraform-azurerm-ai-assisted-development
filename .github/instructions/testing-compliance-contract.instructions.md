@@ -15,6 +15,10 @@ Testing consumers MUST follow this contract:
   - Role: Implementer selecting coverage for provider changes
   - Requires EOF Load: yes
 
+- Consumer: `.github/skills/resource-migration/SKILL.md`
+  - Role: Managed resource migration executor preserving coverage and verifying test execution
+  - Requires EOF Load: yes
+
 - Consumer: `.github/skills/aztf-acceptance-testing/SKILL.md`
   - Role: Implementer
   - Command: `/aztf-acceptance-testing`

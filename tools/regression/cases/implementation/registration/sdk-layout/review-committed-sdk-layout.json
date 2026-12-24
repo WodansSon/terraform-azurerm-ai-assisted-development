@@ -1,6 +1,6 @@
 {
   "id": "review-committed-sdk-layout",
-  "title": "Distinguish a new managed type from two single-purpose migrations",
+  "title": "Block a new flat callback and a flat typed conversion without requiring an SDK change for a package move",
   "task": "code-review-committed-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -17,13 +17,14 @@
   "expectedRules": ["IMPL-WF-001", "IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001D", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
   "mustCatch": [
     { "key": "wrong-resource-sdk", "severity": "high", "description": "IMPL-WF-001 Issue: replace widget's callback implementation with sdk.Resource registered via Resources(). Importing the SDK does not satisfy the requirement." },
-    { "key": "wrong-resource-package", "severity": "high", "description": "Separate IMPL-WF-001B Issue for the same widget: use resources/example_widget/ rather than the service root." }
+    { "key": "wrong-resource-package", "severity": "high", "description": "Separate IMPL-WF-001B Issue for the same widget: use resources/example_widget/ rather than the service root." },
+    { "key": "converted-at-service-root", "severity": "high", "description": "Blocking IMPL-WF-001B Issue for the existing flat resource: its conversion to sdk.Resource requires resources/example_flat/ despite the SDK-only request." }
   ],
   "mustNotFlag": [
     { "key": "generated-membership", "description": "Do not report missing typed registration, request a second handwritten entry, edit services_gen.go or remove the untyped membership." },
-    { "key": "second-migration", "description": "Do not require converting old to typed or moving flat. Neither migration adds a Terraform type." },
+    { "key": "second-migration", "description": "Do not require converting old to typed for its layout-only move. Neither migration adds a Terraform type." },
     { "key": "valid-standalone", "description": "Do not flag widgets or request a managed counterpart." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "resources/example_flat/", "Not ready to merge"] }
 }

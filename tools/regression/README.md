@@ -27,6 +27,7 @@ Run `.\regression.ps1 -Impact` to find stored cases that reference changed runti
 | Domain | What to look for |
 | --- | --- |
 | [Implementation](cases/implementation/) | Resource lifecycle, data sources, schema, registration, identity and other provider surfaces |
+| [Migration](cases/migration/) | Classification, local work, dependency cleanup, report evidence and verification footers |
 | [Acceptance testing](cases/acceptance-testing/) | Test scenarios, setup, runners, serialization and assertions |
 | [Documentation](cases/documentation/) | Reference pages, examples and upgrade guidance |
 | [Review](cases/review/) | Scope, coverage, review stages, lint and presentation |
@@ -38,11 +39,14 @@ Use `-Case` for a globally unique ID or `-Group` for a folder relative to `cases
 ```powershell
 .\regression.ps1 -Run -Case review-local-data-source-id
 .\regression.ps1 -Run -Group implementation/data-source
+.\regression.ps1 -Run -Group migration
 .\regression.ps1 -Run -SuiteOnly -Task resource-implementation,acceptance-testing -Output json
 .\regression.ps1 -Example -Case draft-pr-description-schema-output-contract -ShowFixture -ShowReview
 ```
 
-`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `acceptance-testing`, `docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes` and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
+`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `resource-migration`, `acceptance-testing`, `docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes` and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
+
+For `/aztf-migrate`, start with `-Task resource-migration`. Refine the scaffold with the exact workflow and presentation rules exercised. List the expected footer lines in `mustIncludeMarkers` in execution order. For the exact pirate no-op, replace the default markers with the no-op message instead. The [partial report](cases/migration/presentation/migration-partial-report.review.md) and its [input](cases/migration/presentation/shared.fixture.md) are synthetic examples, not a live run.
 
 ## Read the results
 

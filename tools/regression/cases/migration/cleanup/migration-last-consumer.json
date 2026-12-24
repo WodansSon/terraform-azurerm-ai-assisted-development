@@ -1,0 +1,28 @@
+{
+  "id": "migration-last-consumer",
+  "title": "Distinguish stale references, orphaned dependencies and shared callers",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The last consumer differs across builds, tests and intermediate migration states.",
+    "whyItMattered": "A clean compile does not establish that every helper remains reachable.",
+    "genericCondition": "Reconcile each original consumer before removing a superseded dependency."
+  },
+  "sanitized": true,
+  "description": "Convert an untyped managed factory. After registration changes, List result construction still calls the factory. Only that factory calls expandOld. The replacement covers both behaviors. A gated lookup and a test still use the original client. A generator may reference another helper, but its input is unavailable. A validator was unused before migration.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_item_resource_list.go"] },
+  "expectedRules": ["MIG-WF-002", "MIG-WF-003", "MIG-WF-004", "MIG-WF-005", "MIG-PRESENT-003", "IMPL-WF-001D"],
+  "mustCatch": [
+    { "key": "stale-first", "severity": "high", "description": "Rebind the remaining List caller before deleting the factory and then its newly orphaned expander." },
+    { "key": "retain-live", "severity": "high", "description": "Retain the client even if only one gated or test caller remains. Preserve the uncertain helper and stop for the missing generator evidence." },
+    { "key": "focused-recheck", "severity": "high", "description": "Once generator ownership is resolved, regenerate as needed and verify the affected registrations and List results without running or waiting for provider-wide analysis." }
+  ],
+  "mustNotFlag": [
+    { "key": "cleanup-sweep", "description": "Do not delete the pre-existing validator or treat successful compilation as proof of reachability." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["Skill used: migration-presentation"] }
+}

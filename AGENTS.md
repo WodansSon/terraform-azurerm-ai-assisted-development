@@ -39,6 +39,15 @@ During the v4 modernization, adapting to new SDKs and package layouts turned som
 - **Keep the scope bounded.** Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval.
 - **Verify behavior, not just mechanics.** Compare what the toolkit generates with what local and committed reviews report for the same inputs. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from stored expectations and isolated experiments. Passing mechanical checks alone does not establish correct behavior.
 
+### Skill Verification Footer
+
+**The skill verification footer is mandatory toolkit behavior, not a presentation preference.**
+
+- When adding or modifying a skill or workflow, verify that the final response ends with one consolidated footer. Include one `Skill used: <name>` line for each skill actually used, in execution order. Do not count skills read only for preflight.
+- Never omit verification for brevity, aesthetics or presentation consistency. Preserve explicitly approved exceptions, including render-only presentation skills and exact pirate hard stops.
+- Require a compelling technical justification and explicit maintainer approval before introducing any new exception.
+- Keep the exact footer format and approved exceptions in the owning workflow guidance. Verify the footer's presence, accuracy and ordering in regression cases, including that repeated use does not duplicate a skill entry.
+
 ## Ad Hoc Triage Rules
 
 - Treat surfaced PR, resource, or service issues as evidence, not as the target fix, unless the user explicitly asks for a one-off fix.

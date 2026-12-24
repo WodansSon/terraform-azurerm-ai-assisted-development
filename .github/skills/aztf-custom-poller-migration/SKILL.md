@@ -15,7 +15,7 @@ When migrating polling logic under `internal/**`, use `.github/instructions/impl
 
 Do not treat this skill as a second independent compliance source.
 
-This skill is a specialist companion to `.github/skills/aztf-resource-implementation/SKILL.md`, not a replacement for it.
+This skill supports `.github/skills/aztf-resource-implementation/SKILL.md` or, during an explicit `/aztf-migrate` invocation, the `resource-migration` executor. It does not replace the calling workflow.
 
 ## Mandatory: read the entire skill
 
@@ -43,7 +43,7 @@ Use this skill when the task under `internal/**/*.go` involves migrating or repl
 
 ## Verification (assistant response only)
 
-When (and only when) this skill is invoked, the assistant MUST append the following line to the end of the assistant's final response:
+When called by `resource-migration`, return the polling comparison and any limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
 
 Skill used: aztf-custom-poller-migration
 

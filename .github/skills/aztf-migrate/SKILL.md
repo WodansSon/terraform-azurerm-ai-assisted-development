@@ -1,0 +1,36 @@
+---
+name: aztf-migrate
+description: "Migrate one AzureRM managed resource to a packaged Typed SDK implementation, or check eligibility without editing."
+disable-model-invocation: true
+---
+
+# Managed resource migration
+
+Read this skill to EOF and verify `AZTF-MIGRATE-SKILL-EOF` as the final marker. Stop on any incomplete read or marker mismatch and report the failed preflight.
+
+## Classify before editing
+
+- Accept only an explicit `/aztf-migrate` invocation in the AzureRM provider checkout. Require one managed resource. If the target is missing, ambiguous or plural, ask for one Terraform resource name and stop. Do not infer it from the active file.
+- `/aztf-migrate azurerm_example` requests migration. A request to check eligibility only, preview or make no edits requests classification only. If intent conflicts or is unclear, clarify before proceeding.
+- Read `.github/skills/resource-migration/SKILL.md` to EOF and verify `RESOURCE-MIGRATION-SKILL-EOF`.
+- Pass the target and original scope to `resource-migration` for read-only classification. Do not authorize edits, generation or tests at this stage.
+- For unsupported requests, missing evidence or a failed preflight, stop and report the specific reason. Never treat uncertainty as a no-op or switch to another workflow.
+- Only when the executor confirms that the target is already a packaged typed managed resource and no migration is needed, hard-stop and output exactly:
+  - `☠️ Argh! This resource be shipshape already! She's sailin' with the Typed SDK and stowed in her proper package. There be nothin' left to migrate, ye overzealous scallywag! ☠️`
+- For classification only, report the target, supported mode and registration evidence. State that no changes were made, append the verification footer and stop.
+
+## Continue a supported migration
+
+- Read `.github/skills/migration-presentation/SKILL.md` to EOF and verify `MIGRATION-PRESENTATION-SKILL-EOF` before continuing. Do not render yet.
+- Resume `resource-migration` for the same target, mode and requested scope in this invocation. Respect checkout approvals. The command alone does not authorize live acceptance tests or changes to the developer's Git index, branch or history.
+- For a stop before baseline, return the specific reason without a report. Once baseline starts, pass the executor's validated frozen handoff unchanged to `migration-presentation` exactly once, including stopped and partial outcomes.
+- Return the rendered body verbatim, followed by the verification footer. If the handoff is missing, invalid or rejected, report the failure and whether edits were made. Never substitute a success message or rerun the migration to obtain a report.
+
+## Verification (assistant response only)
+
+- After the executor runs, end the response with one consolidated footer, including for eligibility checks, stops and partial results. Preserve the exact pirate hard stop above without a footer. Do not emit a footer if the executor never ran.
+- Start with `Preflight complete: yes` only when all required preflights for the path taken succeeded. If a required preflight failed after execution started, use `Preflight complete: no`. This records guidance loading, not whether the migration succeeded.
+- On the next line write `Skill used: resource-migration` once, even when classification resumed into execution. Then write one `Skill used: <name>` line per specialist the executor actually used, once each in first-use order. Use the exact skill names returned by the executor, not the names of files, planned work or skills read only for preflight.
+- Do not list the entry point or render-only presenter. Do not emit separate specialist responses or any text after the footer.
+
+<!-- AZTF-MIGRATE-SKILL-EOF -->

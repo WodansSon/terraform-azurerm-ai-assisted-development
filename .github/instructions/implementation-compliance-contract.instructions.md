@@ -17,6 +17,10 @@ Implementation consumers MUST follow this contract:
   - Requires EOF Load: yes
   - Goal: implement or modify Terraform AzureRM provider resources and data sources under `internal/**` while applying `IMPL-*` rules.
 
+- Consumer: `.github/skills/resource-migration/SKILL.md`
+  - Role: Managed resource migration executor applying shared implementation rules
+  - Requires EOF Load: yes
+
 - Consumer: `.github/skills/aztf-custom-poller-migration/SKILL.md`
   - Role: Poller migration specialist
   - Requires EOF Load: yes
@@ -31,7 +35,7 @@ Implementation consumers MUST follow this contract:
 - Consumer: `.github/instructions/ai-skill-routing-resource-implementation.instructions.md`
   - Role: Router
   - Requires EOF Load: no
-  - Goal: route `internal/**/*.go` work through the implementation contract and the aztf-resource-implementation skill.
+  - Goal: apply this contract to Go edits under `internal/**` through the active migration executor or, for ordinary implementation, `aztf-resource-implementation`.
 
 ## Canonical sources of truth (precedence)
 
@@ -150,7 +154,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For ordinary typed implementations, `sdk.DataSource` requires Read; `sdk.Resource` requires Create, Read and Delete, with Update supplied by `sdk.ResourceWithUpdate`. Apply managed-resource import, identity and list obligations only to managed resources.
 - Rule: For a new typed managed implementation that needs [Update support][impl-update-support] under `IMPL-SCHEMA-020`, explicitly assert `sdk.ResourceWithUpdate` on the concrete type registered by `Resources()`. This catches a missing method at compile time. The wrapper tests the registered value, not the declaration. Do not retrofit an assertion during maintenance of a working implementation.
 - Rule: Use the checkout's specialized interfaces for list resources (`List`), ephemeral resources (`Open`), Actions (`Actions()` factory and `Invoke`) and provider-defined functions (`Run`), not managed CRUD. A framework list wrapper does not establish the parent's SDK.
-- Rule: For maintenance, preserve the existing SDK and layout. An SDK-only conversion keeps the package layout. A layout-only move keeps the SDK, including an untyped implementation. Change both only when both migrations are requested. For new ordinary surfaces apply `IMPL-WF-001`.
+- Rule: For maintenance, preserve the existing SDK and layout. A layout-only move keeps the SDK, including an untyped implementation. For an untyped managed resource converting to `sdk.Resource`, apply `IMPL-WF-001B` even if the request mentions only the SDK. An SDK-only conversion of an existing data source keeps its layout. For new ordinary surfaces apply `IMPL-WF-001`.
 - Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `aztf-custom-poller-migration` skill rather than inventing an ad hoc polling model.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -164,14 +168,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-WF-001B: Select resource and data source packages independently of the SDK
 - Rule: For implementation and review, resolve the Terraform kind and name through the owning service's registration to the declaring Go package and receiver. Follow that receiver across files for schema, model, operations, applicable identity, helpers and tests. A filename, typed method or sibling alone does not establish layout.
-- Rule: During maintenance, keep each resource or data source in its existing service-root or per-resource package. Adding a field, method, test or file does not create a new Terraform type. Do not migrate a package unless requested.
-- Rule: On revisions using the per-resource layout, place a new managed resource or an explicit migration to that layout in `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_NAME}}/` and register it from its service. A flat sibling is not a template for new work. On older revisions, follow the checkout's contributor guidance and registration evidence for both resources and data sources.
+- Rule: During maintenance, keep each resource or data source in its existing service-root or per-resource package. Adding a field, method, test or file does not create a new Terraform type or require a package move.
+- Rule: On revisions using the per-resource layout, place a new managed resource, an untyped managed resource converting to `sdk.Resource`, or an explicit move to that layout in `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_NAME}}/` and register it from its service. For a [managed resource conversion][migration-registration], move a flat implementation and its tests into that package or reuse the existing resource package. Do not leave the converted receiver at the service root. On older revisions, follow the checkout's contributor guidance and registration evidence for both resources and data sources.
 - Rule: On revisions using the per-resource layout, put a new data source in `internal/services/{{SERVICE_NAME}}/resources/{{DATA_SOURCE_NAME}}/data_source.go`. Reuse the matching resource package if present. Otherwise create a [data-source-only package][impl-data-sources] without adding or moving a managed resource. Put acceptance tests alongside it in `data_source_test.go` unless a shared sequential suite owns the cases under `TEST-WF-008`.
 - Rule: A small resource can start in `resource.go`. Review the implemented methods and applicable companions, not the number of files: do not require a file for every method or an Update file for a resource without Update. Splitting files does not change SDK, identity, import, state, or test obligations. If the registration, package or change intent cannot be established, state what evidence is missing rather than treating an example filename as a requirement.
 - Rule: For a [flat-to-package move][migration-package-move], compare the old and new registrations and behavior for the same Terraform type. Assess any behavioral change separately from the move. A package move alone is neither an SDK conversion nor a reason to require a state upgrader.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream [`high-level-overview.md`][high-level-overview] distinguishes the service-root layout from per-resource packages and describes the responsibilities of the files in each resource package.
+  - Upstream [`high-level-overview.md`][high-level-overview] allows legacy service-root files but prescribes per-resource packages for new work and refactored services. The toolkit treats replacing a managed resource's untyped factory with a Typed SDK implementation as a refactor, not maintenance.
   - Upstream [`guide-new-resource.md`][guide-new-resource] scaffolds a new resource in its own package, starts in `resource.go`, and splits files as it grows.
   - Upstream [`guide-new-data-source.md`][guide-new-data-source] shows both package choices in Step 4 and colocated acceptance tests in Step 6.
 
@@ -226,7 +230,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - [`guide-opening-a-pr.md`][guide-opening-a-pr] recommends separating SDK upgrades from features. The toolkit applies maintainer feedback to first-time API onboarding as well, so the dependency and the Terraform behavior can be reviewed separately.
   - [Empty registration for CI][empty-service-registration] enabled testing before feature work merged. [TeamCity][teamcity-project] iterates the generated services and falls back to defaults. Its [configuration test][teamcity-configuration-test] rejects unknown override keys.
   - The [service lists][service-lists] feed the [Plugin SDK provider][plugin-sdk-provider] and [Framework provider][framework-provider] separately. The [label interfaces][label-interfaces] are optional; the [service generator][service-generator] determines the outputs.
-  - An [SDK conversion][migration-sdk-example] switched one resource before a [package move][migration-layout-example] relocated both typed and untyped implementations. [`guide-breaking-changes.md`][guide-breaking-changes] illustrates conditional registration. Removing the final empty untyped membership is a toolkit safeguard, not an upstream requirement.
+  - The historical [SDK conversion][migration-sdk-example] and subsequent [package move][migration-layout-example] illustrate registration changes. Both predate the [current layout guidance][migration-layout-guidance] under `IMPL-WF-001B`. [`guide-breaking-changes.md`][guide-breaking-changes] illustrates conditional registration. Removing the final empty untyped membership is a toolkit safeguard, not an upstream requirement.
   - The [generation targets][generation-targets] remove selected files before running the client, service and provider directives. [PR CI][generation-check] runs `make gencheck`, which regenerates before comparing tracked changes. The [client generator][client-generator] consumes aggregate fields; [generated typed membership][generation-membership] feeds the service lists.
   - [`guide-resource-identity.md`][guide-resource-identity] explains directive rewrites. For legacy ID directives in [`guide-resource-ids.md`][guide-resource-ids], the [ID generator][generation-ids] also emits validator tests.
 
@@ -430,6 +434,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-WF-006A: Select the Azure SDK and configured operation client
 - Rule: Decide the Azure client independently of the Terraform SDK (`IMPL-WF-001A`) and ARM version (`IMPL-WF-006`). Identify the target plane, endpoint and operation. Use `hashicorp/go-azure-sdk` for new ARM work and supported data plane operations. Check Giovanni for Azure Storage data plane operations, not account management. Verify any other service-specific client against the checkout; do not infer support from a sibling.
 - Rule: Do not build new functionality on the older autorest-based Microsoft Azure SDK for Go. Migrate a resource using it before adding fields. This is not a mandate to migrate an unrelated service, change Terraform SDKs or replace a client solely for a maintenance fix. Trace the operation, not just an auth import.
+- Rule: Distinguish Kermit (`github.com/jackofallops/kermit/sdk/`) from the legacy Microsoft SDK (`github.com/Azure/azure-sdk-for-go/services/`). Both can use autorest. Identify the client that sends each request. The Microsoft SDK restriction does not apply to Kermit by association. For a Kermit replacement, verify that `hashicorp/go-azure-sdk` supports the same operation, plane and request semantics at the selected API version. An ARM client for the parent does not establish data plane support for its children.
 - Rule: Reuse the [configured client][impl-clients] or endpoint-specific factory that owns the operation, even when another service supplies it. Follow the callback or Framework receiver through the generated service accessor and aggregate getter to the initialized field. Select the accessor by the operation it exposes, not by the directory, `AutoClient` type or an assumed `From` spelling. Preserve a directly returned SDK client without adding a wrapper.
 - Rule: For managed operations affected by a client or SDK change, apply `IMPL-SCHEMA-006B` to the [request before and after migration][migration-target], including scope previously supplied by the client.
 - Rule: If an operation client is missing, extend its owning service builder or factory with the configured environment, endpoint and authorizer for that plane. Do not assume ARM settings work for a data plane. Propagate every construction error the actual signature returns.
@@ -441,6 +446,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] show client configuration and access. Use the checkout's [client options][client-options] for exact field names.
   - [`guide-new-service-package.md`][guide-new-service-package] requires client registration and generation. The provider's [aggregate builder][client-builder] calls the [generated builder][client-generated-builder]. The [accessor generator][client-generator] reads both field sets and uses the builder assignment to locate the local package for an [external SDK type][client-direct-sdk].
   - The checkout illustrates [two accessors in one package][client-accessors], [ordinary `From` returning `AutoClient`][client-single-accessor], a [single-result constructor][client-single-result] and [operation-specific data plane authorization][client-data-plane]. These are supported shapes, not universal constructor or naming requirements.
+  - A [Kermit data plane factory][client-kermit-factory] supplies the [actual Read request][client-kermit-read] alongside HashiCorp ARM clients. This is provider precedent, not a blanket prohibition on Kermit or approval for other operations.
 
 <a name="impl-wf-007"></a>
 
@@ -1099,6 +1105,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [client-direct-sdk]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/analysisservices/client/client.go#L14-L22
 [client-generated-builder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/clients/client_gen.go#L14-L34
 [client-generator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tools/generator-client-providers/main.go#L113-L278
+[client-kermit-factory]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/client/client.go#L10-L40
+[client-kermit-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_key/r_read.go#L66-L71
 [client-lint]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/.golangci.yml#L154
 [client-options]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/common/client_options.go#L36
 [client-single-accessor]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/loadtestservice/client/provider_gen.go#L12
@@ -1259,6 +1267,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [lookup-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_validate.go#L15-L35
 [lookup-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_data_source.go#L51-L59
 [migration-layout-example]: https://github.com/hashicorp/terraform-provider-azurerm/blob/aad5b95eb773f91ba4e90a9342d4260b7f0e5556/internal/services/relay/registration.go#L41-L66
+[migration-layout-guidance]: https://github.com/hashicorp/terraform-provider-azurerm/blob/17b456953713f61a3a057fbf59231d458db0d833/contributing/topics/high-level-overview.md#L73
 [migration-sdk-example]: https://github.com/hashicorp/terraform-provider-azurerm/blob/3010203590be6b8533a79e80ed5100fddf9af0da/internal/services/relay/registration.go#L37-L62
 [mode-specific-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L75
 [model-decoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L231

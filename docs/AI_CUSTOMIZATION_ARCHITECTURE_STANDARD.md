@@ -59,7 +59,7 @@ The current direction is:
 - treat `installer/file-manifest.config` as the source of truth for shipped runtime payload
 - treat validators, drift checks, and the regression harness as first-class parts of the architecture rather than optional maintenance extras
 - keep repo-only maintainer docs aligned with the shipped contracts and skills
-- use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review output in presentation contracts and the existing pirate-themed hard stops in review entry points.
+- use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review and migration output in presentation contracts and pirate-themed hard stops in the local review, committed review and managed resource migration entry points.
 
 For routed code-review workflows, keep the ownership split explicit:
 
@@ -69,6 +69,10 @@ For routed code-review workflows, keep the ownership split explicit:
 - neither the entry-point skills nor the renderer may change finding selection, placement, or presentation details frozen by the moderator
 
 Standalone documentation review has a different handoff. `aztf-code-review-docs` audits the active page, validates and freezes its own findings and invokes `docs-review-presentation` once. The presenter formats the nine-section report, including the conditional patch question, without running a second audit or adding a footer. Local and committed reviews of documentation keep their generic review presenter.
+
+Only `/aztf-migrate` starts a managed resource migration. An eligibility check stops at classification. For execution, `resource-migration` stays in charge across Go, test and documentation edits. Specialists return evidence to the executor rather than starting another authoring workflow or appending footers. The entry point appends one verification footer for the executor and specialists actually used, outside the rendered body. The exact pirate no-op remains unchanged.
+
+The executor retains complete comparisons and checks, including List and Resource Identity. It freezes the actual changes, exceptions, finding cards, supported corrections and outcome. `migration-presentation` uses the review visual hierarchy without running a review. It shows changed properties, groups exceptions by priority and distinguishes capability status from optional work.
 
 <a name="upstream-authority"></a>
 
@@ -303,8 +307,10 @@ In this repository, those validator and benchmark surfaces are part of the inten
 - `.github/instructions/documentation-compliance-contract.instructions.md`
 - `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
+- `.github/instructions/migration-presentation-compliance-contract.instructions.md`
 - `.github/instructions/pr-description-compliance-contract.instructions.md`
 - `.github/instructions/provider-changelog-compliance-contract.instructions.md`
+- `.github/instructions/resource-migration-compliance-contract.instructions.md`
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
 - `.github/instructions/review-architect-compliance-contract.instructions.md`
 - `.github/instructions/review-advocate-compliance-contract.instructions.md`
@@ -318,6 +324,7 @@ These remain the authoritative rule layers for their domains.
 ### Structured runtime schemas
 
 - `.github/instructions/docs-review-presentation-input.schema.json`
+- `.github/instructions/migration-presentation-input.schema.json`
 - `.github/instructions/pr-description-draft.schema.json`
 - `.github/instructions/review-coverage-matrix.schema.json`
 - `.github/instructions/review-presentation-input.schema.json`
@@ -347,6 +354,7 @@ These should stay short and focused on deterministic routing.
 - `.github/instructions/security-compliance.instructions.md`
 - `.github/instructions/api-evolution-patterns.instructions.md`
 - `.github/instructions/migration-guide.instructions.md`
+- `.github/instructions/resource-migration.instructions.md`
 - `.github/instructions/performance-optimization.instructions.md`
 - `.github/instructions/troubleshooting-decision-trees.instructions.md`
 
@@ -363,11 +371,13 @@ Target state for these files:
 - `.github/skills/aztf-code-review-committed-changes/SKILL.md`
 - `.github/skills/aztf-code-review-docs/SKILL.md`
 - `.github/skills/aztf-draft-pr-description/SKILL.md`
+- `.github/skills/aztf-migrate/SKILL.md`
 
 Current classification:
 
 - explicit user-facing review entrypoints
 - one explicit user-facing PR authoring entrypoint
+- one explicit managed resource migration entry point with a read-only eligibility check
 - compatibility-sensitive
 - should not be removed early in the migration
 
@@ -385,7 +395,9 @@ Near-term target state:
 - `.github/skills/aztf-acceptance-testing/SKILL.md`
 - `.github/skills/aztf-docs-writer/SKILL.md`
 - `.github/skills/docs-review-presentation/SKILL.md`
+- `.github/skills/migration-presentation/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
+- `.github/skills/resource-migration/SKILL.md`
 - `.github/skills/review-reviewer/SKILL.md`
 - `.github/skills/review-architect/SKILL.md`
 - `.github/skills/review-advocate/SKILL.md`

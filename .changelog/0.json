@@ -22,12 +22,12 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Require the AzureRM Typed SDK and per-resource layout independently for new resources and data sources. A standalone data source gets its own package. Maintenance preserves both SDK and layout."
+    "body": "Require the AzureRM Typed SDK and per-resource layout independently for new resources and data sources. A standalone data source gets its own package. On current AzureRM, both review modes also block managed resource conversions to the Typed SDK that leave the implementation at the service root. Maintenance preserves both SDK and layout."
   },
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Preserve registrations and List bindings across SDK and package migrations. Reviews flag dropped types and require removing the untyped service entry after the last untyped resource or data source is converted. Distinguish field renames from state upgrades, select stable API versions and check renamed arguments as soon as they are available, including explicit false values."
+    "body": "Preserve registrations and List bindings across SDK and package migrations. Migration guidance distinguishes stale references from code that lost its last consumer during the move. Reviews flag dropped types and require removing the untyped service entry after the last untyped resource or data source is converted. Distinguish field renames from state upgrades, select stable API versions and check renamed arguments as soon as they are available, including explicit false values."
   },
   {
     "section": "Enhancements",
@@ -287,7 +287,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Choose the Azure SDK independently of the Terraform SDK. Trace each operation through its generated accessor to the configured client, catch missing initialization or discarded errors, and keep shared helpers from pulling in every service."
+    "body": "Choose the Azure SDK independently of the Terraform SDK. During managed resource migrations, replace legacy Microsoft and Kermit operations where equivalent clients support the existing API version. Trace each operation to the configured client, catch missing initialization or discarded errors, and keep shared helpers from pulling in every service."
   },
   {
     "section": "Bug Fixes",
@@ -412,7 +412,7 @@
   {
     "section": "Enhancements",
     "tag": "Tooling",
-    "body": "Use `regression.ps1` to author and validate cases or score one case, a behavior group or the full suite. Full runs score each case once for all reports. Cases, examples and drafts are grouped by behavior, and history is organized by month. Changing a shared fixture selects every case that uses it."
+    "body": "Use `regression.ps1` to author and validate cases or score one case, a behavior group or the full suite. The `resource-migration` task covers classification, local work, cleanup and reporting. Full runs score each case once for all reports. Cases, examples and drafts are grouped by behavior, and history is organized by month. Changing a shared fixture selects every case that uses it."
   },
   {
     "section": "Enhancements",
@@ -433,5 +433,15 @@
     "section": "Enhancements",
     "tag": "Documentation",
     "body": "Issue forms explain how to find the installed toolkit, VS Code and Copilot extension versions instead of suggesting fixed version numbers."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Contracts",
+    "body": "Check that the installer includes the migration executor, report renderer and shared report schema. Flag visible internal skills, missing specialist or presentation preflights and migration instructions that apply outside their workflow."
+  },
+  {
+    "section": "Features",
+    "tag": "Implementation",
+    "body": "Use `/aztf-migrate` to convert an untyped managed resource or move a flat typed resource into its own package. The command checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. The report separates regressions, outstanding checks and optional improvements. One verification footer lists the executor and specialists used. Ask to check eligibility only for a read-only result."
   }
 ]

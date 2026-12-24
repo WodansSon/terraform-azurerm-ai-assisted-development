@@ -476,12 +476,17 @@ As you type, Copilot suggests:
 
 ### 🤖 Explicit Workflow Skills
 
-All user-facing slash commands in the toolkit now start with `/aztf-`. After upgrading, open a new Copilot Chat and type `/aztf-` to find them. These four workflows run only when explicitly invoked:
+All user-facing slash commands in the toolkit now start with `/aztf-`. After upgrading, open a new Copilot Chat and type `/aztf-` to find them. These workflows run only when explicitly invoked:
 
 - **/aztf-code-review-committed-changes** - Review commits and PRs for standards
 - **/aztf-code-review-docs** - Review a `website/docs/**` page for docs standards + schema parity
 - **/aztf-code-review-local-changes** - Review uncommitted changes for compliance
 - **/aztf-draft-pr-description** - Suggest a title and annotate the current PR template with evidence from your branch
+- **/aztf-migrate** - Migrate one managed resource to the AzureRM Typed SDK in its own package, or check eligibility without editing
+
+`/aztf-migrate azurerm_example` requests edits. It converts an untyped resource or moves a flat typed resource, preserving local work. The report separates confirmed regressions, outstanding verification and optional improvements. Its verification footer identifies the executor and specialists actually used. Live acceptance tests still require permission.
+
+For a read-only check, use `/aztf-migrate azurerm_example check eligibility only`.
 
 ### 🧠 Agent Skills
 

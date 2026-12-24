@@ -60,6 +60,15 @@ function Get-RegressionRuleSections {
     return $sections
 }
 
+function Get-MigrationSkillReferences {
+    param($Case)
+
+    if ($Case.task -ne 'resource-migration') { return }
+    'aztf-migrate'
+    if ($Case.expectedRules -cmatch '^MIG-WF-') { 'resource-migration' }
+    if ($Case.expectedRules -cmatch '^MIG-PRESENT-') { 'migration-presentation' }
+}
+
 function Get-RegressionGuidanceImpact {
     param([string] $RepoRoot, $RepositorySnapshot, $Records)
 
@@ -94,7 +103,13 @@ function Get-RegressionGuidanceImpact {
     foreach ($record in $Records) {
         $case = $record.definition
         if ($case.caseStatus -ne 'adjudicated' -or -not $record.result) { continue }
-        $keys = @($case.expectedRules) + @("aztf-$($case.task)")
+        $keys = @($case.expectedRules)
+        if ($case.task -eq 'resource-migration') {
+            $keys += @(Get-MigrationSkillReferences $case)
+        }
+        else {
+            $keys += "aztf-$($case.task)"
+        }
         foreach ($marker in $case.outputChecks.mustIncludeMarkers) {
             if ($marker -match '^Skill used:\s*([\w-]+)$') { $keys += $Matches[1] }
         }

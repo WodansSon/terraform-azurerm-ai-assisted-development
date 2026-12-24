@@ -13,7 +13,7 @@ For unit-test decisions, use `TEST-WF-006` and `TEST-PATTERN-005`. For acceptanc
 
 ## Verification marker (assistant response only)
 
-Only when the aztf-acceptance-testing skill is used, the assistant's final response must include this line:
+During `/aztf-migrate`, return test evidence and limitations to `resource-migration` without a separate footer. Otherwise, only when the aztf-acceptance-testing skill is used, the assistant's final response must include this line:
 
 Skill used: aztf-acceptance-testing
 

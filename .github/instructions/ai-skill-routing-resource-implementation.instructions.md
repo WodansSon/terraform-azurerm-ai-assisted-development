@@ -1,11 +1,17 @@
 ---
 applyTo: "internal/**/*.go"
-description: Route Go implementation work through the aztf-resource-implementation skill and its custom-poller companion when applicable.
+description: Keep explicit managed resource migrations with their executor and route other Go implementation work to aztf-resource-implementation.
 ---
 
 # AI skill routing (resource implementation)
 
-When editing or generating code under `internal/**/*.go`, you must consult and follow the skill definition in:
+When editing or generating code under `internal/**/*.go`, always follow the shared implementation contract:
+
+- `.github/instructions/implementation-compliance-contract.instructions.md`
+
+During an explicit `/aztf-migrate` invocation, `resource-migration` remains the sole implementation workflow. Return specialist results to that executor. Do not start `aztf-resource-implementation` or append the markers below. A Go file match never starts a migration.
+
+For all other Go edits, consult and follow this skill even without an explicit request:
 
 - `.github/skills/aztf-resource-implementation/SKILL.md`
 
@@ -13,15 +19,9 @@ When the task specifically involves migrating or replacing legacy polling logic 
 
 - `.github/skills/aztf-custom-poller-migration/SKILL.md`
 
-You must also consult and follow the shared implementation contract:
-
-- `.github/instructions/implementation-compliance-contract.instructions.md`
-
-This is required even if the user does not explicitly ask to "use the skill". Treat the implementation contract as the authoritative compliance layer, and treat the skill as the workflow layer that applies that contract plus companion implementation guidance.
-
 ## Verification marker (assistant response only)
 
-Because use of this skill is mandatory for `internal/**/*.go`, the assistant's final response must include this line:
+For ordinary Go implementation, the assistant's final response must include this line:
 
 Skill used: aztf-resource-implementation
 

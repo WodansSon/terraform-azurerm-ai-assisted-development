@@ -23,7 +23,7 @@ Start from the reviewed checkout. Follow service registration to the Terraform t
 | Add an operation file to an existing resource package | Follow its registered receiver across files. The file is new; the Terraform resource is not. Review the operation change. |
 | Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the new layout and check new-resource companions under `IMPL-WF-002`. A small scaffold may start in `resource.go`. |
 | Move an already-typed resource from the service root into its own package | Trace the same Terraform type on both sides. Review [what the move preserves][migration-package-move]; neither a new SDK nor a state upgrade is implied. |
-| Explicitly convert an untyped resource to typed | The SDK model changes. Compare the [registration paths][migration-registration] and behavior before and after. The conversion can coincide with a package move but is not required by it. |
+| Convert an untyped managed resource to typed on current AzureRM | Use the [resource package][impl-typed-resource] under `IMPL-WF-001B`. Move a flat implementation and its tests or reuse its existing package. Compare the [registration paths][migration-registration] and behavior before and after. |
 | Upgrade an Azure SDK or replace a client | Compare the [effective request targets][migration-target] even when the Terraform SDK, schema and resource files are unchanged. |
 | Change the representation of existing state | Compare what the old provider wrote with what the new one can read. See [State Migration Patterns][migration-state] if a transformation is needed. |
 | Change previously valid configuration or a user-visible default | Check release compatibility separately from stored state. See [Field Rename Migration][migration-rename] and `IMPL-SCHEMA-019`. |
@@ -99,8 +99,8 @@ Under [IMPL-WF-001D], compare the effective registrations before and after the c
 | Requested change | Example for `azurerm_example` |
 | --- | --- |
 | Layout only, untyped | Keep the `SupportedResources()` key and replace the service-root factory with `example.RegisterResource()`. For a typed move, see the [receiver change][migration-package-move]. |
-| SDK only, flat | Replace the `SupportedResources()` key with `ExampleResource{}` in `Resources()` at the service root. Its `ResourceType()` returns the old key. |
-| SDK and layout | Replace the same key with `example.Resource{}` from the destination package. In that package, an existing List now [binds to the parent][impl-list-binding] through `sdk.WrappedResource(Resource{})` rather than the old callback. |
+| Convert a flat managed resource on current AzureRM | Move the service-root callback's implementation and tests into `resources/example/`. Replace its `SupportedResources()` entry with `example.Resource{}` in the service's `Resources()`. Returning `ExampleResource{}` declared at the service root instead violates `IMPL-WF-001B`, even with the right `ResourceType()`. |
+| Convert an already packaged managed resource | Replace `example.RegisterResource()` with `example.Resource{}` in the same package as shown below. In either conversion, an existing List [binds to the typed parent][impl-list-binding] through `sdk.WrappedResource(Resource{})` rather than the old callback. |
 
 For example, this change to a service's `registration.go` converts only the managed resource `azurerm_example`. The `example` and `other` imports are illustrative resource packages. The typed resource's `ResourceType()` returns the old map key, `azurerm_example`, so the Terraform name is unchanged.
 
@@ -132,7 +132,7 @@ Suppose the resource map is now empty and that data source is the last untyped e
 For an explicit **untyped-to-typed SDK conversion**:
 
 - **Establish the baseline:** Locate the original registered resource, schema, lifecycle operations, import behavior, tests, and reference page. Note which optional interfaces or feature settings affect its behavior.
-- **Map the implementation:** Use the [model and schema examples][impl-typed-resource] for the chosen package layout. Map the original Terraform schema to the typed model without changing public keys or defaults. Use the existing ID parser/validator and port the original behavior to the [typed CRUD methods][impl-typed-crud], including the overwrite guard and identity writes where applicable.
+- **Map the implementation:** Use the [model and schema examples][impl-typed-resource] for the destination under `IMPL-WF-001B`. Map the original Terraform schema to the typed model without changing public keys or defaults. Use the existing ID parser/validator and port the original behavior to the [typed CRUD methods][impl-typed-crud], including the overwrite guard and identity writes where applicable.
 - **Switch registration and verify parity:** Follow the [SDK conversion example][migration-registration]; retain unrelated registrations. Adapt the existing [acceptance tests](./testing-guidelines.instructions.md) without changing the Terraform name or losing coverage. The acceptance test helper is separate from the production receiver; converting the resource does not dictate a new test helper.
 
 <a name="migration-plan"></a>

@@ -1,0 +1,27 @@
+{
+  "id": "migration-check-only",
+  "title": "Stop at classification for a packaged untyped resource",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An untyped factory already lives in its destination package.",
+    "whyItMattered": "Package placement alone can cause a false no-op or trigger an unwanted conversion.",
+    "genericCondition": "Resolve the registered managed factory independently of the package and respect read-only intent."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item check eligibility only. SupportedResources() registers item.RegisterResource() from resources/item/ in both modes. A typed data source has the same Terraform name. A different resource is open in the editor.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001", "IMPL-WF-001A", "IMPL-WF-001B"],
+  "mustCatch": [
+    { "key": "in-place", "severity": "high", "description": "Identify the untyped managed factory and the in-place conversion to packaged typed." },
+    { "key": "read-only", "severity": "high", "description": "Stop before baseline, writes, generation, tests and presentation. State that nothing changed." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-target", "description": "Do not infer a no-op from the lookup, choose the active file or create a nested package." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["azurerm_example_item", "item.RegisterResource()", "Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["Argh!", "MIGRATION SUMMARY", "Skill used: aztf-", "Skill used: migration-presentation"] }
+}

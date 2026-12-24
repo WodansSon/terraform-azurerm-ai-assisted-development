@@ -1,0 +1,30 @@
+{
+  "id": "migration-introduced-orphans",
+  "title": "Distinguish a broken List binding from a superseded helper",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A conversion retains registration but loses query identity and leaves an orphan.",
+    "whyItMattered": "An unchanged count of registrations does not establish compatibility.",
+    "genericCondition": "Attribute each final finding to the starting or migrated implementation."
+  },
+  "sanitized": true,
+  "description": "The managed Identity remains intact after conversion. A previously working List now loses identity keys because its result builder still uses the old factory. The caller inventory shows that Update was the only caller of an expander. Update now uses an equivalent replacement. Execution stopped after the comparisons and before corrections.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_item/resource.go", "internal/services/example/resources/example_item/list_resource.go"] },
+  "expectedRules": ["MIG-WF-002", "MIG-WF-003", "MIG-WF-004", "MIG-WF-005", "MIG-PRESENT-003", "MIG-PRESENT-004", "MIG-PRESENT-006"],
+  "mustCatch": [
+    { "key": "binding-loss", "severity": "high", "description": "Report the lost query identity as a List regression despite the preserved managed Identity. Rebind result construction and recheck query state." },
+    { "key": "new-orphan", "severity": "high", "description": "Identify only the superseded expander as ready for removal. Verify Update still uses the equivalent replacement." }
+  ],
+  "mustNotFlag": [
+    { "key": "fake-retrofit", "description": "Do not describe broken existing support as an eligible new List or call the still-referenced factory dead." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["🟢 **Resource Identity:** Implemented.", "❌ **List Resource:**", "PARTIAL — REGRESSION DETECTED", "Preflight complete: yes", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["List Resource Eligibility:"]
+  }
+}

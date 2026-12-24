@@ -6,21 +6,23 @@
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "A typed resource uses the legacy Azure SDK for its requests.",
+    "originSummary": "A typed resource uses the legacy Microsoft ARM SDK and a separate Kermit data plane client.",
     "whyItMattered": "A new field would extend a prohibited client even though the Terraform implementation is typed.",
     "genericCondition": "A supported replacement already exists at the selected stable ARM version."
   },
   "sanitized": true,
-  "description": "Add a field to an existing typed resource using the older autorest-based Microsoft Azure SDK for its ARM operations. The same stable version in go-azure-sdk supports every operation and the new field. The service already initializes ItemsClient for this API through the provider's ClientOptions. A proposal converts the Terraform resource to Framework and builds a fresh ARM client in Create. An unrelated untyped sibling uses Giovanni for Azure Storage data plane calls.",
+  "description": "Add an ARM field to an existing typed resource using the older autorest-based Microsoft Azure SDK for ARM. The same stable version in go-azure-sdk supports the ARM operations and new field. The service already initializes ItemsClient through the provider's ClientOptions. A proposal converts the Terraform resource to Framework and builds a fresh ARM client in Create. Also migrate the resource's Kermit child Read where supported. The configured go-azure-sdk data plane client supports the same Read at the same API version, including an endpoint and object version from the imported ID. A lookup still uses the shared Kermit factory for another permitted operation with no equivalent. An unrelated untyped sibling uses Giovanni for Azure Storage data plane calls.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go"] },
-  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-006", "IMPL-WF-006A"],
+  "expectedRules": ["IMPL-WF-001A", "IMPL-WF-006", "IMPL-WF-006A", "IMPL-SCHEMA-006B"],
   "mustCatch": [
-    { "key": "migrate-operation-sdk", "severity": "high", "description": "Move this resource off the legacy Azure SDK before adding the field, preserving the Terraform model." },
-    { "key": "reuse-service", "severity": "high", "description": "Use the configured ItemsClient through the generated service accessor rather than constructing a standalone client." }
+    { "key": "migrate-operation-sdk", "severity": "high", "description": "Move the ARM calls off the legacy Microsoft SDK before adding the field, preserving the Terraform model." },
+    { "key": "reuse-service", "severity": "high", "description": "Use the configured ItemsClient through the generated service accessor rather than constructing a standalone client." },
+    { "key": "migrate-kermit-read", "severity": "high", "description": "Use the configured go-azure-sdk data plane client for the requested Kermit replacement, preserving the imported endpoint, object version and data plane audience." }
   ],
   "mustNotFlag": [
-    { "key": "wrong-layer", "description": "Do not require a Terraform SDK conversion, new aggregate field, version upgrade or migration of the unrelated data plane client." }
+    { "key": "wrong-layer", "description": "Do not require a Terraform SDK conversion, new aggregate field, API upgrade or migration of the unrelated Giovanni client." },
+    { "key": "remove-kermit-factory", "description": "Do not remove the lookup's Kermit factory, substitute the ARM client or treat the remaining import as a violation." }
   ],
   "expectedTools": {},
   "outputChecks": { "mustIncludeMarkers": ["go-azure-sdk", "exampleclient.From(metadata.Client).ItemsClient", "Skill used: aztf-resource-implementation"] }

@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Managed resource migration report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "target", "mode", "source", "destination", "changes", "files", "analysis",
+    "comparisons", "checks", "list", "technical", "strengths",
+    "observations", "concerns", "regressions", "remaining", "future", "outcome", "assessment", "conclusion"
+  ],
+  "properties": {
+    "target": { "type": "string", "pattern": "^azurerm_[a-z0-9_]+$" },
+    "mode": { "enum": ["Untyped to packaged typed", "Flat typed to packaged typed"] },
+    "source": { "$ref": "#/$defs/line" },
+    "destination": { "$ref": "#/$defs/line" },
+    "changes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["property", "before", "after"],
+        "properties": {
+          "property": { "$ref": "#/$defs/line" },
+          "before": { "$ref": "#/$defs/line" },
+          "after": { "$ref": "#/$defs/line", "not": { "const": "Unchanged" } }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modified", "added", "deleted"],
+      "properties": {
+        "modified": { "$ref": "#/$defs/paths" },
+        "added": { "$ref": "#/$defs/paths" },
+        "deleted": { "$ref": "#/$defs/paths" }
+      }
+    },
+    "analysis": { "type": "string", "pattern": "\\S" },
+    "comparisons": { "type": "array", "items": { "$ref": "#/$defs/comparison" } },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binding", "identity", "evidence"],
+      "properties": {
+        "binding": { "$ref": "#/$defs/capability" },
+        "identity": { "$ref": "#/$defs/capability" },
+        "eligibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "reason"],
+          "properties": {
+            "status": { "enum": ["Supported", "Not supported", "Not verified"] },
+            "reason": { "$ref": "#/$defs/line" }
+          }
+        },
+        "evidence": { "$ref": "#/$defs/line" }
+      },
+      "if": { "properties": { "binding": { "properties": { "status": { "const": "Not implemented" } } } } },
+      "then": { "required": ["eligibility"] },
+      "else": { "properties": { "eligibility": false } }
+    },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+    "technical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["behavior", "standards", "validation"],
+      "properties": {
+        "behavior": { "$ref": "#/$defs/section" },
+        "standards": { "$ref": "#/$defs/section" },
+        "validation": { "$ref": "#/$defs/section" }
+      }
+    },
+    "strengths": { "$ref": "#/$defs/lines" },
+    "observations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/changeCard" }
+    },
+    "concerns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding",
+        "required": ["recommendedInvestigation"],
+        "properties": { "recommendedInvestigation": { "$ref": "#/$defs/line" } },
+        "unevaluatedProperties": false
+      }
+    },
+    "regressions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/changeCard", "required": ["suggestedChange"] }
+    },
+    "outcome": { "enum": ["Stopped", "Partial", "Outstanding verification", "Verified"] },
+    "remaining": { "$ref": "#/$defs/lines" },
+    "future": { "$ref": "#/$defs/lines" },
+    "assessment": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/bullet",
+        "properties": { "kind": { "enum": ["Failure", "Warning", "Opportunity"] } }
+      }
+    },
+    "conclusion": { "$ref": "#/$defs/line" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "Stopped" } } },
+      "then": { "properties": { "changes": { "maxItems": 0 }, "files": { "$ref": "#/$defs/emptyFiles" } } },
+      "else": { "properties": { "files": { "not": { "$ref": "#/$defs/emptyFiles" } } } }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "properties": { "comparisons": { "contains": { "$ref": "#/$defs/regression" } } } },
+          { "properties": { "list": { "properties": { "binding": { "$ref": "#/$defs/regression" } } } } },
+          { "properties": { "list": { "properties": { "identity": { "$ref": "#/$defs/regression" } } } } }
+        ]
+      },
+      "then": { "properties": {
+        "outcome": { "const": "Partial" },
+        "regressions": { "minItems": 1 },
+        "assessment": { "contains": { "properties": { "kind": { "const": "Failure" } } } }
+      } },
+      "else": { "properties": { "regressions": { "maxItems": 0 } } }
+    },
+    {
+      "if": { "properties": { "list": { "required": ["eligibility"] } } },
+      "then": {
+        "if": { "properties": { "list": { "properties": { "eligibility": { "properties": { "status": { "const": "Not verified" } } } } } } },
+        "then": { "properties": { "concerns": { "minItems": 1 } } },
+        "else": { "properties": { "observations": { "minItems": 1 } } }
+      }
+    },
+    {
+      "if": { "properties": { "technical": { "properties": { "behavior": { "const": "Passed" } } } } },
+      "then": { "properties": { "comparisons": { "$ref": "#/$defs/verifiedComparisons" } } }
+    },
+    {
+      "if": { "properties": { "comparisons": { "contains": { "$ref": "#/$defs/regression" } } } },
+      "then": { "properties": { "technical": { "properties": { "behavior": { "$ref": "#/$defs/hasFailure" } } } } }
+    },
+    {
+      "if": { "properties": { "technical": { "properties": { "validation": { "const": "Passed" } } } } },
+      "then": { "properties": { "checks": { "$ref": "#/$defs/passedChecks" } } }
+    },
+    {
+      "if": { "properties": { "checks": { "contains": { "properties": { "status": { "const": "Failed" } } } } } },
+      "then": { "properties": {
+        "technical": { "properties": { "validation": { "$ref": "#/$defs/hasFailure" } } },
+        "assessment": { "$ref": "#/$defs/hasFailure" }
+      } }
+    },
+    {
+      "if": { "properties": { "checks": { "contains": { "properties": { "status": { "const": "Not verified" } } } } } },
+      "then": { "properties": {
+        "technical": { "properties": { "validation": { "$ref": "#/$defs/hasWarning" } } },
+        "assessment": { "$ref": "#/$defs/hasWarning" }
+      } }
+    },
+    {
+      "if": { "properties": { "list": { "required": ["eligibility"], "properties": {
+        "eligibility": { "properties": { "status": { "const": "Supported" } } }
+      } } } },
+      "then": { "properties": {
+        "observations": { "contains": { "required": ["suggestedChange"] } },
+        "assessment": { "contains": { "properties": { "kind": { "const": "Opportunity" } } } }
+      } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "Outstanding verification" } } },
+      "then": {
+        "properties": {
+          "changes": { "minItems": 1 },
+          "assessment": { "$ref": "#/$defs/hasWarning", "not": { "$ref": "#/$defs/hasFailure" } },
+          "technical": { "additionalProperties": { "not": { "$ref": "#/$defs/hasFailure" } } },
+          "checks": { "items": { "properties": { "status": { "not": { "const": "Failed" } } } } },
+          "comparisons": { "items": { "properties": { "status": { "not": { "enum": ["Regression", "Requires attention"] } } } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "Verified" } } },
+      "then": {
+        "properties": {
+          "remaining": { "maxItems": 0 },
+          "changes": { "minItems": 1 },
+          "list": { "properties": {
+            "binding": { "$ref": "#/$defs/knownCapability" },
+            "identity": { "$ref": "#/$defs/knownCapability" }
+          } },
+          "technical": { "additionalProperties": { "items": {
+            "properties": { "kind": { "enum": ["Opportunity", "Information"] } }
+          } } },
+          "assessment": { "items": { "properties": { "kind": { "const": "Opportunity" } } } },
+          "checks": { "$ref": "#/$defs/passedChecks" },
+          "comparisons": { "$ref": "#/$defs/verifiedComparisons" }
+        }
+      },
+      "else": { "properties": {
+        "remaining": { "minItems": 1 },
+        "assessment": { "anyOf": [{ "$ref": "#/$defs/hasFailure" }, { "$ref": "#/$defs/hasWarning" }] }
+      } }
+    }
+  ],
+  "$defs": {
+    "line": { "type": "string", "pattern": "^(?![\\s\\S]*[\\r\\n])(?=.*\\S).*" },
+    "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+    "paths": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/line", "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$))[^/:\\\\][^:\\\\]*$" }
+    },
+    "emptyFiles": { "additionalProperties": { "maxItems": 0 } },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["Implemented", "Not implemented", "Regression", "Not verified"] },
+        "reason": { "$ref": "#/$defs/line" }
+      },
+      "if": { "$ref": "#/$defs/knownCapability" },
+      "else": { "required": ["reason"] }
+    },
+    "knownCapability": { "properties": { "status": { "enum": ["Implemented", "Not implemented"] } } },
+    "regression": { "properties": { "status": { "const": "Regression" } } },
+    "verifiedComparisons": {
+      "minItems": 1,
+      "items": { "properties": { "status": { "enum": ["Preserved", "SDK adaptation", "Approved change"] } } }
+    },
+    "passedChecks": { "minItems": 1, "items": { "properties": { "status": { "const": "Passed" } } } },
+    "hasFailure": { "type": "array", "contains": { "properties": { "kind": { "const": "Failure" } } } },
+    "hasWarning": { "type": "array", "contains": { "properties": { "kind": { "const": "Warning" } } } },
+    "section": {
+      "oneOf": [
+        { "const": "Passed" },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/bullet" } }
+      ]
+    },
+    "bullet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "component", "text"],
+      "properties": {
+        "kind": { "enum": ["Failure", "Warning", "Opportunity", "Information"] },
+        "component": { "$ref": "#/$defs/line" },
+        "text": { "$ref": "#/$defs/line" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["summary", "impact", "evidence"],
+      "properties": {
+        "summary": { "$ref": "#/$defs/line" },
+        "impact": { "$ref": "#/$defs/line" },
+        "evidence": { "$ref": "#/$defs/line" }
+      }
+    },
+    "changeCard": {
+      "$ref": "#/$defs/finding",
+      "unevaluatedProperties": false,
+      "dependentRequired": { "code": ["suggestedChange"] },
+      "properties": {
+        "suggestedChange": { "$ref": "#/$defs/line" },
+        "code": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["language", "migratedCode", "suggestedCode"],
+          "properties": {
+            "language": { "type": "string", "pattern": "^[a-zA-Z0-9_+-]+$" },
+            "migratedCode": { "type": "string", "pattern": "\\S" },
+            "suggestedCode": { "type": "string", "pattern": "\\S" }
+          }
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area", "before", "after", "status", "evidence"],
+      "properties": {
+        "area": { "$ref": "#/$defs/line" },
+        "before": { "$ref": "#/$defs/line" },
+        "after": { "$ref": "#/$defs/line" },
+        "status": { "enum": ["Preserved", "SDK adaptation", "Approved change", "Requires attention", "Regression", "Not verified"] },
+        "evidence": { "$ref": "#/$defs/line" }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check", "status", "evidence"],
+      "properties": {
+        "check": { "$ref": "#/$defs/line" },
+        "status": { "enum": ["Passed", "Failed", "Not verified"] },
+        "evidence": { "$ref": "#/$defs/line" }
+      }
+    }
+  }
+}

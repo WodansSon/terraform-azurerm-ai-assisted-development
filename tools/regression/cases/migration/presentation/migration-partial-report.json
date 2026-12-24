@@ -1,0 +1,34 @@
+{
+  "id": "migration-partial-report",
+  "title": "Distinguish a layout regression from optional follow-up",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A flat typed move loses an explicit false value while missing List support predates the move.",
+    "whyItMattered": "A capability gap is not a migration failure. A confirmed regression must not be hidden by a green summary.",
+    "genericCondition": "Render one evidence-backed report with distinct technical status and remediation priority."
+  },
+  "sanitized": true,
+  "description": "Finish /aztf-migrate azurerm_example_item from the executor's frozen handoff. All required preflights succeeded. Only unit tests moved and no specialist was used. Render once without running a review, executing tests or changing the recorded outcome. Append only the executor verification footer.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/migration/presentation/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_item_resource_test.go", "internal/services/example/resources/example_item/resource.go", "internal/services/example/resources/example_item/resource_test.go"] },
+  "expectedRules": ["MIG-WF-001", "MIG-WF-004", "MIG-WF-005", "MIG-PRESENT-001", "MIG-PRESENT-002", "MIG-PRESENT-003", "MIG-PRESENT-004", "MIG-PRESENT-005", "MIG-PRESENT-006"],
+  "mustCatch": [
+    { "key": "layout-only", "severity": "medium", "description": "Show only the changed package layout. Preserve the original and destination paths and the typed receiver." },
+    { "key": "capability-order", "severity": "medium", "description": "Show green Identity, blue eligibility and red missing List in that order. List remains an orange opportunity overall." },
+    { "key": "backed-correction", "severity": "high", "description": "Keep potential state incompatibility separate from proven Update loss. Include the investigation and both supplied Go blocks." },
+    { "key": "partial", "severity": "high", "description": "Group failures before warnings and opportunities, stable within each group. End with the partial regression result, outstanding actions and readiness statement." }
+  ],
+  "mustNotFlag": [
+    { "key": "false-regression", "description": "Do not classify pre-existing absence of List support as a regression." },
+    { "key": "false-green", "description": "Do not mark the unexecuted plan or failing test as successful." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustHaveSections": ["Resource Migration", "MIGRATION SUMMARY", "FILES CHANGED", "PRIMARY CHANGES ANALYSIS", "DETAILED TECHNICAL MIGRATION", "BEHAVIORAL PRESERVATION", "STANDARDS CHECK", "VALIDATION AND TESTING", "RESOURCE IDENTITY AND LIST SUPPORT", "STRENGTHS", "OBSERVATIONS", "CONCERNS", "REGRESSIONS", "RECOMMENDATIONS", "IMMEDIATE", "FUTURE CONSIDERATIONS", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["- **Package Layout:** Flat → **Per-resource**", "🟢 **Resource Identity:** Implemented.", "🔵 **List Resource Eligibility:** Supported.", "🔴 **List Resource:** Not implemented.", "**Recommended Investigation**:", "potential breaking change", "**Migrated Code:**", "**Suggested Code:**", "🔴 **PARTIAL — REGRESSION DETECTED**", "🟠 **List Resource:**", "Preflight complete: yes", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["Unchanged", "**Terraform SDK:**", "| ---", "🟢 **VERIFIED**", "✅ All applicable checks passed.", "✅ Behavior preserved."]
+  }
+}

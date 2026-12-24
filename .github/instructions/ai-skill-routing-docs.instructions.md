@@ -13,6 +13,8 @@ This is required even without an explicit skill request. Follow the writer's pro
 
 ## Verification marker (assistant response only)
 
+During `/aztf-migrate`, return the writer's results or preflight failure to `resource-migration` without a separate response. The following output rules apply outside that handoff.
+
 For successful edits, include the aztf-docs-writer verification footer lines (in this exact order):
 
 Preflight complete: yes

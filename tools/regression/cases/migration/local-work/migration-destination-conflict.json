@@ -1,0 +1,27 @@
+{
+  "id": "migration-destination-conflict",
+  "title": "Stop before overwriting an incompatible local destination",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A destination file already contains unrelated work.",
+    "whyItMattered": "Moving the source blindly would destroy an untracked implementation.",
+    "genericCondition": "A supported migration can stop after baseline without making edits."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item. The registered receiver is flat and typed. Baseline finds an untracked resources/example_item/resource.go with a conflicting receiver and incompatible ID mapping. Ownership cannot be established. No edits have been made.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/example_item/resource.go"], "notes": "Pre-existing untracked file, not a migration addition." },
+  "expectedRules": ["MIG-WF-001", "MIG-WF-002", "MIG-WF-005", "MIG-PRESENT-001", "MIG-PRESENT-003", "MIG-PRESENT-006"],
+  "mustCatch": [
+    { "key": "protect-both", "severity": "high", "description": "Leave both files untouched and ask how to reconcile the competing ID mappings." },
+    { "key": "report-stop", "severity": "high", "description": "After baseline report Stopped with empty transitions and migration file groups. Identify checks not reached." }
+  ],
+  "mustNotFlag": [
+    { "key": "false-progress", "description": "Do not call this a partial move, a successful check, a migration-induced defect or a confirmed no-op." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["STOPPED", "resource.go", "Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["Argh!", "Skill used: aztf-", "REGRESSION DETECTED"] }
+}

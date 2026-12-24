@@ -30,11 +30,14 @@
 │  │  │   │  │  │   ├── aztf-code-review-committed-changes │  │  │ │
 │  │  │   │  │  │   ├── aztf-code-review-docs/SKILL.md     │  │  │ │
 │  │  │   │  │  │   ├── aztf-draft-pr-description/SKILL.md │  │  │ │
+│  │  │   │  │  │   ├── aztf-migrate/SKILL.md              │  │  │ │
 │  │  │   │  │  │   ├── aztf-acceptance-testing/SKILL.md   │  │  │ │
 │  │  │   │  │  │   ├── aztf-custom-poller-migration/      │  │  │ │
 │  │  │   │  │  │   ├── aztf-docs-writer/SKILL.md          │  │  │ │
 │  │  │   │  │  │   ├── docs-review-presentation/SKILL.md  │  │  │ │
+│  │  │   │  │  │   ├── migration-presentation/SKILL.md    │  │  │ │
 │  │  │   │  │  │   ├── pr-description/SKILL.md            │  │  │ │
+│  │  │   │  │  │   ├── resource-migration/SKILL.md        │  │  │ │
 │  │  │   │  │  │   ├── aztf-resource-implementation/      │  │  │ │
 │  │  │   │  │  │   ├── review-advocate/SKILL.md           │  │  │ │
 │  │  │   │  │  │   ├── review-architect/SKILL.md          │  │  │ │
@@ -47,8 +50,12 @@
 │  │  │   │  │      ├── documentation-compliance-contr...  │  │  │ │
 │  │  │   │  │      ├── docs-review-presentation-contr...  │  │  │ │
 │  │  │   │  │      ├── docs-review-presentation-input...  │  │  │ │
+│  │  │   │  │      ├── migration-presentation-contr...    │  │  │ │
+│  │  │   │  │      ├── migration-presentation-input...    │  │  │ │
 │  │  │   │  │      ├── pr-description-compliance...       │  │  │ │
 │  │  │   │  │      ├── pr-description-draft.schema.json   │  │  │ │
+│  │  │   │  │      ├── resource-migration-compliance...   │  │  │ │
+│  │  │   │  │      ├── resource-migration.instructions.md │  │  │ │
 │  │  │   │  │      ├── review-advocate-compliance...      │  │  │ │
 │  │  │   │  │      ├── review-moderator-compliance...     │  │  │ │
 │  │  │   │  │      ├── review-presentation-compliance...  │  │  │ │
@@ -126,8 +133,12 @@
 │  │   ├── documentation-compliance-contract.instructions.md       │
 │  │   ├── docs-review-presentation-compliance-contract.instr...   │
 │  │   ├── docs-review-presentation-input.schema.json              │
+│  │   ├── migration-presentation-compliance-contract.instr...     │
+│  │   ├── migration-presentation-input.schema.json                │
 │  │   ├── pr-description-compliance-contract.instructions.md      │
 │  │   ├── pr-description-draft.schema.json                        │
+│  │   ├── resource-migration-compliance-contract.instructions.md   │
+│  │   ├── resource-migration.instructions.md                       │
 │  │   ├── review-advocate-compliance-contract.instructions.md     │
 │  │   ├── review-moderator-compliance-contract.instructions.md    │
 │  │   ├── review-presentation-compliance-contract.instructions.md │
@@ -141,11 +152,14 @@
 │  │   ├── aztf-code-review-committed-changes/SKILL.md             │
 │  │   ├── aztf-code-review-docs/SKILL.md                          │
 │  │   ├── aztf-draft-pr-description/SKILL.md                      │
+│  │   ├── aztf-migrate/SKILL.md                                   │
 │  │   ├── aztf-acceptance-testing/SKILL.md                        │
 │  │   ├── aztf-custom-poller-migration/SKILL.md                   │
 │  │   ├── aztf-docs-writer/SKILL.md                               │
 │  │   ├── docs-review-presentation/SKILL.md                       │
+│  │   ├── migration-presentation/SKILL.md                         │
 │  │   ├── pr-description/SKILL.md                                 │
+│  │   ├── resource-migration/SKILL.md                             │
 │  │   ├── aztf-resource-implementation/SKILL.md                   │
 │  │   ├── review-advocate/SKILL.md                                │
 │  │   ├── review-architect/SKILL.md                               │
@@ -283,6 +297,8 @@ skills/*/SKILL.md (On-demand - Applied when invoked via /<skill>)
 │   ├── aztf-custom-poller-migration
 │   ├── aztf-docs-writer
 │   ├── aztf-resource-implementation
+│   ├── migration-presentation (internal)
+│   ├── resource-migration (internal)
 │   └── review-advocate
 │
 └── Repo-only maintainer skills in this repository
@@ -344,10 +360,14 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── implementation-compliance-contract.instructions.md
 │   │   ├── implementation-guide.instructions.md
 │   │   ├── migration-guide.instructions.md
+│   │   ├── migration-presentation-compliance-contract.instructions.md
+│   │   ├── migration-presentation-input.schema.json
 │   │   ├── performance-optimization.instructions.md
 │   │   ├── provider-changelog-compliance-contract.instructions.md
 │   │   ├── provider-changelog.instructions.md
 │   │   ├── provider-guidelines.instructions.md
+│   │   ├── resource-migration-compliance-contract.instructions.md
+│   │   ├── resource-migration.instructions.md
 │   │   ├── review-advocate-compliance-contract.instructions.md
 │   │   ├── review-architect-compliance-contract.instructions.md
 │   │   ├── review-moderator-compliance-contract.instructions.md
@@ -369,13 +389,16 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── aztf-code-review-committed-changes/SKILL.md
 │   │   ├── aztf-code-review-docs/SKILL.md
 │   │   ├── aztf-draft-pr-description/SKILL.md
+│   │   ├── aztf-migrate/SKILL.md
 │   │   ├── aztf-acceptance-testing/SKILL.md
 │   │   ├── aztf-maintainer-toolkit/SKILL.md
 │   │   ├── aztf-maintainer-changelog/SKILL.md
 │   │   ├── aztf-custom-poller-migration/SKILL.md
 │   │   ├── aztf-docs-writer/SKILL.md
 │   │   ├── docs-review-presentation/SKILL.md
+│   │   ├── migration-presentation/SKILL.md
 │   │   ├── aztf-resource-implementation/SKILL.md
+│   │   ├── resource-migration/SKILL.md
 │   │   ├── review-advocate/SKILL.md
 │   │   ├── review-architect/SKILL.md
 │   │   ├── review-moderator/SKILL.md
@@ -500,7 +523,9 @@ The current repository architecture includes deterministic validation and benchm
 
 ### Slash-command skills
 
-The three review commands and `/aztf-draft-pr-description` are explicitly invoked skills, not automatically selected workflows.
+The three review commands, `/aztf-draft-pr-description` and `/aztf-migrate` are explicitly invoked skills, not automatically selected workflows. `/aztf-migrate` first requests read-only classification from `resource-migration`. An eligibility-only request stops there. The pirate response is reserved for a confirmed no-op.
+
+For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../.github/instructions/migration-presentation-compliance-contract.instructions.md) without running a review or changing the assessment.
 
 Docs components (quick links):
 - Contract: `.github/instructions/documentation-compliance-contract.instructions.md`

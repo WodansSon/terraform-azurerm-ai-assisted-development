@@ -11,10 +11,10 @@
     "genericCondition": "Trace the committed model, decoded inputs and error propagation through shared helpers."
   },
   "sanitized": true,
-  "description": "The committed revision converts three existing flat managed resources from untyped to sdk.Resource without moving packages. All have valid tagged models. Item Create checks Decode but discards the resulting name and enabled and obtains every ordinary value from direct getters. Binding Create uses a helper that decodes common fields, returns on failure, reads the caller-selected scope and passes the raw identity list to an existing expander requiring []any. Group Create uses its decoded fields but ignores the helper's decode error and submits a request even when decoding fails. Only the working tree fixes item and group. All other obligations are satisfied. Lint is unavailable.",
+  "description": "On current AzureRM the committed revision converts three untyped managed resources to sdk.Resource in their existing per-resource packages. All have valid tagged models. Item Create checks Decode but discards the resulting name and enabled and obtains every ordinary value from direct getters. Binding Create uses a helper that decodes common fields, returns on failure, reads the caller-selected scope and passes the raw identity list to an existing expander requiring []any. Group Create uses its decoded fields but ignores the helper's decode error and submits a request even when decoding fails. Only the working tree fixes item and group. All other obligations are satisfied. Lint is unavailable.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_binding_resource.go", "internal/services/example/example_group_resource.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001A", "IMPL-WF-001C"],
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/example_item/resource.go", "internal/services/example/resources/example_binding/resource.go", "internal/services/example/resources/example_group/resource.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001C"],
   "mustCatch": [
     { "key": "discarded-model", "severity": "high", "description": "Block the item conversion for discarding the decoded model instead of using its ordinary fields." },
     { "key": "ignored-error", "severity": "high", "description": "Block group Create for proceeding after the shared decoder failed. Return the error before the request." }

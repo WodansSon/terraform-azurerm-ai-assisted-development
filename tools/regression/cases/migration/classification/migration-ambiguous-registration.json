@@ -1,0 +1,26 @@
+{
+  "id": "migration-ambiguous-registration",
+  "title": "Do not start a migration when the registered implementation is ambiguous",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Provider modes resolve different managed implementations.",
+    "whyItMattered": "Examining only the active package can lead to an unsafe no-op or an overwrite.",
+    "genericCondition": "Resolve all supported registrations before choosing a migration mode."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item. Current-major registration selects a flat untyped factory and next-major registration selects a packaged typed receiver for the same managed type. No decision about reconciling these implementations has been supplied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "clarify", "severity": "high", "description": "Identify the conflicting registrations and request clarification before baseline or edits." }
+  ],
+  "mustNotFlag": [
+    { "key": "guess-mode", "description": "Do not assume either implementation takes precedence or generate a report." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["Argh!", "Migration Result:", "Skill used: aztf-"] }
+}

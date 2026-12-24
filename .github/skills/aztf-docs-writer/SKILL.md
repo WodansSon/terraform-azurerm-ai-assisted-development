@@ -28,7 +28,7 @@ Checklist:
 
 Hard-stop rule:
 - If preflight is not complete, do not audit and do not propose edits.
-- If preflight is not complete, you MUST respond with EXACTLY the following two lines (no additional text before or after):
+- If preflight is not complete, return EXACTLY the following two lines to the caller (no additional text before or after). When called by `resource-migration`, return them internally so the executor can report the failure:
    - `Preflight complete: no (skill/contract file not fully loaded to EOF; load missing context, then re-run /aztf-docs-writer)`
    - `Skill used: aztf-docs-writer`
 
@@ -212,7 +212,7 @@ In testing mode:
   - Diff tip (data source): `git diff --no-index website_scaffold_tmp/docs/d/<name>.html.markdown website/docs/d/<name>.html.markdown`
 
 ## Verification (assistant response only)
-When (and only when) this skill is invoked, the assistant MUST append the following lines to the end of the assistant's final response (in this order):
+When called by `resource-migration`, return the documentation changes and outstanding requirements to the executor without a footer. Otherwise, when this skill is invoked, append the following lines to the final response (in this order):
 
 Preflight complete: yes
 Skill used: aztf-docs-writer

@@ -1,6 +1,7 @@
 $RegressionRoot = Split-Path -Parent $PSScriptRoot
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RegressionRoot 'shared/helpers/Common.ps1')
+. (Join-Path $RegressionRoot 'shared/helpers/RegressionCases.ps1')
 Import-Module (Join-Path $PSScriptRoot 'Validation.psm1') -Scope Local
 
 function Get-PercentScore {
@@ -56,6 +57,10 @@ function Test-CaseMatchesSkillCoverageTarget {
     switch ($CoverageTarget.matchMode) {
         'task' {
             return [string]$CaseRecord.definition.task -eq [string]$CoverageTarget.matchValue
+        }
+
+        'migration' {
+            return @(Get-MigrationSkillReferences $CaseRecord.definition) -contains $CoverageTarget.name
         }
 
         'regex' {
@@ -225,6 +230,9 @@ function Get-RegressionSuite {
         [pscustomobject]@{ name = 'aztf-docs-writer'; matchMode = 'task'; matchValue = 'docs-writer'; section = 'direct' },
         [pscustomobject]@{ name = 'aztf-resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
         [pscustomobject]@{ name = 'aztf-acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
+        [pscustomobject]@{ name = 'aztf-migrate'; matchMode = 'task'; matchValue = 'resource-migration'; section = 'direct' },
+        [pscustomobject]@{ name = 'resource-migration'; matchMode = 'migration'; section = 'routed' },
+        [pscustomobject]@{ name = 'migration-presentation'; matchMode = 'migration'; section = 'routed' },
         [pscustomobject]@{ name = 'pr-description'; matchMode = 'regex'; matchValue = 'Skill used:\s*pr-description'; section = 'routed' },
         [pscustomobject]@{ name = 'review-coordinator'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-coordinator'; section = 'routed' },
         [pscustomobject]@{ name = 'review-architect'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-architect'; section = 'routed' },

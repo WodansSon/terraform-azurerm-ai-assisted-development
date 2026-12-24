@@ -38,6 +38,7 @@
         "draft-pr-description",
         "docs-writer",
         "resource-implementation",
+        "resource-migration",
         "acceptance-testing"
       ]
     },

@@ -7,11 +7,11 @@
   "pass": true,
   "overallScore": 100,
   "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
-  "findings": { "caught": ["item-model", "write-only", "reuse-decoder"], "missed": [], "falsePositives": [] },
-  "severityChecks": { "matched": 3, "total": 3 },
+  "findings": { "caught": ["item-model", "write-only", "converted-package", "reuse-decoder"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 4, "total": 4 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: return &ItemModel{} from ModelObject with name and enabled tagged via tfschema. Return immediately on metadata.Decode(&model) failure. Use model.Name for the ID and pointer.To(model.Enabled) even for false. Read password_wo with pluginsdk.GetWriteOnly outside the state model, propagate errors and send only non-null input. Keep the binding flat and pass parent_id to its shared Create, which already decodes once and checks errors.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: return &ItemModel{} from ModelObject with name and enabled tagged via tfschema. Return immediately on metadata.Decode(&model) failure. Use model.Name for the ID and pointer.To(model.Enabled) even for false. Read password_wo with pluginsdk.GetWriteOnly outside the state model, propagate errors and send only non-null input. Move the binding and its tests to resources/example_binding/, replace its callback registration with example_binding.Resource{} in Resources() under the same Terraform name and pass parent_id to its shared Create, which already decodes once and checks errors.\nSkill used: aztf-resource-implementation"
 }

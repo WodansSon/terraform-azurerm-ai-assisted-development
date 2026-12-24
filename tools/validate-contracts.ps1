@@ -41,6 +41,22 @@ $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) 
 $ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
 $sectionUrlPattern = '^(?:[^:#?]*\.md)?#'
 $consumerRuleReferenceRequirements = @{
+    '.github/instructions/migration-presentation-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/skills/resource-migration/SKILL.md'
+            ruleIds = @('MIG-PRESENT-001', 'MIG-PRESENT-003', 'MIG-PRESENT-004', 'MIG-PRESENT-005', 'MIG-PRESENT-006')
+        }
+        [PSCustomObject]@{
+            path = '.github/skills/migration-presentation/SKILL.md'
+            ruleIds = @('MIG-PRESENT-001', 'MIG-PRESENT-002', 'MIG-PRESENT-003', 'MIG-PRESENT-004', 'MIG-PRESENT-005', 'MIG-PRESENT-006')
+        }
+    )
+    '.github/instructions/resource-migration-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/skills/resource-migration/SKILL.md'
+            ruleIds = @('MIG-WF-001', 'MIG-WF-002', 'MIG-WF-003', 'MIG-WF-004', 'MIG-WF-005')
+        }
+    )
     '.github/instructions/testing-compliance-contract.instructions.md' = @(
         foreach ($path in @(
             '.github/skills/aztf-acceptance-testing/SKILL.md'
@@ -130,6 +146,19 @@ $consumerRuleReferenceRequirements = @{
         }
     )
     '.github/instructions/implementation-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/instructions/resource-migration-compliance-contract.instructions.md'
+            ruleIds = @('IMPL-WF-002', 'IMPL-WF-002A', 'IMPL-WF-002D', 'IMPL-WF-002E')
+        }
+        foreach ($path in @(
+            '.github/instructions/resource-migration-compliance-contract.instructions.md'
+            '.github/skills/resource-migration/SKILL.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('IMPL-WF-006A', 'IMPL-SCHEMA-006B')
+            }
+        }
         foreach ($path in @(
             '.github/skills/aztf-resource-implementation/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
@@ -1335,6 +1364,41 @@ $guidanceErrors = @(
             }
         }
     }
+    $migrationEntry = '.github/skills/aztf-migrate/SKILL.md'
+    $migrationSkill = '.github/skills/resource-migration/SKILL.md'
+    $migrationRenderer = '.github/skills/migration-presentation/SKILL.md'
+    $migrationPresentation = '.github/instructions/migration-presentation-compliance-contract.instructions.md'
+    $migrationSchema = '.github/instructions/migration-presentation-input.schema.json'
+    foreach ($path in @(
+        '.github/instructions/resource-migration-compliance-contract.instructions.md'
+        '.github/instructions/resource-migration.instructions.md'
+        $migrationEntry
+        $migrationSkill
+        $migrationRenderer
+        $migrationPresentation
+        $migrationSchema
+    )) {
+        if ($payload -cnotcontains $path) {
+            "Missing resource migration dependency in manifest: $path"
+            continue
+        }
+        $content = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -Raw
+        if ($path -ceq $migrationSchema) {
+            $null = $content | ConvertFrom-Json
+            continue
+        }
+        $frontmatter = ($content -split '(?m)^---\r?$', 3)
+        $required = switch ($path) {
+            $migrationEntry { 'disable-model-invocation: true' }
+            $migrationSkill { 'user-invocable: false' }
+            $migrationRenderer { 'user-invocable: false' }
+            $migrationPresentation { "applyTo: `"$migrationSkill,$migrationRenderer`"" }
+            default { "applyTo: `"$migrationSkill`"" }
+        }
+        if ($frontmatter.Count -ne 3 -or $frontmatter[0] -ne '' -or ($frontmatter[1] -split '\r?\n') -cnotcontains $required) {
+            "${path}: Expected resource migration frontmatter: $required"
+        }
+    }
     $docsSchema = '.github/instructions/docs-review-presentation-input.schema.json'
     foreach ($path in @(
         '.github/instructions/docs-review-presentation-compliance-contract.instructions.md'
@@ -1352,12 +1416,13 @@ $guidanceErrors = @(
         $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
         foreach ($file in @($guidanceFiles) + $main) {
             $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
-            if ($path -in @('.github/instructions/review-presentation-compliance-contract.instructions.md',
+            if ($path -in @($migrationPresentation,
+                             '.github/instructions/review-presentation-compliance-contract.instructions.md',
                              '.github/instructions/docs-review-presentation-compliance-contract.instructions.md')) { continue }
             foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji) {
-                if ($path -match '^\.github/skills/aztf-code-review-(local|committed)-changes/SKILL\.md$' -and
+                if (($path -ceq $migrationEntry -or $path -match '^\.github/skills/aztf-code-review-(local|committed)-changes/SKILL\.md$') -and
                     $hit.Line -cmatch '^\s*- `\u2620\uFE0F Argh! .+ \u2620\uFE0F`$') { continue }
-                "${path}:$($hit.LineNumber): Use plain text outside review templates and pirate hard stops"
+                "${path}:$($hit.LineNumber): Use plain text outside review and migration templates and pirate hard stops"
             }
         }
     }
@@ -1367,15 +1432,27 @@ $guidanceErrors = @(
         foreach ($message in (Get-EofErrors -File $file -Lines $lines)) {
             "${path}: $message"
         }
-        if ($file.Directory.Name -in 'aztf-code-review-docs', 'docs-review-presentation' -and
-            -not ($lines -cmatch ('Read `{0}` to EOF' -f [regex]::Escape($docsSchema)))) {
-            "${path}: Must read $docsSchema to EOF"
+        $requiredSchema = switch ($path) {
+            '.github/skills/aztf-code-review-docs/SKILL.md' { $docsSchema }
+            '.github/skills/docs-review-presentation/SKILL.md' { $docsSchema }
+            $migrationSkill { $migrationSchema }
+            $migrationRenderer { $migrationSchema }
+        }
+        if ($requiredSchema -and -not ($lines -cmatch ('Read `{0}` to EOF' -f [regex]::Escape($requiredSchema)))) {
+            "${path}: Must read $requiredSchema to EOF"
         }
 
         $prerequisites = @(switch -Wildcard ($file.Directory.Name) {
             'aztf-code-review-*-changes' { $skills | Where-Object { $_.Directory.Name -like 'review-*' } }
             'aztf-code-review-docs' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/docs-review-presentation/SKILL.md') }
             'aztf-draft-pr-description' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/pr-description/SKILL.md') }
+            'aztf-migrate' {
+                Get-Item -LiteralPath (Join-Path $resolvedRootPath $migrationSkill)
+                Get-Item -LiteralPath (Join-Path $resolvedRootPath $migrationRenderer)
+            }
+            'resource-migration' {
+                $skills | Where-Object { $_.Directory.Name -in @('aztf-acceptance-testing', 'aztf-docs-writer', 'aztf-custom-poller-migration') }
+            }
         })
         if ($maintainerSkills -ccontains $path) { $prerequisites += $agents }
         if ($reconciliationSkills -ccontains $path) { $prerequisites += $reconciliation }

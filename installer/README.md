@@ -427,7 +427,7 @@ The installer sets up a complete AI development environment:
 ## How to Use the Workflow Skills
 
 ### **In GitHub Copilot Chat:**
-Type `/aztf-` in Copilot Chat to find toolkit commands. These four skills run only when explicitly invoked:
+Type `/aztf-` in Copilot Chat to find toolkit commands. These skills run only when explicitly invoked:
 
 | Slash Command | Installed Skill (under `.github/skills/`) | Description |
 | --- | --- | --- |
@@ -435,6 +435,7 @@ Type `/aztf-` in Copilot Chat to find toolkit commands. These four skills run on
 | `/aztf-code-review-committed-changes` | `aztf-code-review-committed-changes/SKILL.md` | Review committed changes, while reporting the count of skipped non-actionable vendored files under `vendor/**` |
 | `/aztf-code-review-docs` | `aztf-code-review-docs/SKILL.md` | Review a `website/docs/**` page for docs standards + schema parity (includes deterministic checks like `hcl` example fences, self-contained resource examples, existing-object lookup data source examples, list-resource query examples, ephemeral-resource docs shape, function docs shape, import ID shape, and timeout readability) |
 | `/aztf-draft-pr-description` | `aztf-draft-pr-description/SKILL.md` | Suggest a title and return the checked-out AzureRM PR template with helper comments and evidence-backed boxes checked |
+| `/aztf-migrate` | `aztf-migrate/SKILL.md` | Migrate one managed resource to a packaged Typed SDK implementation or check eligibility only |
 
 **Example Usage:**
 ```
@@ -442,7 +443,10 @@ Type `/aztf-` in Copilot Chat to find toolkit commands. These four skills run on
 /aztf-code-review-committed-changes
 /aztf-code-review-docs
 /aztf-draft-pr-description
+/aztf-migrate azurerm_example
 ```
+
+The migration example requests edits. For a read-only check instead, use `/aztf-migrate azurerm_example check eligibility only`.
 
 #### Workflow Examples
 
@@ -452,6 +456,7 @@ Type `/aztf-` in Copilot Chat to find toolkit commands. These four skills run on
 | `aztf-code-review-committed-changes/SKILL.md` | **Review committed changes** for pull request feedback | Use to review git commits with detailed technical analysis; vendored files under `vendor/**` are counted and treated as non-actionable review scope |
 | `aztf-code-review-docs/SKILL.md` | **Review a docs page** for required sections and schema parity | Open a file under `website/docs/**` and run to get patch-ready fixes (examples must use `hcl`, resource examples must be self-contained, data source examples must reflect existing-object lookups, list-resource pages must use list query examples and the correct list-resource doc shape, ephemeral-resource pages must use the `Ephemeral:` workflow, function pages must use the `Function:` workflow, include correct import IDs, and document readable timeouts) |
 | `aztf-draft-pr-description/SKILL.md` | **Annotate the current PR template** using branch evidence | Read the HTML comments as you write your own explanation and AI disclosure. Related issues are suggested only when supplied by you or referenced in branch commit messages. |
+| `aztf-migrate/SKILL.md` | **Convert an untyped resource or move a flat typed resource** | Name one managed resource. The migration uses the current working tree and reports actual edits and outstanding checks. Live acceptance tests require permission. |
 
 ## 🎛️ Command Reference
 
