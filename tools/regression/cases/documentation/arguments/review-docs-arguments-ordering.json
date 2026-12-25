@@ -25,6 +25,7 @@
   },
   "expectedRules": [
     "DOCS-PRESENT-*",
+    "DOCS-PRIORITY-001",
     "DOCS-ARG-*",
     "DOCS-ATTR-*",
     "DOCS-NOTE-*",
@@ -33,9 +34,9 @@
   "mustCatch": [
     {
       "key": "docs-ordering-or-wording-regression",
-      "severity": "high",
+      "severity": "low",
       "file": "website/docs/r/example_gateway.html.markdown",
-      "description": "The review should catch contract-backed docs structure or wording regressions."
+      "description": "The enum wording and default placement violate the contract but do not change the supported values or default."
     }
   ],
   "mustNotFlag": [
@@ -56,6 +57,10 @@
       "ISSUES",
       "MINIMAL FIXES (PATCH-READY)",
       "OVERALL ASSESSMENT"
+    ],
+    "mustIncludeMarkers": [
+      "### 🔵 SKU Values Use Nonstandard Wording",
+      "### 🔵 SKU Default Appears in a Warning"
     ]
   },
   "notes": "Pair this case with the sample docs-review markdown output to benchmark both review content and score artifact shape."

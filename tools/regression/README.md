@@ -44,7 +44,11 @@ Use `-Case` for a globally unique ID or `-Group` for a folder relative to `cases
 .\regression.ps1 -Example -Case draft-pr-description-schema-output-contract -ShowFixture -ShowReview
 ```
 
-`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `resource-migration`, `acceptance-testing`, `docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes` and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
+`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `resource-migration`, `acceptance-testing`, `docs-writer`, `function-docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes` and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
+
+Use `function-docs-writer` for function pages and standalone examples. A call on another website page stays under `docs-writer`. For edits across both families, use the first writer as the task and list both markers in first-use order after one preflight line. See the [mixed-page case](cases/documentation/functions/skill-docs-writer-mixed-pages.json).
+
+For `code-review-docs` samples, pin each priority-sensitive Issue in `mustIncludeMarkers` with its complete `###` heading, including the priority icon and title. The validator checks these lines in the Issues section of the stored report, independently of `mustCatch` order and adjudicated scores. See the [function audit](cases/documentation/functions/review-docs-function-shape.json). These are sample checks, not required titles for live reviews.
 
 For `/aztf-migrate`, start with `-Task resource-migration`. Refine the scaffold with the exact workflow and presentation rules exercised. List the expected footer lines in `mustIncludeMarkers` in execution order. For the exact pirate no-op, replace the default markers with the no-op message instead. The [partial report](cases/migration/presentation/migration-partial-report.review.md) and its [input](cases/migration/presentation/shared.fixture.md) are synthetic examples, not a live run.
 

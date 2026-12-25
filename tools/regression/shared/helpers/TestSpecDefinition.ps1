@@ -11,6 +11,7 @@ function Get-RegressionTestDefinition {
                 "code-review-docs",
                 "draft-pr-description",
                 "docs-writer",
+                "function-docs-writer",
                 "resource-implementation",
                 "resource-migration",
                 "acceptance-testing"

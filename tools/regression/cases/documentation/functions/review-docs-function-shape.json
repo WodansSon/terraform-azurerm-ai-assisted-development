@@ -24,11 +24,14 @@
   },
   "expectedRules": [
     "DOCS-PRESENT-*",
-    "DOCS-EVID-003",
-    "DOCS-FM-010",
-    "DOCS-STRUCT-*",
-    "DOCS-EX-025",
-    "DOCS-ARG-013"
+    "DOCS-PRIORITY-001",
+    "DOCS-FMT-003",
+    "DOCS-EX-001",
+    "DOCS-FUNC-001",
+    "DOCS-FUNC-002",
+    "DOCS-FUNC-006",
+    "DOCS-FUNC-004",
+    "DOCS-FUNC-005"
   ],
   "mustCatch": [
     {
@@ -43,6 +46,16 @@
       "description": "Qualify the call on the page without replacing its valid argument or changing the correct .tf example."
     },
     {
+      "key": "missing-member",
+      "severity": "high",
+      "description": "The qualified call succeeds, but the parsed_name output selects a nonexistent member. Select name, not label."
+    },
+    {
+      "key": "configuration-fence",
+      "severity": "low",
+      "description": "Report the configuration fence once and change terraform to hcl as toolkit policy, not a published function standard."
+    },
+    {
       "key": "wrong-function-result",
       "severity": "high",
       "description": "The string signature omits the actual object return and its name and labels attributes."
@@ -51,7 +64,7 @@
   "mustNotFlag": [
     {
       "key": "current-format",
-      "description": "No complaint about manual maintenance, different valid arguments, terraform fences, the missing runtime note, empty subcategory, or legacy Go filename."
+      "description": "No complaint about manual maintenance, different valid arguments, the text signature fence, the missing runtime note, empty subcategory, or legacy Go filename."
     },
     {
       "key": "provider-block-prohibited",
@@ -72,10 +85,18 @@
       "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [
+      "### 🔴 Titles Misidentify the Function",
+      "### 🔴 Example Omits the Provider Qualifier",
+      "### 🔴 Signature Hides the Object Result",
+      "### 🔴 Output Selects a Missing Result Attribute",
+      "### 🔵 Configuration Fence Uses the Wrong Label",
       "Function: example_parse_resource_id",
-      "DOCS-FM-010",
-      "DOCS-EX-025",
-      "DOCS-ARG-013",
+      "DOCS-EX-001",
+      "hcl",
+      "DOCS-FUNC-002",
+      "DOCS-FUNC-006",
+      "DOCS-FUNC-004",
+      "DOCS-FUNC-005",
       "example_parse_resource_id(id string) object",
       "Map of Strings",
       "provider::azurerm::example_parse_resource_id"

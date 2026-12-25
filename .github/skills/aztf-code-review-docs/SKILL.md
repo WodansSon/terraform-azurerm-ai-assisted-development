@@ -10,7 +10,7 @@ disable-model-invocation: true
 Read this skill to EOF and verify `AZTF-CODE-REVIEW-DOCS-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Audit-only mode
-This skill is **audit-only**. Do not modify files. Do not propose or apply patches unless the user explicitly asks for fixes.
+This skill is **audit-only**. Describe fixes without drafting a patch or modifying files. The conditional closing question in `DOCS-PRESENT-004` is part of the report. Applying fixes requires a separate, explicit user request.
 
 ## Renderer artifact
 Some chat UIs may display a leading `-` before the skill instructions. Treat that as a rendering artifact and **do not** comment on it. Proceed with the audit.
@@ -28,12 +28,14 @@ Exact failure output (mandatory):
 
 Audit the **currently-open** documentation page under `website/docs/**` for:
 - AzureRM documentation standards, and
-- parity with the Terraform schema under `internal/**`.
+- parity with the registered implementation under `internal/**`.
 
 When reviewing documentation standards, treat the **canonical sources + precedence** as defined by:
-- `.github/instructions/documentation-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)")
+- `.github/instructions/documentation-shared-compliance-contract.instructions.md` for common checks
+- `.github/instructions/documentation-compliance-contract.instructions.md` for schema-backed objects and upgrade entries
+- `.github/instructions/function-documentation-compliance-contract.instructions.md` for functions
 
-Do not treat `.github/skills/docs-writer/SKILL.md` as a canonical rules source.
+Use the contracts directly. Do not invoke either documentation writer for an audit or treat its procedure as a rules source.
 
 This audit is **optional** and **user-invoked** (no CI enforcement).
 
@@ -53,7 +55,7 @@ No-snippets determinism guardrail (mandatory):
 - Not emitting snippets must NOT reduce correctness.
 - Derive fixes from the applicable evidence under `DOCS-EVID-001` and include enough literal detail in each `Fix N` to apply deterministically (exact argument names, exact ordering lists, exact enum values, and exact example `name` strings when constrained).
 - The text of `Fix N` is a user-facing instruction summary; do not treat it as the source of truth for the actual patch.
-- Use the documentation contract's evidence hierarchy and `DOCS-EVID-002` for behavioral claims.
+- Apply `DOCS-EVID-001` to each claim. Use `DOCS-EVID-002` for schema-backed behavior and `DOCS-FUNC-001` for function calls and results.
 - External/web sources must NEVER be used to infer provider validation rules, required arguments, import ID shapes, or example values.
 - External/web sources must NEVER be used as templates for Terraform example configuration blocks.
 - Azure docs may be used only for service semantics in prose/notes, as a last resort.
@@ -86,18 +88,20 @@ Rules (mandatory):
 
 ### 0) Load canonical standards
 
-- If `contributing/topics/reference-documentation-standards.md` exists in the current workspace, read it and apply it within its stated resource and data source scope.
-- Read each selected companion to EOF and verify its final marker. For this audit, `.github/instructions/documentation-guidelines.instructions.md` is required (`DOCUMENTATION-GUIDELINES-EOF`).
-- If the skill or guide is incomplete, hard-stop with exactly: `Cannot run aztf-code-review-docs: skill or documentation guide not fully loaded.`
-- Read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF` on the last non-empty line before applying it.
+- Read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+  - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: shared docs compliance contract not fully loaded. Load .github/instructions/documentation-shared-compliance-contract.instructions.md to EOF and run /aztf-code-review-docs again.`
+- Select guidance under the shared contract using the active path and examples. Load both families for mixed content. Skip checks for unselected families throughout the audit. Return to this step if supporting evidence brings another family into scope.
+- If function guidance applies, read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verify `FUNCTION-DOCUMENTATION-CONTRACT-EOF`. Select `.github/instructions/function-documentation-guidelines.instructions.md` (`FUNCTION-DOCUMENTATION-GUIDELINES-EOF`).
+  - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: function docs compliance contract not fully loaded. Load .github/instructions/function-documentation-compliance-contract.instructions.md to EOF and run /aztf-code-review-docs again.`
+- If resource or upgrade guidance applies, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`. Select `.github/instructions/documentation-guidelines.instructions.md` (`DOCUMENTATION-GUIDELINES-EOF`).
+  - For resources and data sources, read `contributing/topics/reference-documentation-standards.md` when present and apply it within its published scope.
   - Hard-stop: if you cannot load the contract file to EOF (for example due to partial context), do not proceed with the audit.
   - In that case, exact failure output (mandatory):
     - Output exactly this one line and nothing else:
       - `Cannot run aztf-code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and run /aztf-code-review-docs again.`
-  - Output rule (mandatory): do not narrate this step.
-    - Do not say the contract is long.
-    - Do not say you are continuing to read it.
-    - Either complete the audit normally, or hard-stop with the exact failure text above.
+- Read each selected companion to EOF and verify its final marker. Always include `.github/instructions/documentation-shared-guidelines.instructions.md` (`DOCUMENTATION-SHARED-GUIDELINES-EOF`).
+- If the skill or any selected guide is incomplete, hard-stop with exactly: `Cannot run aztf-code-review-docs: skill or documentation guide not fully loaded.`
+- Do not narrate preflight. Complete the audit or hard-stop with the applicable exact failure text.
 
 - Read `.github/instructions/docs-review-presentation-compliance-contract.instructions.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
 - Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF.
@@ -119,18 +123,18 @@ Also record the **doc type** from the path:
 - `website/docs/ephemeral-resources/**` => **Ephemeral Resource** documentation rules
 - `website/docs/functions/**` => **Function** documentation rules
 
-### 2) Locate the schema in `internal/**`
+### 2) Locate the implementation in `internal/**`
 - Search under `internal/**` for the Terraform name (e.g. `azurerm_<name>`).
-- Open the relevant registration/implementation files until you find the Terraform schema definition.
+- For schema-backed objects, follow registration to the effective Terraform schema.
 - For list-resource docs, follow the service's list registration to the implementation and its base resource. Verify the list query config schema there rather than assuming a service-root filename.
 - For ephemeral-resource docs, follow the service's `EphemeralResources()` entry through its factory to the implementing receiver, including receivers in resource subpackages. Locate its `Schema` and `Open` methods.
-- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under `DOCS-EVID-003`. Locate the receiver and tests independently of the filename. Identify the revision's page format and any existing Terraform examples.
-- Record the schema file path(s) used.
+- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under `DOCS-FUNC-001`. Locate the receiver and tests independently of the filename. Identify the revision's page format and any existing Terraform examples.
+- Record the implementation paths used.
 
-If you cannot find the schema, say so explicitly and continue with a docs-only standards review.
+If implementation evidence is missing, disclose the gap under `DOCS-EVID-001` and continue the checks supported by the page.
 
-### 3) Extract schema facts (from the schema definition)
-From the schema, extract:
+### 3) Extract implementation facts
+For schema-backed objects, extract:
 - required arguments
 - optional arguments
 - computed attributes
@@ -146,11 +150,11 @@ Ephemeral-resource specialization (mandatory):
 - For ephemeral-resource docs, validate the `ephemeral "azurerm_<name>" ...` examples against the ephemeral resource schema and any implementation-backed behavior proven by `Open(...)`.
 
 Function specialization (mandatory):
-- Check the [function page and examples][docs-functions] statically. Check the title and introduction under `DOCS-FM-010` and `DOCS-STRUCT-008`. Compare the signature, numbered arguments, and object attributes with `Definition` under `DOCS-ARG-013`, not resource ordering rules.
-- Under `DOCS-EX-025`, check the page examples and any existing `.tf` examples independently against the registered call and `Run`. Direct fixes to the inaccurate content, not a generator.
+- Check the [function page and examples][docs-functions] statically. Compare frontmatter and introduction with the applicable function descriptions under `DOCS-FUNC-002` and `DOCS-FUNC-003`. Do not infer a new function from a new page. Compare the signature, numbered arguments, and object attributes with `Definition` under `DOCS-FUNC-005`, not resource ordering rules.
+- Under `DOCS-FUNC-004`, check the page examples and any existing `.tf` examples independently against the registered call and `Run`. Direct fixes to the inaccurate content, not a generator.
 
 **Mandatory: validate every example input (not just `name`)**
-- Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under `DOCS-EX-004`, `DOCS-EX-017`, and `DOCS-EX-021`, not against provider schema keys.
+- Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under `DOCS-EX-004` and `DOCS-EX-017`, not against provider schema keys. Apply `DOCS-EX-021` to resource page references.
 - Mandatory scope expansion (prevents skipped auxiliary blocks):
   - This validation applies to **every** Terraform `resource`, `data`, and `ephemeral` block that appears in any `Example*` section, not only the primary object being documented.
   - For each such block type (for example `azurerm_resource_group`, `azurerm_dns_zone`, or `azurerm_key_vault_secret` in an `ephemeral` block), you MUST locate its schema under `internal/**` and validate the example-used fields against that schema/implementation evidence.
@@ -160,7 +164,7 @@ Function specialization (mandatory):
   - Diff-time / CustomizeDiff constraints and any helper validation functions
 - Use that evidence to verify the example values are valid and pasteable.
 
-**Mandatory: distinguish name validity from style**
+**Mandatory for schema-backed objects: distinguish name validity from style**
 - Check literals against each field's validator first (`DOCS-EX-016`). Use `DOCS-EX-007` for style-only Observations, not numbered fixes. Check block labels separately under `DOCS-EX-013`.
 - Derive any proposed names, including scaffolding, under `DOCS-EX-015`. Verify the replacement against that field's constraints and the example's references. If uncertain, apply `DOCS-EVID-001` instead of guessing.
 
@@ -176,7 +180,7 @@ In addition to the schema snapshot above, extract and report (use `none` only fo
 - For a verified transition on this object, check `DOCS-DEPR-003` and `DOCS-DEPR-004` against the target guide. Report a proven missing or incorrect companion entry separately from page defects with the exact section, heading, and correction. Limit this check to the active object's transitions; do not infer PR scope or apply reference-page checks to the guide. Disclose unavailable evidence under `DOCS-EVID-001`.
 - **Cross-field constraints**: from schema (`ConflictsWith`, `ExactlyOneOf`, `AtLeastOneOf`, `RequiredWith*`, etc.).
 - **Diff-time constraints**: follow the `CustomizeDiff` call chain to the actual condition logic.
-- **Implicit behavior constraints**: apply [Tracing public behavior][docs-behavior] under `DOCS-EVID-002`. Check block presence, removal, and returned values where the page relies on them.
+- **Implicit behavior constraints**: for schema-backed claims, apply [Tracing public behavior][docs-behavior] under `DOCS-EVID-002`. Check block presence, removal, and returned values where the page relies on them.
 
 Evidence requirements:
 - Always cite `internal/**` file path + function/helper name for any diff-time/implicit behavior claim.
@@ -190,7 +194,7 @@ Doc requirements (contract-driven):
 - If evidence cannot be proven, do not guess; record an Observation per `DOCS-EVID-001`.
 
 ### 4) Audit the documentation (contract-driven)
-Audit the active docs page against `.github/instructions/documentation-compliance-contract.instructions.md`.
+Audit the active page against the applicable rules from the contracts selected in Step 0.
 
 Full-coverage rule (mandatory; handles large docs without user guidance):
 - You MUST audit the entire page end-to-end.
@@ -201,13 +205,15 @@ Full-coverage rule (mandatory; handles large docs without user guidance):
 
 Internal multi-pass audit (mandatory):
 - **Index pass (internal only)**: build a mental index of major headings and block subsections.
-- **Structure pass**: enforce `DOCS-FM-*` and `DOCS-STRUCT-*` (frontmatter, required sections, section order).
+- **Structure pass**: apply shared frontmatter checks to every page. Check resource and data source pages, including list and ephemeral resources, under `DOCS-FM-*` and `DOCS-STRUCT-*`.
+    - For function pages, check frontmatter and introduction under `DOCS-FUNC-002` and `DOCS-FUNC-003`, then the heading, required sections, and order under `DOCS-FUNC-006`.
     - Mandatory exact-intro checks (contract-driven; prevents tiny drift):
     - Under `## Attributes Reference` for resource and data source docs, the intro line MUST be exactly: `In addition to the Arguments listed above - the following Attributes are exported:` (hyphen form, not a comma).
       - Under `## Argument Reference` for list-resource docs, the intro line MUST be exactly: `This list resource supports the following arguments:`.
     - Under `## Attributes Reference` for ephemeral-resource docs, the intro line MUST be exactly: `The following attributes are exported:`.
 - **Arguments/Attributes pass**:
-    - Compare literal keys, defaults and removal claims, input units and choices, and write-only labels and triggers under `DOCS-ARG-001`, `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Check conditional replacement under `DOCS-ARG-003`.
+    - On function pages, apply `DOCS-FUNC-005` to parameters, results, and any replacement wording on the page. Skip schema field and ID ordering checks. Check supporting blocks separately in the examples pass.
+    - On schema-backed pages, compare literal keys, defaults and removal claims, input units and choices, and write-only labels and triggers under `DOCS-ARG-001`, `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Check replacement wording under `DOCS-ARG-006` and managed resource transitions under `DOCS-ARG-003`.
     - Derive the expected top-level sequence under `DOCS-ARG-002` and `DOCS-ARG-010` from the object's ID inputs. Check top-level exports separately under `DOCS-ATTR-001`. Give the exact corrected order for each proven mismatch.
     - Block shape + subsection placement/order (`DOCS-SHAPE-001/002/003/004/005`)
     - Nested field ordering inside each block subsection (`DOCS-SHAPE-006`, `DOCS-ATTR-005`)
@@ -218,10 +224,10 @@ Internal multi-pass audit (mandatory):
     - Ephemeral-resource rule (mandatory): in ephemeral-resource docs, if an argument or attribute bullet contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the field is.
     - Function rule (mandatory): in function docs, if an argument item contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the parameter is.
     - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per `DOCS-NOTE-003`.
-- **Examples pass**: enforce `DOCS-EX-*` for the page type, including fences, required dependencies, valid values, and secrets.
+- **Examples pass**: check Markdown fences under `DOCS-FMT-003`, `DOCS-EX-001`, and `DOCS-EX-002`. Apply the relevant `DOCS-EX-*` checks for dependencies, valid values, and secrets.
     - For [resources][docs-resource-example], trace the basic setup and all referenced declarations under `DOCS-EX-003` and `DOCS-EX-020`.
     - For [data sources][docs-lookup-example], check the lookup and its result independently under `DOCS-EX-022`. Trace the output expression to the documented instance. A missing result fails `Examples` even without schema evidence. Give one fix naming the instance and a verified result when available; disclose unresolved field selection under `DOCS-EVID-001`.
-    - For List, ephemeral, and function pages, apply `DOCS-EX-023` through `DOCS-EX-025` respectively.
+    - For List, ephemeral, and function pages, apply `DOCS-EX-023`, `DOCS-EX-024`, and `DOCS-FUNC-004`, respectively.
 - **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`. Check prose and enum lists throughout the page under `DOCS-WORD-005`, including in a standards-only audit.
 
 If you cannot confidently verify a section due to missing workspace evidence, do not guess; record an Observation and cite `DOCS-EVID-001`.
@@ -234,13 +240,13 @@ Output rules (keep compact; no snippets):
 ### 5) Validate and freeze the audit
 
 - Draft the structured payload internally under `DOCS-PRESENT-001`. Supply the schema snapshot and each standards check with Pass/Fail and specific details where applicable. Distinguish inapplicable checks and unavailable evidence from passes.
-- Apply the [import evidence procedure][docs-import] to managed resources. Check timeout readability under `DOCS-TIMEOUT-001`, link locales under `DOCS-LINK-001`, and example invariants including `DOCS-EX-004` and `DOCS-EX-018` through `DOCS-EX-025` where applicable.
-- Prepare each Issue and its numbered fix under `DOCS-PRESENT-003`, including the priority, location, exact supporting compliance rule IDs, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
-- In a separate internal validation pass, verify the schema, evidence, rule mappings, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
-- Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return only its rendered review. A patch handoff does not authorize edits.
+- Apply the [import evidence procedure][docs-import] to managed resources. Check timeout readability under `DOCS-TIMEOUT-001`, link locales under `DOCS-LINK-001`, and example invariants including `DOCS-EX-004`, `DOCS-EX-018` through `DOCS-EX-024`, and `DOCS-FUNC-004` where applicable.
+- Assign each proven Issue its priority under `DOCS-PRIORITY-001`. Prepare the Issue and numbered fix under `DOCS-PRESENT-003` with the location, exact rule IDs violated, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
+- In a separate internal validation pass, verify the schema, evidence, rule mappings, priority against each stated impact, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
+- Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return its complete review verbatim through the last line of the selected `DOCS-PRESENT-004` ending.
 
 [docs-behavior]: ../../instructions/documentation-guidelines.instructions.md#docs-behavior
-[docs-functions]: ../../instructions/documentation-guidelines.instructions.md#docs-functions
+[docs-functions]: ../../instructions/function-documentation-guidelines.instructions.md#docs-functions
 [docs-import]: ../../instructions/documentation-guidelines.instructions.md#docs-import
 [docs-lookup-example]: ../../instructions/documentation-guidelines.instructions.md#docs-lookup-example
 [docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example

@@ -18,14 +18,16 @@
     "caught": [
       "function-doc-type-regression",
       "wrong-function-call",
+      "missing-member",
+      "configuration-fence",
       "wrong-function-result"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 3,
-    "total": 3
+    "matched": 5,
+    "total": 5
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,

@@ -234,7 +234,7 @@ Manages a CDN Front Door Profile.
 
 ## Example Usage
 
-```terraform
+```hcl
 resource "azurerm_cdn_frontdoor_profile" "example" {
   name                = "example-profile"
   resource_group_name = azurerm_resource_group.example.name
@@ -313,7 +313,7 @@ You: Update the existing resource page to document the new argument and include 
 > [!TIP]
 > **Dry run / scaffolding:** if you want a scaffolded baseline (for example when creating a brand-new docs page or when explicitly doing a dry-run scaffold), tell Copilot to **scaffold into scratch** and it will use `-website-path website_scaffold_tmp`.
 >
-> When updating an existing docs page, `docs-writer` should edit the existing file in place by default (no scaffolding) unless you explicitly ask for scaffolding.
+> For managed resource and data source pages, `docs-writer` edits existing files in place unless you explicitly ask for a scaffold.
 >
 > Expected outputs:
 > - Resources: `website_scaffold_tmp/docs/r/<name>.html.markdown`
@@ -322,6 +322,14 @@ You: Update the existing resource page to document the new argument and include 
 > Diff tip:
 > - `git diff --no-index website_scaffold_tmp/docs/r/<name>.html.markdown website/docs/r/<name>.html.markdown`
 > - `git diff --no-index website_scaffold_tmp/docs/d/<name>.html.markdown website/docs/d/<name>.html.markdown`
+
+**Function documentation**:
+
+```text
+You: Fix the result in the standalone function example. Check the page too, but do not edit it.
+```
+
+`function-docs-writer` checks both examples independently and edits only the requested file. A valid page and standalone example may use different inputs. A function call on a resource page stays with `docs-writer`, which checks the call and the receiving argument.
 
 **Resource implementation**:
 ```

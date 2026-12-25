@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: one Issue under DOCS-ARG-013. The changed example_item definition in legacy.go adds labels (Map of Strings) but the Return Type at the reviewed head lists only name. Manually update the page to include both. Not ready to merge."
+  "notes": "Synthetic expectation: one Issue under DOCS-FUNC-005. The changed example_item definition in legacy.go adds labels (Map of Strings) but the Return Type at the reviewed head lists only name. Manually update the page to include both. Not ready to merge."
 }

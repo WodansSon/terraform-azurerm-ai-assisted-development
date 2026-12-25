@@ -14,6 +14,7 @@ Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF. R
 
 - Accept only the auditor's frozen payload under `DOCS-PRESENT-001`. If a read, marker or validation fails, stop and signal failure to the auditor without emitting any review text.
 - Expand the template under `DOCS-PRESENT-002`. Preserve the supplied order when rendering each Issue and its corresponding fix under `DOCS-PRESENT-003`.
-- Check the complete body against `DOCS-PRESENT-004` before emitting it once. Do not collect evidence, change findings, infer a verdict, apply edits or append a skill footer.
+- Assemble all nine sections before returning any text. Expand the ending from the frozen Issue count under `DOCS-PRESENT-004`. Check the final line, spacing and question count against that branch. If the ending is incomplete, correct it before returning the report, not in a follow-up message.
+- Return the complete report once to the auditor. Do not collect evidence, change findings, infer a verdict, apply edits or append a skill footer.
 
 <!-- DOCS-REVIEW-PRESENTATION-SKILL-EOF -->

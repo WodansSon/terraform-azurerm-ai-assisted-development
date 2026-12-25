@@ -228,6 +228,7 @@ function Get-RegressionSuite {
 
     $skillCoverageTargets = @(
         [pscustomobject]@{ name = 'docs-writer'; matchMode = 'task'; matchValue = 'docs-writer'; section = 'direct' },
+        [pscustomobject]@{ name = 'function-docs-writer'; matchMode = 'task'; matchValue = 'function-docs-writer'; section = 'direct' },
         [pscustomobject]@{ name = 'resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
         [pscustomobject]@{ name = 'acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
         [pscustomobject]@{ name = 'aztf-migrate'; matchMode = 'task'; matchValue = 'resource-migration'; section = 'direct' },

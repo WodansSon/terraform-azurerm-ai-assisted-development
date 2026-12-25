@@ -34,6 +34,7 @@
 │  │  │   │  │  │   ├── acceptance-testing/SKILL.md        │  │  │ │
 │  │  │   │  │  │   ├── custom-poller-migration/           │  │  │ │
 │  │  │   │  │  │   ├── docs-writer/SKILL.md               │  │  │ │
+│  │  │   │  │  │   ├── function-docs-writer/SKILL.md      │  │  │ │
 │  │  │   │  │  │   ├── docs-review-presentation/SKILL.md  │  │  │ │
 │  │  │   │  │  │   ├── migration-presentation/SKILL.md    │  │  │ │
 │  │  │   │  │  │   ├── pr-description/SKILL.md            │  │  │ │
@@ -131,14 +132,18 @@
 │  │   ├── review-linter-compliance-contract.instructions.md       │
 │  │   ├── implementation-compliance-contract.instructions.md      │
 │  │   ├── documentation-compliance-contract.instructions.md       │
+│  │   ├── documentation-shared-compliance-contract.instr...       │
+│  │   ├── documentation-shared-guidelines.instructions.md         │
+│  │   ├── function-documentation-compliance-contract.instr...     │
+│  │   ├── function-documentation-guidelines.instructions.md       │
 │  │   ├── docs-review-presentation-compliance-contract.instr...   │
 │  │   ├── docs-review-presentation-input.schema.json              │
 │  │   ├── migration-presentation-compliance-contract.instr...     │
 │  │   ├── migration-presentation-input.schema.json                │
 │  │   ├── pr-description-compliance-contract.instructions.md      │
 │  │   ├── pr-description-draft.schema.json                        │
-│  │   ├── resource-migration-compliance-contract.instructions.md   │
-│  │   ├── resource-migration.instructions.md                       │
+│  │   ├── resource-migration-compliance-contract.instructions.md  │
+│  │   ├── resource-migration.instructions.md                      │
 │  │   ├── review-advocate-compliance-contract.instructions.md     │
 │  │   ├── review-moderator-compliance-contract.instructions.md    │
 │  │   ├── review-presentation-compliance-contract.instructions.md │
@@ -156,6 +161,7 @@
 │  │   ├── acceptance-testing/SKILL.md                             │
 │  │   ├── custom-poller-migration/SKILL.md                        │
 │  │   ├── docs-writer/SKILL.md                                    │
+│  │   ├── function-docs-writer/SKILL.md                           │
 │  │   ├── docs-review-presentation/SKILL.md                       │
 │  │   ├── migration-presentation/SKILL.md                         │
 │  │   ├── pr-description/SKILL.md                                 │
@@ -296,6 +302,7 @@ skills/*/SKILL.md (Slash commands and automatically routed skills)
 │   ├── acceptance-testing
 │   ├── custom-poller-migration
 │   ├── docs-writer
+│   ├── function-docs-writer
 │   ├── resource-implementation
 │   ├── migration-presentation (internal)
 │   ├── resource-migration (internal)
@@ -356,6 +363,10 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── docs-review-presentation-compliance-contract.instructions.md
 │   │   ├── docs-review-presentation-input.schema.json
 │   │   ├── documentation-guidelines.instructions.md
+│   │   ├── documentation-shared-compliance-contract.instructions.md
+│   │   ├── documentation-shared-guidelines.instructions.md
+│   │   ├── function-documentation-compliance-contract.instructions.md
+│   │   ├── function-documentation-guidelines.instructions.md
 │   │   ├── error-patterns.instructions.md
 │   │   ├── implementation-compliance-contract.instructions.md
 │   │   ├── implementation-guide.instructions.md
@@ -395,6 +406,7 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── aztf-maintainer-changelog/SKILL.md
 │   │   ├── custom-poller-migration/SKILL.md
 │   │   ├── docs-writer/SKILL.md
+│   │   ├── function-docs-writer/SKILL.md
 │   │   ├── docs-review-presentation/SKILL.md
 │   │   ├── migration-presentation/SKILL.md
 │   │   ├── resource-implementation/SKILL.md
@@ -528,9 +540,11 @@ The three review commands, `/aztf-draft-pr-description` and `/aztf-migrate` are 
 For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../.github/instructions/migration-presentation-compliance-contract.instructions.md) without running a review or changing the assessment.
 
 Docs components (quick links):
-- Contract: `.github/instructions/documentation-compliance-contract.instructions.md`
+- [Shared contract](../.github/instructions/documentation-shared-compliance-contract.instructions.md) and [shared examples](../.github/instructions/documentation-shared-guidelines.instructions.md)
+- [Resource and upgrade contract](../.github/instructions/documentation-compliance-contract.instructions.md) and [companion guide](../.github/instructions/documentation-guidelines.instructions.md)
+- [Function contract](../.github/instructions/function-documentation-compliance-contract.instructions.md) and [function examples](../.github/instructions/function-documentation-guidelines.instructions.md)
 - Auditor skill: `.github/skills/aztf-code-review-docs/SKILL.md`
-- Writer skill: `.github/skills/docs-writer/SKILL.md`
+- [Documentation router](../.github/instructions/ai-skill-routing-docs.instructions.md), [website writer](../.github/skills/docs-writer/SKILL.md) and [function writer](../.github/skills/function-docs-writer/SKILL.md)
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
 
 - `/aztf-code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
@@ -547,17 +561,21 @@ Docs components (quick links):
 
 This repository intentionally separates docs *rules* from docs *workflows*:
 
-- **Contract (rules)**: `.github/instructions/documentation-compliance-contract.instructions.md`
-  - Single source of truth for docs compliance rules (`DOCS-*` IDs), precedence, and evidence guardrails.
+- **Contracts (rules)**: Every `DOCS-*` rule has one owner. Writers and review entry points load shared guidance, then select the applicable contract and companion by content.
+  - The shared contract covers evidence, prose, Markdown, and Terraform examples. Markdown rules do not apply to standalone Terraform files.
+  - The resource contract covers managed resources, data sources, list resources, ephemeral resources, and versioned upgrade entries. Upgrade guides are not reference pages.
+  - The function contract covers function pages, standalone examples, and the public call and result.
+  - Mixed examples need both families. For example, verify a function call against its definition and the receiving resource argument against its schema. Only the documented object determines the page structure.
 - **Skill (auditor)**: `.github/skills/aztf-code-review-docs/SKILL.md`
   - Audit-only validation of the currently-open `website/docs/**` page.
   - Does not run repo tooling; derives findings from static workspace evidence.
   - Freezes the verdict, evidence and fixes against `.github/instructions/docs-review-presentation-input.schema.json`.
 - **Skill (renderer)**: `.github/skills/docs-review-presentation/SKILL.md`
   - Renders that frozen audit using `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`. No separate user command is needed.
-- **Skill (writer)**: `.github/skills/docs-writer/SKILL.md`
-  - Applies the contract to write/update docs.
-  - Uses docs scaffolding only for brand-new docs pages (or when explicitly requested as a scaffold/dry-run baseline).
+- **Writers**: One router selects the writer by edit target, not by the contents of an example.
+  - `function-docs-writer` edits function pages and standalone Terraform examples manually, including handoffs from `resource-implementation`.
+  - `docs-writer` edits all other website pages, including upgrade guides. Only managed resource and data source pages support scaffolding.
+  - For edits spanning both families, complete both preflights before editing and report the writers once each in first-use order in one footer. Checking supporting evidence alone does not invoke the other writer.
 
 ## Design Principles
 

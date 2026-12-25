@@ -49,7 +49,7 @@
 - 🔍 **Evidence**: `website/docs/6.0-upgrade-guide.html.markdown` — Only the resource entry covers `legacy_code`. The data source schema drops that output in 6.0 too. (`DOCS-DEPR-003`, `DOCS-DEPR-004`)
 - 🔧 **Suggested Change**: Add the removal to the existing data source entry. (Fix 1)
 
-### 🟡 Reversed Parent Inputs
+### 🔵 Reversed Parent Inputs
 - ⚠️ **Impact**: The lookup lists parent inputs in the opposite order from the ID path.
 - 🔍 **Evidence**: Arguments Reference — `data_source.go` builds `resourceGroups/{resource_group_name}/parents/{parent_name}/workers/{name}` in Read, but the page puts `parent_name` before `resource_group_name` after the leaf. (`DOCS-ARG-002`, `DOCS-ARG-010`)
 - 🔧 **Suggested Change**: Move `resource_group_name` immediately after `name`. (Fix 2)

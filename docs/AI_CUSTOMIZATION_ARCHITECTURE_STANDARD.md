@@ -305,6 +305,8 @@ In this repository, those validator and benchmark surfaces are part of the inten
 
 - `.github/instructions/code-review-compliance-contract.instructions.md`
 - `.github/instructions/documentation-compliance-contract.instructions.md`
+- `.github/instructions/documentation-shared-compliance-contract.instructions.md`
+- `.github/instructions/function-documentation-compliance-contract.instructions.md`
 - `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/migration-presentation-compliance-contract.instructions.md`
@@ -350,6 +352,8 @@ These should stay short and focused on deterministic routing.
 - `.github/instructions/schema-patterns.instructions.md`
 - `.github/instructions/testing-guidelines.instructions.md`
 - `.github/instructions/documentation-guidelines.instructions.md`
+- `.github/instructions/documentation-shared-guidelines.instructions.md`
+- `.github/instructions/function-documentation-guidelines.instructions.md`
 - `.github/instructions/provider-guidelines.instructions.md`
 - `.github/instructions/security-compliance.instructions.md`
 - `.github/instructions/api-evolution-patterns.instructions.md`
@@ -394,6 +398,7 @@ Near-term target state:
 - `.github/skills/custom-poller-migration/SKILL.md`
 - `.github/skills/acceptance-testing/SKILL.md`
 - `.github/skills/docs-writer/SKILL.md`
+- `.github/skills/function-docs-writer/SKILL.md`
 - `.github/skills/docs-review-presentation/SKILL.md`
 - `.github/skills/migration-presentation/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`

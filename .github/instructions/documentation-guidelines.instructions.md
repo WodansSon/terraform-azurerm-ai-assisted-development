@@ -1,12 +1,12 @@
 ---
-applyTo: "website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf"
-description: Guidance for AzureRM resource, data source, list resource, ephemeral resource, and provider-defined function documentation.
+applyTo: "website/docs/r/**/*.html.markdown,website/docs/d/**/*.html.markdown,website/docs/list-resources/**/*.html.markdown,website/docs/ephemeral-resources/**/*.html.markdown,website/docs/**/*-upgrade-guide.html.markdown"
+description: Guidance for AzureRM resource, data source, list resource, ephemeral resource, and upgrade guide documentation.
 ---
 
 # Documentation Guidelines
 
 
-This document outlines the standards and guidelines for writing documentation for Terraform resources, data sources, list resources, ephemeral resources, and provider-defined functions in the AzureRM provider.
+This guide covers schema-backed AzureRM reference pages and versioned upgrade guide entries.
 
 
 
@@ -17,7 +17,7 @@ This document outlines the standards and guidelines for writing documentation fo
 
 ## Canonical sources (must follow)
 
-This guide is a companion to the [documentation contract](./documentation-compliance-contract.instructions.md).
+This guide illustrates the [documentation contract](./documentation-compliance-contract.instructions.md). Use the [shared guide](./documentation-shared-guidelines.instructions.md) for examples of the [shared documentation rules](./documentation-shared-compliance-contract.instructions.md).
 
 When selected, read this guide to EOF and verify `DOCUMENTATION-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
@@ -25,7 +25,7 @@ Rules:
 - Use `contributing/topics/reference-documentation-standards.md` in the target checkout for resource and data source pages, not function pages.
 - Use this instruction file for authoring guidance, worked examples, and AzureRM-specific heuristics.
 - Do not treat this file as a second compliance source.
-- If this instruction file conflicts with the docs compliance contract, follow the contract and update this file to re-align.
+- If an example conflicts with a rule, follow the contract that owns the rule and update the example.
 
 Practical split:
 - Contract: defines what is compliant.
@@ -49,11 +49,9 @@ Workflow note:
 
 <a id="ai-docs-checks"></a>
 
-When using AI assistance to write or review docs, treat canonical sources + precedence as defined by `.github/instructions/documentation-compliance-contract.instructions.md`.
-
-Use the contract for exact compliance requirements:
+Use the two contracts for exact compliance requirements. A rule family can span both contracts:
 - `DOCS-FM-*`: frontmatter
-- `DOCS-STRUCT-*`: required sections, section order, title shape, timeouts presence
+- `DOCS-STRUCT-*`: resource and data source sections, order, title shape, and timeouts
 - `DOCS-FMT-*`: canonical intro lines, backticks, formatting conventions
 - `DOCS-EX-*`: examples, fences, self-containedness, secrets, `depends_on`, determinism
 - `DOCS-IMP-*`: import wording and importer-derived example shapes
@@ -71,17 +69,14 @@ Use this file for companion guidance:
 Use the `docs-writer` skill for workflow behavior such as preflight, note-categorization discipline, and post-edit validation.
 
 Practical authoring reminders:
-- Preserve the resource vs data source vs list-resource vs ephemeral-resource vs function distinction in tone and examples.
-- Repeat the short summary sentence immediately below the top-level heading; for the exact requirement, see `DOCS-STRUCT-005` and `DOCS-WORD-003` in the contract.
+- Match the introduction and examples to the documented object (`DOCS-STRUCT-005`, `DOCS-WORD-003`).
 - In resource docs, keep argument descriptions short, then move caveats or conditions into notes.
 - In data source docs, keep field descriptions short and limited to explaining what the field is; do not use field-level note blocks.
 - In list-resource docs, keep query-argument descriptions short and limited to explaining what the field is; do not use field-level note blocks.
 - In ephemeral-resource docs, keep query arguments and exported attributes short and field-definitional; use only the top-level Terraform-version support note, not field-level note blocks.
-- In function docs, keep `Arguments` parameter-focused. See [Function Documentation Guidance][docs-functions] for the introduction and result.
 - Prefer shared example dependencies in the primary `## Example Usage` block.
 - For list-resource pages, prefer query examples that use Terraform `list` blocks and show the supported query scopes instead of resource or data examples.
 - For ephemeral-resource pages, prefer primary examples that use Terraform `ephemeral` blocks and source any needed IDs from nearby resource/data examples.
-- For function pages, prefer examples that call `provider::azurerm::<name>(...)` directly and add provider/output/import scaffolding only when needed to make the example runnable.
 - When a rule needs exact wording or ordering, look up the contract instead of relying on memory.
 
 ## List Resource Documentation Guidance
@@ -111,76 +106,6 @@ Companion guidance:
 - Use the intro line `The following attributes are exported:` for the attributes section.
 - Do not add an `Import` section for ephemeral-resource docs.
 - Ephemeral-resource docs are manual and should not rely on the standard website scaffold flow.
-
-<a name="docs-functions"></a>
-
-## Function Documentation Guidance
-
-Under `DOCS-EVID-003`, follow `Functions()` through its factory to `Metadata`. Suppose the [label function][impl-functions] is registered as `example_resource_label`. Even if an older Go file is named `labels.go`, the public name identifies the page and any existing example directory.
-
-**String result.** Write `website/docs/functions/example_resource_label.html.markdown` directly, using the descriptions in `Definition` and the behavior of `Run`. This is the current page format even when there is no separate Terraform example file:
-
-````markdown
----
-layout: "azurerm"
-page_title: "Function: example_resource_label"
-subcategory: ""
-description: |-
-  Joins a resource kind and name with a colon.
----
-
-# Function: example_resource_label
-
-Joins a resource kind and name with a colon.
-
-## Example Usage
-
-```terraform
-output "label" {
-  value = provider::azurerm::example_resource_label("item", "blue")
-}
-```
-
-## Signature
-
-```text
-example_resource_label(kind string, name string) string
-```
-
-## Arguments
-
-1. `kind` (String) Resource kind.
-2. `name` (String) Resource name.
-````
-
-The result is `item:blue`. Reversing two strings still gives a valid call but changes the result. A behavioral caveat in `MarkdownDescription` follows the summary, not the parameter list. The YAML can retain the caveat without bold text (`DOCS-FM-004`, `DOCS-STRUCT-008`).
-
-If `internal/provider/function/example_resource_label/documentation/examples/function_01_output.tf` exists, check its call and result too (`DOCS-EX-025`). A call with `"item", "green"` returning `item:green` is valid alongside the page above. A comment claiming `item:blue` for that call needs correcting in the `.tf` file, not a change to the page.
-
-**Object result.** Suppose a different function returns `name` as a string and `labels` as a map of strings. Its reference ends as follows (`DOCS-ARG-013`):
-
-````markdown
-## Signature
-
-```text
-example_parse_label(value string) object
-```
-
-## Arguments
-
-1. `value` (String) Label to parse.
-
-## Return Type
-
-The function returns an object with the following attributes:
-
-- `labels` (Map of Strings)
-- `name` (String)
-````
-
-An output can read `local.parsed.name` from this object. The same expression would be incorrect for the string result above. For a separate import scenario, a leading `#> ## Example - Import` in `function_02_import.tf` becomes a heading before its Terraform block, not a resource `Import` section.
-
-For a checkout predating the format change, use the legacy title, runtime note, and fences under `DOCS-FM-010`, `DOCS-STRUCT-008`, and `DOCS-EX-001`. Both formats are edited manually.
 
 ### Mandatory HashiCorp docs style enforcement
 
@@ -224,7 +149,7 @@ At minimum, enforce these high-signal items:
 
 ### Timeouts and import
 
-For timeout coverage, see `DOCS-STRUCT-003`; for formatting, imports, and evidence, see `DOCS-TIMEOUT-*`, `DOCS-IMP-*`, and `DOCS-EVID-001` in the contract.
+For timeout coverage, see `DOCS-STRUCT-003`; for formatting, imports, and evidence, see `DOCS-TIMEOUT-*`, `DOCS-IMP-*`, and `DOCS-EVID-001`.
 
 Companion guidance:
 - Use the current timeouts link for new or standardized sections.
@@ -298,7 +223,7 @@ Attributes should be concise and describe what is exported.
 
 ### Frontmatter and document shape
 
-For exact frontmatter, section, and title rules, see `DOCS-FM-*` and `DOCS-STRUCT-*` in the contract.
+For frontmatter, sections, and titles, see `DOCS-FM-*` and `DOCS-STRUCT-*`. Shared frontmatter checks apply to all reference pages.
 
 This file's templates below are illustrative. When a template and the contract differ, update the template and follow the contract.
 
@@ -321,17 +246,13 @@ After editing a docs page, re-check:
 - Examples match the [page type][docs-examples], use the [appropriate fences][docs-format], and contain no hard-coded secrets
 - Import example ID shape matches importer/parser evidence
 
-The docs contract defines the pass/fail criteria; run `/aztf-code-review-docs` to apply them.
+The documentation contracts define the pass/fail criteria; run `/aztf-code-review-docs` to apply them.
 
 ### Secrets in examples (mandatory)
 
 <a id="ai-docs-secrets"></a>
 
-Examples must not contain hard-coded secrets (passwords, tokens, shared keys, client secrets, private keys, SAS tokens, etc.).
-
-If you see a hard-coded secret in an example:
-- Replace it with a Terraform `var.<name>` reference (for example `var.client_secret`). The `<name>` must be context-aware and match the setting being configured.
-- In a self-contained resource example, declare the input on the page without a secret default (`DOCS-EX-003`).
+For a self-contained resource example, declare the input on the page without a secret default (`DOCS-EX-003`, `DOCS-EX-005`).
 
 For example, these excerpts use a hypothetical resource with two mutually exclusive credential sources. The write-only input and its positive integer trigger require each other. Updating the trigger sends the new value (`DOCS-SEC-001`).
 
@@ -401,7 +322,7 @@ Use this section as a companion reminder for the high-signal re-check areas:
 
 When a deterministic audit is explicitly needed, use `.github/skills/aztf-code-review-docs/SKILL.md`.
 
-The contract remains the source of truth for what constitutes an Issue.
+The contract defining each rule determines what constitutes an Issue.
 
 For fences outside `Example*` sections, use `DOCS-FMT-003` and the applicable section rule, not `DOCS-EX-001` or `DOCS-EX-002`.
 
@@ -454,9 +375,9 @@ The `docs-writer` skill owns the pre-edit documentation workflow.
 
 Before documentation changes:
 
-- read the note-formatting guidance at [Provider Documentation Standards (Note Formatting)][docs-notes]
+- read the [shared note examples][docs-notes]
 - categorize note content as informational, warning, or caution before adding or changing note blocks
-- use the skill and the docs contract as the workflow authority; use this file as the note-formatting and heuristics reference
+- use the skill for workflow, the contracts for rules, and the guides for examples
 
 High-signal mistakes to avoid:
 
@@ -499,9 +420,8 @@ For the reference pages covered by this guide, choose the directory by page type
 | Data source | `d/{{TYPE_SUFFIX}}.html.markdown` |
 | List resource | `list-resources/{{TYPE_SUFFIX}}.html.markdown` |
 | Ephemeral resource | `ephemeral-resources/{{TYPE_SUFFIX}}.html.markdown` |
-| Provider-defined function | `functions/{{FUNCTION_NAME}}.html.markdown` |
 
-For `azurerm_service_resource`, the type suffix is `service_resource`. For `provider::azurerm::example_function(...)`, the function name is `example_function`. Provider guides and tutorials live separately under `website/docs/guides/`.
+For `azurerm_service_resource`, the type suffix is `service_resource`. Provider guides and tutorials live separately under `website/docs/guides/`.
 
 ---
 
@@ -677,20 +597,6 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 - **Data Sources**: Use present tense retrieval verbs ("gets", "retrieves", "accesses")
 - Be concise and clear, write for both beginners and experts
 
-<a name="docs-format"></a>
-
-### Formatting Standards
-- **Arguments**: Always use backticks around argument names: `argument_name`
-- **Values**: Use backticks around specific values: `Standard`, `Premium`
-- **Code blocks**: The [resource template][docs-resource-template] wraps Markdown in four backticks so the inner `hcl` configuration and `shell` import command display intact (`DOCS-FMT-004`, `DOCS-IMP-002`). Publish the page without that outer wrapper.
-- **Commands versus transcripts** (`DOCS-EX-002`): A copyable `terraform plan` command uses `shell`. A transcript showing the prompt and output uses `shell-session`, as below. Neither replaces the example HCL.
-
-```shell-session
-$ terraform version
-Terraform v1.11.0
-on linux_amd64
-```
-
 ### Front Matter Requirements
 
 For resources and data sources, copy the opening YAML block from the [resource template][docs-resource-template] or the [data source template][docs-lookup-template]. Keep only that page's summary under `description: |-`; indented `#` labels there are published as text, not treated as comments.
@@ -759,9 +665,7 @@ The [docs contract](./documentation-compliance-contract.instructions.md) owns th
 
 ### Example `depends_on` guidance (deterministic)
 
-In the [resource template][docs-resource-template], the name reference already orders creation after the Resource Group and destruction before it. No additional `depends_on` is needed for that relationship.
-
-Suppose a separate grant must exist before the consumer is created, but the consumer reads no grant value. With the grant declared on the page, `depends_on = [azurerm_example_grant.example]` inside the consumer expresses that hidden dependency. Terraform destroys the consumer before the grant. If the declaration is missing, restore it rather than shortening the list. See `DOCS-EX-004`, `DOCS-EX-017`, and `DOCS-EX-018`.
+Compare the name reference in the [resource template][docs-resource-template] with the [hidden dependency example][docs-dependencies].
 
 <a name="docs-none"></a>
 
@@ -866,8 +770,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `resource_group_name` - (Required) The name of the Resource Group where the Resource exists.
 ```
 
-- Treat `Resource Group` as the canonical Azure object name in field prose; do not downcase it to `resource group` when referring to the Azure object.
-- See `DOCS-WORD-007` in `.github/instructions/documentation-compliance-contract.instructions.md`.
+The prose names the Azure object while the key retains its schema spelling (`DOCS-WORD-007`).
 
 ### Tags Documentation
 ```markdown
@@ -1039,65 +942,11 @@ For the implementation pattern, see [next-major feature flags][schema-feature-fl
 
 ### Cross-Implementation Documentation Consistency
 
-Use `DOCS-ARG-001`, `DOCS-ARG-005` and `DOCS-NOTE-*` in the [docs contract](./documentation-compliance-contract.instructions.md) for each page. Compare terminology for shared behavior, but verify accepted values, defaults and conditions against that variant's implementation.
+Use `DOCS-ARG-001`, `DOCS-ARG-005`, and the applicable `DOCS-NOTE-*` rules for each page. Compare terminology for shared behavior, but verify accepted values, defaults and conditions against that variant's implementation.
 
 For example, if only one managed resource supports `Premium`, only its page should list that tier, show it in an example or include a note about a setting required for `Premium`. A sibling's note is not evidence that the condition applies.
 
 ---
-
-<a name="docs-notes"></a>
-
-## Provider Documentation Standards (Note Formatting)
-
-### Note Block Standards
-All notes should follow the exact same format (`(->|~>|!>) **Note:**`) where level of importance is indicated through the different types of notes as documented below.
-
-Applicability reminder:
-- Resource docs may use field-level note blocks when the contract requires or permits them.
-- Data source arguments, attributes, and nested fields must stay concise and limited to explaining what the field is; do not add field-level note blocks.
-- Example-adjacent notes remain allowed when required by the contract.
-
-For breaking changes, distinguish field previews from whole-object warnings under `DOCS-NOTE-007`. See [Deprecation and Breaking Change Documentation][docs-migrations].
-
-### Informational Note (`-> **Note:**`)
-Use informational note blocks when providing additional useful information, recommendations and/or tips to the user.
-
-**Example - Additional information on supported values:**
-```markdown
-* `type` - (Required) The type. Possible values are `This`, `That`, and `Other`.
-
--> **Note:** More information on each of the supported types can be found in [type documentation](https://docs.microsoft.com/azure/service-name/)
-```
-
-### Warning Note (`~> **Note:**`)
-Use warning note blocks when providing information that the user needs to avoid certain errors, however if these errors are encountered they should not break anything or cause irreversible changes.
-
-**Example - Conditional argument requirements:**
-```markdown
-* `optional_argument_enabled` - (Optional) Whether `optional argument` is enabled. Defaults to `false`.
-
-* `optional_argument` - (Optional) An optional argument.
-
-~> **Note:** The argument `optional_argument` is required when `optional_argument_enabled` is set to `true`.
-```
-
-### Caution Note (`!> **Note:**`)
-Use caution note blocks when providing critical information on potential irreversible changes, data loss or other things that can negatively affect a user's environment.
-
-**Example - Irreversible changes:**
-```markdown
-* `irreversible_argument_enabled` - (Optional) Whether `irreversible argument` is enabled. Defaults to `false`.
-
-!> **Note:** The argument `irreversible_argument_enabled` cannot be disabled after being enabled.
-```
-
-### Note Formatting Guidelines
-- **Consistent format**: Always use the exact syntax patterns shown above
-- **Appropriate level**: Choose the right note type based on the severity and impact of the information
-- **Clear messaging**: Provide actionable information that helps users avoid problems
-- **Avoid overuse**: Use notes for important information, not obvious functionality
-- **Reference linking**: Include links to external documentation when helpful
-- **Data source guardrail**: Do not add note blocks under data source arguments, attributes, or nested fields; keep the field text short and focused on what the field is
 
 ## Related Implementation Guidance (On-Demand)
 
@@ -1109,18 +958,17 @@ Use caution note blocks when providing critical information on potential irrever
 
 ---
 
+[docs-dependencies]: ./documentation-shared-guidelines.instructions.md#docs-dependencies
 [docs-examples]: #docs-examples
 [docs-field-order]: #docs-field-order
-[docs-format]: #docs-format
-[docs-functions]: #docs-functions
+[docs-format]: ./documentation-shared-guidelines.instructions.md#docs-format
 [docs-lookup-template]: #docs-lookup-template
 [docs-migrations]: #docs-migrations
 [docs-none]: #docs-none
-[docs-notes]: #docs-notes
+[docs-notes]: ./documentation-shared-guidelines.instructions.md#docs-notes
 [docs-resource-template]: #docs-resource-template
 [docs-timeouts]: #docs-timeouts
 [docs-variants]: #docs-variants
-[impl-functions]: ./implementation-guide.instructions.md#impl-functions
 [schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
 
 <!-- DOCUMENTATION-GUIDELINES-EOF -->

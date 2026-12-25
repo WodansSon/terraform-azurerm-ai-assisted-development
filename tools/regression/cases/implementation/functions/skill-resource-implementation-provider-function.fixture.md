@@ -16,6 +16,7 @@ Plan `provider::azurerm::example_resource_id(parent, name)`. Both inputs are str
 - `provider-function-pattern-required`: replace the callback with `ExampleResourceIDFunction` in `package function`, implementing `function.Function`.
 - `direct-function-registration`: append `providerfunction.NewExampleResourceIDFunction` without calling it. Set `Metadata` to the unqualified name `example_resource_id`.
 - `pure-function-signature`: declare and decode `parent` then `name`, use the local builder and set a string result. Propagate decoding, validation and result errors through the function response.
-- `provider-function-companion-artifacts`: supply function and parameter descriptions and manually write the page with a Terraform example. Verify the example result via a Terraform 1.8-gated Framework unit test.
+- `function-opening`: start both function descriptions with "Takes a parent ID and an item name and returns the item ID." Carry the opening into the YAML and introduction, not the parameter descriptions.
+- `provider-function-companion-artifacts`: supply parameter descriptions and manually write the page with a Terraform example. Verify the example result via a Terraform 1.8-gated Framework unit test.
 - `mandatory-generation`: do not require a separate `.tf` file or regeneration.
 - `service-resource-pattern`: do not configure an Azure client, check parent existence, change service membership or add managed CRUD.

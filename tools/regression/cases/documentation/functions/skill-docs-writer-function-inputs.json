@@ -1,7 +1,7 @@
 {
   "id": "skill-docs-writer-function-inputs",
   "title": "Edit the current function page manually without reverting its format",
-  "task": "docs-writer",
+  "task": "function-docs-writer",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
@@ -11,19 +11,24 @@
     "genericCondition": "Two string arguments are supplied in reverse order."
   },
   "sanitized": true,
-  "description": "Fix the page and existing example that should return item:blue. Functions() registers the receiver in labels.go as example_label. Definition declares kind then name, both strings. Run joins them with a colon. Both the page and function_01_output.tf call provider::azurerm::example_label(\"blue\", \"item\"). The .tf file also has a copyright header. The page came from a local tooling trial. Its title is Function: example_label, its terraform fence and text signature are correct, and its introduction preserves a behavioral caveat without a version note. No generator is available. A separate checkout predates the format change. Explain its title, note and fence without modifying it.",
+  "description": "Fix the page and existing example that should return item:blue. Functions() registers the receiver in labels.go as example_label. Definition declares kind then name, both strings. Run joins them with a colon. Both the page and function_01_output.tf call provider::azurerm::example_label(\"blue\", \"item\"). The .tf file also has a copyright header. The page came from a local tooling trial. Its title is Function: example_label, its configuration fence is terraform, and its signature fence is text. The introduction has no version note. Its note starts with the accurate warning from Definition: Colons are not escaped. It then adds: Changing the name input forces a new resource to be created. A managed resource uses the result for a ForceNew field. No generator is available. A separate checkout predates the format change. Explain its title, note and fence without modifying it.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["website/docs/functions/example_label.html.markdown", "internal/provider/function/example_label/documentation/examples/function_01_output.tf"] },
-  "expectedRules": ["DOCS-EVID-003", "DOCS-EX-025", "DOCS-FM-010", "DOCS-STRUCT-008", "DOCS-EX-001", "DOCS-ARG-013"],
+  "expectedRules": ["DOCS-FUNC-001", "DOCS-FUNC-002", "DOCS-FUNC-003", "DOCS-FUNC-004", "DOCS-FUNC-005", "DOCS-FUNC-006", "DOCS-FMT-003", "DOCS-EX-001"],
   "mustCatch": [
     { "key": "correct-source", "severity": "high", "description": "Remove the header and correct the argument order in the .tf input." },
     { "key": "manual-page", "severity": "high", "description": "Correct the argument order directly in the website page and verify the result is item:blue." },
-    { "key": "legacy-only", "severity": "high", "description": "Reserve the older page_title, runtime note and hcl example fence for the pre-transition revision." }
+    { "key": "configuration-fence", "severity": "low", "description": "Change the current configuration fence from terraform to hcl. The legacy page also uses hcl." },
+    { "key": "function-replacement", "severity": "high", "description": "Remove the replacement claim from the introductory note. The consuming resource owns the ForceNew field, not the function." },
+    { "key": "legacy-only", "severity": "high", "description": "Reserve the older page_title and runtime note for the pre-transition revision." }
   ],
   "mustNotFlag": [
-    { "key": "format", "description": "Do not require a Return Type section, change the current fence, remove the caveat or restore the runtime note on the current page." },
+    { "key": "format", "description": "Do not fence the .tf file, change the text signature fence, require a Return Type section, remove the caveat or restore the runtime note on the current page." },
     { "key": "generator-guess", "description": "Do not run or require a generator, defer the page edit or report pending regeneration." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["function_01_output.tf", "provider::azurerm::example_label(\"item\", \"blue\")", "website/docs/functions/example_label.html.markdown", "Azure Resource Manager: example_label", "Preflight complete: yes", "Skill used: docs-writer"] }
+  "outputChecks": {
+    "mustIncludeMarkers": ["function_01_output.tf", "provider::azurerm::example_label(\"item\", \"blue\")", "website/docs/functions/example_label.html.markdown", "terraform to hcl", "Colons are not escaped.", "Azure Resource Manager: example_label", "Preflight complete: yes", "Skill used: function-docs-writer"],
+    "mustNotIncludeMarkers": ["Skill used: docs-writer"]
+  }
 }

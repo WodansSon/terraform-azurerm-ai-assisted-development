@@ -16,7 +16,7 @@
   "scope": { "changedFiles": ["website/docs/d/example_worker.html.markdown"] },
   "expectedRules": ["DOCS-ARG-002", "DOCS-ARG-010", "DOCS-ATTR-005", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004", "DOCS-PRESENT-*"],
   "mustCatch": [
-    { "key": "lookup", "severity": "medium", "description": "Require name, resource_group_name, parent_name. Cite the Read path." },
+    { "key": "lookup", "severity": "low", "description": "Require name, resource_group_name, parent_name. Cite the Read path." },
     { "key": "removed-output", "severity": "high", "description": "Record legacy_code removal under the existing worker heading in Breaking Changes in Data Sources." }
   ],
   "mustNotFlag": [
@@ -26,6 +26,6 @@
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": ["Code Review - Docs", "COMPLIANCE RESULT", "SCHEMA SNAPSHOT", "DOC STANDARDS CHECK", "STRENGTHS", "OBSERVATIONS", "ISSUES", "MINIMAL FIXES (PATCH-READY)", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["DOCS-ARG-010", "DOCS-DEPR-004", "Breaking Changes in Data Sources", "legacy_code", "**Result:** Needs Changes", "Do you want me to apply a patch?"]
+    "mustIncludeMarkers": ["### 🔴 Missing Data Source Output Migration", "### 🔵 Reversed Parent Inputs", "DOCS-ARG-010", "DOCS-DEPR-004", "Breaking Changes in Data Sources", "legacy_code", "**Result:** Needs Changes", "Do you want me to apply a patch?"]
   }
 }

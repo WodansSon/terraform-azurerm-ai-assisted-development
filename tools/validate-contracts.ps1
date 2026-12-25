@@ -118,13 +118,38 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('TEST-PATTERN-015')
         }
     )
+    '.github/instructions/documentation-shared-compliance-contract.instructions.md' = @(
+        foreach ($path in @(
+            '.github/skills/aztf-code-review-docs/SKILL.md'
+            '.github/skills/review-reviewer/SKILL.md'
+            '.github/instructions/review-moderator-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('DOCS-PRIORITY-001')
+            }
+        }
+        foreach ($skill in 'docs-writer', 'function-docs-writer', 'aztf-code-review-docs', 'review-reviewer') {
+            [PSCustomObject]@{
+                path = ".github/skills/$skill/SKILL.md"
+                ruleIds = @('DOCS-FMT-003', 'DOCS-EX-001', 'DOCS-EX-002', 'DOCS-EX-017', 'DOCS-WORD-005')
+            }
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/documentation-shared-guidelines.instructions.md'
+            ruleIds = @('DOCS-EVID-001', 'DOCS-PRIORITY-001', 'DOCS-FMT-003', 'DOCS-EX-001', 'DOCS-EX-002', 'DOCS-EX-005', 'DOCS-EX-017', 'DOCS-NOTE-009', 'DOCS-WORD-005')
+        }
+    )
     '.github/instructions/documentation-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/skills/function-docs-writer/SKILL.md'
+            ruleIds = @('DOCS-EVID-002')
+        }
         foreach ($skill in 'docs-writer', 'aztf-code-review-docs', 'review-reviewer') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
                 ruleIds = @(
-                    'DOCS-EVID-002', 'DOCS-SEC-001', 'DOCS-EX-003', 'DOCS-EX-017', 'DOCS-EX-022', 'DOCS-WORD-005'
-                    'DOCS-EVID-003', 'DOCS-EX-025', 'DOCS-ARG-013'
+                    'DOCS-EVID-002', 'DOCS-SEC-001', 'DOCS-EX-003', 'DOCS-EX-022'
                     'DOCS-ARG-002', 'DOCS-ARG-010', 'DOCS-SHAPE-006', 'DOCS-ATTR-005'
                     'DOCS-DEPR-001', 'DOCS-DEPR-002', 'DOCS-DEPR-003', 'DOCS-DEPR-004'
                 )
@@ -133,7 +158,25 @@ $consumerRuleReferenceRequirements = @{
         foreach ($file in 'documentation-guidelines', 'code-review-compliance-contract') {
             [PSCustomObject]@{
                 path = ".github/instructions/$file.instructions.md"
-                ruleIds = @('DOCS-EX-003', 'DOCS-EX-022', 'DOCS-EVID-003', 'DOCS-EX-025', 'DOCS-ARG-013')
+                ruleIds = @('DOCS-EX-003', 'DOCS-EX-022')
+            }
+        }
+    )
+    '.github/instructions/function-documentation-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/skills/docs-writer/SKILL.md'
+            ruleIds = @('DOCS-FUNC-001')
+        }
+        foreach ($path in @(
+            '.github/skills/function-docs-writer/SKILL.md'
+            '.github/skills/aztf-code-review-docs/SKILL.md'
+            '.github/skills/review-reviewer/SKILL.md'
+            '.github/instructions/function-documentation-guidelines.instructions.md'
+            '.github/instructions/code-review-compliance-contract.instructions.md'
+        )) {
+            [PSCustomObject]@{
+                path = $path
+                ruleIds = @('DOCS-FUNC-001', 'DOCS-FUNC-002', 'DOCS-FUNC-003', 'DOCS-FUNC-004', 'DOCS-FUNC-005', 'DOCS-FUNC-006')
             }
         }
     )
@@ -141,7 +184,7 @@ $consumerRuleReferenceRequirements = @{
         foreach ($skill in 'aztf-code-review-docs', 'docs-review-presentation') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
-                ruleIds = @('DOCS-PRESENT-001')
+                ruleIds = @('DOCS-PRESENT-001', 'DOCS-PRESENT-004')
             }
         }
     )
@@ -1094,6 +1137,27 @@ function Get-ContractReport {
         }
     }
 
+    if ($relativePath -eq '.github/instructions/docs-review-presentation-compliance-contract.instructions.md') {
+        $templates = @(foreach ($node in $document) {
+            if ($node -is [Markdig.Syntax.FencedCodeBlock] -and $node.Info -ceq 'markdown') {
+                $node.Lines.ToString().Replace("`r`n", "`n")
+            }
+        })
+        $question = 'Do you want me to apply a patch?'
+        $review = @($templates -cmatch '^# ')
+        $withIssues = @($templates -cmatch '^\*\*Result:\*\* Needs Changes\n\n')
+        if ($review.Count -ne 1 -or -not $review[0].EndsWith("**OVERALL ASSESSMENT**`n" + '${ending}')) {
+            $errors.Add('DOCS-PRESENT-002 must end the report template with the conditional ending.')
+        }
+        if ($templates -cnotcontains ('**Result:** Pass' + "`n`n" + '${assessment}')) {
+            $errors.Add('DOCS-PRESENT-004 must end the Pass template at the assessment.')
+        }
+        if ($withIssues.Count -ne 1 -or -not $withIssues[0].EndsWith('${patchSummary}' + "`n`n" + '${assessment}' + "`n`n$question") -or
+            [regex]::Matches(($templates -join "`n"), [regex]::Escape($question)).Count -ne 1) {
+            $errors.Add('DOCS-PRESENT-004 must end only the Needs Changes template with exactly one patch question.')
+        }
+    }
+
     if ($relativePath -eq '.github/instructions/code-review-compliance-contract.instructions.md') {
         $matrix = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-coverage-matrix.schema.json') -Raw | ConvertFrom-Json
         $handoff = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-workflow-handoff.schema.json') -Raw | ConvertFrom-Json
@@ -1364,6 +1428,46 @@ $guidanceErrors = @(
             }
         }
     }
+    $documentationScopes = [ordered]@{
+        'documentation-shared' = 'website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
+        'documentation' = 'website/docs/r/**/*.html.markdown,website/docs/d/**/*.html.markdown,website/docs/list-resources/**/*.html.markdown,website/docs/ephemeral-resources/**/*.html.markdown,website/docs/**/*-upgrade-guide.html.markdown'
+        'function-documentation' = 'website/docs/functions/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
+    }
+    foreach ($family in $documentationScopes.Keys) {
+        $scope = 'applyTo: "{0}"' -f $documentationScopes[$family]
+        foreach ($suffix in 'compliance-contract', 'guidelines') {
+            $path = ".github/instructions/$family-$suffix.instructions.md"
+            if ($payload -cnotcontains $path) {
+                "Missing documentation dependency in manifest: $path"
+                continue
+            }
+            $header = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -TotalCount 4
+            if ($header -cnotcontains $scope) {
+                "Unexpected documentation scope in ${path}: expected $scope"
+            }
+        }
+    }
+    $docsRouter = '.github/instructions/ai-skill-routing-docs.instructions.md'
+    $functionWriter = '.github/skills/function-docs-writer/SKILL.md'
+    foreach ($path in $docsRouter, $functionWriter, '.github/skills/docs-writer/SKILL.md') {
+        if ($payload -cnotcontains $path) {
+            "Missing documentation dependency in manifest: $path"
+        }
+    }
+    if ($payload -ccontains $docsRouter) {
+        $routerLines = Get-Content -LiteralPath (Join-Path $resolvedRootPath $docsRouter)
+        $scope = 'applyTo: "{0}"' -f $documentationScopes['documentation-shared']
+        if ($routerLines[0..3] -cnotcontains $scope) {
+            "Unexpected documentation scope in ${docsRouter}: expected $scope"
+        }
+        $routes = @($routerLines -cmatch '^- .*\.github/skills/.*SKILL\.md')
+        $functionPaths = $documentationScopes['function-documentation'].Split(',') -join '` or `'
+        if ($routes.Count -ne 2 -or
+            -not $routes[0].Contains(('`{0}`: read `{1}` to EOF and verify `FUNCTION-DOCS-WRITER-SKILL-EOF`' -f $functionPaths, $functionWriter)) -or
+            -not $routes[1].Contains('All other `website/docs/**/*.html.markdown` files: read `.github/skills/docs-writer/SKILL.md` to EOF and verify `DOCS-WRITER-SKILL-EOF`')) {
+            "${docsRouter}: Route function targets to function-docs-writer before the docs-writer fallback"
+        }
+    }
     $migrationEntry = '.github/skills/aztf-migrate/SKILL.md'
     $migrationSkill = '.github/skills/resource-migration/SKILL.md'
     $migrationRenderer = '.github/skills/migration-presentation/SKILL.md'
@@ -1462,6 +1566,7 @@ $guidanceErrors = @(
         }
 
         $prerequisites = @(switch -Wildcard ($file.Directory.Name) {
+            'resource-implementation' { Get-Item -LiteralPath (Join-Path $resolvedRootPath $functionWriter) }
             'aztf-code-review-*-changes' { $skills | Where-Object { $_.Directory.Name -like 'review-*' } }
             'aztf-code-review-docs' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/docs-review-presentation/SKILL.md') }
             'aztf-draft-pr-description' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/pr-description/SKILL.md') }

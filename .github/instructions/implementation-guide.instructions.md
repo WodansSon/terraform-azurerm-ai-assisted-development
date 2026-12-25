@@ -249,8 +249,8 @@ func (ExampleResourceLabelFunction) Metadata(_ context.Context, _ function.Metad
 func (ExampleResourceLabelFunction) Definition(_ context.Context, _ function.DefinitionRequest, resp *function.DefinitionResponse) {
 	resp.Definition = function.Definition{
 		Summary:             "example_resource_label",
-		Description:         "Joins a resource kind and name with a colon.",
-		MarkdownDescription: "Joins a resource kind and name with a colon.",
+		Description:         "Takes a resource kind and a name and joins them with a colon.",
+		MarkdownDescription: "Takes a resource kind and a name and joins them with a colon.",
 		Parameters: []function.Parameter{
 			function.StringParameter{
 				Name:                "kind",
@@ -288,6 +288,8 @@ func (p *azureRmFrameworkProvider) Functions(_ context.Context) []func() functio
 	}
 }
 ```
+
+Under [IMPL-WF-005], a best-effort conversion might start `Takes a label and attempts to normalise its casing.` A parameterless function might say `Returns the default label.` Keep an existing `Parses a label and returns its components.` when fixing unrelated code.
 
 `Metadata` supplies the lookup key. Changing the filename or `Definition.Summary` cannot fix a duplicate name. A local parser can implement a pure transformation; fetching the current label from Azure cannot. If evaluation fails, set `resp.Error` with `function.NewFuncError` using a safe message and return before setting a result.
 
@@ -327,7 +329,7 @@ Compare the four service outputs separately:
 
 For example, a label covers `azurerm_example_item_one` and `azurerm_example_item_two` with `azurerm_example_item_`. Adding `azurerm_example_item_three` leaves that matcher correct. Adding `azurerm_example_group` widens the prefix to `azurerm_example_` if no other label overlaps. Check the generator's prefix and collision handling across labels, not whether the new name appears literally. Neither addition alone changes the service's package path, display name or categories.
 
-For authorized generation, compare tracked and untracked paths before and after, including deletions. If the cleanup could overwrite existing work, stop before running it. `make gencheck` runs `make generate` first, then `git diff --exit-code` against the index. Unrelated unstaged edits can fail the check; a new untracked file can escape it. Neither command is a read-only review check. For [function documentation][docs-functions], follow `DOCS-EVID-003` instead.
+For authorized generation, compare tracked and untracked paths before and after, including deletions. If the cleanup could overwrite existing work, stop before running it. `make gencheck` runs `make generate` first, then `git diff --exit-code` against the index. Unrelated unstaged edits can fail the check; a new untracked file can escape it. Neither command is a read-only review check. For [function documentation][docs-functions], follow `DOCS-FUNC-001` instead.
 
 <a name="impl-typed-resource"></a>
 
@@ -3649,7 +3651,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [clarity-comments]: ./code-clarity-enforcement.instructions.md#clarity-comments
-[docs-functions]: ./documentation-guidelines.instructions.md#docs-functions
+[docs-functions]: ./function-documentation-guidelines.instructions.md#docs-functions
 [docs-variants]: ./documentation-guidelines.instructions.md#docs-variants
 [errors-parsing]: ./error-patterns.instructions.md#errors-parsing
 [errors-typed]: ./error-patterns.instructions.md#errors-typed

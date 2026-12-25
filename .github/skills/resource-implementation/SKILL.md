@@ -74,7 +74,7 @@ Skill used: resource-implementation
 
 Rules:
 - Do NOT write this marker into any repository file (docs, code, generated files).
-- If multiple skills are invoked, each skill should append its own `Skill used: ...` line.
+- When using multiple skills, include each once in first-use order in one final footer. For documentation edits follow [documentation verification][docs-verification].
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
 
 ## Template tokens (placeholders)
@@ -260,10 +260,11 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
    - test target: invocation tests in the Action directory, gated for the Terraform features used
 
 - Provider-defined function:
-   - implementation target: apply `IMPL-WF-005` in `internal/provider/function/`, distinguishing new files from maintenance
+   - implementation target: apply `IMPL-WF-005` in `internal/provider/function/`. Distinguish a new function from maintenance and check both function-level descriptions against its inputs and result before handing off the page.
    - registration target: follow the [provider's `Functions()` factory][impl-functions] to the unqualified `Metadata` name and check uniqueness
    - evaluation target: compare `Definition` with argument order, result shape and `function.FuncError` handling in `Run`. Trace helpers for purity instead of wiring a service client.
-   - docs and test targets: follow [docs-writer](../docs-writer/SKILL.md) to write the page under `website/docs/functions/` manually and check any existing Terraform examples. Match the signature and call in the `TEST-WF-005` unit tests.
+   - docs target: when documentation edits are in scope, read `.github/skills/function-docs-writer/SKILL.md` to EOF and verify `FUNCTION-DOCS-WRITER-SKILL-EOF`. Complete its preflight before editing. Hand off the registered name and behavior for the manual page and any existing Terraform examples. For a plan only, describe the handoff without invoking the writer.
+   - test target: match the signature and call in the `TEST-WF-005` unit tests.
 
 ## Implementation checklist
 
@@ -324,6 +325,7 @@ When asked to implement something, provide:
 [azure-patch]: ../../instructions/azure-patterns.instructions.md#azure-patch
 [azure-raw-config]: ../../instructions/azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ../../instructions/azure-patterns.instructions.md#azure-unknown-values
+[docs-verification]: ../../instructions/ai-skill-routing-docs.instructions.md#docs-verification
 [errors-operation]: ../../instructions/error-patterns.instructions.md#errors-operation
 [errors-parsing]: ../../instructions/error-patterns.instructions.md#errors-parsing
 [impl-actions]: ../../instructions/implementation-guide.instructions.md#impl-actions

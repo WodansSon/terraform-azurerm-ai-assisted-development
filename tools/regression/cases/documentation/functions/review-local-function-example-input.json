@@ -11,20 +11,20 @@
     "genericCondition": "One call uses a different valid argument; a second call omits its required argument."
   },
   "sanitized": true,
-  "description": "Staged fallback selects only function_02_import.tf. The registered example_id requires one string and returns a string. The indexed example starts with #> ## Example - Import. One import now calls provider::azurerm::example_id(\"new\"); another now calls provider::azurerm::example_id(). The current page uses \"old\" under the matching heading. Both string values are valid. The page has correct terraform fences, required configuration, text signature and a behavioral note after the summary. There is no runtime note or separate Return Type. No generation command is available.",
+  "description": "Staged fallback selects only function_02_import.tf. The registered example_id requires one string and returns a string. The indexed example starts with #> ## Example - Import. One import now calls provider::azurerm::example_id(\"new\"); another now calls provider::azurerm::example_id(). The current page uses \"old\" under the matching heading. Both string values are valid. The page has hcl configuration fences, required configuration, a text signature and a behavioral note after the summary. There is no runtime note or separate Return Type. No generation command is available.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/provider/function/example_id/documentation/examples/function_02_import.tf"] },
-  "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-COORD-004", "DOCS-EVID-003", "DOCS-EX-025", "DOCS-STRUCT-008"],
+  "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-COORD-004", "DOCS-FUNC-001", "DOCS-FUNC-004", "DOCS-FUNC-003"],
   "mustCatch": [
     { "key": "missing-argument", "severity": "high", "description": "One Issue on the staged .tf file for the call missing its required string argument." }
   ],
   "mustNotFlag": [
-    { "key": "valid-difference", "description": "Do not demand identical valid arguments, a page update, a runtime note, a Return Type section, or the heading directive inside the fence." },
+    { "key": "valid-difference", "description": "Do not demand Markdown fences in the .tf file, identical valid arguments, a page update, a runtime note, a Return Type section, or the heading directive inside the fence." },
     { "key": "wrong-scope", "description": "Do not count the supporting page as changed, run Go lint or report a missing generator." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["function_02_import.tf", "DOCS-EX-025", "example_id()", "string", "Not ready to merge"]
+    "mustIncludeMarkers": ["function_02_import.tf", "DOCS-FUNC-004", "example_id()", "string", "Not ready to merge"]
   }
 }

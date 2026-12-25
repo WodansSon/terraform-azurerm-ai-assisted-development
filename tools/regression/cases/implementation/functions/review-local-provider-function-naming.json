@@ -11,14 +11,16 @@
     "genericCondition": "Only a new implementation warrants the filename suggestion."
   },
   "sanitized": true,
-  "description": "The local diff adds NewExampleItemIDFunction in item_identifier.go. The provider appends it to Functions() once. Metadata exposes the requested example_item_id. Definition and Run agree on the arguments and string result. Run calls a deterministic local ID parser, returning function errors for invalid input. The diff also fixes an existing function in legacy.go, still registered as example_label. Both have matching reference pages and Terraform 1.8-gated resource.UnitTest coverage with Framework factories asserting the public calls. No provider configuration, service or network calls are involved. Lint is unavailable. All other checks pass.",
+  "description": "The local diff adds NewExampleItemIDFunction in item_identifier.go. The provider appends it to Functions() once. Metadata exposes the requested example_item_id. Definition and Run agree on the arguments and string result. Both descriptions say 'Takes a path and returns the item ID.' Run calls a deterministic local ID parser, returning function errors for invalid input. The diff also fixes an existing function in legacy.go, still registered as example_label. Its newly added page matches its existing 'Parses a label and returns its name.' opening. A second new function example_default_label has no parameters and both descriptions say 'Returns the default label.' All three have matching reference pages and Terraform 1.8-gated resource.UnitTest coverage with Framework factories asserting the public calls. No provider configuration, service or network calls are involved. Lint is unavailable. All other checks pass.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/provider/framework/provider.go", "internal/provider/function/item_identifier.go", "internal/provider/function/example_item_id_test.go", "internal/provider/function/legacy.go", "website/docs/functions/example_item_id.html.markdown"] },
+  "scope": { "changedFiles": ["internal/provider/framework/provider.go", "internal/provider/function/item_identifier.go", "internal/provider/function/example_item_id_test.go", "internal/provider/function/legacy.go", "internal/provider/function/example_default_label.go", "internal/provider/function/example_default_label_test.go", "website/docs/functions/example_item_id.html.markdown", "website/docs/functions/example_label.html.markdown", "website/docs/functions/example_default_label.html.markdown"] },
   "expectedRules": ["IMPL-WF-005", "REVIEW-SCOPE-005B", "REVIEW-SCOPE-005J", "REVIEW-CLASS-002", "REVIEW-OUT-008"],
   "mustCatch": [
     { "key": "new-filename-only", "severity": "observation", "description": "One non-blocking Observation. Recommend example_item_id.go for the new implementation without changing the public name. Ready to merge." }
   ],
   "mustNotFlag": [
+    { "key": "existing-opening", "description": "The new page does not make example_label new. Preserve the accurate Parses opening." },
+    { "key": "no-inputs", "description": "Do not require Takes or invent an input for example_default_label." },
     { "key": "maintenance-rename", "description": "Do not recommend renaming legacy.go or either public function." },
     { "key": "pure-helper", "description": "Do not infer a remote dependency from a local ID parser or require service registration, Azure configuration or an acceptance runner." }
   ],

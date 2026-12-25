@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation, not a model run. The name is an Observation in a passing review."
+  "notes": "Synthetic expectation, not a model run. The example_parse_label call returns the selected name. The upgrade guide establishes runtime support, not a required version sentence. The catalog fallback is informational, not a conditional configuration requirement. Only the naming preference is an Observation."
 }

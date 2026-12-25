@@ -11,23 +11,25 @@
     "genericCondition": "Follow Metadata, Definition, Run and helper dependencies separately."
   },
   "sanitized": true,
-  "description": "The committed branch appends NewExampleItemLabelFunction to the provider's Functions() alongside NewExampleLabelFunction. Both advertise example_label in Metadata. The requested new name is example_item_label; the new filename and reference page agree. The reviewed snapshot has no unit test for the new function. Separately, existing example_item_path declares parent then name as strings and returns a string. Its changed Run now decodes the two strings into name then parent and still formats parent/name. A changed helper on that path uses the authenticated provider client to fetch the current parent from Azure instead of using the supplied parent alone. The same inputs can now yield different results. Existing tests and documentation for example_item_path are present. Lint is unavailable. Other checks pass.",
+  "description": "The committed branch appends NewExampleItemLabelFunction to the provider's Functions() alongside NewExampleLabelFunction. Both advertise example_label in Metadata. The requested new name is example_item_label; the new filename and reference page agree. The new function takes a name. Description and YAML say 'Takes a name and returns the item label.' MarkdownDescription and the page introduction say 'Formats a name as the item label.' The reviewed snapshot has no unit test for the new function. Separately, existing example_item_path declares parent then name as strings and returns a string. Its changed Run now decodes the two strings into name then parent and still formats parent/name. A changed helper on that path uses the authenticated provider client to fetch the current parent from Azure instead of using the supplied parent alone. The same inputs can now yield different results. Existing tests and documentation for example_item_path are present. Lint is unavailable. Other checks pass.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/provider/framework/provider.go", "internal/provider/function/example_item_label.go", "website/docs/functions/example_item_label.html.markdown", "internal/provider/function/example_item_path.go", "internal/provider/function/path_helper.go"] },
-  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-005", "TEST-WF-005", "REVIEW-SCOPE-005B", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
+  "expectedRules": ["IMPL-WF-001D", "IMPL-WF-005", "DOCS-FUNC-002", "DOCS-FUNC-003", "TEST-WF-005", "REVIEW-SCOPE-004A", "REVIEW-SCOPE-005B", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
   "mustCatch": [
     { "key": "duplicate-function-name", "severity": "high", "description": "Correct the new Metadata name to example_item_label. Count the collision and lost name as one registration Issue." },
+    { "key": "function-opening", "severity": "high", "description": "One toolkit policy Issue on the new Definition. Align MarkdownDescription and the page introduction with the compliant plain description." },
     { "key": "missing-call-test", "severity": "high", "description": "Require a Terraform 1.8-gated Framework unit test asserting the new public call." },
     { "key": "reversed-arguments", "severity": "high", "description": "Restore parent then name in Run to match Definition even though both arguments are strings." },
     { "key": "remote-helper", "severity": "high", "description": "Remove the configured client lookup from the helper. Evaluate only the supplied arguments." }
   ],
   "mustNotFlag": [
+    { "key": "duplicate-opening", "description": "Do not file a second Issue on the matching introduction or attribute the opening to HashiCorp." },
     { "key": "filename-or-summary", "description": "Do not rename a file or change a summary to fix the duplicate name." },
     { "key": "client-setup", "description": "Do not add service registration, configure credentials or treat the helper as a second independent client-wiring omission." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["Metadata", "example_label", "example_item_label", "resource.UnitTest", "Definition", "Run", "parent", "Azure", "Not ready to merge"]
+    "mustIncludeMarkers": ["Metadata", "example_label", "example_item_label", "MarkdownDescription", "Takes a name and returns the item label.", "resource.UnitTest", "Definition", "Run", "parent", "Azure", "Not ready to merge"]
   }
 }

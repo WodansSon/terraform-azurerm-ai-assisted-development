@@ -45,7 +45,7 @@ Use only the validated audit payload for content. Use the following rules for la
 
 ### DOCS-PRESENT-002: Render the nine sections
 
-Substitute the supplied values. Expand `snapshot` and `checks` as one `- **Label**: value` line per field, in the order below. Do not print placeholder text.
+Substitute the supplied values. Expand `snapshot` and `checks` as one `- **Label**: value` line per field, in the order below. Expand `${ending}` using `DOCS-PRESENT-004` before emitting the review. It is a template choice, not an input field. Do not print placeholder text.
 
 ```markdown
 # 📋 **Code Review - Docs**: ${terraformName}
@@ -76,9 +76,7 @@ ${issues}
 ${fixes}
 
 ## 🏆 **OVERALL ASSESSMENT**
-**Result:** ${result}
-
-${assessment}
+${ending}
 ```
 
 - Snapshot: `Schema File(s)`, `Required Args`, `Optional Args`, `Next-major Deprecated Fields`, `Computed Attributes`, `ForceNew Fields`, `Cross-field Constraints`, `Diff-time Constraints`, `Implicit Behavior Constraints`.
@@ -107,9 +105,29 @@ Use the same one-based position `N` in both sections. In Issues, map `priority` 
 
 ### DOCS-PRESENT-004: End at the assessment or patch handoff
 
-- Leave exactly one blank line after the verdict. With no Issues, render the supplied assessment paragraph and stop. No patch summary, question or fix headings.
-- With Issues, render `**Fix coverage:** All reported 🔴 Issues have concrete fix steps in MINIMAL FIXES.` followed by the supplied three to six future or conditional bullets and one short assessment paragraph. Do not imply edits have happened.
-- Only with Issues, leave exactly one blank line after the paragraph and end with `Do you want me to apply a patch?` once on its own newline-terminated line.
-- The renderer never emits a verification footer. Only a separate documentation edit handled by `docs-writer` may add the writer's own external footer.
+Select exactly one ending from the validated Issue count. Use the supplied assessment paragraph without implying edits have happened.
+
+**No Issues:** End at the assessment, even when there are Observations.
+
+```markdown
+**Result:** Pass
+
+${assessment}
+```
+
+**One or more Issues:** Expand `${patchSummary}` as the supplied three to six future or conditional bullets. The final question is part of the report, not permission to edit.
+
+```markdown
+**Result:** Needs Changes
+
+**Fix coverage:** All reported 🔴 Issues have concrete fix steps in MINIMAL FIXES.
+${patchSummary}
+
+${assessment}
+
+Do you want me to apply a patch?
+```
+
+Before returning the complete report, verify that the question occurs exactly once with Issues and never without them. With Issues, preserve the blank line before the question and its terminating newline. Nothing follows either ending. Only a separate documentation edit may add the applicable writer's footer.
 
 <!-- DOCS-REVIEW-PRESENTATION-CONTRACT-EOF -->

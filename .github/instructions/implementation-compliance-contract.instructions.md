@@ -423,12 +423,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Implement `function.Function` in `package function` under `internal/provider/function/`. For a new function, use the unqualified Terraform name for `{{FUNCTION_NAME}}.go` and `{{FUNCTION_NAME}}_test.go`. Use its Go form for the `{{NAME}}Function` receiver and `New{{NAME}}Function` factory, preserving initialisms such as `ID`. This is a toolkit naming convention. Preserve existing filenames during maintenance.
 - Rule: Under `IMPL-WF-001D`, add the [factory][impl-functions] directly to the Framework provider's `Functions()`, not a service hook. Set `Metadata`'s `Name` to the intended nonempty name, unique among registered functions. Do not include `azurerm_` or `provider::azurerm::`. The latter belongs only in Terraform calls.
 - Rule: Declare ordered parameters and the return type in `Definition`. In `Run`, read the arguments in that order and return the declared shape. Propagate decoding, evaluation and result-setting failures through `response.Error` as `*function.FuncError`. Stop on failure.
+- Rule: For a new function with inputs, start both function-level `Definition.Description` and `Definition.MarkdownDescription` with `Takes <inputs> and <operation or result>.` Describe the same behavior in both, preserving qualifications and caveats. This toolkit rule does not apply to `Summary` or parameter descriptions. For a parameterless function, describe the result without inventing inputs. Preserve accurate existing openings during maintenance.
 - Rule: Keep evaluation pure. Identical inputs must produce the same result without provider configuration, authentication, remote calls or external side effects. This applies to helpers too.
 - Rule: For each new function, document the public signature in `website/docs/functions/{{FUNCTION_NAME}}.html.markdown` and prove the result of the Terraform call with Framework unit tests under `TEST-WF-005`.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - The [provider registry][function-registry] returns factories. The Framework [checks names][function-names] from [unqualified metadata][function-metadata] and defines [pure calls and function errors][function-contract].
   - Compare the [string result][function-normalise] and [object result][function-parse] with their [string][function-normalise-docs] and [object][function-parse-docs] reference pages. The [unit tests][function-tests] exercise the registered function through Terraform.
+  - The string definition opens with `Takes` and qualifies the operation with `attempts to`. The object definition opens with `Parses`. Requiring a consistent input-and-outcome sentence for new functions is a local safeguard for readers, not a HashiCorp requirement.
 
 <a name="impl-wf-006"></a>
 

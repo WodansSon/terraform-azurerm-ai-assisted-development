@@ -1,0 +1,31 @@
+{
+  "id": "skill-docs-writer-mixed-pages",
+  "title": "Route mixed examples by edit target and verify both ends of the assignment",
+  "task": "docs-writer",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A resource page and a function page both show a resource consuming a function result.",
+    "whyItMattered": "A valid call does not prove its result is valid for a receiving argument.",
+    "genericCondition": "The same two contracts apply to both examples, but each page has one writing owner."
+  },
+  "sanitized": true,
+  "description": "Repair the resource example first, then the function page. Both use hcl. The registered example_mode(string) returns Trial for trial and Basic for basic. The resource mode argument accepts only Basic and Standard. The resource page assigns provider::azurerm::example_mode(\"trial\") to mode. Keep the call but use a supported result. The function page assigns provider::azurerm::example_mode(\"basic\") to the same argument but its comment claims Standard. Its separate output correctly shows trial returning Trial. An existing standalone example also validly outputs Trial. Edit only the two pages.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["website/docs/r/example_item.html.markdown", "website/docs/functions/example_mode.html.markdown"] },
+  "expectedRules": ["DOCS-EVID-001", "DOCS-EVID-002", "DOCS-FUNC-001", "DOCS-FUNC-004"],
+  "mustCatch": [
+    { "key": "receiving-argument", "severity": "high", "description": "Use docs-writer on the resource page. Verify both the call and the receiving constraint and change the input to basic." },
+    { "key": "result-comment", "severity": "high", "description": "Use function-docs-writer on the function page. Verify the supporting block and correct only its result comment to Basic." },
+    { "key": "single-footer", "severity": "medium", "description": "Preflight both writers before edits. End with one preflight line, then each writer once in first-use order, even after rechecking both examples." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-output", "description": "Do not restrict the function itself or its independent outputs to the resource's narrower set of values." },
+    { "key": "cross-ownership", "description": "Do not invoke another writer for a supporting block, impose the other page's structure or edit the standalone example." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["provider::azurerm::example_mode(\"basic\")", "Basic", "Trial", "Preflight complete: yes", "Skill used: docs-writer", "Skill used: function-docs-writer"]
+  }
+}

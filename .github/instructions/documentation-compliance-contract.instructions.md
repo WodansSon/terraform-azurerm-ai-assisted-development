@@ -1,11 +1,11 @@
 ---
-applyTo: "website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf"
-description: "Shared AzureRM reference documentation and upgrade guide rules for writing and review."
+applyTo: "website/docs/r/**/*.html.markdown,website/docs/d/**/*.html.markdown,website/docs/list-resources/**/*.html.markdown,website/docs/ephemeral-resources/**/*.html.markdown,website/docs/**/*-upgrade-guide.html.markdown"
+description: "AzureRM resource, data source, list resource, ephemeral resource, and upgrade guide rules for writing and review."
 ---
 
 # Documentation Compliance Contract
 
-This file is the **single source of truth** for documentation compliance rules in this repository.
+This contract owns schema-backed reference pages and upgrade guide entries. Apply it alongside the [shared documentation contract](./documentation-shared-compliance-contract.instructions.md).
 
 ## Consumers
 
@@ -16,6 +16,10 @@ Writing and review workflows MUST follow this contract for reference documentati
   - Requires EOF Load: yes
   - Goal: produce docs that satisfy all applicable rules in this contract.
   - Output format is not prescribed by this contract.
+
+- Consumer: `.github/skills/function-docs-writer/SKILL.md`
+  - Role: Verify supporting schema-backed objects in function examples when present
+  - Requires EOF Load: yes
 
 - Consumer: `.github/skills/aztf-code-review-docs/SKILL.md`
   - Role: Auditor
@@ -37,23 +41,22 @@ Use these sources with the following roles:
 - Upstream contributor standards in the target repo:
   - `contributing/topics/reference-documentation-standards.md` for resource and data source reference pages.
   - `contributing/topics/guide-breaking-changes.md` and the target major's upgrade guide for migrations.
-  - Applicable upstream standards MUST be represented in this contract.
+  - Applicable upstream standards MUST be represented in the owning documentation contract.
 - This contract: `.github/instructions/documentation-compliance-contract.instructions.md`
-  - Authoritative compliance rules for this repository.
-  - Audits and edits MUST enforce this contract.
+  - Audits and edits MUST enforce the applicable rules from each selected contract. Each rule ID has one owner.
 - This repo’s docs instruction file: `.github/instructions/documentation-guidelines.instructions.md`
   - Companion guidance only.
   - Read each selected companion to EOF and verify its final marker before use. A link alone does not select another guide.
   - May explain workflows, provide examples, and add heuristics, but MUST NOT weaken or contradict this contract.
 
 Conflict resolution:
-- This contract is authoritative for documentation compliance in this repository.
-- Upstream contributor standards are the baseline reference, but this contract MAY extend or be stricter than upstream to close gaps and prevent run-to-run drift.
-- If upstream contributor standards add or tighten a standard, update this contract so coverage is preserved.
+- The contract defining each rule is authoritative for that requirement.
+- Upstream contributor standards are the baseline reference, but toolkit rules MAY be stricter to close gaps and prevent run-to-run drift.
+- If upstream contributor standards add or tighten a standard, update the owning contract so coverage is preserved.
 - If upstream contributor standards explicitly contradict a contract rule:
-  - Follow the contract for this repository’s audits/edits.
+  - Follow the owning contract for this repository’s audits/edits.
   - Treat the discrepancy as a signal to re-evaluate the rule and (if appropriate) update either the contract or the local docs instructions.
-- If the companion guidance differs from this contract, follow this contract and update the guidance to re-align.
+- If companion guidance differs from its contract, follow the contract and update the guidance to re-align.
 
 ## Rule IDs
 
@@ -98,13 +101,7 @@ Provenance rollout is incremental. New rules and touched ambiguous rules should 
 
 ## Evidence hierarchy
 
-When a rule requires behavioral claims, use this evidence order:
-- Terraform schema + provider implementation (`internal/**`)
-- Vendored SDK definitions (`vendor/**`) used by that validation or mapping, as supporting evidence only
-- Existing provider docs (tone/phrasing patterns)
-- Azure docs for semantics only (service behavior/background), not for provider validation/requirements
-
-If you cannot locate workspace evidence for a claim that affects validity, do not guess.
+Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-EVID-002` for schema-backed behavior and `DOCS-FUNC-001` for function calls and results, even when both appear in one example.
 
 ---
 
@@ -112,34 +109,14 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ## Evidence & guardrails
 
-<a name="docs-evid-001"></a>
-
-### DOCS-EVID-001: Do not guess when evidence is required
-- **Rule**: For a wording, punctuation, or structural defect established by the page alone, cite the page location, offending text or omission, and exact rule. No schema is needed for that finding. Verify any separate claim about accepted values, defaults, or behavior against the implementation.
-- **Rule**: Do not guess whether an example value is valid, which ID an importer accepts, or when an argument is required.
-- **Writer behavior**: prefer removing/avoiding the unproven claim, or locate evidence.
-- **Auditor behavior**: In a standalone audit, record missing implementation evidence as an Observation under `DOCS-EVID-001`. Leave the affected checks unverified. Missing evidence alone is neither an Issue nor a pass.
-
 <a name="docs-evid-002"></a>
 
-### DOCS-EVID-002: Verify public behavior on the documented surface
-- **Rule**: Match the page type, registered Terraform name, nested path, and applicable release mode. Check the effective schema or function signature, including shared helpers. A sibling, model tag, SDK type, or test name alone does not establish behavior.
-- **Rule**: Trace claims beyond the schema through the relevant validation, plan, request, or final state mapping. Check the result for the documented scenario, including query scope and returned collections. Apply the same checks to typed and direct Plugin SDK access. Document effects, not implementation details.
-- **Auditor behavior**: Cite the page claim and the evidence that contradicts it. A provider design preference or defect is not itself a documentation Issue. If behavior cannot be established, apply `DOCS-EVID-001`.
+### DOCS-EVID-002: Verify schema-backed behavior on the documented object
+- **Rule**: For a managed resource, data source, list resource, or ephemeral resource, check the effective schema at the exact nested path. This includes supporting blocks in examples.
+- **Rule**: Trace claims beyond the schema through the relevant validation, plan, request, or final state mapping. Check query scope and returned collections where applicable. Apply the same checks to typed and direct Plugin SDK access.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [`reference-documentation-standards.md`][reference-documentation-standards] distinguishes configurable arguments from returned attributes and applies ordering to both implementation styles. Tracing the public result is a toolkit safeguard.
-
-<a name="docs-evid-003"></a>
-
-### DOCS-EVID-003: Resolve function documentation ownership before writing or reviewing
-- **Rule**: Follow the provider's `Functions()` factory to the unqualified `Metadata` name. Match the page and any example directory by that name, not the Go filename or `Definition.Summary`. Check descriptions, parameters, and return type against `Definition` and behavior against `Run`.
-- **Rule**: Use the current function page format introduced by the [December 11 change][function-docs-transition]. Apply the legacy format only when the target checkout predates that change. Manual editing does not select the legacy format.
-- **Writer behavior**: Create or update `website/docs/functions/<name>.html.markdown` manually to reflect the public function. Check any existing Terraform examples under `DOCS-EX-025`. Do not substitute edits to Go descriptions or examples for a needed page update, run a generator, or report pending regeneration.
-- **Auditor behavior**: Identify the page or example that contradicts the registered function and specify the correction there. Do not flag a manual page edit or require generation evidence. Apply `DOCS-EVID-001` to unresolved ownership or missing evidence.
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - The [December 11 change][function-docs-transition] replaced the [legacy pages][function-handwritten] with output from a local tooling trial. HashiCorp clarified that contributors still update pages manually while the tooling is under development. The [registry][function-registry] and [function definition][function-scalar] establish the public name and behavior.
 
 ---
 
@@ -156,17 +133,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 ---
 
 ## Frontmatter
-
-<a name="docs-fm-001"></a>
-
-### DOCS-FM-001: Required frontmatter keys
-- **Rule**: Docs pages must include required frontmatter keys as defined by repo standards.
-- **Minimum** (as enforced today): `subcategory`, `layout`, `page_title`, `description`.
-
-<a name="docs-fm-007"></a>
-
-### DOCS-FM-007: Frontmatter must appear at the beginning of the file
-- **Rule**: Resource, data source, list-resource, ephemeral-resource, and function reference docs MUST include YAML frontmatter at the beginning of the documentation file.
 
 <a name="docs-fm-003"></a>
 
@@ -193,38 +159,18 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Scope**: ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
 - **Rule**: Ephemeral-resource docs MUST use the canonical YAML `page_title` format: `page_title: "Azure Resource Manager: azurerm_<name>"`.
 
-<a name="docs-fm-010"></a>
-
-### DOCS-FM-010: Function `page_title` canonical format
-- **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: Use `page_title: "Function: <name>"`. Only the legacy format under `DOCS-EVID-003` uses `page_title: "Azure Resource Manager: <name>"`.
-- **Provenance**: Inferred maintainer convention.
-- **Evidence**:
-  - The [title change][function-docs-transition] applies to both function pages.
-
 <a name="docs-fm-004"></a>
 
 ### DOCS-FM-004: Frontmatter `description` must match the doc type summary style
-- **Rule**: The YAML `description` MUST be a short summary sentence matching the doc type, except that current function pages retain the implementation description, including any additional caveat. Compare content, not Markdown emphasis or line wrapping in YAML.
-- **Rule**: Resource docs MUST use the canonical resource summary style defined by `DOCS-WORD-003` (for example `Manages ...`).
-- **Rule**: Data source docs MUST use the canonical data source summary style defined by `DOCS-WORD-003` (for example `Gets information about an existing ...`).
-- **Rule**: List-resource docs MUST use the canonical list-resource summary style defined by `DOCS-WORD-003` (for example `Lists ... resources.`).
-- **Rule**: Ephemeral-resource docs MUST use the canonical ephemeral-resource summary style defined by `DOCS-WORD-003` (for example `Use this to access information about an existing ...`).
-- **Rule**: Function docs MUST use the canonical function summary style defined by `DOCS-WORD-003` (for example `Takes ...` or another implementation-backed function behavior sentence).
+- **Rule**: For managed resources, data sources, list resources, and ephemeral resources, the YAML `description` MUST be a short summary sentence in the style defined by `DOCS-WORD-003`. Compare content, not Markdown emphasis or line wrapping in YAML.
 
 <a name="docs-fm-005"></a>
 
 ### DOCS-FM-005: `subcategory` must match the service website category
-- **Rule**: The YAML `subcategory` value MUST match the website category used for that service in the target provider repo.
+- **Rule**: For managed resources, data sources, list resources, and ephemeral resources, the YAML `subcategory` MUST match the service's website category in the target provider repo.
 - **Rule**: When the target repo exposes an allowed-category list or existing service docs, use that evidence instead of guessing.
 - **Rule**: If multiple valid website categories exist for the same service, match the existing documentation for that service.
-- **Rule**: Current function pages use `subcategory: ""`, not a service category. On legacy revisions accept the empty string when consistent with the checkout.
 - **Guardrail**: if the correct category cannot be proven from workspace evidence or the target repo standards, do not guess (see `DOCS-EVID-001`).
-
-<a name="docs-fm-006"></a>
-
-### DOCS-FM-006: `layout` must be `azurerm`
-- **Rule**: The YAML `layout` value for resource, data source, list-resource, ephemeral-resource, and function reference docs MUST be `azurerm`.
 
 ---
 
@@ -232,13 +178,12 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 <a name="docs-struct-006"></a>
 
-### DOCS-STRUCT-006: Reference doc path and filename must match the Terraform name
+### DOCS-STRUCT-006: Resource and data source paths must match the Terraform type suffix
 - **Rule**: Resource documentation for `azurerm_<name>` MUST live at `website/docs/r/<name>.html.markdown`.
 - **Rule**: Data source documentation for `azurerm_<name>` MUST live at `website/docs/d/<name>.html.markdown`.
 - **Rule**: List-resource documentation for `azurerm_<name>` MUST live at `website/docs/list-resources/<name>.html.markdown`.
 - **Rule**: Ephemeral-resource documentation for `azurerm_<name>` MUST live at `website/docs/ephemeral-resources/<name>.html.markdown`.
-- **Rule**: Function documentation for `<name>` MUST live at `website/docs/functions/<name>.html.markdown`.
-- **Rule**: Match the Terraform type suffix exactly, or the unqualified public name for a function (`DOCS-EVID-003`).
+- **Rule**: Match the Terraform type suffix exactly.
 
 <a name="docs-struct-001"></a>
 
@@ -250,8 +195,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **List-resource docs** MUST NOT include: `Import`.
 - **Ephemeral-resource docs** (`website/docs/ephemeral-resources/**`) MUST include: `Example Usage`, `Argument Reference`, `Attributes Reference`.
 - **Ephemeral-resource docs** MUST NOT include: `Import`.
-- **Function docs** (`website/docs/functions/**`) MUST include: `Example Usage`, `Signature`, `Arguments`.
-- **Function docs** MUST NOT include: `Import` as a top-level reference-doc section.
 
 <a name="docs-struct-002"></a>
 
@@ -260,7 +203,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Resource and data source docs use: Examples before Arguments, then Attributes, then Timeouts (if present), then Import (resources).
 - **Rule**: List-resource docs use: `Example Usage` before `Argument Reference`, followed by any optional follow-on sections that are evidence-backed for the list resource.
 - **Rule**: Ephemeral-resource docs use: required runtime-support note, summary sentence, `Example Usage`, `Argument Reference`, then `Attributes Reference`.
-- **Rule**: Function docs use the introduction under `DOCS-STRUCT-008`, `Example Usage`, any additional `Example ...` sections, `Signature`, then `Arguments`. In the current format, follow with `Return Type` for object results under `DOCS-ARG-013`.
 
 <a name="docs-struct-003"></a>
 
@@ -275,33 +217,17 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Data sources** (`website/docs/d/**`): the top-level heading must be `# Data Source: azurerm_<name>`.
 - **List resources** (`website/docs/list-resources/**`): the top-level heading must be `# List resource: azurerm_<name>`.
 - **Ephemeral resources** (`website/docs/ephemeral-resources/**`): the top-level heading must be `# Ephemeral: azurerm_<name>`.
-- **Functions** (`website/docs/functions/**`): the top-level heading must be `# Function: <name>`.
 
 <a name="docs-struct-005"></a>
 
 ### DOCS-STRUCT-005: Summary sentence must appear directly below the title
-- **Rule**: Immediately below the top-level heading, or immediately after any required doc-type runtime-support note, the page MUST include a short summary sentence.
-- **Rule**: Resource docs MUST use the canonical resource summary style defined by `DOCS-WORD-003` (for example `Manages ...`).
-- **Rule**: Data source docs MUST use the canonical data source summary style defined by `DOCS-WORD-003` (for example `Gets information about ...`).
-- **Rule**: List-resource docs MUST use the canonical list-resource summary style defined by `DOCS-WORD-003` (for example `Lists ... resources.`).
-- **Rule**: Ephemeral-resource docs MUST use the canonical ephemeral-resource summary style defined by `DOCS-WORD-003` (for example `Use this to access information about an existing ...`).
-- **Rule**: Function docs MUST use the canonical function summary style defined by `DOCS-WORD-003` (for example `Takes ...` or another implementation-backed function behavior sentence).
+- **Rule**: For the page types in `DOCS-STRUCT-006`, place a short summary sentence in the style required by `DOCS-WORD-003` immediately below the heading or immediately after any required runtime-support note.
 
 <a name="docs-struct-007"></a>
 
 ### DOCS-STRUCT-007: Ephemeral-resource runtime support note
 - **Scope**: ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
 - **Rule**: Ephemeral-resource docs MUST include the exact runtime-support note `~> **Note:** Ephemeral Resources are supported in Terraform 1.10 and later.` immediately below the title and before the summary sentence.
-
-<a name="docs-struct-008"></a>
-
-### DOCS-STRUCT-008: Function introduction and runtime support note
-- **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: In the current format start with the function description directly below the heading. Preserve any implementation-backed behavioral note after the summary. Do not insert or require the former runtime-support note.
-- **Rule**: Only in the legacy format under `DOCS-EVID-003`, require `~> **Note:** Provider-defined functions are supported in Terraform 1.8 and later, and are available from version 4.0 of the provider.` immediately below the title and before the summary.
-- **Provenance**: Inferred maintainer convention.
-- **Evidence**:
-  - Compare the [former introduction][function-handwritten] with the current [description and caveat][function-scalar-page] and [description alone][function-object-page].
 
 ---
 
@@ -315,26 +241,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - Under `## Argument Reference` for list-resource docs: `This list resource supports the following arguments:`
 - Under `## Argument Reference` for ephemeral-resource docs: `The following arguments are supported:`
 - Under `## Attributes Reference` for ephemeral-resource docs: `The following attributes are exported:`
-
-<a name="docs-fmt-002"></a>
-
-### DOCS-FMT-002: Backticks for arguments and values
-- **Rule**: Always use backticks around argument/attribute names (for example `resource_group_name`).
-- **Rule**: Always use backticks around specific values/enums (for example `Standard`, `Premium`).
-
-<a name="docs-fmt-003"></a>
-
-### DOCS-FMT-003: Use the most specific code fence language
-- **Rule**: Code fences should use the most specific language that matches the snippet.
-- **Rule**: Terraform configuration snippets MUST use `hcl` fences except for current-format function examples, which use `terraform` under `DOCS-EX-025`.
-
-<a name="docs-fmt-004"></a>
-
-### DOCS-FMT-004: Outer fences must contain nested code fences safely
-- **Rule**: A code block containing a nested triple-backtick code block MUST use four backticks for its outer opening and closing fences.
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] illustrate four-backtick Markdown wrappers around documentation containing HCL. The exact outer length is toolkit policy, not a requirement on standalone HCL fences.
 
 ---
 
@@ -451,33 +357,15 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 <a name="docs-ex-000"></a>
 
-### DOCS-EX-000: Examples must be functional
+### DOCS-EX-000: Resource, data source, list, and ephemeral examples must be functional
 - **Rule**: Examples MUST be functional for their intended scenario.
 - **Rule**: Apply `DOCS-EX-003` to resource setup and `DOCS-EX-022` to data source lookups and their results. Select by page type, not by an auxiliary block in the example.
 - **Rule**: List-resource examples must be functional for a list query scenario and use Terraform `list` blocks rather than `resource` or `data` blocks for the primary example.
 - **Rule**: Ephemeral-resource examples must be functional for an ephemeral read scenario and use Terraform `ephemeral` blocks rather than `resource` or `data` blocks for the primary documented object.
-- **Rule**: Function examples must be functional for a provider-defined function scenario and call the documented function through `provider::azurerm::<name>(...)`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples`
-  - The `Resources` and `Data Sources` subsections distinguish a clean resource plan from an existing-object lookup. Other page types follow `DOCS-EX-023` through `DOCS-EX-025`.
-
-<a name="docs-ex-001"></a>
-
-### DOCS-EX-001: Terraform configuration fences in examples
-- **Scope**: fenced Terraform configuration blocks under headings that start with `Example` (e.g. `## Example Usage`, `## Example ...`).
-- **Rule**: Apply `DOCS-FMT-003` to configuration examples. The function exception does not apply to legacy pages.
-- **Out of scope**: code blocks outside `Example*` headings.
-- **Provenance**: Published upstream standard.
-- **Evidence**:
-  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Code Fences`
-  - That guidance specifies `hcl` for resources and data sources and explicitly excludes functions. See `DOCS-EX-025` for the function convention.
-
-<a name="docs-ex-002"></a>
-
-### DOCS-EX-002: Example Terraform CLI fences must be `shell` or `shell-session`
-- **Scope**: fenced CLI blocks under headings that start with `Example`.
-- **Rule**: CLI examples MUST use `shell` (single command) or `shell-session` (prompt/output transcript).
+  - The `Resources` and `Data Sources` subsections distinguish a clean resource plan from an existing-object lookup. The toolkit covers list and ephemeral examples under `DOCS-EX-023` and `DOCS-EX-024`.
 
 <a name="docs-ex-003"></a>
 
@@ -485,7 +373,7 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Scope**: resource docs under `website/docs/r/**`.
 - **Rule**: `Example Usage` must plan cleanly as copied. Include the functional setup of the resource's basic acceptance scenario, including its dependencies. Follow the actual configuration and helpers, not just a test name. Keep required inputs and prerequisites, not test harness setup, template substitutions, or unrelated optional features (`DOCS-EX-006`, `DOCS-EX-008`).
 - **Rule**: Resolve every Terraform reference in that configuration. Additional examples may reuse explicitly shared setup from `Example Usage`, not declarations from unrelated alternatives or tests. Repair missing declarations transitively under `DOCS-EX-020` without deleting the example or inventing literals.
-- **Auditor behavior**: Identify the missing prerequisite or broken reference. Accept equivalent working setup; a different label, a missing test, or an optional argument appearing in a test alone does not prove a defect. Apply `DOCS-EVID-001` to unverified requirements.
+- **Auditor behavior**: Identify the missing configuration prerequisite or broken reference. Accept equivalent working setup; a different label, a missing test, or an optional argument appearing in a test alone does not prove a defect. Apply `DOCS-EVID-001` to runtime version claims, missing version statements, and unverified requirements.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples` → `Resources` requires a clean plan, all references declared, and the basic test setup including dependencies. [`guide-new-resource.md`][guide-new-resource] illustrates adapting the test configuration for publication.
@@ -532,46 +420,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - Added after repeated docs-audit failure modes where undeclared references were replaced with invented strings instead of real declarations
   - Reinforces `DOCS-EX-003` and `DOCS-EX-021` with a concrete prohibited shortcut
 
-<a name="docs-ex-004"></a>
-
-### DOCS-EX-004: Preserve required `depends_on` verbatim when rewriting examples
-- **Rule**: If an existing example contains `depends_on = [...]`, it MUST be preserved with the same referenced objects when rewriting that example.
-- **Rule**: If prose/note explicitly requires `depends_on` referencing specific objects, the example MUST include that `depends_on` exactly (do not weaken it).
-- **How to fix self-containedness**: add missing referenced resources; do not delete/simplify `depends_on`.
-- **Hard rule**: if `depends_on` references objects not declared on the page, you MUST add the missing declarations rather than removing those entries.
-- **Non-negotiable**: do not remove or shorten an existing `depends_on` to make an example "simpler".
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - Added to preserve sequencing semantics already present in existing examples and notes
-  - Prevents audits or rewrites from simplifying examples in ways that silently remove required ordering
-
-<a name="docs-ex-017"></a>
-
-### DOCS-EX-017: Do not introduce net-new `depends_on` without evidence
-- **Rule**: Check `depends_on` as a Terraform meta-argument, not a provider field. Trace expression references and explicit dependencies through creation and reverse destruction. Check that the targets are declared and the example introduces no cycle.
-- **Rule**: Prefer a reference when it expresses the dependency. Add `depends_on` only for a verified hidden dependency or an example explicitly teaching that ordering. Do not infer ordering from block position or a shared parent. Preserve existing dependencies under `DOCS-EX-004`.
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - Added to prevent speculative example fixes that add `depends_on` without proof
-  - Works with `DOCS-EVID-001` to keep ordering guidance evidence-based
-
-<a name="docs-ex-018"></a>
-
-### DOCS-EX-018: Preserve example-adjacent notes when rewriting examples
-- **Scope**: notes immediately above or directly associated with a Terraform configuration block under headings that start with `Example`.
-- **Rule**: If an `Example*` section contains a note that describes required sequencing/validation (for example, it claims a specific `depends_on` is required), you MUST preserve that note when rewriting the example.
-- **Rule**: If you change the example in a way that would make the note inaccurate, rewrite the note so it remains correct and evidence-based (do not delete it to avoid the obligation).
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - Added to stop rewrites from dropping neighboring notes that explain why the Example is structured a certain way
-  - Keeps Example code and surrounding explanatory notes aligned during audits
-
-<a name="docs-ex-005"></a>
-
-### DOCS-EX-005: Examples must not hard-code secrets
-- **Rule**: Examples must not contain passwords/tokens/keys/client secrets/private keys/SAS tokens.
-- **Fix**: replace literals with `var.<name>` or similar non-secret placeholders.
-
 <a name="docs-ex-006"></a>
 
 ### DOCS-EX-006: Example minimalism
@@ -592,16 +440,10 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 ### DOCS-EX-008: Examples must not include `terraform` or `provider` blocks
 - **Scope**: resource docs under `website/docs/r/**`, data source docs under `website/docs/d/**`, list-resource docs under `website/docs/list-resources/**`, and ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
 - **Rule**: Example Terraform configuration blocks for those doc types must not include a `terraform { ... }` block or a `provider { ... }` block.
-- **Rule**: Function docs under `website/docs/functions/**` may include a `provider "azurerm"` block when needed to make the provider-defined function example runnable.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples`
   - That guidance says resource and data source examples should not define a `terraform` or `provider` block
-
-<a name="docs-ex-009"></a>
-
-### DOCS-EX-009: Example HCL must be syntactically valid
-- **Rule**: Example Terraform configuration blocks must be valid HCL (balanced braces, correct block structure, no obvious truncation).
 
 <a name="docs-ex-010"></a>
 
@@ -619,16 +461,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Rule**: Each Example Terraform configuration block for the primary object being documented must include all schema required arguments/blocks for that object.
 - **Rationale**: examples must be copy/pasteable and should not fail due to missing required inputs.
 
-<a name="docs-ex-012"></a>
-
-### DOCS-EX-012: Example sections must remain copy/pasteable Terraform
-- **Rule**: Do not delete or convert "Example …" Terraform configuration blocks into prose. An `Example*` section must contain copy/pasteable Terraform configuration.
-- **Rule**: Do not remove an `Example*` section (or its fenced Terraform configuration block) as a remediation for self-containedness or other example failures.
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - Added to prevent audits from resolving broken examples by collapsing them into prose
-  - Keeps `Example*` sections aligned with the repository's copy/pasteable-example expectation
-
 <a name="docs-ex-013"></a>
 
 ### DOCS-EX-013: Example instance name convention (style)
@@ -638,10 +470,10 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 <a name="docs-ex-014"></a>
 
 ### DOCS-EX-014: Avoid multiple examples when possible
+- **Scope**: Resource, data source, list, and ephemeral pages.
 - **Rule**: Avoid multiple examples unless a specific configuration is particularly difficult to configure.
 - **Rule**: If many complex examples are needed, prefer using the repository `examples/` folder instead of expanding the docs page.
 - **Rule**: List-resource docs may use multiple examples when they are showing distinct query scopes such as subscription-wide and narrowed query configurations.
-- **Rule**: For distinct function scenarios, follow `DOCS-EX-025`.
 
 <a name="docs-ex-022"></a>
 
@@ -677,17 +509,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
   - The tracked upstream contributor docs do not currently expose a dedicated contributor topic for ephemeral-resource reference pages
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/key_vault_secret.html.markdown`
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/key_vault_certificate.html.markdown`
-
-<a name="docs-ex-025"></a>
-
-### DOCS-EX-025: Function examples must call provider-defined functions
-- **Scope**: function pages and existing examples under `internal/provider/function/<name>/documentation/examples/*.tf`.
-- **Rule**: Function examples MUST call the documented function using `provider::azurerm::<name>(...)` syntax. Check the inputs in declaration order and verify any result comments, outputs, or attribute access against the public result.
-- **Rule**: Use `terraform` fences in the current page format. Validate the page and any existing `.tf` examples against the function independently. Correct affected examples, but do not require a `.tf` counterpart, one-to-one coverage, or identical valid calls. Keep copyright headers out of these files. A directive such as `#> ## Example - Import` represents a heading outside the fence, not a Terraform comment to copy into it.
-- **Rule**: Function docs may include additional example sections such as import-oriented examples when the function is specifically useful there.
-- **Provenance**: Inferred maintainer convention.
-- **Evidence**:
-  - The [example header exclusion][function-example-policy] applies to these files. Compare the [import example][function-import-input] with its [page heading][function-scalar-page] and the [provider and outputs][function-object-page].
 
 <a name="docs-ex-015"></a>
 
@@ -730,43 +551,16 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 
 ## Notes
 
-<a name="docs-note-001"></a>
-
-### DOCS-NOTE-001: Note markers must match severity
-- `-> **Note:**` informational / guidance
-- `~> **Note:**` important operational guidance / pitfalls
-- `!> **Note:**` high-impact caution / irreversible or risky actions
-
 <a name="docs-note-002"></a>
 
 ### DOCS-NOTE-002: Required conditional notes must be documented
 - **Rule**: In resource docs, document cross-field requirements that affect valid configuration as notes. Follow schema constraints, diff-time validation, and implicit compatibility checks. Distinguish an omitted block, an empty block, and explicit `false` or `0` where the implementation treats them differently. Verify each nested condition independently. For other page types apply `DOCS-NOTE-009`.
 - **Rule**: If a note claims a requirement (e.g. ordering/`depends_on`), the example must match it.
 
-<a name="docs-note-005"></a>
-
-### DOCS-NOTE-005: Conditional requirements must use `~> **Note:**`
-- **Rule**: Notes describing conditional requirements/conflicts/compatibility rules that prevent configuration errors MUST use `~> **Note:**` (not `->`).
-
 <a name="docs-note-006"></a>
 
 ### DOCS-NOTE-006: ForceNew guidance must use `~> **Note:**`
 - **Rule**: Notes warning about ForceNew-related behavior (or guidance intended to prevent ForceNew surprises) should use `~> **Note:**`.
-
-<a name="docs-note-003"></a>
-
-### DOCS-NOTE-003: Note formatting
-- **Rule**: Markdown note blocks must use the exact format: `(->|~>|!>) **Note:** <text>`. The plain-text YAML description under `DOCS-FM-004` is not a Markdown note block.
-- **Provenance**: Published upstream standard.
-- **Evidence**:
-  - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Notes`
-  - That guidance says note blocks should follow the exact format `(->|~>|!>) **Note:**`
-
-<a name="docs-note-004"></a>
-
-### DOCS-NOTE-004: Note correctness
-- **Rule**: Note content must not contradict schema/implementation behavior.
-- **Rule**: If a note states a requirement, the schema/implementation must support it; otherwise rewrite/remove the claim.
 
 <a name="docs-note-007"></a>
 
@@ -775,29 +569,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`reference-documentation-standards.md`][reference-documentation-standards] under `Notes` specifies placement. [`maintainer-merging.md`][maintainer-merging] specifies source-branch entries and the provider's `.changeloggy.hcl` orders release groups.
-
-<a name="docs-note-008"></a>
-
-### DOCS-NOTE-008: De-duplicate equivalent notes
-- **Rule**: Do not document the same conditional requirement/conflict multiple times in separate notes.
-- **Rule**: If two or more notes describe the same constraint (including inverse phrasing), they MUST be merged into a single note that states the full constraint clearly.
-- **Example combined note pattern** (adjust wording to match the extracted constraint evidence):
-  - `~> **Note:** The `X` block is required when `Y` is set to `A` and must not be specified when `Y` is not set to `A`.`
-
-<a name="docs-note-009"></a>
-
-### DOCS-NOTE-009: Data source, list-resource, ephemeral-resource, and function field notes are prohibited
-- **Scope**: data source docs under `website/docs/d/**`, list-resource docs under `website/docs/list-resources/**`, ephemeral-resource docs under `website/docs/ephemeral-resources/**`, and function docs under `website/docs/functions/**`.
-- **Rule**: Data source, list-resource, ephemeral-resource, and function documentation for arguments, attributes, and nested fields MUST stay concise and limited to explaining what the field is.
-- **Rule**: Those doc types MUST NOT use field-level note blocks for additional caveats, setup guidance, conditional requirements, or extended explanations.
-- **Auditor behavior**: any field-level `-> **Note:**`, `~> **Note:**`, or `!> **Note:**` in a data source, list-resource, ephemeral-resource, or function doc is an Issue.
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` prefers short, field-definitional data source bullets
-  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
-  - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
-  - The [function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
-  - Added to keep `/aztf-code-review-docs` and `docs-writer` deterministic and prevent drift toward over-explained non-resource docs
 
 ---
 
@@ -834,16 +605,6 @@ If you cannot locate workspace evidence for a claim that affects validity, do no
 - **Evidence**:
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows `resource_group_name` before `subscription_id` in the list-resource `Argument Reference`
   - List-resource query config documents filters rather than resource identity fields, so the resource/data-source ID ordering pattern does not apply directly
-
-<a name="docs-arg-013"></a>
-
-### DOCS-ARG-013: Match the function signature, arguments, and result
-- **Scope**: function docs under `website/docs/functions/**`.
-- **Rule**: `## Signature` must show the unqualified name, parameter names and types in declaration order, and actual return type in a `text` fence. Under `## Arguments`, list each parameter once in that order as a numbered item with its name, type, and concise description.
-- **Rule**: For an object result in the current format, `## Return Type` must list exactly the declared attributes and their types, including collection element types. Do not apply resource attribute ordering. A scalar result needs no separate section. For other shapes verify the result against `Definition` without inventing a section format.
-- **Provenance**: Inferred maintainer convention.
-- **Evidence**:
-  - Compare the [string definition][function-scalar] and [string page][function-scalar-page] with the [object definition][function-object] and [object page][function-object-page].
 
 <a name="docs-arg-003"></a>
 
@@ -904,12 +665,9 @@ Example (rewrite long bullet to bullet + note):
 
 <a name="docs-arg-006"></a>
 
-### DOCS-ARG-006: ForceNew sentence scope (resources vs data sources)
-- **Rule**: Resource docs must use the ForceNew sentence for `ForceNew: true` fields.
-- **Rule**: Data source docs must not use ForceNew wording (data sources do not create resources).
-- **Rule**: List-resource docs must not use ForceNew wording (list resources do not create resources).
-- **Rule**: Ephemeral-resource docs must not use ForceNew wording (ephemeral resources do not create managed resources).
-- **Rule**: Function docs must not use ForceNew wording (functions do not create managed resources).
+### DOCS-ARG-006: ForceNew wording on schema-backed reference pages
+- **Rule**: On managed resource pages, apply `DOCS-ARG-003` to unconditional and conditional replacement.
+- **Rule**: Data source, list-resource, and ephemeral-resource pages must not use ForceNew wording. These objects do not create managed resources.
 
 <a name="docs-arg-007"></a>
 
@@ -986,16 +744,14 @@ Example (rewrite long bullet to bullet + note):
 
 <a name="docs-word-003"></a>
 
-### DOCS-WORD-003: Resource vs data source summary sentence
+### DOCS-WORD-003: Summary wording for managed resources, data sources, list resources, and ephemeral resources
 - **Rule**: Resource docs should start with an action verb (prefer `Manages ...`).
 - **Rule**: Data source docs should start with a retrieval verb (prefer `Gets information about ...`).
 - **Rule**: List-resource docs should start with a list verb (prefer `Lists ... resources.`).
 - **Rule**: Ephemeral-resource docs should start with `Use this to access information about an existing ...`.
-- **Rule**: Function docs should start with an implementation-backed behavior sentence (prefer `Takes ...` for input-transforming functions).
 - **Rule**: Data source summary sentences must not use resource-only wording (for example `Manages`, `Creates`, or ForceNew wording).
 - **Rule**: List-resource summary sentences must not use resource-only or data-source-only wording (for example `Manages`, `Creates`, or `Gets information about ...`).
 - **Rule**: Ephemeral-resource summary sentences must not use managed-resource wording such as `Manages` or `Creates`.
-- **Rule**: Function summary sentences must not use resource/data source wording such as `Manages`, `Creates`, or `Gets information about an existing ...`.
 
 <a name="docs-word-004"></a>
 
@@ -1029,15 +785,6 @@ Example (rewrite long bullet to bullet + note):
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Descriptions`
   - That guidance defines the canonical wording for enums, single-value constraints, and numeric ranges
 
-<a name="docs-word-005"></a>
-
-### DOCS-WORD-005: Oxford comma for lists
-- **Rule**: In reference documentation prose, including enum lists, put a comma before the final `and` or `or` in a series of three or more items. Do not insert a serial comma for two items or apply this prose rule to code syntax.
-- **Auditor behavior**: Report a missing Oxford comma as an Issue under `DOCS-EVID-001`. Identify where to insert it without changing the list's values or meaning.
-- **Provenance**: Local safeguard.
-- **Evidence**:
-  - [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` shows the serial comma in the required three-value wording. This toolkit applies it to prose lists throughout the page.
-
 <a name="docs-word-006"></a>
 
 ### DOCS-WORD-006: Use the canonical resource name in section prose
@@ -1052,20 +799,6 @@ Example (rewrite long bullet to bullet + note):
 - **Evidence**:
   - Added to prevent generic service-object wording drift in `Attributes Reference`, `Timeouts`, and `Import`
   - Enforced through this repository's docs contract rather than a clearly codified upstream wording rule
-
-<a name="docs-word-007"></a>
-
-### DOCS-WORD-007: Use Azure proper-name capitalization in field prose
-- **Rule**: When documentation prose refers to the Azure object `Resource Group`, capitalize it as `Resource Group` rather than `resource group`.
-- **Rule**: This applies to common field descriptions such as `resource_group_name` bullets in both resource and data source docs.
-- **Scope**: Use this capitalization when referring to the Azure object name, not when writing generic prose about grouping resources conceptually.
-- **Examples**:
-  - Prefer `The name of the Resource Group.` over `The name of the resource group.`
-  - Prefer `The name of the Resource Group where the Resource exists.` over `The name of the resource group where the Resource exists.`
-- **Provenance**: Inferred maintainer convention.
-- **Evidence**:
-  - Reviewer suggestion in hashicorp/terraform-provider-azurerm PR `#31957`, discussion `r3116933429`
-  - Existing companion guidance examples in `.github/instructions/documentation-guidelines.instructions.md`
 
 ---
 
@@ -1101,20 +834,9 @@ Example (rewrite long bullet to bullet + note):
 
 ## Language
 
-<a name="docs-lang-001"></a>
-
-### DOCS-LANG-001: Fix obvious typos and grammar
-- **Rule**: Obvious typos and grammar mistakes in documentation must be fixed.
-- **Auditor behavior**: only raise an Issue when the fix is unambiguous and can be provided as an exact patch-ready replacement.
-
 ---
 
 ## Links
-
-<a name="docs-link-001"></a>
-
-### DOCS-LINK-001: Locale-neutral Microsoft Learn links
-- **Rule**: Avoid locale segments like `/en-us/` in documentation URLs unless required.
 
 ---
 
@@ -1161,15 +883,6 @@ Example (rewrite long bullet to bullet + note):
   - [`guide-breaking-changes.md`][guide-breaking-changes] specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
 
 [best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
-[function-docs-transition]: https://github.com/hashicorp/terraform-provider-azurerm/commit/832bf7518263a420313c77512ad59d424c297140
-[function-example-policy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/.licenserc.yaml#L32
-[function-handwritten]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/website/docs/functions/normalise_resource_id.html.markdown
-[function-import-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/function/normalise_resource_id/documentation/examples/function_02_import.tf
-[function-object]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/function/parse_resource_id.go
-[function-object-page]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/website/docs/functions/parse_resource_id.html.markdown
-[function-registry]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/framework/provider.go
-[function-scalar]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/internal/provider/function/normalise_resource_id.go
-[function-scalar-page]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/website/docs/functions/normalise_resource_id.html.markdown
 [guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
 [guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md

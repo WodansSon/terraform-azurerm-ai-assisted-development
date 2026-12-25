@@ -10,9 +10,9 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COMMANDS = ("code-review-committed-changes", "code-review-local-changes",
-            "code-review-docs", "draft-pr-description")
-CONTRIBUTOR_SKILLS = ("resource-implementation", "acceptance-testing", "docs-writer", "custom-poller-migration")
+RENAMED_COMMANDS = ("code-review-committed-changes", "code-review-local-changes",
+                    "code-review-docs", "draft-pr-description")
+RENAMED_SPECIALISTS = ("resource-implementation", "acceptance-testing", "docs-writer", "custom-poller-migration")
 
 
 def exercise(shell, fixture):
@@ -46,9 +46,11 @@ def exercise(shell, fixture):
             files = sections.setdefault(line.strip("[]"), [])
         else:
             files.append(line)
-    skills = [f".github/skills/aztf-{name}/SKILL.md" for name in COMMANDS + CONTRIBUTOR_SKILLS]
-    old_skills = [f".github/skills/{name}/SKILL.md" for name in COMMANDS + CONTRIBUTOR_SKILLS]
-    retired = [f".github/prompts/{name}.prompt.md" for name in COMMANDS]
+    commands = [f".github/skills/aztf-{name}/SKILL.md" for name in (*RENAMED_COMMANDS, "migrate")]
+    skills = commands + [f".github/skills/{name}/SKILL.md" for name in (*RENAMED_SPECIALISTS, "function-docs-writer")]
+    old_skills = [f".github/skills/{name}/SKILL.md" for name in RENAMED_COMMANDS]
+    old_skills.extend(f".github/skills/aztf-{name}/SKILL.md" for name in RENAMED_SPECIALISTS)
+    retired = [f".github/prompts/{name}.prompt.md" for name in RENAMED_COMMANDS]
     contract = ".github/instructions/documentation-compliance-contract.instructions.md"
     old_contract = ".github/instructions/docs-compliance-contract.instructions.md"
     assert not sections.get("PROMPT_FILES")
@@ -97,8 +99,8 @@ def exercise(shell, fixture):
             header = (target / path).read_text(encoding="utf-8").split("---", 2)[1].splitlines()
             name = Path(path).parent.name
             assert f"name: {name}" in header, path
-            assert ("user-invocable: false" in header) == (path not in skills), path
-            assert ("disable-model-invocation: true" in header) == (name in {f"aztf-{c}" for c in COMMANDS}), path
+            assert ("user-invocable: false" in header) == (path not in commands), path
+            assert ("disable-model-invocation: true" in header) == (path in commands), path
 
     run(invoke)
     assert not (target / ".github/prompts").exists()
@@ -106,7 +108,7 @@ def exercise(shell, fixture):
     check_installed()
     (target / skills[0]).unlink()
     missing = run([*invoke, "-verify"], success=False)
-    assert f"aztf-{COMMANDS[0]}/SKILL.md" in missing, missing
+    assert commands[0] in missing, missing
 
     for path in skills[1:]:
         (target / path).unlink()

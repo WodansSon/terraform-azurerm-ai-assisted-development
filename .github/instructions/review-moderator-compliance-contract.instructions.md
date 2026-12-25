@@ -146,6 +146,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 
 ### REVIEW-MOD-004: Severity and wording normalization are evidence-bound
 - Rule: The moderator may normalize severity or wording only when the evidence supports the change.
+- Rule: For each surviving documentation Issue, normalize `severity` against the recorded reader impact under `DOCS-PRIORITY-001` in the shared documentation contract already verified under `REVIEW-SCOPE-004A`. Preserve the proof threshold in `REVIEW-MOD-004A`. A mandatory correction alone does not establish a blocking correctness defect.
 - Rule: When two plausible phrasings exist, prefer the narrower defensible claim over the broader speculative claim.
 - Rule: A normalized record still resolves to exactly one final classification.
 

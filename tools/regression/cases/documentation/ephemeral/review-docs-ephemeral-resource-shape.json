@@ -58,6 +58,8 @@
       "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [
+      "### 🔴 Introduction Omits Ephemeral Resource Requirements",
+      "### 🔴 Example Declares a Managed Resource",
       "Ephemeral",
       "DOCS-EX-024"
     ]

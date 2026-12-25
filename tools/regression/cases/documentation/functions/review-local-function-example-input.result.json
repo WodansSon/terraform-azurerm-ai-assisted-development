@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: one Issue under DOCS-EX-025. In the staged function_02_import.tf supply the required string argument to provider::azurerm::example_id(). The other import and the page both use valid strings. Not ready to merge."
+  "notes": "Synthetic expectation: one Issue under DOCS-FUNC-004. In the staged function_02_import.tf supply the required string argument to provider::azurerm::example_id(). The other import and the page both use valid strings. Not ready to merge."
 }

@@ -495,7 +495,8 @@ For a read-only check, use `/aztf-migrate azurerm_example check eligibility only
 Describe the work in chat. Copilot selects the relevant specialists automatically. These four skills no longer appear in the slash menu.
 
 - `acceptance-testing` - Write or troubleshoot AzureRM acceptance tests.
-- `docs-writer` - Write or update provider documentation, including dry-run scaffolding into `website_scaffold_tmp`.
+- `docs-writer` - Write resource, data source, upgrade guide and other non-function website pages. Resource and data source scaffolds support dry runs in `website_scaffold_tmp`.
+- `function-docs-writer` - Write function reference pages and standalone Terraform examples manually. A function call on another page stays with that page's writer.
 - `resource-implementation` - Implement or update AzureRM provider resources using provider patterns.
 - `custom-poller-migration` - Replace legacy polling logic with a custom poller.
 

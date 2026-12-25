@@ -18,14 +18,16 @@
     "caught": [
       "canonical-enum-phrasing",
       "inline-default-placement",
-      "supplemental-caveat-note-split"
+      "supplemental-caveat-note-split",
+      "blocked-deletion-warning",
+      "permanent-loss-caution"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 3,
-    "total": 3
+    "matched": 5,
+    "total": 5
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -39,5 +41,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for semantic argument-bullet concision in the direct docs-writer workflow."
+  "notes": "Synthetic expectation: keep Possible values are, Defaults to, and the replacement sentence in the SKU bullet. Use -> for new advice, preserve ~> for existing rollout advice, change blocked deletion to ~> and permanent loss to !>.\nPreflight complete: yes\nSkill used: docs-writer"
 }

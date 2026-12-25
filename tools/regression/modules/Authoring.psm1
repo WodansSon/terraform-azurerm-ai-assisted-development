@@ -640,6 +640,12 @@ function Get-TaskProfile {
             outputChecks = [ordered]@{ mustIncludeMarkers = @("Preflight complete: yes", "Skill used: docs-writer") }
             includeSampleOutput = $false
         }
+        "function-docs-writer" = [ordered]@{
+            expectedRules = @("DOCS-FUNC-*", "DOCS-EVID-001")
+            expectedTools = [ordered]@{}
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Preflight complete: yes", "Skill used: function-docs-writer") }
+            includeSampleOutput = $false
+        }
         "resource-implementation" = [ordered]@{
             expectedRules = @("IMPL-SCHEMA-*", "IMPL-ERR-*")
             expectedTools = [ordered]@{}
@@ -770,7 +776,7 @@ function New-RegressionSpec {
 
         [string] $Title,
 
-        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
+        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "function-docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
         [string] $Task = "resource-implementation",
 
         [string] $SpecDirectory = (Join-Path $RegressionRoot "test"),
@@ -931,7 +937,7 @@ function New-RegressionTest {
 
         [string] $Title,
 
-        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
+        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "function-docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
         [string] $Task,
 
         [string] $Description,
@@ -1112,6 +1118,7 @@ function New-RegressionTest {
             'acceptance-testing' { 'acceptance-testing' }
             'code-review-docs' { 'documentation' }
             'docs-writer' { 'documentation' }
+            'function-docs-writer' { 'documentation' }
             'draft-pr-description' { 'pr-description' }
             'code-review-local-changes' { 'review' }
             'code-review-committed-changes' { 'review' }

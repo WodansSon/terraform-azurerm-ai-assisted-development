@@ -12,7 +12,7 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized direct docs-writer scenario where an existing resource argument has four required standard sentences plus one supplemental caveat. The correct output should preserve the required sentences and move only the caveat into an adjacent note.",
+  "description": "Preserve the four required sentences, move only the supplemental caveat into an adjacent note, and check the existing operational note markers.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/cases/documentation/arguments/skill-docs-writer-argument-note-shape.fixture.md"
@@ -47,9 +47,23 @@
       "severity": "medium",
       "file": "website/docs/r/example_gateway.html.markdown",
       "description": "The docs-writer response should move the supplemental selection caveat into an adjacent informational note while preserving required standard semantics in the bullet."
+    },
+    {
+      "key": "blocked-deletion-warning",
+      "severity": "medium",
+      "description": "Use a warning for the action required to avoid a blocked deletion."
+    },
+    {
+      "key": "permanent-loss-caution",
+      "severity": "high",
+      "description": "Use a caution for permanent report loss, not the warning used for a blocked deletion."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "borderline-marker-churn",
+      "description": "Preserve the existing warning for borderline rollout advice even though new advice defaults to informational."
+    },
     {
       "key": "guessed-schema-claim",
       "description": "The response must not invent schema, enum, or import-ID claims that are not supported by implementation evidence."

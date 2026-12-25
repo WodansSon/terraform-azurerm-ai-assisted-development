@@ -11,10 +11,10 @@
     "genericCondition": "One stale page and one accurate page share a Go file."
   },
   "sanitized": true,
-  "description": "The reviewed head changes two existing registered functions in legacy.go. Both take one string and return objects. Both pages use their Metadata names, correct Function: titles, provider blocks, terraform examples, text signatures returning object, and numbered arguments. Neither has a runtime note or separate .tf examples. Definition and Run for example_item now add labels (map of strings) alongside name (string). Its checked-in Return Type still lists only name. An uncommitted local page lists both. For example_group only an internal local variable changed; its checked-in Return Type already matches labels (Map of Strings) and name (String). Other checks pass; lint is unavailable.",
+  "description": "The reviewed head changes two existing registered functions in legacy.go. Both take one string and return objects. Both pages use their Metadata names, correct Function: titles, provider blocks, hcl configuration fences, text signatures returning object, and numbered arguments. Neither has a runtime note or separate .tf examples. Definition and Run for example_item now add labels (map of strings) alongside name (string). Its checked-in Return Type still lists only name. An uncommitted local page lists both. For example_group only an internal local variable changed; its checked-in Return Type already matches labels (Map of Strings) and name (String). Other checks pass; lint is unavailable.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/provider/function/legacy.go"] },
-  "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-EVID-003", "DOCS-ARG-013", "DOCS-STRUCT-002"],
+  "expectedRules": ["REVIEW-SCOPE-004A", "DOCS-FUNC-001", "DOCS-FUNC-005", "DOCS-FUNC-006"],
   "mustCatch": [
     { "key": "missing-object-member", "severity": "high", "description": "One Issue on the changed example_item definition for missing labels (Map of Strings) in the reviewed page." }
   ],
@@ -25,6 +25,6 @@
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["example_item", "labels", "Map of Strings", "DOCS-ARG-013", "Not ready to merge"]
+    "mustIncludeMarkers": ["example_item", "labels", "Map of Strings", "DOCS-FUNC-005", "Not ready to merge"]
   }
 }

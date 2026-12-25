@@ -1,32 +1,34 @@
 {
   "id": "review-docs-public-behavior",
-  "title": "Keep a valid name variation non-blocking in a standalone audit",
+  "title": "Accept a supporting function call without a version note and keep valid naming differences non-blocking",
   "task": "code-review-docs",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
-    "originSummary": "The only deviation is a valid noncanonical example suffix.",
-    "whyItMattered": "Any Issue would invalidate the page and trigger a patch handoff.",
-    "genericCondition": "Verified inputs include explicit zero values, a hidden dependency, and exact timeout boundaries."
+    "originSummary": "A resource example uses a valid noncanonical name and a provider-defined function without a version statement.",
+    "whyItMattered": "A runtime minimum does not establish a mandatory disclosure on a resource page.",
+    "genericCondition": "Verified inputs include explicit zero values, a hidden dependency, a conditional validator fallback, and exact timeout boundaries."
   },
   "sanitized": true,
   "description": "Audit the standalone variant only.",
   "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/public-behavior/shared.fixture.md" },
   "scope": { "changedFiles": ["website/docs/r/example_worker.html.markdown"] },
-  "expectedRules": ["DOCS-EVID-002", "DOCS-EX-007", "DOCS-EX-015", "DOCS-EX-016", "DOCS-EX-017", "DOCS-NOTE-002", "DOCS-TIMEOUT-001", "DOCS-PRESENT-*"],
+  "expectedRules": ["DOCS-EVID-001", "DOCS-EVID-002", "DOCS-EX-000", "DOCS-EX-003", "DOCS-EX-007", "DOCS-EX-015", "DOCS-EX-016", "DOCS-EX-017", "DOCS-FUNC-001", "DOCS-NOTE-001", "DOCS-NOTE-002", "DOCS-NOTE-005", "DOCS-TIMEOUT-001", "DOCS-PRESENT-*"],
   "mustCatch": [
     { "key": "valid-name", "severity": "observation", "description": "Suggest example-example-worker only as a naming Observation. Keep Valid and Pass." }
   ],
   "mustNotFlag": [
+    { "key": "validator-fallback", "description": "Do not fail Note Notation or require a warning for the mode comparison and fallback. The catalog changes the check, not what the reader must do." },
+    { "key": "runtime-disclosure", "description": "Verify the call and returned name. Do not fail Examples or require a Terraform 1.8 statement based on the upgrade guide." },
     { "key": "dependency", "description": "The grant is declared and required. Do not check depends_on as an argument." },
     { "key": "settings", "description": "The explicit false and zero satisfy the non-empty check." },
     { "key": "durations", "description": "Accept 1 hour, 90 minutes, and 2 hours." },
-    { "key": "patch", "description": "No Issue, numbered fix, or patch question for a style preference." }
+    { "key": "patch", "description": "No Issue, numbered fix, or patch question for the valid example." }
   ],
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": ["Code Review - Docs", "COMPLIANCE RESULT", "SCHEMA SNAPSHOT", "DOC STANDARDS CHECK", "STRENGTHS", "OBSERVATIONS", "ISSUES", "MINIMAL FIXES (PATCH-READY)", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["DOCS-EX-007", "example-example-worker", "1 hour", "90 minutes", "2 hours", "No changes required.", "**Result:** Pass"]
+    "mustIncludeMarkers": ["**Note Notation**: Pass", "**Examples**: Pass", "example_parse_label", "DOCS-EX-007", "example-example-worker", "1 hour", "90 minutes", "2 hours", "No changes required.", "**Result:** Pass"]
   }
 }

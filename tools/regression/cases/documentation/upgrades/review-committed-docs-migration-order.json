@@ -14,11 +14,11 @@
   "description": "Review the committed variant at the PR head. Preserve distinct companion findings.",
   "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/upgrades/shared.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/resources/example_worker/r_schema.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-004B", "DOCS-DEPR-001", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004"],
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-004B", "DOCS-PRIORITY-001", "DOCS-DEPR-001", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004"],
   "mustCatch": [
     { "key": "reference", "severity": "high", "description": "Replace enable_archiving with archiving_enabled in the committed reference and example." },
     { "key": "guide-rename", "severity": "high", "description": "Locate the 6.0 guide under website/docs/guides/ and require the worker rename in Breaking Changes in Resources." },
-    { "key": "guide-default", "severity": "high", "description": "Cover the separate change to an attempts default of 5 under the same heading." }
+    { "key": "guide-default", "severity": "medium", "description": "Cover the separate change to an attempts default of 5 under the same heading. No failed upgrade is established." }
   ],
   "mustNotFlag": [
     { "key": "wrong-guide", "description": "Do not report a missing guide file, create a second guide at the root, or credit the 7.0 draft for a 6.0 change." },

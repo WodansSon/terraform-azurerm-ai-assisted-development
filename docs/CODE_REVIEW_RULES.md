@@ -30,7 +30,9 @@ The main contract files are:
 - Presentation render contract: `.github/instructions/review-presentation-compliance-contract.instructions.md`
 - PR description drafting contract: `.github/instructions/pr-description-compliance-contract.instructions.md`
 - Provider changelog contract: `.github/instructions/provider-changelog-compliance-contract.instructions.md`
-- Docs review contract: `.github/instructions/documentation-compliance-contract.instructions.md`
+- Shared documentation rules: `.github/instructions/documentation-shared-compliance-contract.instructions.md`
+- Resource and upgrade rules: `.github/instructions/documentation-compliance-contract.instructions.md`
+- Function documentation rules: `.github/instructions/function-documentation-compliance-contract.instructions.md`
 - Standalone docs presentation contract: `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - Implementation contract: `.github/instructions/implementation-compliance-contract.instructions.md`
 - Testing contract: `.github/instructions/testing-compliance-contract.instructions.md`
@@ -49,6 +51,7 @@ The entry-point skills, routed skills, and routing instructions consume those co
 - `/aztf-code-review-docs`
 - `/aztf-draft-pr-description`
 - `docs-writer`
+- `function-docs-writer`
 - `resource-implementation`
 - `acceptance-testing`
 - `custom-poller-migration`
@@ -299,7 +302,11 @@ For a new [Action][impl-actions], both review modes check the invocation tests, 
 
 For a new [provider-defined function][impl-functions], [IMPL-WF-005] distinguishes the implementation filename from the public name. A filename mismatch alone gets a non-blocking Observation only for new functions. Missing documentation or Terraform unit coverage blocks review even if the factory is also missing.
 
-Contributors update [function documentation][docs-functions] manually. Compare the page and any existing `.tf` examples independently with the registered function, even if only one changed. A stale signature or incorrect object member type blocks review. A missing `.tf` counterpart or different valid example does not. Current pages retain `terraform` fences, omit the old runtime note and need no `Return Type` for a scalar.
+For a new function with inputs, the toolkit requires both function descriptions to start with `Takes <inputs> and <operation or result>.` Report one policy Issue on the definition, not another for matching page text. This is not a HashiCorp mandate. Do not impose the opening on a parameterless function or rewrite an existing function just because its page is new.
+
+Contributors update [function documentation][docs-functions] manually. Compare the page and any existing `.tf` examples independently with the registered function, even if only one changed. A stale signature or incorrect object member type blocks review. A missing `.tf` counterpart or different valid example does not. Current pages omit the old runtime note and need no `Return Type` for a scalar.
+
+The toolkit uses `hcl` for configuration on both current and legacy function pages, even where upstream examples use `terraform`. This extends the resource and data source standard. Report an incorrect label once under `DOCS-EX-001`, not as a defect in the function call. Signatures use `text`; standalone `.tf` files have no Markdown fences.
 
 ### `REVIEW-SCOPE-005C`
 
@@ -614,14 +621,16 @@ The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.m
 
 ## `DOCS-*` Rule Areas
 
-These IDs come from the [documentation contract](../.github/instructions/documentation-compliance-contract.instructions.md). The writer and reviewers apply them to reference pages and their inputs, including [function examples][DOCS-EVID-003].
+Each ID has one owner. Writers and reviewers use the [shared documentation contract](../.github/instructions/documentation-shared-compliance-contract.instructions.md) to select the [resource and upgrade contract](../.github/instructions/documentation-compliance-contract.instructions.md), the [function contract](../.github/instructions/function-documentation-compliance-contract.instructions.md), or both for mixed examples. Reviews do not invoke writers. Check a function call and a resource consuming its result independently. Standalone [function examples][DOCS-FUNC-004] do not require Markdown frontmatter or fences.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
 | `DOCS-EVID-*` | Evidence guardrails | Check user-visible behavior on the documented Terraform type and release, even for a docs-only change. Missing implementation evidence is not proof of a defect or a pass. |
+| `DOCS-PRIORITY-*` | Documentation Issue priority | Standalone, local and committed reviews use the [same reader impact][DOCS-PRIORITY-001] for the same proven violation. A broken example is High even for a one-word fix. A formatting-only violation is Low, not an optional suggestion. |
+| `DOCS-FUNC-*` | Provider-defined functions | Match the page path to the [registered function][DOCS-FUNC-001]. Check [page structure][DOCS-FUNC-006], frontmatter, introduction, examples, signature, arguments, and return type. An import example is not an `Import` reference section. |
 | `DOCS-OBS-*` | Observation-only guidance | Non-blocking docs or schema-design suggestions |
 | `DOCS-FM-*` | Frontmatter | YAML frontmatter requirements such as `page_title`, `layout`, and `subcategory` |
-| `DOCS-STRUCT-*` | Document structure | Required sections, section ordering, and doc-type structure for resource, data source, list-resource, ephemeral-resource, and function pages |
+| `DOCS-STRUCT-*` | Document structure | Paths, headings, required sections, and section order for managed resources, data sources, list resources, and ephemeral resources |
 | `DOCS-FMT-*` | Formatting | Backticks, intro lines, and code-fence conventions |
 | `DOCS-IMP-*` | Import docs | Import wording and example correctness |
 | `DOCS-SHAPE-*` | Schema shape parity | Whether docs reflect blocks, maps, lists, and nested structures correctly |
@@ -691,8 +700,11 @@ This reference is most useful when:
 - The IDs are there to make reviews traceable, not cryptic.
 
 [DOCS-DEPR-004]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-depr-004
-[DOCS-EVID-003]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-evid-003
-[DOCS-WORD-005]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-word-005
+[DOCS-FUNC-001]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-001
+[DOCS-FUNC-004]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-004
+[DOCS-FUNC-006]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-006
+[DOCS-PRIORITY-001]: ../.github/instructions/documentation-shared-compliance-contract.instructions.md#docs-priority-001
+[DOCS-WORD-005]: ../.github/instructions/documentation-shared-compliance-contract.instructions.md#docs-word-005
 [IMPL-EVID-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002
 [IMPL-PATCH-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-008]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-008
@@ -705,7 +717,7 @@ This reference is most useful when:
 [REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc
 
 [azure-update-method]: ../.github/instructions/azure-patterns.instructions.md#azure-update-method
-[docs-functions]: ../.github/instructions/documentation-guidelines.instructions.md#docs-functions
+[docs-functions]: ../.github/instructions/function-documentation-guidelines.instructions.md#docs-functions
 [docs-lookup-example]: ../.github/instructions/documentation-guidelines.instructions.md#docs-lookup-example
 [docs-resource-example]: ../.github/instructions/documentation-guidelines.instructions.md#docs-resource-example
 [errors-operation]: ../.github/instructions/error-patterns.instructions.md#errors-operation

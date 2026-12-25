@@ -256,6 +256,7 @@ The corpus covers these review and guidance surfaces:
 - Local code review
 - Committed code review
 - Docs review
+- Website and function documentation authoring
 - PR description drafting
 - Implementation guidance
 - Managed resource migration
@@ -264,11 +265,14 @@ The corpus covers these review and guidance surfaces:
 The following skills have dedicated regression tasks. Direct task coverage describes what the harness scores, not slash-menu visibility. Only `/aztf-migrate` in this list is a slash command:
 
 - `docs-writer`
+- `function-docs-writer`
 - `resource-implementation`
 - `aztf-migrate`
 - `acceptance-testing`
 
 This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
+
+Documentation tasks track the first writer used, not the contracts loaded. A mixed example can require both contracts but only one writer. When editing both kinds of page, expect each writer once in first-use order. A plan that only describes a handoff does not earn a writer marker.
 
 The `resource-migration` task maps to `/aztf-migrate`. Its `MIG-WF-*` references cover the executor and `MIG-PRESENT-*` references cover the renderer. Classification alone does not exercise presentation. The entry point appends a single verification footer for the executor and specialists actually used, not the renderer. Stored examples do not establish that a live migration ran.
 

@@ -14,13 +14,13 @@
   "description": "Review the local staged variant.",
   "fixture": { "mode": "files", "path": "tools/regression/cases/documentation/upgrades/shared.fixture.md" },
   "scope": { "changedFiles": ["website/docs/r/example_parent.html.markdown", "website/docs/6.0-upgrade-guide.html.markdown"] },
-  "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-SCOPE-004B", "DOCS-SHAPE-006", "DOCS-ATTR-005", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004"],
+  "expectedRules": ["REVIEW-SCOPE-004A", "REVIEW-SCOPE-004B", "DOCS-PRIORITY-001", "DOCS-SHAPE-006", "DOCS-ATTR-005", "DOCS-DEPR-002", "DOCS-DEPR-003", "DOCS-DEPR-004"],
   "mustCatch": [
-    { "key": "inputs", "severity": "medium", "description": "Order settings as capacity, tags, zone." },
-    { "key": "exports", "severity": "medium", "description": "Order details as address, id, zone." },
-    { "key": "heading", "severity": "medium", "description": "Place worker before zone in resource changes." },
-    { "key": "default", "severity": "high", "description": "Add the future attempts default of 5 to the same worker heading without duplicating the rename." },
-    { "key": "retirement", "severity": "high", "description": "Move the archive data source to Removed Data Sources." }
+    { "key": "inputs", "severity": "low", "description": "Order settings as capacity, tags, zone." },
+    { "key": "exports", "severity": "low", "description": "Order details as address, id, zone." },
+    { "key": "heading", "severity": "low", "description": "Place worker before zone in resource changes." },
+    { "key": "default", "severity": "medium", "description": "Add the future attempts default of 5 to the same worker heading without duplicating the rename. No failed upgrade is established." },
+    { "key": "retirement", "severity": "low", "description": "Move the correctly documented archive data source removal to Removed Data Sources." }
   ],
   "mustNotFlag": [
     { "key": "warning", "description": "Keep the page-level deprecation warning and the current worker default." },

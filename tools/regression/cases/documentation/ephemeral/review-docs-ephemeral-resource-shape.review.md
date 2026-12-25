@@ -46,7 +46,7 @@
 
 ## 🔴 **ISSUES** (only actual problems)
 ### 🔴 Introduction Omits Ephemeral Resource Requirements
-- ⚠️ **Impact**: Readers cannot tell that this lookup requires Terraform 1.10 or later.
+- ⚠️ **Impact**: The introduction promises resource management instead of a temporary read and omits the Terraform 1.10 minimum.
 - 🔍 **Evidence**: Title, support note and summary — The page is in the ephemeral-resources directory but uses a managed-resource introduction without a runtime note. (`DOCS-STRUCT-004`, `DOCS-STRUCT-007`, `DOCS-STRUCT-005`)
 - 🔧 **Suggested Change**: Identify the ephemeral resource and include the runtime note. (Fix 1)
 

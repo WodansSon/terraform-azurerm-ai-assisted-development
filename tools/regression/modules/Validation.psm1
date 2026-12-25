@@ -107,6 +107,11 @@ function Assert-DocsReviewPresentation {
     $fixStart = $lines.IndexOf($headings[7])
     $assessmentStart = $lines.IndexOf($headings[8])
     $cards = @($lines[($issueStart + 1)..($fixStart - 1)] -cmatch '\S')
+    foreach ($marker in $Case.outputChecks.mustIncludeMarkers) {
+        if ($marker -cmatch '^### (?:🔥|🔴|🟡|🔵) ' -and $cards -cnotcontains $marker) {
+            throw "Missing documentation Issue heading '$marker' for '$($Case.id)'"
+        }
+    }
     $fixes = @($lines[$fixStart..($assessmentStart - 1)] -cmatch '^### ')
     if (@($lines -cmatch '^### ').Count -ne 2 * $fixes.Count -or
         @($lines -cmatch '^- 🔧 \*\*Suggested Change\*\*:').Count -ne $fixes.Count) {

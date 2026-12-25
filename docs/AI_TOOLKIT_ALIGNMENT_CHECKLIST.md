@@ -67,6 +67,8 @@ The current contract-driven domains are:
 - `.github/instructions/provider-changelog-compliance-contract.instructions.md`
 - `.github/instructions/code-review-compliance-contract.instructions.md`
 - `.github/instructions/documentation-compliance-contract.instructions.md`
+- `.github/instructions/documentation-shared-compliance-contract.instructions.md`
+- `.github/instructions/function-documentation-compliance-contract.instructions.md`
 - `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/migration-presentation-compliance-contract.instructions.md`
@@ -137,6 +139,7 @@ For every declared consumer in a contract:
 - Declare `Requires EOF Load: yes` for each consuming skill, including scoped review consumers. Only lightweight routing instructions may declare `no`.
 - Bind each required read to its own marker on the same line, for example ``Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
 - Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
+- For documentation, check the shared pair plus only the relevant resource or function pair. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone.
 
 Typical consumers include:
 

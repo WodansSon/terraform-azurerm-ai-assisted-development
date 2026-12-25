@@ -27,6 +27,10 @@ provider "azurerm" {
 output "parsed" {
   value = example_parse_resource_id("item/blue")
 }
+
+output "parsed_name" {
+  value = provider::azurerm::example_parse_resource_id("item/blue").label
+}
 ```
 
 ## Signature

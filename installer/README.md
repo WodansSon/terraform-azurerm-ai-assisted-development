@@ -397,11 +397,13 @@ The installer sets up a complete AI development environment:
 
 ### 📄 Core AI Instructions
 - `.github/copilot-instructions.md` - Main Copilot configuration
-- `.github/instructions/` - 13 specialized instruction files:
+- `.github/instructions/` - Specialized instructions include:
   - `implementation-guide.instructions.md` - Complete coding standards
   - `azure-patterns.instructions.md` - Azure-specific patterns
   - `testing-guidelines.instructions.md` - Testing requirements
-  - `documentation-guidelines.instructions.md` - Doc standards
+  - `documentation-shared-guidelines.instructions.md` - Common documentation examples
+  - `documentation-guidelines.instructions.md` - Resource, data source, list, ephemeral, and upgrade guide examples
+  - `function-documentation-guidelines.instructions.md` - Function pages and standalone Terraform examples
   - `error-patterns.instructions.md` - Error handling
   - `migration-guide.instructions.md` - Version migration
   - `provider-guidelines.instructions.md` - Provider patterns
@@ -412,11 +414,15 @@ The installer sets up a complete AI development environment:
   - `troubleshooting-decision-trees.instructions.md` - Debugging
   - `api-evolution-patterns.instructions.md` - API versioning
 
+The installer ships each documentation guide with its compliance contract. Writers and reviewers load shared guidance and the applicable family, or both families for mixed examples.
+
 ### 🧠 Agent Skills
 - `.github/skills/` - Five `/aztf-` commands plus automatic contributor skills and internal workflow stages. Ask for documentation, implementation, acceptance testing or custom poller work in chat.
 
+The documentation router selects `function-docs-writer` for function pages and standalone function examples, and `docs-writer` for other website pages. Neither writer is a slash command.
+
 > [!TIP]
-> The `docs-writer` skill supports a dry run/testing mode for docs scaffolding: when you ask for a test/dry run, it uses `-website-path website_scaffold_tmp` to avoid overwriting `website/docs/**`.
+> For managed resource and data source scaffolds, `docs-writer` uses `-website-path website_scaffold_tmp` for a dry run. Function documentation is edited manually.
 
 ### ⚙️ VS Code Configuration
 - `.vscode/settings.json` supplies only the instructions Copilot uses to generate commit messages. It does not configure VS Code's native Review Selection command. Use the review skills below for toolkit reviews.

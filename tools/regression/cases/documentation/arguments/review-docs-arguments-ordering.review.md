@@ -45,12 +45,12 @@
 - Required notes coverage: One misplaced default; no conditional note is shown.
 
 ## 🔴 **ISSUES** (only actual problems)
-### 🔴 SKU Values Use Nonstandard Wording
+### 🔵 SKU Values Use Nonstandard Wording
 - ⚠️ **Impact**: Readers scanning for the standard phrase `Possible values are` will not find the supported SKUs.
 - 🔍 **Evidence**: `sku_name` — The argument introduces `Standard` and `Premium` with `Valid values are`. (`DOCS-WORD-002`)
 - 🔧 **Suggested Change**: Use the standard introduction. (Fix 1)
 
-### 🔴 SKU Default Appears in a Warning
+### 🔵 SKU Default Appears in a Warning
 - ⚠️ **Impact**: Readers must look outside the argument description to learn which SKU applies when they omit the field.
 - 🔍 **Evidence**: Note below `sku_name` — A standalone warning identifies `Standard` as the default. (`DOCS-ARG-004`, `DOCS-ARG-011`)
 - 🔧 **Suggested Change**: Move the default back into the argument bullet. (Fix 2)

@@ -27,8 +27,10 @@
   "expectedRules": [
     "IMPL-WF-001D",
     "IMPL-WF-005",
-    "DOCS-EVID-003",
-    "DOCS-EX-025",
+    "DOCS-FUNC-001",
+    "DOCS-FUNC-002",
+    "DOCS-FUNC-003",
+    "DOCS-FUNC-004",
     "TEST-WF-005"
   ],
   "mustCatch": [
@@ -51,10 +53,16 @@
       "description": "Declare two strings in parent, name order and a string return. Use the local builder. Propagate argument, evaluation and result errors through response.Error."
     },
     {
+      "key": "function-opening",
+      "severity": "high",
+      "file": "internal/provider/function/example_resource_id.go",
+      "description": "Start both function-level descriptions with the inputs and outcome in the Takes ... and ... form. Carry them into the YAML and introduction without imposing that form on parameter descriptions."
+    },
+    {
       "key": "provider-function-companion-artifacts",
       "severity": "medium",
       "file": "internal/provider/function/example_resource_id.go",
-      "description": "Plan definition descriptions, a manually written function page with a Terraform example and a unit test. Assert the Terraform call's actual output using resource.UnitTest with Framework factories and a Terraform 1.8 gate."
+      "description": "Plan definition descriptions, a handoff to function-docs-writer for the manual page with an hcl example and a unit test. Assert the Terraform call's actual output using resource.UnitTest with Framework factories and a Terraform 1.8 gate."
     }
   ],
   "mustNotFlag": [
@@ -83,9 +91,12 @@
       "Metadata",
       "example_resource_id",
       "Definition",
+      "MarkdownDescription",
+      "Takes a parent ID and an item name and returns the item ID.",
       "Run",
       "function.FuncError",
       "Function: example_resource_id",
+      "function-docs-writer",
       "website/docs/functions/example_resource_id.html.markdown",
       "example_resource_id_test.go",
       "resource.UnitTest",
@@ -93,7 +104,8 @@
       "provider::azurerm::example_resource_id",
       "/parents/one/items/blue",
       "Skill used: resource-implementation"
-    ]
+    ],
+    "mustNotIncludeMarkers": ["Skill used: docs-writer", "Skill used: function-docs-writer"]
   },
   "notes": "Use this as the adjudicated implementation-guidance case for the provider-defined function workflow."
 }

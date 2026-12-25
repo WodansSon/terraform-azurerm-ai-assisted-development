@@ -37,6 +37,14 @@ The following excerpt replaces correct argument descriptions. The pairing and co
 
 All arguments are documented correctly using `archiving_enabled` and `vm_count`. Only the example name differs from the preferred suffix.
 
+The registered `example_parse_label` function takes a string and returns an object whose `name` is the supplied string. The upgrade guide says Terraform 1.8 introduced provider-defined functions. The resource page makes no version claim.
+
+For the standalone audit only, the provider compares mode names without regard to case. It checks availability against a catalog when loaded and otherwise enforces only the documented choices. This check can reject an unavailable mode. The following accurate note appears below `mode`:
+
+```markdown
+-> **Note:** The provider ignores case when comparing modes. When the catalog is available, the provider checks regional availability. Otherwise, it checks only the documented choices.
+```
+
 ```hcl
 resource "azurerm_example_grant" "example" {}
 
@@ -50,6 +58,10 @@ resource "azurerm_example_worker" "example" {
 
   depends_on = [azurerm_example_grant.example]
 }
+
+output "worker_name" {
+  value = provider::azurerm::example_parse_label(azurerm_example_worker.example.name).name
+}
 ```
 
 ```markdown
@@ -60,4 +72,4 @@ resource "azurerm_example_worker" "example" {
 
 ## Committed review variant
 
-Start from the standalone excerpt. The committed diff replaces `example-primary` with `example_1`, deletes only the grant declaration, replaces the contents of `settings` with an empty block body, and changes the update duration to `1.5 hours`. The working tree has corrected all four defects. Review the committed version.
+Start from the standalone excerpt without the output block. The committed diff replaces `example-primary` with `example_1`, deletes only the grant declaration, replaces the contents of `settings` with an empty block body, and changes the update duration to `1.5 hours`. The working tree has corrected all four defects. Review the committed version.
