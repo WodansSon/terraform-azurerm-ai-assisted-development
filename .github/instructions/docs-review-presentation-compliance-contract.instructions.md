@@ -110,6 +110,6 @@ Use the same one-based position `N` in both sections. In Issues, map `priority` 
 - Leave exactly one blank line after the verdict. With no Issues, render the supplied assessment paragraph and stop. No patch summary, question or fix headings.
 - With Issues, render `**Fix coverage:** All reported 🔴 Issues have concrete fix steps in MINIMAL FIXES.` followed by the supplied three to six future or conditional bullets and one short assessment paragraph. Do not imply edits have happened.
 - Only with Issues, leave exactly one blank line after the paragraph and end with `Do you want me to apply a patch?` once on its own newline-terminated line.
-- The renderer never emits a verification footer. Only a separately invoked aztf-docs-writer may append its own external footer.
+- The renderer never emits a verification footer. Only a separate documentation edit handled by `docs-writer` may add the writer's own external footer.
 
 <!-- DOCS-REVIEW-PRESENTATION-CONTRACT-EOF -->

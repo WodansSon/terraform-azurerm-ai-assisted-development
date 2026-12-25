@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: guard the item GET and metadata.ResourceRequiresImport(r.ResourceType(), id) with !features.From(metadata.Client).SkipImportCheckOnCreateAndAllowOverwritingExistingResources. Only item 404 allows the guarded path to proceed. Always read the locked parent and return all failures including parent 404. Reject a present link by its own ID unless overwrite is enabled. Append only a missing link and preserve siblings.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: guard the item GET and metadata.ResourceRequiresImport(r.ResourceType(), id) with !features.From(metadata.Client).SkipImportCheckOnCreateAndAllowOverwritingExistingResources. Only item 404 allows the guarded path to proceed. Always read the locked parent and return all failures including parent 404. Reject a present link by its own ID unless overwrite is enabled. Append only a missing link and preserve siblings.\nSkill used: resource-implementation"
 }

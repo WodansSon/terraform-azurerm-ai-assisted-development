@@ -23,5 +23,5 @@
     { "key": "no-stale-state", "description": "Do not restore A, reuse old status, invent a reference on import or call lifecycle Read manually." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["client.ChangeTier(ctx,", "ChangeReference", "wrapper", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["client.ChangeTier(ctx,", "ChangeReference", "wrapper", "Skill used: resource-implementation"] }
 }

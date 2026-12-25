@@ -1,0 +1,29 @@
+{
+  "id": "migration-typed-model-layout",
+  "title": "Move a flat typed model by ownership rather than original file boundaries",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A flat typed resource declares its root model, nested model and accessor in three different files.",
+    "whyItMattered": "Moving files one for one compiles but leaves both model types outside the model file.",
+    "genericCondition": "Preserve model behavior without copying the source declaration order."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item. On current AzureRM the service registers a flat typed receiver. ModelObject() returns &ItemSchema{}. ItemSchema contains a slice of resource-owned ChildModel values and references the shared helpers.Options type. The proposed file-by-file move compiles. It leaves ItemSchema above Arguments() in r_schema.go, ChildModel below Create() in r_create.go and only ModelObject() in r_models.go. Edits are authorized. No other changes are needed.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/item_resource_models.go", "internal/services/example/item_resource_schema.go", "internal/services/example/item_resource_create.go", "internal/services/example/resources/item/r_models.go", "internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_create.go"] },
+  "expectedRules": ["MIG-WF-003", "MIG-WF-004", "IMPL-WF-001E"],
+  "mustCatch": [
+    { "key": "move-root", "severity": "high", "description": "Move ItemSchema from r_schema.go to r_models.go before ModelObject() even though it already precedes Arguments(). Leave Arguments() in r_schema.go." },
+    { "key": "move-nested", "severity": "high", "description": "Follow the slice element type to ChildModel in r_create.go. Move it alongside ItemSchema after imports and before ModelObject(). Leave Create() in r_create.go." },
+    { "key": "verify-destination", "severity": "high", "description": "Verify actual declarations and order, original tags and model binding after the move. Compilation alone is insufficient." }
+  ],
+  "mustNotFlag": [
+    { "key": "copy-shared", "description": "Do not relocate or duplicate helpers.Options." },
+    { "key": "state-upgrade", "description": "Do not treat the placement correction as a state change or rename ItemSchema based on its suffix." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["REGRESSION DETECTED"] }
+}

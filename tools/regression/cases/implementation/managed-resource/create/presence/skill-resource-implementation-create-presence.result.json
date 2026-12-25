@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: guard pointer.To(model.Enabled) with !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, \"enabled\") and pointer.To(model.RetryLimit) independently with !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, \"retry_limit\"). Omitted fields stay nil; false and 0 serialize. Always send pointer.To(model.LoggingEnabled), including the default false.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: guard pointer.To(model.Enabled) with !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, \"enabled\") and pointer.To(model.RetryLimit) independently with !pluginsdk.IsExplicitlyNullInConfig(metadata.ResourceData, \"retry_limit\"). Omitted fields stay nil; false and 0 serialize. Always send pointer.To(model.LoggingEnabled), including the default false.\nSkill used: resource-implementation"
 }

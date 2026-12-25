@@ -79,6 +79,7 @@ Read each selected companion to EOF and verify its final marker before use.
 ### MIG-WF-003: Map each behavior, then implement only the authorized migration
 
 - Before writing, map each applicable baseline outcome and caller to its destination and verification method. Explain Terraform SDK adaptations from the actual wrapper. Stop for a missing behavioral equivalent, an unexplained difference or a pre-existing problem that prevents a compliant migration. Obtain a decision before changing behavior.
+- In both modes, map declarations to their destination files under [IMPL-WF-001E], not one source file to one destination file. Preserve behavior, not the original declaration order.
 - In both modes, evaluate each operation using the legacy Microsoft Azure SDK or Kermit under [IMPL-WF-006A]. Where the checkout supports an equivalent operation at the existing API version, migrate it to the supported replacement. Reuse configured clients and preserve unrelated callers.
 - Keep supported clients. If the client or its support is unknown, or replacement requires an API upgrade or broader changes, stop before editing and identify the missing evidence or prerequisite. Handle API upgrades separately under [IMPL-WF-006]. If no equivalent exists, retain the existing operation and report the limitation only if retention is permitted; otherwise stop.
 - Map each original consumer to its replacement or retained dependency. Remove code only when the migration has eliminated its last use and the required behavior is accounted for. Keep shared dependencies and leave unrelated code alone. If ownership or usage is uncertain, preserve the code and report the gap. For generated code, change the owning input and regenerate under [IMPL-WF-001D].
@@ -127,6 +128,7 @@ Read each selected companion to EOF and verify its final marker before use.
 [IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
+[IMPL-WF-001E]: ./implementation-compliance-contract.instructions.md#impl-wf-001e
 [IMPL-WF-002]: ./implementation-compliance-contract.instructions.md#impl-wf-002
 [IMPL-WF-002A]: ./implementation-compliance-contract.instructions.md#impl-wf-002a
 [IMPL-WF-002D]: ./implementation-compliance-contract.instructions.md#impl-wf-002d

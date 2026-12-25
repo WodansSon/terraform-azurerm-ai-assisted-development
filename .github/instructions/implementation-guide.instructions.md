@@ -28,12 +28,12 @@ For exact compliance behavior, use the implementation contract as the source of 
 - implementation workflow rules
 - schema, PATCH, error, testing, and code-clarity rule families
 
-Use the `aztf-resource-implementation` skill for procedural workflow behavior such as implementation-session checklists, quick implementation anchors, and end-to-end implementation sequencing.
+Use the `resource-implementation` skill for procedural workflow behavior such as implementation-session checklists, quick implementation anchors, and end-to-end implementation sequencing.
 
 
 Workflow note:
 
-- `aztf-resource-implementation` owns the implementation-session playbook and quick implementation anchors
+- `resource-implementation` owns the implementation-session playbook and quick implementation anchors
 - this guide stays focused on companion patterns, worked examples, and implementation heuristics
 
 ## Implementation Patterns
@@ -398,7 +398,7 @@ internal/services/service/
     list_test.go
 ```
 
-Compare the [same Terraform resource in its migrated package][migrated-forwarding-rule] and its [service registration][migrated-registration]. The package contains complete schema, model, CRUD, flatten, identity, list, and test examples. A small scaffold can keep the declarations in `resource.go` before splitting them; neither diagram is a mandatory file inventory. For applicable identity and list obligations see `IMPL-WF-002`.
+Compare the [same Terraform resource in its migrated package][migrated-forwarding-rule] and its [service registration][migrated-registration]. Under [IMPL-WF-001E], even a replacement-only resource with one state field uses `r_models.go` and `r_schema.go`. It omits `r_update.go`, not the model file. For applicable identity and list obligations see `IMPL-WF-002`.
 
 **`resource.go`** in the split example (`service_name_resource.go` on the flat receiver):
 
@@ -431,7 +431,7 @@ func (r Resource) Identity() resourceids.ResourceId {
 
 The directive above is relative to the split package. From the service root the equivalent path is `../../tools/generator-tests`. See [generated Resource Identity tests][tests-identity] for how the generator reads this declaration.
 
-**`r_models.go`** (same fields and tags in the flat resource file):
+**`r_models.go`** — Follow `ModelObject()` to the root model and trace its fields to the nested models, regardless of their original files or declaration order. Place all resource-owned model types here after any imports and before the first function or method. Preserve their fields, types and `tfschema` tags. Reference shared types from their existing owner.
 
 ```go
 type ServiceNameResourceModel struct {
@@ -3465,7 +3465,7 @@ Official upstream references:
 
 Start with [the registered surface][impl-model], then choose the work:
 
-- **Explicit migration:** Use the [migration decision matrix][migration-matrix] before applying maintenance defaults. For legacy polling migrations, consult `aztf-custom-poller-migration`.
+- **Explicit migration:** Use the [migration decision matrix][migration-matrix] before applying maintenance defaults. For legacy polling migrations, consult `custom-poller-migration`.
 - **Existing surface:** Keep its SDK and layout. For example, adding a query to an existing parent introduces a list resource, not a new parent. Apply `IMPL-WF-002A` to the retrofit.
 - **New surface:** Start a managed resource in the [typed resource package][impl-resource-package] on current AzureRM. For a data source, use the [paired or standalone typed lookup][impl-data-sources]. For a specialized surface, use its own registration and operation from the table above.
 - **Unclear target:** Identify the missing registration, interface or intent rather than guessing from a nearby file.
@@ -3488,7 +3488,7 @@ For example, if both variants support `Standard` but only the second supports `P
 ### Efficient Development Workflow
 
 #### Step-by-Step Implementation Checklist
-The `aztf-resource-implementation` skill owns the step-by-step implementation workflow.
+The `resource-implementation` skill owns the step-by-step implementation workflow.
 
 Use this guide for the surrounding patterns and examples, and use the skill for:
 
@@ -3631,6 +3631,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-WF-001B]: ./implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
+[IMPL-WF-001E]: ./implementation-compliance-contract.instructions.md#impl-wf-001e
 [IMPL-WF-002C]: ./implementation-compliance-contract.instructions.md#impl-wf-002c
 [IMPL-WF-002F]: ./implementation-compliance-contract.instructions.md#impl-wf-002f
 [IMPL-WF-002G]: ./implementation-compliance-contract.instructions.md#impl-wf-002g

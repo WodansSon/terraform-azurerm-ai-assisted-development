@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep the guarded configuration lookup. Leave empty targets nil. Iterate over the decoded targets in order and assign each name, pointer.To(target.Enabled) and pointer.To(target.Priority), including false and priority 0 on the second target. Map each set member as a pair, retaining team in both east and west in either order. Append serviceapi.Mode(mode) for each string so A, B, A survives.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: keep the guarded configuration lookup. Leave empty targets nil. Iterate over the decoded targets in order and assign each name, pointer.To(target.Enabled) and pointer.To(target.Priority), including false and priority 0 on the second target. Map each set member as a pair, retaining team in both east and west in either order. Append serviceapi.Mode(mode) for each string so A, B, A survives.\nSkill used: resource-implementation"
 }

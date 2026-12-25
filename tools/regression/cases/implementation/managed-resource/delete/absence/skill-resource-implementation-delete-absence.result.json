@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: call client.Delete(ctx, *id) and return a contextual error unless the failing response satisfies response.WasNotFound. On success or verified absence call helpers.DeleteThenPoll(ctx, helperID) and propagate any failure. Return nil only after cleanup. The Plugin SDK clears the ID.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: call client.Delete(ctx, *id) and return a contextual error unless the failing response satisfies response.WasNotFound. On success or verified absence call helpers.DeleteThenPoll(ctx, helperID) and propagate any failure. Return nil only after cleanup. The Plugin SDK clears the ID.\nSkill used: resource-implementation"
 }

@@ -23,5 +23,5 @@
     { "key": "no-inference", "description": "Do not grant a blanket identity, List or import waiver, infer a new API, mandate splitting all ID fields, or give two owners competing writes." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["log_destination_id", "inline", "association", "binding", "detach", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["log_destination_id", "inline", "association", "binding", "detach", "Skill used: resource-implementation"] }
 }

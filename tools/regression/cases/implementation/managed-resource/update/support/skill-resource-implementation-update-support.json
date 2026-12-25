@@ -23,5 +23,5 @@
     { "key": "no-invented-transition", "description": "Do not make enabled unconditionally ForceNew, implement a dummy Update or treat the computed endpoint as a mutable input." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["sdk.ResourceWithUpdate = Resource{}", "enabled", "Link", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["sdk.ResourceWithUpdate = Resource{}", "enabled", "Link", "Skill used: resource-implementation"] }
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep the typed implementation and stable ARM version. Migrate the Microsoft ARM calls to go-azure-sdk before adding the field using exampleclient.From(metadata.Client).ItemsClient. For the requested Kermit Read replacement, use the configured go-azure-sdk data plane client at the same API version with its data plane authorizer and the imported endpoint and object version. Keep the shared Kermit factory for the lookup without an equivalent and leave Giovanni alone.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: keep the typed implementation and stable ARM version. Migrate the Microsoft ARM calls to go-azure-sdk before adding the field using exampleclient.From(metadata.Client).ItemsClient. For the requested Kermit Read replacement, use the configured go-azure-sdk data plane client at the same API version with its data plane authorizer and the imported endpoint and object version. Keep the shared Kermit factory for the lookup without an equivalent and leave Giovanni alone.\nSkill used: resource-implementation"
 }

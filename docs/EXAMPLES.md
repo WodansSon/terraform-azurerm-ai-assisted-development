@@ -303,17 +303,17 @@ If the active editor is not a page under `website/docs/**`, open the target page
 **Scenario**: You want Copilot to follow a specialized workflow (docs writing, acceptance testing, resource implementation) via a skill.
 
 > [!NOTE]
-> Skills are most reliably applied when you invoke them explicitly using the `/...` command. Depending on your Copilot experience and settings, Copilot may also suggest using a skill (or apply skill guidance implicitly) when it determines a skill is relevant.
+> Describe the task and the relevant files in chat. Contributor specialists are selected automatically and do not appear in the slash menu.
 
 **Docs writing**:
 ```
-You: /aztf-docs-writer
+You: Update the existing resource page to document the new argument and include it in the example.
 ```
 
 > [!TIP]
 > **Dry run / scaffolding:** if you want a scaffolded baseline (for example when creating a brand-new docs page or when explicitly doing a dry-run scaffold), tell Copilot to **scaffold into scratch** and it will use `-website-path website_scaffold_tmp`.
 >
-> When updating an existing docs page, `/aztf-docs-writer` should edit the existing file in place by default (no scaffolding) unless you explicitly ask for scaffolding.
+> When updating an existing docs page, `docs-writer` should edit the existing file in place by default (no scaffolding) unless you explicitly ask for scaffolding.
 >
 > Expected outputs:
 > - Resources: `website_scaffold_tmp/docs/r/<name>.html.markdown`
@@ -325,12 +325,12 @@ You: /aztf-docs-writer
 
 **Resource implementation**:
 ```
-You: /aztf-resource-implementation
+You: Add support for the new optional argument in this resource.
 ```
 
 **Acceptance testing**:
 ```
-You: /aztf-acceptance-testing
+You: Add acceptance coverage for updating and clearing this argument.
 ```
 
 ---

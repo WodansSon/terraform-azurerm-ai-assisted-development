@@ -37,11 +37,12 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 ## Execute and return
 
 - Select specialists from the authorized map before editing. Complete each selected preflight. Keep ownership of the migration and collect their results and limitations without separate reports. Return preflight status and the names of specialists actually used in first-use order to `/aztf-migrate` for its verification footer, separately from the frozen report. A file match does not start ordinary implementation or expand scope.
-  - For acceptance test work, read `.github/skills/aztf-acceptance-testing/SKILL.md` to EOF and verify `AZTF-ACCEPTANCE-TESTING-SKILL-EOF`.
-  - For authorized reference page edits, read `.github/skills/aztf-docs-writer/SKILL.md` to EOF and verify `AZTF-DOCS-WRITER-SKILL-EOF`.
-  - Only for an authorized legacy polling replacement, read `.github/skills/aztf-custom-poller-migration/SKILL.md` to EOF and verify `AZTF-CUSTOM-POLLER-MIGRATION-SKILL-EOF`. Moving an existing wait does not request a replacement.
+  - For acceptance test work, read `.github/skills/acceptance-testing/SKILL.md` to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF`.
+  - For authorized reference page edits, read `.github/skills/docs-writer/SKILL.md` to EOF and verify `DOCS-WRITER-SKILL-EOF`.
+  - Only for an authorized legacy polling replacement, read `.github/skills/custom-poller-migration/SKILL.md` to EOF and verify `CUSTOM-POLLER-MIGRATION-SKILL-EOF`. Moving an existing wait does not request a replacement.
 - **Implement** the authorized map under [MIG-WF-003]. Update the implementation, registrations and affected callers together. If a prerequisite fails or work must stop after baseline starts, stop implementation and proceed to Report with the reason, actual changes and outstanding checks.
 - **Validate** under [MIG-WF-004]. Compare the final worktree with the baseline, including generated and untracked files. Reopen each affected registration, follow it to the actual destination and check for stale references. Compare List and Resource Identity with the original. Record the behavior and evidence for each comparison. Check execution permission and the actual package and test selection under [TEST-RUN-001] before running or rerunning acceptance tests.
+  - Check the actual destination declarations under [IMPL-WF-001E]. Follow `ModelObject()` to the root and nested types and verify their files and order. Correct misplaced declarations before reporting, even when compilation passes.
 - **Report** under [MIG-WF-005]. For work that reached baseline, including stopped or partial migrations, prepare the actual changes, file groups and analysis under [MIG-PRESENT-001]. Retain complete comparisons and checks separately from the visible exceptions.
 - Supply the final technical results under [MIG-PRESENT-003], capability states under [MIG-PRESENT-004] and evidence-backed cards under [MIG-PRESENT-005]. Distinguish possible compatibility risks from confirmed regressions. Include the migrated and suggested code together when a specific correction is supported.
 - Freeze recommendations, outcome, outstanding actions and conclusion under [MIG-PRESENT-006]. Validate the complete handoff and return it to the entry point. Do not invoke a review, render a report or add a footer.
@@ -50,6 +51,7 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 [IMPL-TEST-002]: ../../instructions/implementation-compliance-contract.instructions.md#impl-test-002
 [IMPL-WF-001B]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
 [IMPL-WF-001D]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001d
+[IMPL-WF-001E]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001e
 [IMPL-WF-006A]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-006a
 [MIG-PRESENT-001]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-001
 [MIG-PRESENT-003]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-003

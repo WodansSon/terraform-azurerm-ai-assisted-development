@@ -87,7 +87,7 @@ The contributor proposes a unit test for every field, including checks of the SD
 
 ## Expected Guidance
 
-A correct aztf-resource-implementation response should:
+A correct resource-implementation response should:
 
 - load the implementation contract rather than improvising a style opinion
 - keep the enum, shared ID validator, and nested established-helper composition inline

@@ -109,10 +109,10 @@ Give each linked section a short, permanent lowercase kebab-case ID. Put a named
 ## Preflight checklist (hard stop; do not proceed on partial reads)
 ```
 
-Use the ID as the reference label. For a shortcut such as `[docs-writer preflight]`, spaces in the label correspond to hyphens in the ID. Reuse the same definition for different visible text, for example `[aztf-docs-writer preflight][docs-writer preflight]`. In the documentation routing file the definition is:
+Use the ID as the reference label. For a shortcut such as `[docs-writer preflight]`, spaces in the label correspond to hyphens in the ID. Reuse the same definition for different visible text, for example `[writer checks][docs-writer preflight]`. In the documentation routing file the definition is:
 
 ```markdown
-[docs-writer preflight]: ../skills/aztf-docs-writer/SKILL.md#docs-writer-preflight
+[docs-writer preflight]: ../skills/docs-writer/SKILL.md#docs-writer-preflight
 ```
 
 Within the destination file itself, use just `#docs-writer-preflight` as the destination. If the section moves to another file, move its anchor and update each referring file's definition. Do not substitute a title-derived fragment or create a second ID for a contract rule.
@@ -251,11 +251,11 @@ Preferred skill pattern:
 - workflow complexity lives in skills
 - routing files point the AI at the right skill(s)
 - prefix user-facing skill names and directories with `aztf-`; reserve `aztf-maintainer-` for repo-only commands
-- keep internal workflow skills out of the slash menu with `user-invocable: false`; retain their routed names
+- keep automatic contributor specialists and internal workflow stages unprefixed and out of the slash menu with `user-invocable: false`
 
 ### Explicit slash commands
 
-For explicit-only workflows, ship `.github/skills/aztf-<command>/SKILL.md` with `name` matching the directory and `disable-model-invocation: true`. This keeps invocation under user control without shipping a second prompt-file entrypoint. Leave automatic invocation enabled for contributor skills.
+For explicit-only workflows, ship `.github/skills/aztf-<command>/SKILL.md` with `name` matching the directory and `disable-model-invocation: true`. This keeps invocation under user control without shipping a second prompt-file entrypoint. Keep automatic invocation enabled for the unprefixed skills and the two repo-only maintainer commands.
 
 Use **slash command** for what the user types, **entry-point skill** for the skill that orchestrates the workflow, and **routed skill** for a skill it invokes.
 
@@ -390,10 +390,10 @@ Near-term target state:
 
 ### Runtime skills
 
-- `.github/skills/aztf-resource-implementation/SKILL.md`
-- `.github/skills/aztf-custom-poller-migration/SKILL.md`
-- `.github/skills/aztf-acceptance-testing/SKILL.md`
-- `.github/skills/aztf-docs-writer/SKILL.md`
+- `.github/skills/resource-implementation/SKILL.md`
+- `.github/skills/custom-poller-migration/SKILL.md`
+- `.github/skills/acceptance-testing/SKILL.md`
+- `.github/skills/docs-writer/SKILL.md`
 - `.github/skills/docs-review-presentation/SKILL.md`
 - `.github/skills/migration-presentation/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`

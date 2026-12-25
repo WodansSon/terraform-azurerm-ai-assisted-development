@@ -48,9 +48,10 @@ The entry-point skills, routed skills, and routing instructions consume those co
 - `review-coordinator`
 - `/aztf-code-review-docs`
 - `/aztf-draft-pr-description`
-- `/aztf-docs-writer`
-- `/aztf-resource-implementation`
-- `/aztf-acceptance-testing`
+- `docs-writer`
+- `resource-implementation`
+- `acceptance-testing`
+- `custom-poller-migration`
 
 The `review-skeptic` and `review-architect` skills are workflow-governed intermediate passes.
 The local and committed review entry-point skills invoke them after the primary review pass as governed intermediate passes.
@@ -235,6 +236,8 @@ For [sensitive fields][schema-sensitive], `IMPL-SCHEMA-017` distinguishes Terraf
 On current AzureRM, reviews check two independent requirements for each new ordinary managed resource or data source: the [AzureRM Typed SDK][impl-model] (`IMPL-WF-001`) and the [per-resource package layout][impl-typed-resource] (`IMPL-WF-001B`). Violating either is an Issue. A [new data source][impl-data-sources] shares the matching resource package or gets its own package without a managed resource. Maintenance preserves both SDK and layout.
 
 Both review modes also check the [destination of a managed resource conversion][migration-registration]. On current AzureRM, switching an untyped resource to `sdk.Resource` but leaving its receiver at the service root is a blocking `IMPL-WF-001B` Issue. The service still owns `Resources()`; follow its entry to the implementation. Maintaining an existing flat typed resource does not trigger this finding.
+
+For new typed managed resources, conversions and flat typed moves, both reviews check the [split layout][impl-typed-resource] under `IMPL-WF-001E`. Even a small resource places its own root and nested state models before `ModelObject()` in `r_models.go`. A misplaced declaration is a toolkit policy Issue, not a claim that HashiCorp forbids smaller layouts or that Terraform state changed. Ordinary maintenance does not require reorganizing existing declarations.
 
 The [resource migration contract](../.github/instructions/resource-migration-compliance-contract.instructions.md) governs the migration executor only. Neither review mode uses `MIG-*` to require a contributor to run a command, produce a baseline or attach a migration report. Reviewers compare the actual implementations under the shared rules.
 
@@ -634,7 +637,7 @@ These IDs come from the [documentation contract](../.github/instructions/documen
 
 ## `IMPL-*` Rule Areas
 
-These IDs come from `.github/instructions/implementation-compliance-contract.instructions.md` and are primarily used by the implementation contract, Go routing, and the `aztf-resource-implementation` skill for `internal/**/*.go` work.
+These IDs come from `.github/instructions/implementation-compliance-contract.instructions.md` and are primarily used by the implementation contract, Go routing, and the `resource-implementation` skill for `internal/**/*.go` work.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -648,7 +651,7 @@ These IDs come from `.github/instructions/implementation-compliance-contract.ins
 
 ## `TEST-*` Rule Areas
 
-These IDs come from `.github/instructions/testing-compliance-contract.instructions.md` and are primarily used by the testing contract, test routing, and the `aztf-acceptance-testing` skill for `internal/**/*_test.go` work.
+These IDs come from `.github/instructions/testing-compliance-contract.instructions.md` and are primarily used by the testing contract, test routing, and the `acceptance-testing` skill for `internal/**/*_test.go` work.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -682,7 +685,7 @@ This reference is most useful when:
 - `REVIEW-ADV-*` IDs are advocate second-pass contract rules consumed by `review-advocate`.
 - `DOCS-*` IDs are documentation review contract rules.
 - `IMPL-*` IDs are Go implementation contract rules.
-- `TEST-*` IDs are aztf-acceptance-testing contract rules.
+- `TEST-*` IDs are acceptance-testing contract rules.
 - The stable authority for those IDs lives in the contract files, not in companion guides.
 - The area code tells you what kind of rule is being cited.
 - The IDs are there to make reviews traceable, not cryptic.

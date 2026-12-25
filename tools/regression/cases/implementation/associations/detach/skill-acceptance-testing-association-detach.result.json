@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: verify blue with ExistsInAzure, record the parent ID and verify red, then import. Apply without blue. Check its address is absent from state and use CheckWithClientForResource at the surviving parent address. Require the same ID and a successful Azure GET containing red but not blue before ordinary teardown.\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: verify blue with ExistsInAzure, record the parent ID and verify red, then import. Apply without blue. Check its address is absent from state and use CheckWithClientForResource at the surviving parent address. Require the same ID and a successful Azure GET containing red but not blue before ordinary teardown.\nSkill used: acceptance-testing"
 }

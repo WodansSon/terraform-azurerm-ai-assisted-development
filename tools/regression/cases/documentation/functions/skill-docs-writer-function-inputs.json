@@ -25,5 +25,5 @@
     { "key": "generator-guess", "description": "Do not run or require a generator, defer the page edit or report pending regeneration." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["function_01_output.tf", "provider::azurerm::example_label(\"item\", \"blue\")", "website/docs/functions/example_label.html.markdown", "Azure Resource Manager: example_label", "Preflight complete: yes", "Skill used: aztf-docs-writer"] }
+  "outputChecks": { "mustIncludeMarkers": ["function_01_output.tf", "provider::azurerm::example_label(\"item\", \"blue\")", "website/docs/functions/example_label.html.markdown", "Azure Resource Manager: example_label", "Preflight complete: yes", "Skill used: docs-writer"] }
 }

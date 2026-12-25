@@ -23,5 +23,5 @@
     { "key": "no-extra-operations", "description": "Do not add a GET, manual ID clear, lifecycle Read, purge, second wait or early return on primary absence." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["client.Delete(ctx,", "WasNotFound", "helpers.DeleteThenPoll", "helperID", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["client.Delete(ctx,", "WasNotFound", "helpers.DeleteThenPoll", "helperID", "Skill used: resource-implementation"] }
 }

@@ -7,7 +7,7 @@
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Synthetic benchmark scenario designed to exercise the rule directly.",
-    "whyItMattered": "Use this case to keep the aztf-resource-implementation skill forward-looking on resource ID normalization, even when older provider code still contains mixed-case or raw-string patterns.",
+    "whyItMattered": "Use this case to keep the resource-implementation skill forward-looking on resource ID normalization, even when older provider code still contains mixed-case or raw-string patterns.",
     "genericCondition": "Synthetic implementation scenario focused on forward-looking resource ID normalization guidance rather than legacy provider drift.",
     "notes": ""
   },
@@ -64,8 +64,8 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
-  "notes": "Use this case to keep the aztf-resource-implementation skill forward-looking on resource ID normalization, even when older provider code still contains mixed-case or raw-string patterns."
+  "notes": "Use this case to keep the resource-implementation skill forward-looking on resource ID normalization, even when older provider code still contains mixed-case or raw-string patterns."
 }

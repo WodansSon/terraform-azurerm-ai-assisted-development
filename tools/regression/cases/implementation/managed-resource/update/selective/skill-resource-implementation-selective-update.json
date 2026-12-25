@@ -23,5 +23,5 @@
     { "key": "shared-primitives", "description": "Do not duplicate expandSize, switch to PATCH, discard required siblings or reapply raw configuration." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Update", "expandSize", "latest", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["Update", "expandSize", "latest", "Skill used: resource-implementation"] }
 }

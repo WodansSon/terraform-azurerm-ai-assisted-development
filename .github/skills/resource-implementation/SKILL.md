@@ -1,5 +1,6 @@
 ---
-name: aztf-resource-implementation
+name: resource-implementation
+user-invocable: false
 description: Implement or modify AzureRM managed resources, data sources, list resources, ephemeral resources, Actions and provider-defined functions. Use for new provider surfaces and changes to schema or lifecycle logic.
 ---
 
@@ -17,7 +18,7 @@ Do not treat this skill as a second independent compliance source.
 
 ## Mandatory: read the entire skill
 
-Read this skill to EOF and verify `AZTF-RESOURCE-IMPLEMENTATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `RESOURCE-IMPLEMENTATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
@@ -50,9 +51,9 @@ Select only the guides needed for the task from the contract's companion list, i
 
 For legacy polling migrations under `internal/**/*.go`, also use:
 
-- `.github/skills/aztf-custom-poller-migration/SKILL.md`
+- `.github/skills/custom-poller-migration/SKILL.md`
 
-For acceptance-test-specific work under `internal/**/*_test.go`, use the testing compliance contract and the `aztf-acceptance-testing` skill instead of treating this skill as the test authority.
+For acceptance-test-specific work under `internal/**/*_test.go`, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the test authority.
 
 ## Scope
 
@@ -69,7 +70,7 @@ Use this skill when implementing or modifying AzureRM provider code under `inter
 
 When (and only when) this skill is invoked, the assistant MUST append the following line to the end of the assistant's final response:
 
-Skill used: aztf-resource-implementation
+Skill used: resource-implementation
 
 Rules:
 - Do NOT write this marker into any repository file (docs, code, generated files).
@@ -211,18 +212,18 @@ Rules:
    - The narrow exception is established not-found/removing-from-state diagnostics when they provide distinct debugging value.
 
 - Polling:
-   - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `aztf-custom-poller-migration` under `IMPL-WF-001A`.
+   - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `custom-poller-migration` under `IMPL-WF-001A`.
 
 - Tests:
    - For a state upgrader, identify the release and setup for each old state under `TEST-PATTERN-013`. Distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from migration coverage.
    - For an existing or requested sequence or a verified shared Azure limit, locate the [suite owner][tests-sequential] under `TEST-WF-008` before placing tests or generating identity coverage.
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage][tests-unit]. Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
-   - For a new data source or materially changed lookup, follow `IMPL-TEST-002` and `TEST-PATTERN-015` from the affected selector, output, ID or diagnostic to the [lookup assertions][tests-lookup]. Identify which check would catch the wrong result. Route gaps to `aztf-acceptance-testing` and verify the resulting coverage.
+   - For a new data source or materially changed lookup, follow `IMPL-TEST-002` and `TEST-PATTERN-015` from the affected selector, output, ID or diagnostic to the [lookup assertions][tests-lookup]. Identify which check would catch the wrong result. Route gaps to `acceptance-testing` and verify the resulting coverage.
    - For a changed replacement decision, identify the triggering transition and select [plan action coverage][tests-replacement] under `TEST-PATTERN-002`.
-   - Route new or materially changed `Optional` + `Computed` resets to `aztf-acceptance-testing` for [focused coverage][tests-update] under `TEST-PATTERN-002`, including during maintenance.
+   - Route new or materially changed `Optional` + `Computed` resets to `acceptance-testing` for [focused coverage][tests-update] under `TEST-PATTERN-002`, including during maintenance.
    - For new resources that add a list resource, plan dedicated list query tests alongside the resource lifecycle tests in the selected layout.
    - Under `IMPL-TEST-003`, identify whether the change adds a provider setting, changes its effect or reuses it unchanged. Apply `TEST-PATTERN-011` to the affected behavior and existing coverage.
-   - For acceptance-test-specific guidance, use the testing compliance contract and the `aztf-acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
+   - For acceptance-test-specific guidance, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the source of detailed acctest patterns.
 
 <a name="implementation-targets"></a>
 
@@ -262,7 +263,7 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
    - implementation target: apply `IMPL-WF-005` in `internal/provider/function/`, distinguishing new files from maintenance
    - registration target: follow the [provider's `Functions()` factory][impl-functions] to the unqualified `Metadata` name and check uniqueness
    - evaluation target: compare `Definition` with argument order, result shape and `function.FuncError` handling in `Run`. Trace helpers for purity instead of wiring a service client.
-   - docs and test targets: follow [aztf-docs-writer](../aztf-docs-writer/SKILL.md) to write the page under `website/docs/functions/` manually and check any existing Terraform examples. Match the signature and call in the `TEST-WF-005` unit tests.
+   - docs and test targets: follow [docs-writer](../docs-writer/SKILL.md) to write the page under `website/docs/functions/` manually and check any existing Terraform examples. Match the signature and call in the `TEST-WF-005` unit tests.
 
 ## Implementation checklist
 
@@ -276,7 +277,7 @@ Use this as the procedural implementation workflow. For provider-defined functio
 
 - Set up structure:
    - locate the service directory and nearby implementation pattern
-   - identify required files such as resource, tests, utilities, docs, and registration changes
+   - identify required files such as resource, tests, utilities, docs, and registration changes. For new or migrated typed managed resources, map [resource declarations][impl-resource-package] under `IMPL-WF-001E` and verify the model types and their order against `ModelObject()`
    - for an SDK or layout migration, compare [registrations before and after][migration-registration] under `IMPL-WF-001D`. Trace each affected type and any existing List to the destination. Account for both untyped maps in every supported mode before retaining or removing the provider entry.
    - check the matching collection in `internal/provider/services.go` even for an existing service adding its first Framework operation. Follow `SupportedFrameworkServices()` through the matching hook to the receiver. Keep any required typed and untyped registrations.
    - follow the [new service and TeamCity example][impl-new-service]. For API onboarding, verify initialization through `Build`, including `buildAutoClients` where applicable, separately from the generated helper and getter. For onboarding or registration alone, complete the generation checks below and any required test overrides, then stop before feature work.
@@ -424,4 +425,4 @@ When asked to implement something, provide:
 [tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update
 [troubleshoot-provider]: ../../instructions/troubleshooting-decision-trees.instructions.md#troubleshoot-provider
 
-<!-- AZTF-RESOURCE-IMPLEMENTATION-SKILL-EOF -->
+<!-- RESOURCE-IMPLEMENTATION-SKILL-EOF -->

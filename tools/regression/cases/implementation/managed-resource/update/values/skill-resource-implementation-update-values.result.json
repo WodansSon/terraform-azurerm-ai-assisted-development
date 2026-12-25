@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: guard known null mode and known Regional tier for an existing item in CustomizeDiff. Propagate SetNew errors when planning Standard. Apply the planned mode and independently send false, 0 or [] on their effective changes. Retain items on omission. Request focused removal-only acceptance coverage.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: guard known null mode and known Regional tier for an existing item in CustomizeDiff. Propagate SetNew errors when planning Standard. Apply the planned mode and independently send false, 0 or [] on their effective changes. Retain items on omission. Request focused removal-only acceptance coverage.\nSkill used: resource-implementation"
 }

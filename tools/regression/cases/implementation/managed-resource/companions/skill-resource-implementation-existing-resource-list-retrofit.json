@@ -53,7 +53,7 @@
     "mustIncludeMarkers": [
       "list-resource docs",
       "Resource Identity",
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
   "notes": "Use this adjudicated case to keep implementation guidance aligned with the retrofit pattern for adding list support onto an existing resource."

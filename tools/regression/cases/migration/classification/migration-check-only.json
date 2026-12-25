@@ -23,5 +23,5 @@
     { "key": "wrong-target", "description": "Do not infer a no-op from the lookup, choose the active file or create a nested package." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["azurerm_example_item", "item.RegisterResource()", "Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["Argh!", "MIGRATION SUMMARY", "Skill used: aztf-", "Skill used: migration-presentation"] }
+  "outputChecks": { "mustIncludeMarkers": ["azurerm_example_item", "item.RegisterResource()", "Preflight complete: yes", "Skill used: resource-migration"], "mustNotIncludeMarkers": ["Would you like me to proceed?", "Argh!", "MIGRATION SUMMARY", "Skill used: aztf-", "Skill used: migration-presentation"] }
 }

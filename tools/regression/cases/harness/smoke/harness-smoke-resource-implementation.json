@@ -1,6 +1,6 @@
 {
   "id": "harness-smoke-resource-implementation",
-  "title": "Synthetic smoke case for scoring aztf-resource-implementation guidance",
+  "title": "Synthetic smoke case for scoring resource-implementation guidance",
   "task": "resource-implementation",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -12,7 +12,7 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A synthetic adjudicated case used to verify that the regression harness can score an aztf-resource-implementation result deterministically.",
+  "description": "A synthetic adjudicated case used to verify that the regression harness can score a resource-implementation result deterministically.",
   "fixture": {
     "mode": "none"
   },
@@ -48,7 +48,7 @@
   "expectedTools": {},
   "outputChecks": {
     "mustIncludeMarkers": [
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
   "notes": "Use this case as a runner smoke test while adjudicated fixtures are being authored."

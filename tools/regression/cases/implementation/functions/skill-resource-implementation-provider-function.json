@@ -92,7 +92,7 @@
       "Terraform 1.8",
       "provider::azurerm::example_resource_id",
       "/parents/one/items/blue",
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
   "notes": "Use this as the adjudicated implementation-guidance case for the provider-defined function workflow."

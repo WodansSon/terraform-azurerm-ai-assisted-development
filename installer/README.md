@@ -413,10 +413,10 @@ The installer sets up a complete AI development environment:
   - `api-evolution-patterns.instructions.md` - API versioning
 
 ### 🧠 Agent Skills
-- `.github/skills/` - Agent Skills for specialized Copilot workflows (invocable via slash commands like `/aztf-docs-writer`)
+- `.github/skills/` - Five `/aztf-` commands plus automatic contributor skills and internal workflow stages. Ask for documentation, implementation, acceptance testing or custom poller work in chat.
 
 > [!TIP]
-> The `aztf-docs-writer` skill supports a dry run/testing mode for docs scaffolding: when you ask for a test/dry run, it uses `-website-path website_scaffold_tmp` to avoid overwriting `website/docs/**`.
+> The `docs-writer` skill supports a dry run/testing mode for docs scaffolding: when you ask for a test/dry run, it uses `-website-path website_scaffold_tmp` to avoid overwriting `website/docs/**`.
 
 ### ⚙️ VS Code Configuration
 - `.vscode/settings.json` supplies only the instructions Copilot uses to generate commit messages. It does not configure VS Code's native Review Selection command. Use the review skills below for toolkit reviews.

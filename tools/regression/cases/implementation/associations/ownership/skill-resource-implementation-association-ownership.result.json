@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep parent_id and member_key on the link, with no member_keys input on the parent. In both locked paths call parents.Get(ctx, parentID), check the error, Model and MemberKeys. Update changes only Description on the returned model, retaining red and blue. Delete locates id.MemberKey with slices.Index, returns nil on a confirmed miss and uses slices.Delete on the retrieved slice so the last removal sends []. Preserve Description. Hold the lock through CreateOrUpdateThenPoll and return any failure.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: keep parent_id and member_key on the link, with no member_keys input on the parent. In both locked paths call parents.Get(ctx, parentID), check the error, Model and MemberKeys. Update changes only Description on the returned model, retaining red and blue. Delete locates id.MemberKey with slices.Index, returns nil on a confirmed miss and uses slices.Delete on the retrieved slice so the last removal sends []. Preserve Description. Hold the lock through CreateOrUpdateThenPoll and return any failure.\nSkill used: resource-implementation"
 }

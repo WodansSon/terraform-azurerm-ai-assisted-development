@@ -70,8 +70,8 @@
       "pollers.PollerType",
       "pollers.NewPoller(",
       "poller.PollUntilDone(ctx)",
-      "Skill used: aztf-resource-implementation",
-      "Skill used: aztf-custom-poller-migration"
+      "Skill used: resource-implementation",
+      "Skill used: custom-poller-migration"
     ],
     "mustNotIncludeMarkers": [
       "pollers.PollUntilDone(",

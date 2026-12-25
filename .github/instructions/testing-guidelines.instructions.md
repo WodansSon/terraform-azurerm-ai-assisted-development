@@ -11,7 +11,7 @@ This guide is a companion to the [testing contract](./testing-compliance-contrac
 When selected, read this guide to EOF and verify `TESTING-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for testing patterns and Azure-specific testing heuristics.
-Use the `aztf-acceptance-testing` skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
+Use the `acceptance-testing` skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
 If this guide conflicts with the testing contract, follow the testing contract and update this guide to re-align.
 
 
@@ -1392,7 +1392,7 @@ Here the original object alone stores `data.RandomString` as a recovery marker. 
 
 ## Related Specialized Guidance
 
-Use the `aztf-acceptance-testing` skill for:
+Use the `acceptance-testing` skill for:
 
 - acceptance-test execution workflow
 - environment prerequisites and narrow rerun commands

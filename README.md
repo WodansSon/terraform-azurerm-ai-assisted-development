@@ -45,7 +45,7 @@ That matters most for the stricter workflows in this repository, especially:
 
 - explicitly invoked review and audit skills
 - contract-driven documentation work
-- implementation and aztf-acceptance-testing guidance that depends on exact output structure
+- implementation and acceptance testing guidance that depends on exact output structure
 
 Other models may follow instructions or format reviews differently. The current recommendation is separate from the [regression baseline][model-baseline].
 
@@ -222,7 +222,7 @@ tar -xzf /tmp/terraform-azurerm-ai-installer.tar.gz -C ~/.terraform-azurerm-ai-i
 ### What the Installer Does
 
 - 🔧 **Installs AI instruction files** to your target repository's `.github/` directory
-- 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory (invocable via slash commands like `/aztf-docs-writer` and `/aztf-code-review-local-changes`)
+- 🔧 **Installs Agent Skills** to your target repository's `.github/skills/` directory for slash commands like `/aztf-code-review-local-changes` and automatic assistance with authoring tasks
 - 🔧 **Configures Copilot commit message generation** in `.vscode/settings.json`
 - 🔧 **Works per-repository** - each repo gets its own AI infrastructure
 - 🔧 **Non-invasive** - doesn't modify your personal VS Code settings
@@ -484,48 +484,34 @@ All user-facing slash commands in the toolkit now start with `/aztf-`. After upg
 - **/aztf-draft-pr-description** - Suggest a title and annotate the current PR template with evidence from your branch
 - **/aztf-migrate** - Migrate one managed resource to the AzureRM Typed SDK in its own package, or check eligibility without editing
 
-`/aztf-migrate azurerm_example` requests edits. It converts an untyped resource or moves a flat typed resource, preserving local work. The report separates confirmed regressions, outstanding verification and optional improvements. Its verification footer identifies the executor and specialists actually used. Live acceptance tests still require permission.
+`/aztf-migrate azurerm_example` requests edits. It converts an untyped resource or moves a flat typed resource, preserving local work. If the checkout requires approval and you have not already given it, the command explains which migration applies and asks before proceeding. The report separates confirmed regressions, outstanding verification and optional improvements. Its verification footer identifies the executor and specialists actually used. Live acceptance tests still require permission.
 
 For a read-only check, use `/aztf-migrate azurerm_example check eligibility only`.
 
 ### 🧠 Agent Skills
 
-These skills fall into three practical groups:
+#### Automatic contributor skills
 
-- common direct entry-point skills you are likely to invoke yourself
-- workflow-routed or companion skills that are often activated by broader review or implementation flows
-- repository-maintenance-only skills used when working on this AI toolkit repository itself
+Describe the work in chat. Copilot selects the relevant specialists automatically. These four skills no longer appear in the slash menu.
 
-#### Common Direct Entry-Point Skills:
-
-These skills can often be selected implicitly from a natural-language request, but direct invocation works best when you include a concrete task after the skill name.
-
-- **/aztf-acceptance-testing** - Write/troubleshoot AzureRM provider acceptance tests
-- **/aztf-docs-writer** - Write/update AzureRM provider docs in HashiCorp style (schema-aware; supports dry-run scaffolding into `website_scaffold_tmp`)
-- **/aztf-resource-implementation** - Implement/update AzureRM provider resources using provider patterns
+- `acceptance-testing` - Write or troubleshoot AzureRM acceptance tests.
+- `docs-writer` - Write or update provider documentation, including dry-run scaffolding into `website_scaffold_tmp`.
+- `resource-implementation` - Implement or update AzureRM provider resources using provider patterns.
+- `custom-poller-migration` - Replace legacy polling logic with a custom poller.
 
 **Examples:**
 
 ```text
-/aztf-acceptance-testing Fix missing ImportStep coverage in internal/services/example/example_resource_test.go
-/aztf-docs-writer Update the existing docs page for azurerm_example_resource and keep the example self-contained
-/aztf-resource-implementation Add list-resource support for the existing example resource and include the required companion surfaces
-```
-
-#### Companion Implementation Skills:
-
-- **/aztf-custom-poller-migration** - Narrow companion skill typically pulled in by `aztf-resource-implementation` for legacy polling migrations
-
-**Example:**
-
-```text
-/aztf-custom-poller-migration Replace pluginsdk.StateChangeConf and WaitForStateContext() in internal/services/example/example_resource.go with a custom poller while preserving the current pending, success, and terminal error behavior
+Fix missing ImportStep coverage in internal/services/example/example_resource_test.go.
+Update the existing docs page for azurerm_example_resource and keep the example self-contained.
+Add list-resource support for the existing example resource and include the required companion surfaces.
+Replace the legacy wait in internal/services/example/example_resource.go with a custom poller, preserving pending, success and terminal error behavior.
 ```
 
 #### Internal Workflow Stages:
 
 > [!WARNING]
-> These skills are hidden from the slash menu. The review and PR drafting commands invoke them with the required workflow data.
+> These skills are hidden from the slash menu. The review, migration and PR drafting commands invoke them with the required workflow data.
 
 - **review-advocate** - Challenges findings and records evidence-backed commentary for the moderator
 - **review-architect** - Design-direction review pass for structural fit, schema direction, and long-term maintainability
@@ -536,6 +522,8 @@ These skills can often be selected implicitly from a natural-language request, b
 - **docs-review-presentation** - Render the standalone documentation audit automatically when you run `/aztf-code-review-docs`
 - **review-skeptic** - Adversarial review pass that stress-tests a change for missed defects
 - **pr-description** - Prepares the suggested title and annotated template for `/aztf-draft-pr-description`
+- **resource-migration** - Classifies and executes a managed resource migration for `/aztf-migrate`
+- **migration-presentation** - Renders the migration report
 
 #### Repository-Maintenance-Only Skills:
 
@@ -547,7 +535,7 @@ These skills can often be selected implicitly from a natural-language request, b
 
 #### Practical Usage Boundaries:
 
-In practice, `aztf-custom-poller-migration` is a specialist companion skill for polling migrations and is usually brought in by `aztf-resource-implementation` rather than used as the first command for general implementation work.
+Request a custom poller in chat. Use `/aztf-migrate` only for a managed resource SDK conversion or package move.
 
 For review work, start with `/aztf-code-review-local-changes`, `/aztf-code-review-committed-changes`, or `/aztf-code-review-docs`. The internal review stages above consume workflow-produced structured state and should not be invoked ad hoc.
 

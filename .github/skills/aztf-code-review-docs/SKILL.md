@@ -33,7 +33,7 @@ Audit the **currently-open** documentation page under `website/docs/**` for:
 When reviewing documentation standards, treat the **canonical sources + precedence** as defined by:
 - `.github/instructions/documentation-compliance-contract.instructions.md` (see "Canonical sources of truth (precedence)")
 
-Do not treat `.github/skills/aztf-docs-writer/SKILL.md` as a canonical rules source.
+Do not treat `.github/skills/docs-writer/SKILL.md` as a canonical rules source.
 
 This audit is **optional** and **user-invoked** (no CI enforcement).
 

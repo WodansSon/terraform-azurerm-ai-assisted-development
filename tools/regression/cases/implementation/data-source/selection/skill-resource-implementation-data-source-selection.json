@@ -25,5 +25,5 @@
     { "key": "exact-key", "description": "Do not require an ambiguity scan for the verified unique child name or invent another selector." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["ListByParentComplete", "display_name", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["ListByParentComplete", "display_name", "Skill used: resource-implementation"] }
 }

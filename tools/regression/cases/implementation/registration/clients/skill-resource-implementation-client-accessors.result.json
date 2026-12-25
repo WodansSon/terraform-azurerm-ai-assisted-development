@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: typed Read uses exampleclient.AutoFrom(metadata.Client).V20240401.Widgets from buildAutoClients and labelsclient.From(metadata.Client).Tags directly on the SDK client. The untyped lookup uses sharedclient.From(meta).V20240401.Widgets because Build supplies that package's only mapping. No wiring changes are needed.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: typed Read uses exampleclient.AutoFrom(metadata.Client).V20240401.Widgets from buildAutoClients and labelsclient.From(metadata.Client).Tags directly on the SDK client. The untyped lookup uses sharedclient.From(meta).V20240401.Widgets because Build supplies that package's only mapping. No wiring changes are needed.\nSkill used: resource-implementation"
 }

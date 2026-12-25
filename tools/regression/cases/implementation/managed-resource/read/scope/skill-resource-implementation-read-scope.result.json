@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: ParseChildID(metadata.ResourceData.Id()) then client.Get(ctx, *id) in B. Only a target 404 returns MarkAsGone. Set parent_id from serviceapi.NewParentID(id.SubscriptionId, id.ResourceGroupName, id.ParentName).ID(). ParseLinkedIDInsensitively preserves C; store its canonical ID. Return parse errors, other request failures and missing required data without clearing the child. Write identity from id, check the error and return metadata.Encode(&state).\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: ParseChildID(metadata.ResourceData.Id()) then client.Get(ctx, *id) in B. Only a target 404 returns MarkAsGone. Set parent_id from serviceapi.NewParentID(id.SubscriptionId, id.ResourceGroupName, id.ParentName).ID(). ParseLinkedIDInsensitively preserves C; store its canonical ID. Return parse errors, other request failures and missing required data without clearing the child. Write identity from id, check the error and return metadata.Encode(&state).\nSkill used: resource-implementation"
 }

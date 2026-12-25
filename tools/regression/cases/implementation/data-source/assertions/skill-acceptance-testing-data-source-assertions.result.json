@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: check names on the data source with ExpectKnownValue and ListSizeExact(0) to reject null or missing state. Match multiple children match with ExpectError on the separate ambiguity step. Keep the exact cardinality check.\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: check names on the data source with ExpectKnownValue and ListSizeExact(0) to reject null or missing state. Match multiple children match with ExpectError on the separate ambiguity step. Keep the exact cardinality check.\nSkill used: acceptance-testing"
 }

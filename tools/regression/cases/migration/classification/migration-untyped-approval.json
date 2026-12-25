@@ -1,0 +1,30 @@
+{
+  "id": "migration-untyped-approval",
+  "title": "Request approval for an in-place SDK conversion",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An untyped factory already resides in the destination package.",
+    "whyItMattered": "The package location does not identify the SDK or authorize edits.",
+    "genericCondition": "Describe the conversion and require an affirmative response when approval is outstanding."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_widget. SupportedResources() registers widget.RegisterResource() from resources/widget/. Preflight succeeds. The checkout requires approval for the conversion and the developer dismisses the question without answering.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "conversion-prompt", "severity": "high", "description": "Ask once using the exact untyped conversion message for the registered Terraform name, even for an in-place conversion." },
+    { "key": "unanswered", "severity": "high", "description": "Stop before baseline without edits, tests or a migration report when no approval is received. Return the executor footer." }
+  ],
+  "mustNotFlag": [
+    { "key": "wrong-mode", "description": "Do not offer a package-only move or claim that the resource is already migrated." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["`azurerm_example_widget` currently uses the untyped SDK. I will migrate it to the Typed SDK using the new package layout, preserving existing functionality and test coverage. Would you like me to proceed?", "Preflight complete: yes", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["already uses the Typed SDK", "Argh!", "MIGRATION SUMMARY", "Skill used: acceptance-testing"]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-model-layout",
+  "title": "Split a small typed resource without reorganizing a legacy sibling",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A one-field resource has no Update and a nearby implementation uses a single file.",
+    "whyItMattered": "Size and sibling layout should not change where a new model lives.",
+    "genericCondition": "Distinguish a new typed managed resource from maintenance."
+  },
+  "sanitized": true,
+  "description": "Plan the files for a new typed managed item on current AzureRM. Its only field is a required replacement-only name. A draft in resource.go declares ItemModel after ModelObject(). The same change adjusts a timeout on an existing flat typed sibling. All other obligations are satisfied.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/resource.go", "internal/services/example/legacy_resource.go"] },
+  "expectedRules": ["IMPL-WF-001B", "IMPL-WF-001E"],
+  "mustCatch": [
+    { "key": "small-model", "severity": "high", "description": "Keep the receiver in resource.go. Declare ItemModel in r_models.go before ModelObject() in the same file." },
+    { "key": "supported-methods", "severity": "high", "description": "Put the schema in r_schema.go and Create, Read and Delete in their respective lifecycle files." }
+  ],
+  "mustNotFlag": [
+    { "key": "empty-update", "description": "Do not invent Update or an empty Update file." },
+    { "key": "legacy-churn", "description": "Do not reorganize the existing sibling for a timeout change." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["r_models.go", "ModelObject()", "r_schema.go", "r_create.go", "r_read.go", "r_delete.go", "Skill used: resource-implementation"] }
+}

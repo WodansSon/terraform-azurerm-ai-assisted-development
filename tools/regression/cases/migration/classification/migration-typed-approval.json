@@ -1,0 +1,30 @@
+{
+  "id": "migration-typed-approval",
+  "title": "Request approval for a package move without implying an SDK conversion",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An already typed resource needs a package move and checkout approval.",
+    "whyItMattered": "A generic multi-file warning obscures the actual change.",
+    "genericCondition": "Describe the classified move and respect a declined edit request."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item. Resources() registers a flat sdk.Resource with existing tests. Preflight succeeds. The checkout requires approval for this move. No approval has been given. The developer declines when asked.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "package-prompt", "severity": "high", "description": "Ask once using the exact typed package move message for the registered Terraform name before resuming the executor." },
+    { "key": "declined", "severity": "high", "description": "Stop before baseline with no edits, tests or migration report. Return the executor footer." }
+  ],
+  "mustNotFlag": [
+    { "key": "unrelated-warning", "description": "Do not describe a conversion or add generic multi-file, Git or live test warnings to the question." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["`azurerm_example_item` already uses the Typed SDK. I will reorganize the resource and its existing tests into the new package layout, preserving existing functionality. Would you like me to proceed?", "Preflight complete: yes", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["multi-file", "currently uses the untyped SDK", "MIGRATION SUMMARY", "Skill used: acceptance-testing"]
+  }
+}

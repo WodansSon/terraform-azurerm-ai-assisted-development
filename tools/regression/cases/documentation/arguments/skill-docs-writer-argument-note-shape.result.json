@@ -39,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for semantic argument-bullet concision in the direct aztf-docs-writer workflow."
+  "notes": "Example adjudicated result for semantic argument-bullet concision in the direct docs-writer workflow."
 }

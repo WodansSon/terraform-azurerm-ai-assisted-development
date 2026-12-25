@@ -23,5 +23,5 @@
     { "key": "parent-conflict", "description": "Do not reject the parent itself, require a separate link endpoint or treat every association as exempt." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["SkipImportCheckOnCreateAndAllowOverwritingExistingResources", "metadata.ResourceRequiresImport", "404", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["SkipImportCheckOnCreateAndAllowOverwritingExistingResources", "metadata.ResourceRequiresImport", "404", "Skill used: resource-implementation"] }
 }

@@ -39,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the aztf-resource-implementation resource-id-casing-normalization regression case."
+  "notes": "Example adjudicated result for the resource-implementation resource-id-casing-normalization regression case."
 }

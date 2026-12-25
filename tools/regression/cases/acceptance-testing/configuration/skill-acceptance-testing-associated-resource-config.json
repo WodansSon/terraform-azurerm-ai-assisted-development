@@ -7,7 +7,7 @@
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Derived from a sanitized real PR or review incident.",
-    "whyItMattered": "Use this case to benchmark whether the aztf-acceptance-testing guidance prefers complete(data) by default for data source setup while preserving justified narrower exceptions.",
+    "whyItMattered": "Use this case to benchmark whether the acceptance-testing guidance prefers complete(data) by default for data source setup while preserving justified narrower exceptions.",
     "genericCondition": "Sanitized fixture models data source tests that reuse associated resource helpers with different setup shapes. The general data source setup should prefer the fuller helper by default, while an intentionally narrow scenario still keeps the narrower helper.",
     "notes": ""
   },
@@ -72,8 +72,8 @@
   "expectedTools": {},
   "outputChecks": {
     "mustIncludeMarkers": [
-      "Skill used: aztf-acceptance-testing"
+      "Skill used: acceptance-testing"
     ]
   },
-  "notes": "Use this case to benchmark whether the aztf-acceptance-testing guidance prefers complete(data) by default for data source setup while preserving justified narrower exceptions."
+  "notes": "Use this case to benchmark whether the acceptance-testing guidance prefers complete(data) by default for data source setup while preserving justified narrower exceptions."
 }

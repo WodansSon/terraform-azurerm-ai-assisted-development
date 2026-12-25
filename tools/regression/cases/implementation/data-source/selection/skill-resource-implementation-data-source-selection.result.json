@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: propagate ListByParentComplete errors before selection. Filter by display_name to exclude zz. For the unique lookup distinguish no match, one child and ambiguity across a and z. Rank z first in either order for the second caller. Keep both names or an empty list for the collection. Leave the exact name lookup alone.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: propagate ListByParentComplete errors before selection. Filter by display_name to exclude zz. For the unique lookup distinguish no match, one child and ambiguity across a and z. Rank z first in either order for the second caller. Keep both names or an empty list for the collection. Leave the exact name lookup alone.\nSkill used: resource-implementation"
 }

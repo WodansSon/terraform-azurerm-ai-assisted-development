@@ -27,7 +27,7 @@
   "expectedTools": {},
   "outputChecks": {
     "mustHaveSections": ["Resource Migration", "MIGRATION SUMMARY", "FILES CHANGED", "PRIMARY CHANGES ANALYSIS", "DETAILED TECHNICAL MIGRATION", "BEHAVIORAL PRESERVATION", "STANDARDS CHECK", "VALIDATION AND TESTING", "RESOURCE IDENTITY AND LIST SUPPORT", "STRENGTHS", "OBSERVATIONS", "CONCERNS", "REGRESSIONS", "RECOMMENDATIONS", "IMMEDIATE", "FUTURE CONSIDERATIONS", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["- **Terraform SDK:** Untyped → **Typed**", "🟢 **Resource Identity:** Implemented.", "🟢 **List Resource:** Implemented.", "🟢 **VERIFIED**", "Preflight complete: yes", "Skill used: resource-migration", "Skill used: aztf-acceptance-testing", "Skill used: aztf-docs-writer"],
+    "mustIncludeMarkers": ["- **Terraform SDK:** Untyped → **Typed**", "🟢 **Resource Identity:** Implemented.", "🟢 **List Resource:** Implemented.", "🟢 **VERIFIED**", "Preflight complete: yes", "Skill used: resource-migration", "Skill used: acceptance-testing", "Skill used: docs-writer"],
     "mustNotIncludeMarkers": ["List Resource Eligibility:", "**Package Layout:**", "Unchanged", "REGRESSION DETECTED", "| ---"]
   }
 }

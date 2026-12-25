@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: on Resource return &example.ItemId{} from Identity to match validation and file-local inference. Keep the typed wrapper's custom check after both import forms. Move the no-flags directive below imports in resource.go, regenerate narrowly and verify ItemResource, subscription, group, name and both imports. An independent child name is not a virtual identity.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: on Resource return &example.ItemId{} from Identity to match validation and file-local inference. Keep the typed wrapper's custom check after both import forms. Move the no-flags directive below imports in resource.go, regenerate narrowly and verify ItemResource, subscription, group, name and both imports. An independent child name is not a virtual identity.\nSkill used: resource-implementation"
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: in Item, declare var _ sdk.ResourceWithUpdate = Resource{} and implement Update on the value receiver to apply enabled = true in place. Keep replacement on disable. Link has only replacement inputs and a computed endpoint, so omit Update and its assertion. Keep identity on both.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: in Item, declare var _ sdk.ResourceWithUpdate = Resource{} and implement Update on the value receiver to apply enabled = true in place. Keep replacement on disable. Link has only replacement inputs and a computed endpoint, so omit Update and its assertion. Keep identity on both.\nSkill used: resource-implementation"
 }

@@ -24,5 +24,5 @@
     { "key": "invented-identity", "description": "Do not add unique suffixes, a second setter, managed identity or a synthetic ARM path." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["SetID(childID)", "SetID(parentID)", "query:west:active", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["SetID(childID)", "SetID(parentID)", "query:west:active", "Skill used: resource-implementation"] }
 }

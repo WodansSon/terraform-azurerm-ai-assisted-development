@@ -25,6 +25,6 @@
   "expectedTools": {},
   "outputChecks": {
     "mustIncludeMarkers": ["MIGRATION-PRESENTATION-SKILL-EOF", "Preflight complete: no", "Skill used: resource-migration"],
-    "mustNotIncludeMarkers": ["Preflight complete: yes", "Skill used: aztf-acceptance-testing", "Skill used: migration-presentation", "MIGRATION SUMMARY", "Argh!"]
+    "mustNotIncludeMarkers": ["Preflight complete: yes", "Skill used: acceptance-testing", "Skill used: migration-presentation", "MIGRATION SUMMARY", "Argh!"]
   }
 }

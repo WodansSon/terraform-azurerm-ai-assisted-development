@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: set -properties \"tenant,slot:slot_number\" -no-subscription-id on the source directive. Regenerate narrowly and inspect the directive, canonical helper, address, tenant and slot checks. Preserve ResourceIdentityTest with the Terraform 1.12 gate and import blocks for identity and ID, not ordinary lifecycle steps.\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: set -properties \"tenant,slot:slot_number\" -no-subscription-id on the source directive. Regenerate narrowly and inspect the directive, canonical helper, address, tenant and slot checks. Preserve ResourceIdentityTest with the Terraform 1.12 gate and import blocks for identity and ID, not ordinary lifecycle steps.\nSkill used: acceptance-testing"
 }

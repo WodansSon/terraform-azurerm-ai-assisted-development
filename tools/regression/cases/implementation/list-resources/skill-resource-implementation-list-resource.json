@@ -93,7 +93,7 @@
       "Resource{}.ResourceType()",
       "sdk.WrappedResource(Resource{})",
       "Resource Identity",
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
   "notes": "Use this adjudicated case to keep new-resource implementation guidance aligned with the upstream mandatory list-resource workflow."

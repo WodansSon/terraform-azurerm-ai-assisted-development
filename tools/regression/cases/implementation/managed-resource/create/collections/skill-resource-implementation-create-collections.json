@@ -24,5 +24,5 @@
     { "key": "singleton", "description": "Keep the guarded singleton lookup. Do not change any schema or require raw Plugin SDK access for decoded slices." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["false", "priority 0", "east", "west", "serviceapi.Mode", "A, B, A", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["false", "priority 0", "east", "west", "serviceapi.Mode", "A, B, A", "Skill used: resource-implementation"] }
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: metadata.SetID(childID) for the match. Use metadata.SetID(parentID) for the setting and the collection even when empty. Return metadata.Encode(&state) in each. Return the existing query writer's result directly, preserving query:west:active across reorderings.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: metadata.SetID(childID) for the match. Use metadata.SetID(parentID) for the setting and the collection even when empty. Return metadata.Encode(&state) in each. Return the existing query writer's result directly, preserving query:west:active across reorderings.\nSkill used: resource-implementation"
 }

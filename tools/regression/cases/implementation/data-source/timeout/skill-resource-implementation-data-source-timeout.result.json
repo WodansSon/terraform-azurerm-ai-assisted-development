@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: declare Timeout: 5 * time.Minute for the new lookup and retain the ten-minute factory default. Derive a one-minute child from ctx only for CheckAccess, cancel it and return any error. Use ListByParentComplete(ctx, parentID) without rebuilding the timer and propagate cancellation on later pages.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: declare Timeout: 5 * time.Minute for the new lookup and retain the ten-minute factory default. Derive a one-minute child from ctx only for CheckAccess, cancel it and return any error. Use ListByParentComplete(ctx, parentID) without rebuilding the timer and propagate cancellation on later pages.\nSkill used: resource-implementation"
 }

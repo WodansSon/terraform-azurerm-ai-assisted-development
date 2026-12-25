@@ -23,5 +23,5 @@
     { "key": "reconstruction", "description": "Do not reconstruct an override, restart the default or require a managed resource exception." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["5 * time.Minute", "CheckAccess", "ListByParentComplete(ctx", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["5 * time.Minute", "CheckAccess", "ListByParentComplete(ctx", "Skill used: resource-implementation"] }
 }

@@ -25,5 +25,5 @@
     { "key": "retrofit", "description": "Do not propose List eligibility or an Identity retrofit for preserved support." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["OUTSTANDING VERIFICATION", "Acceptance Tests", "Preflight complete: yes", "Skill used: resource-migration", "Skill used: aztf-acceptance-testing"], "mustNotIncludeMarkers": ["List Resource Eligibility:", "Skill used: migration-presentation", "REGRESSION DETECTED"] }
+  "outputChecks": { "mustIncludeMarkers": ["OUTSTANDING VERIFICATION", "Acceptance Tests", "Preflight complete: yes", "Skill used: resource-migration", "Skill used: acceptance-testing"], "mustNotIncludeMarkers": ["Would you like me to proceed?", "List Resource Eligibility:", "Skill used: migration-presentation", "REGRESSION DETECTED"] }
 }

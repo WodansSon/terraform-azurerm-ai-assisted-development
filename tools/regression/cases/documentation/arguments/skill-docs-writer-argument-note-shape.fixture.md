@@ -4,7 +4,7 @@ This fixture is synthetic and sanitized for regression benchmarking.
 
 ## Scenario
 
-A maintainer asks `aztf-docs-writer` to fix an existing resource page modeled as `website/docs/r/example_gateway.html.markdown`. The current argument bullet contains:
+A maintainer asks `docs-writer` to fix an existing resource page modeled as `website/docs/r/example_gateway.html.markdown`. The current argument bullet contains:
 
 - a field definition
 - non-canonical enum wording
@@ -24,7 +24,7 @@ The modeled page already exists, so the correct workflow is to edit it in place 
 
 ## Expected Guidance
 
-A correct `aztf-docs-writer` response should:
+A correct `docs-writer` response should:
 
 - complete docs preflight and apply the docs contract rather than generic prose cleanup
 - edit the existing page in place instead of treating scaffolding as the default remediation

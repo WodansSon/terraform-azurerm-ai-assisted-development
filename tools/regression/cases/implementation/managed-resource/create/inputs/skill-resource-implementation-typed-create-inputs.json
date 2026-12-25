@@ -25,5 +25,5 @@
     { "key": "second-decode", "description": "Do not duplicate the binding decode or replace its caller-selected scope with a fixed common model key." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["ModelObject", "metadata.Decode(&model)", "pluginsdk.GetWriteOnly", "resources/example_binding/", "parent_id", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["ModelObject", "metadata.Decode(&model)", "pluginsdk.GetWriteOnly", "resources/example_binding/", "parent_id", "Skill used: resource-implementation"] }
 }

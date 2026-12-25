@@ -31,14 +31,14 @@
 │  │  │   │  │  │   ├── aztf-code-review-docs/SKILL.md     │  │  │ │
 │  │  │   │  │  │   ├── aztf-draft-pr-description/SKILL.md │  │  │ │
 │  │  │   │  │  │   ├── aztf-migrate/SKILL.md              │  │  │ │
-│  │  │   │  │  │   ├── aztf-acceptance-testing/SKILL.md   │  │  │ │
-│  │  │   │  │  │   ├── aztf-custom-poller-migration/      │  │  │ │
-│  │  │   │  │  │   ├── aztf-docs-writer/SKILL.md          │  │  │ │
+│  │  │   │  │  │   ├── acceptance-testing/SKILL.md        │  │  │ │
+│  │  │   │  │  │   ├── custom-poller-migration/           │  │  │ │
+│  │  │   │  │  │   ├── docs-writer/SKILL.md               │  │  │ │
 │  │  │   │  │  │   ├── docs-review-presentation/SKILL.md  │  │  │ │
 │  │  │   │  │  │   ├── migration-presentation/SKILL.md    │  │  │ │
 │  │  │   │  │  │   ├── pr-description/SKILL.md            │  │  │ │
 │  │  │   │  │  │   ├── resource-migration/SKILL.md        │  │  │ │
-│  │  │   │  │  │   ├── aztf-resource-implementation/      │  │  │ │
+│  │  │   │  │  │   ├── resource-implementation/           │  │  │ │
 │  │  │   │  │  │   ├── review-advocate/SKILL.md           │  │  │ │
 │  │  │   │  │  │   ├── review-architect/SKILL.md          │  │  │ │
 │  │  │   │  │  │   ├── review-moderator/SKILL.md          │  │  │ │
@@ -153,14 +153,14 @@
 │  │   ├── aztf-code-review-docs/SKILL.md                          │
 │  │   ├── aztf-draft-pr-description/SKILL.md                      │
 │  │   ├── aztf-migrate/SKILL.md                                   │
-│  │   ├── aztf-acceptance-testing/SKILL.md                        │
-│  │   ├── aztf-custom-poller-migration/SKILL.md                   │
-│  │   ├── aztf-docs-writer/SKILL.md                               │
+│  │   ├── acceptance-testing/SKILL.md                             │
+│  │   ├── custom-poller-migration/SKILL.md                        │
+│  │   ├── docs-writer/SKILL.md                                    │
 │  │   ├── docs-review-presentation/SKILL.md                       │
 │  │   ├── migration-presentation/SKILL.md                         │
 │  │   ├── pr-description/SKILL.md                                 │
 │  │   ├── resource-migration/SKILL.md                             │
-│  │   ├── aztf-resource-implementation/SKILL.md                   │
+│  │   ├── resource-implementation/SKILL.md                        │
 │  │   ├── review-advocate/SKILL.md                                │
 │  │   ├── review-architect/SKILL.md                               │
 │  │   ├── review-moderator/SKILL.md                               │
@@ -290,13 +290,13 @@ instructions/*.instructions.md (Specialized - Applied by file pattern)
 └── See installer/file-manifest.config for the shipped inventory
     │
     ▼
-skills/*/SKILL.md (On-demand - Applied when invoked via /<skill>)
+skills/*/SKILL.md (Slash commands and automatically routed skills)
 │
 ├── Runtime skills shipped to target repos
-│   ├── aztf-acceptance-testing
-│   ├── aztf-custom-poller-migration
-│   ├── aztf-docs-writer
-│   ├── aztf-resource-implementation
+│   ├── acceptance-testing
+│   ├── custom-poller-migration
+│   ├── docs-writer
+│   ├── resource-implementation
 │   ├── migration-presentation (internal)
 │   ├── resource-migration (internal)
 │   └── review-advocate
@@ -390,14 +390,14 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── aztf-code-review-docs/SKILL.md
 │   │   ├── aztf-draft-pr-description/SKILL.md
 │   │   ├── aztf-migrate/SKILL.md
-│   │   ├── aztf-acceptance-testing/SKILL.md
+│   │   ├── acceptance-testing/SKILL.md
 │   │   ├── aztf-maintainer-toolkit/SKILL.md
 │   │   ├── aztf-maintainer-changelog/SKILL.md
-│   │   ├── aztf-custom-poller-migration/SKILL.md
-│   │   ├── aztf-docs-writer/SKILL.md
+│   │   ├── custom-poller-migration/SKILL.md
+│   │   ├── docs-writer/SKILL.md
 │   │   ├── docs-review-presentation/SKILL.md
 │   │   ├── migration-presentation/SKILL.md
-│   │   ├── aztf-resource-implementation/SKILL.md
+│   │   ├── resource-implementation/SKILL.md
 │   │   ├── resource-migration/SKILL.md
 │   │   ├── review-advocate/SKILL.md
 │   │   ├── review-architect/SKILL.md
@@ -530,7 +530,7 @@ For a supported migration, the command resumes the same executor with the origin
 Docs components (quick links):
 - Contract: `.github/instructions/documentation-compliance-contract.instructions.md`
 - Auditor skill: `.github/skills/aztf-code-review-docs/SKILL.md`
-- Writer skill: `.github/skills/aztf-docs-writer/SKILL.md`
+- Writer skill: `.github/skills/docs-writer/SKILL.md`
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
 
 - `/aztf-code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
@@ -555,7 +555,7 @@ This repository intentionally separates docs *rules* from docs *workflows*:
   - Freezes the verdict, evidence and fixes against `.github/instructions/docs-review-presentation-input.schema.json`.
 - **Skill (renderer)**: `.github/skills/docs-review-presentation/SKILL.md`
   - Renders that frozen audit using `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`. No separate user command is needed.
-- **Skill (writer)**: `.github/skills/aztf-docs-writer/SKILL.md`
+- **Skill (writer)**: `.github/skills/docs-writer/SKILL.md`
   - Applies the contract to write/update docs.
   - Uses docs scaffolding only for brand-new docs pages (or when explicitly requested as a scaffold/dry-run baseline).
 

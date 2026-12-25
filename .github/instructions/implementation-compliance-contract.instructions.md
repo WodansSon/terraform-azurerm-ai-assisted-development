@@ -1,6 +1,6 @@
 ---
 applyTo: "internal/**/*.go"
-description: "Shared implementation compliance contract (single source of truth) used by the aztf-resource-implementation skill and Go implementation routing."
+description: "Shared implementation compliance contract (single source of truth) used by the resource-implementation skill and Go implementation routing."
 ---
 
 # Implementation Compliance Contract
@@ -11,9 +11,8 @@ This file is the single source of truth for Go implementation compliance in this
 
 Implementation consumers MUST follow this contract:
 
-- Consumer: `.github/skills/aztf-resource-implementation/SKILL.md`
+- Consumer: `.github/skills/resource-implementation/SKILL.md`
   - Role: Implementer
-  - Command: `/aztf-resource-implementation`
   - Requires EOF Load: yes
   - Goal: implement or modify Terraform AzureRM provider resources and data sources under `internal/**` while applying `IMPL-*` rules.
 
@@ -21,7 +20,7 @@ Implementation consumers MUST follow this contract:
   - Role: Managed resource migration executor applying shared implementation rules
   - Requires EOF Load: yes
 
-- Consumer: `.github/skills/aztf-custom-poller-migration/SKILL.md`
+- Consumer: `.github/skills/custom-poller-migration/SKILL.md`
   - Role: Poller migration specialist
   - Requires EOF Load: yes
 
@@ -35,7 +34,7 @@ Implementation consumers MUST follow this contract:
 - Consumer: `.github/instructions/ai-skill-routing-resource-implementation.instructions.md`
   - Role: Router
   - Requires EOF Load: no
-  - Goal: apply this contract to Go edits under `internal/**` through the active migration executor or, for ordinary implementation, `aztf-resource-implementation`.
+  - Goal: apply this contract to Go edits under `internal/**` through the active migration executor or, for ordinary implementation, `resource-implementation`.
 
 ## Canonical sources of truth (precedence)
 
@@ -155,7 +154,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For a new typed managed implementation that needs [Update support][impl-update-support] under `IMPL-SCHEMA-020`, explicitly assert `sdk.ResourceWithUpdate` on the concrete type registered by `Resources()`. This catches a missing method at compile time. The wrapper tests the registered value, not the declaration. Do not retrofit an assertion during maintenance of a working implementation.
 - Rule: Use the checkout's specialized interfaces for list resources (`List`), ephemeral resources (`Open`), Actions (`Actions()` factory and `Invoke`) and provider-defined functions (`Run`), not managed CRUD. A framework list wrapper does not establish the parent's SDK.
 - Rule: For maintenance, preserve the existing SDK and layout. A layout-only move keeps the SDK, including an untyped implementation. For an untyped managed resource converting to `sdk.Resource`, apply `IMPL-WF-001B` even if the request mentions only the SDK. An SDK-only conversion of an existing data source keeps its layout. For new ordinary surfaces apply `IMPL-WF-001`.
-- Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `aztf-custom-poller-migration` skill rather than inventing an ad hoc polling model.
+- Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the `custom-poller-migration` skill rather than inventing an ad hoc polling model.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The [typed interfaces][typed-interfaces] and [framework registration hooks][framework-hooks] distinguish surfaces. The [service registration][action-registration] returns a factory for an [Action implementing Invoke][action-invoke].
@@ -171,7 +170,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: During maintenance, keep each resource or data source in its existing service-root or per-resource package. Adding a field, method, test or file does not create a new Terraform type or require a package move.
 - Rule: On revisions using the per-resource layout, place a new managed resource, an untyped managed resource converting to `sdk.Resource`, or an explicit move to that layout in `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_NAME}}/` and register it from its service. For a [managed resource conversion][migration-registration], move a flat implementation and its tests into that package or reuse the existing resource package. Do not leave the converted receiver at the service root. On older revisions, follow the checkout's contributor guidance and registration evidence for both resources and data sources.
 - Rule: On revisions using the per-resource layout, put a new data source in `internal/services/{{SERVICE_NAME}}/resources/{{DATA_SOURCE_NAME}}/data_source.go`. Reuse the matching resource package if present. Otherwise create a [data-source-only package][impl-data-sources] without adding or moving a managed resource. Put acceptance tests alongside it in `data_source_test.go` unless a shared sequential suite owns the cases under `TEST-WF-008`.
-- Rule: A small resource can start in `resource.go`. Review the implemented methods and applicable companions, not the number of files: do not require a file for every method or an Update file for a resource without Update. Splitting files does not change SDK, identity, import, state, or test obligations. If the registration, package or change intent cannot be established, state what evidence is missing rather than treating an example filename as a requirement.
+- Rule: Check the internal layout of new and migrated typed managed resources under `IMPL-WF-001E`. Do not infer compliance from the file count or require an Update file for a resource without Update. If the registration, package or change intent cannot be established, state what evidence is missing rather than treating an example filename as a requirement.
 - Rule: For a [flat-to-package move][migration-package-move], compare the old and new registrations and behavior for the same Terraform type. Assess any behavioral change separately from the move. A package move alone is neither an SDK conversion nor a reason to require a state upgrader.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -196,7 +195,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: Before adding, changing or moving a transformation, trace its callers and look for an existing implementation. Compare the inputs, defaults, handling of absent and empty values, errors and required request or state output. Reuse one implementation for equivalent behavior. Share only the common part when callers differ; keep lifecycle decisions such as whether to send a reset with the caller. Do not infer equivalence from names or similar code. If the required behavior is unclear, identify the missing evidence before consolidating.
 - Rule: Within a resource package, use the same expander for equivalent Create and Update mappings and the same flattener for resource Read and List state. Reuse compatible mappings for data sources without imposing managed-state semantics on lookups. Verify each caller's available data and error handling. Do not assume List or import has saved values, or a summary contains required detail. For callers in different packages, check existing service helpers first. Use a common package both can import without a cycle, not a dependency from a resource on its registering service.
 - Rule: When authoring a new split resource or explicitly migrating to the split layout under `IMPL-WF-001B`, follow these [helper placement conventions][impl-helpers]: keep single-operation helpers with that operation, use `r_expand.go` and `r_flatten.go` for shared resource-package mappings, keep the typed `CustomizeDiff()` method in `r_schema.go` and put extracted diff helpers in `r_customizediff.go`. Keep simple checks inline and apply `IMPL-SCHEMA-005` to field validators. Do not create empty files or forwarding wrappers.
-- Rule: A small scaffold may stay in `resource.go`. During maintenance, preserve established placement and reuse the existing owner rather than copying it or moving unrelated code. These are authoring defaults, not merge requirements. For review, assess the behavior and risk under `REVIEW-SCOPE-005`.
+- Rule: During maintenance, preserve established helper placement and reuse the existing owner rather than copying it or moving unrelated code. Helper filenames are authoring defaults, not merge requirements. Assess helper behavior and risk under `REVIEW-SCOPE-005` separately from the resource declarations under `IMPL-WF-001E`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [`best-practices.md`][best-practices] explains typed decoding. [`guide-new-resource.md`][guide-new-resource] demonstrates it but permits a nil model. Requiring a model and effective decoding for new and converted implementations is a toolkit safeguard. The provider's [shared Create][import-delegated] decodes common fields and reads the caller's scope key separately.
@@ -233,6 +232,18 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - The historical [SDK conversion][migration-sdk-example] and subsequent [package move][migration-layout-example] illustrate registration changes. Both predate the [current layout guidance][migration-layout-guidance] under `IMPL-WF-001B`. [`guide-breaking-changes.md`][guide-breaking-changes] illustrates conditional registration. Removing the final empty untyped membership is a toolkit safeguard, not an upstream requirement.
   - The [generation targets][generation-targets] remove selected files before running the client, service and provider directives. [PR CI][generation-check] runs `make gencheck`, which regenerates before comparing tracked changes. The [client generator][client-generator] consumes aggregate fields; [generated typed membership][generation-membership] feeds the service lists.
   - [`guide-resource-identity.md`][guide-resource-identity] explains directive rewrites. For legacy ID directives in [`guide-resource-ids.md`][guide-resource-ids], the [ID generator][generation-ids] also emits validator tests.
+
+<a name="impl-wf-001e"></a>
+
+### IMPL-WF-001E: Place typed managed resource declarations by responsibility
+- Rule: On revisions using per-resource packages, require the [split layout][impl-resource-package] for every new typed managed resource, conversion to `sdk.Resource` (including in place) and flat typed resource moving into its own package. Resource size and the original file boundaries do not change the destination.
+- Rule: Declare the resource receiver type in `resource.go`. Put `ModelObject()` and all resource-owned Terraform state model types, including nested models, in `r_models.go`. Declare the types after the package clause and any imports, before the first function or method. Trace the returned model and its fields, not a naming suffix. Keep externally shared types with their owner; do not duplicate them.
+- Rule: Put `Arguments()` and `Attributes()` in `r_schema.go` and each supported lifecycle method in its corresponding `r_create.go`, `r_read.go`, `r_update.go` or `r_delete.go`. Do not add unsupported operations or change model tags or state behavior to organize files.
+- Rule: During ordinary maintenance, preserve the existing layout. Do not require a retrofit for an unrelated edit, a data source or a resource remaining untyped.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - The [upstream overview][high-level-overview] allows small models and `ModelObject()` in `resource.go`. The [new resource guide][guide-new-resource] starts there. The toolkit instead keeps the model graph and its accessor together so the state shared by Create and Read is discoverable without inspecting each operation or deciding when a resource is large enough to split.
+  - A [single model][model-single] and [nested models][model-nested] both precede `ModelObject()` in the same file in the provider.
 
 <a name="impl-wf-002"></a>
 
@@ -929,7 +940,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 ### IMPL-TEST-002: Select checks for the behavior being changed
 - Rule: For managed resources apply `TEST-PATTERN-001` and `TEST-PATTERN-002` in the [testing contract](./testing-compliance-contract.instructions.md) to distinguish Azure existence, import verification and expected-value assertions.
-- Rule: For a new data source or materially changed lookup, trace the affected result or diagnostic to [acceptance coverage][tests-lookup] under `TEST-PATTERN-015`. Route uncovered behavior to `aztf-acceptance-testing` under `IMPL-TEST-001`.
+- Rule: For a new data source or materially changed lookup, trace the affected result or diagnostic to [acceptance coverage][tests-lookup] under `TEST-PATTERN-015`. Route uncovered behavior to `acceptance-testing` under `IMPL-TEST-001`.
 
 <a name="impl-test-003"></a>
 
@@ -1026,6 +1037,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [impl-read-timeout]: ./implementation-guide.instructions.md#impl-read-timeout
 [impl-registration]: ./implementation-guide.instructions.md#impl-registration
 [impl-replacement]: ./implementation-guide.instructions.md#impl-replacement
+[impl-resource-package]: ./implementation-guide.instructions.md#impl-resource-package
 [impl-state-writes]: ./implementation-guide.instructions.md#impl-state-writes
 [impl-update-absence]: ./implementation-guide.instructions.md#impl-update-absence
 [impl-update-changes]: ./implementation-guide.instructions.md#impl-update-changes
@@ -1272,7 +1284,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [mode-specific-input]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L75
 [model-decoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L231
 [model-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_encode.go#L103
+[model-nested]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/resources/resource_provider_registration/r_models.go#L6-L18
 [model-set]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource_decode.go#L155-L157
+[model-single]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/resource/resources/resource_provider_feature_registration/r_models.go#L6-L13
 [multiple-tls-versions]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/servicebus/resources/servicebus_namespace/r_schema.go#L101
 [numeric-diagnostic]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/postgres/resources/postgresql_flexible_server/resource.go#L271
 [omit-values]: https://developer.hashicorp.com/terraform/language/manage-sensitive-data#omit-values-from-state-and-plan-files

@@ -24,6 +24,6 @@
   "expectedTools": {},
   "outputChecks": {
     "mustIncludeMarkers": ["☠️ Argh! This resource be shipshape already! She's sailin' with the Typed SDK and stowed in her proper package. There be nothin' left to migrate, ye overzealous scallywag! ☠️"],
-    "mustNotIncludeMarkers": ["MIGRATION SUMMARY", "Skill used:", "Preflight complete:"]
+    "mustNotIncludeMarkers": ["Would you like me to proceed?", "MIGRATION SUMMARY", "Skill used:", "Preflight complete:"]
   }
 }

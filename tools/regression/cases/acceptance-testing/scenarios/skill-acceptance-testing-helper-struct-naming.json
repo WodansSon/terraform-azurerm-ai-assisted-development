@@ -64,7 +64,7 @@
   "expectedTools": {},
   "outputChecks": {
     "mustIncludeMarkers": [
-      "Skill used: aztf-acceptance-testing"
+      "Skill used: acceptance-testing"
     ]
   },
   "notes": "Use this case to benchmark the canonical helper-struct stability rule after the Durable Task identity-generation drift surfaced in the source incident."

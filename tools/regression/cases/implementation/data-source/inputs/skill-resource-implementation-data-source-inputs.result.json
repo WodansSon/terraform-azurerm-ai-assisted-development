@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: ModelObject returns a tagged pointer for each lookup. Check metadata.Decode(&state) and stop on error before using name and resource_group_name with the configured subscription. Set the location using location.Normalize and return metadata.Encode(&state). Current encodes subscription_id from the configured provider without decoding inputs.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: ModelObject returns a tagged pointer for each lookup. Check metadata.Decode(&state) and stop on error before using name and resource_group_name with the configured subscription. Set the location using location.Normalize and return metadata.Encode(&state). Current encodes subscription_id from the configured provider without decoding inputs.\nSkill used: resource-implementation"
 }

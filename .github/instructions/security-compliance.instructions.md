@@ -148,7 +148,7 @@ For example, reporting that a profile includes `HIPAA` describes a configured se
 
 ---
 
-[acceptance-execution]: ../skills/aztf-acceptance-testing/SKILL.md#acceptance-execution
+[acceptance-execution]: ../skills/acceptance-testing/SKILL.md#acceptance-execution
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
 [schema-sensitive]: ./schema-patterns.instructions.md#schema-sensitive
 [schema-validation]: ./schema-patterns.instructions.md#schema-validation

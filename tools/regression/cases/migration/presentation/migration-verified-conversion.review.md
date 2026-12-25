@@ -72,5 +72,5 @@ The migration is complete. No behavioral regressions or outstanding verification
 
 Preflight complete: yes
 Skill used: resource-migration
-Skill used: aztf-acceptance-testing
-Skill used: aztf-docs-writer
+Skill used: acceptance-testing
+Skill used: docs-writer

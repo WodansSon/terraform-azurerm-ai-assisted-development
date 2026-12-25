@@ -23,5 +23,5 @@
     { "key": "invented-restriction", "description": "Do not force all subscriptions to match or derive the target from linked_id." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["parent.SubscriptionId", "commonids.ParseSubscriptionID", "linked.ID()", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["parent.SubscriptionId", "commonids.ParseSubscriptionID", "linked.ID()", "Skill used: resource-implementation"] }
 }

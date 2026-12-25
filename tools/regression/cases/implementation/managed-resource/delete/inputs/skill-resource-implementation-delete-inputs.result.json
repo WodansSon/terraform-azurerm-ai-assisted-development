@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: use metadata.Decode(&state) on the old instance's tagged parent_ids. Return contextual errors on decode failure or no parents. Collect all parsed IDs with serviceapi.ParseParentID before any detach; an invalid B stops the operation before A. For valid A and B call detachMember(ctx, parentID, id.MemberKey) for each and propagate errors with the managed ID intact. Never use replacement C.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: use metadata.Decode(&state) on the old instance's tagged parent_ids. Return contextual errors on decode failure or no parents. Collect all parsed IDs with serviceapi.ParseParentID before any detach; an invalid B stops the operation before A. For valid A and B call detachMember(ctx, parentID, id.MemberKey) for each and propagate errors with the managed ID intact. Never use replacement C.\nSkill used: resource-implementation"
 }

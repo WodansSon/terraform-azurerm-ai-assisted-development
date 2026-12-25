@@ -25,5 +25,5 @@
     { "key": "remove-kermit-factory", "description": "Do not remove the lookup's Kermit factory, substitute the ARM client or treat the remaining import as a violation." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["go-azure-sdk", "exampleclient.From(metadata.Client).ItemsClient", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["go-azure-sdk", "exampleclient.From(metadata.Client).ItemsClient", "Skill used: resource-implementation"] }
 }

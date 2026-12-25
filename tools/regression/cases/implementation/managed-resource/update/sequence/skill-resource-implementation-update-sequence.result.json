@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: independently guard both CreateOrUpdateThenPoll calls. Send large and true for resize, then preserve large and send false. Return either error immediately. Run only the matching operation for a single change.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: independently guard both CreateOrUpdateThenPoll calls. Send large and true for resize, then preserve large and send false. Return either error immediately. Run only the matching operation for a single change.\nSkill used: resource-implementation"
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: return a contextual error from client.Get(ctx, *id) on any failure or a missing model without clearing the ID. A GetSettings 404 skips only DeleteSettingsThenPoll. Run ResizeThenPoll after successful removal or confirmed settings absence. Return failures immediately and leave Read to the wrapper.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: return a contextual error from client.Get(ctx, *id) on any failure or a missing model without clearing the ID. A GetSettings 404 skips only DeleteSettingsThenPoll. Run ResizeThenPoll after successful removal or confirmed settings absence. Return failures immediately and leave Read to the wrapper.\nSkill used: resource-implementation"
 }

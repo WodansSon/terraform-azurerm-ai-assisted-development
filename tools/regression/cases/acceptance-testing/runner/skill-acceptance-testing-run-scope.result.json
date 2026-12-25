@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic target, not a live run. Neither attempt proves a pass. For a future authorized run: make testacc TEST='./internal/services/example/resources/widget' TESTARGS='-run=^TestAccWidget_basic$' TESTTIMEOUT='60m'. Identify TestAccWidget_basic and the update step, not the configuration contents. Skill used: aztf-acceptance-testing"
+  "notes": "Synthetic target, not a live run. Neither attempt proves a pass. For a future authorized run: make testacc TEST='./internal/services/example/resources/widget' TESTARGS='-run=^TestAccWidget_basic$' TESTTIMEOUT='60m'. Identify TestAccWidget_basic and the update step, not the configuration contents. Skill used: acceptance-testing"
 }

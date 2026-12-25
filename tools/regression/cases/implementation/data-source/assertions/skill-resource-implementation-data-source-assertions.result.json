@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: scope the lookup to parent_id and return the selected child ID. Route to aztf-acceptance-testing to compare the data source ID to azurerm_example_child.target.id. The echoed name and ID presence cannot reject the namesake. Retain the revision helper.\nSkill used: aztf-resource-implementation\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: scope the lookup to parent_id and return the selected child ID. Route to acceptance-testing to compare the data source ID to azurerm_example_child.target.id. The echoed name and ID presence cannot reject the namesake. Retain the revision helper.\nSkill used: resource-implementation\nSkill used: acceptance-testing"
 }

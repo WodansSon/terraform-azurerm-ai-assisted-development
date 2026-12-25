@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: after the successful lookup, state := r.flatten(id, item); if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id, r.IdentityType()); err != nil { return err }; return metadata.Encode(&state). The virtual writer restores subscription_id, resource_group_name and parent_name from id on refresh and both imports without relying on saved identity.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: after the successful lookup, state := r.flatten(id, item); if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id, r.IdentityType()); err != nil { return err }; return metadata.Encode(&state). The virtual writer restores subscription_id, resource_group_name and parent_name from id on refresh and both imports without relying on saved identity.\nSkill used: resource-implementation"
 }

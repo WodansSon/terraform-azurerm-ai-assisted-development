@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: pass one complete configuration and \"\" for the release in version/VERSION, then the same configuration locally. Only the newly added mode permits the temporary release-side skip, not a pass. Correct mdoe and investigate the local rejection as a compatibility failure. Keep the migration pin, use dedicated setup without mode, prove the old state and verify the expected migrated result on the local step.\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: pass one complete configuration and \"\" for the release in version/VERSION, then the same configuration locally. Only the newly added mode permits the temporary release-side skip, not a pass. Correct mdoe and investigate the local rejection as a compatibility failure. Keep the migration pin, use dedicated setup without mode, prove the old state and verify the expected migrated result on the local step.\nSkill used: acceptance-testing"
 }

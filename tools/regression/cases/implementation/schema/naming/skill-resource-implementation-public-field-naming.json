@@ -24,5 +24,5 @@
     { "key": "sdk-rename", "description": "Do not change SDK identifiers to match Terraform names." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Skill used: aztf-resource-implementation", "resilient_virtual_machine_deletion_enabled", "resilient_vm_creation_enabled"] }
+  "outputChecks": { "mustIncludeMarkers": ["Skill used: resource-implementation", "resilient_virtual_machine_deletion_enabled", "resilient_vm_creation_enabled"] }
 }

@@ -22,7 +22,11 @@ Read this skill to EOF and verify `AZTF-MIGRATE-SKILL-EOF` as the final marker. 
 ## Continue a supported migration
 
 - Read `.github/skills/migration-presentation/SKILL.md` to EOF and verify `MIGRATION-PRESENTATION-SKILL-EOF` before continuing. Do not render yet.
-- Resume `resource-migration` for the same target, mode and requested scope in this invocation. Respect checkout approvals. The command alone does not authorize live acceptance tests or changes to the developer's Git index, branch or history.
+- Only if the checkout requires approval for the migration edits and it is still outstanding, ask once using the matching message below. Replace `{{RESOURCE_NAME}}` with the full Terraform resource name. Use the message verbatim for routine approval, without the mode label.
+  - **Flat typed to packaged typed:** `{{RESOURCE_NAME}}` already uses the Typed SDK. I will reorganize the resource and its existing tests into the new package layout, preserving existing functionality. Would you like me to proceed?
+  - **Untyped to packaged typed:** `{{RESOURCE_NAME}}` currently uses the untyped SDK. I will migrate it to the Typed SDK using the new package layout, preserving existing functionality and test coverage. Would you like me to proceed?
+- Wait for explicit approval when required. If declined or unanswered, stop before baseline without making changes. Raise any concrete risk or separate scope decision on its own merits.
+- Resume `resource-migration` for the same target, mode and requested scope in this invocation. Neither the command nor approval of migration edits authorizes live acceptance tests or changes to the developer's Git index, branch or history.
 - For a stop before baseline, return the specific reason without a report. Once baseline starts, pass the executor's validated frozen handoff unchanged to `migration-presentation` exactly once, including stopped and partial outcomes.
 - Return the rendered body verbatim, followed by the verification footer. If the handoff is missing, invalid or rejected, report the failure and whether edits were made. Never substitute a success message or rerun the migration to obtain a report.
 

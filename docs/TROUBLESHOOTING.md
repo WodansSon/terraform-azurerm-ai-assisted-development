@@ -708,9 +708,9 @@ This auto-approves only the read-only repo-root command used by the review skill
 
 ### Docs scaffolding outputs to `website_scaffold_tmp`
 
-**Symptom**: After using `/aztf-docs-writer` (or the website scaffold tool), the generated docs land under `website_scaffold_tmp/docs/...` instead of `website/docs/...`.
+**Symptom**: After asking Copilot to scaffold documentation (or using the website scaffold tool), the generated docs land under `website_scaffold_tmp/docs/...` instead of `website/docs/...`.
 
-**Cause**: You are in a scaffold/dry-run workflow (or explicitly requested scratch output). The aztf-docs-writer skill can scaffold into `website_scaffold_tmp` to avoid overwriting real docs.
+**Cause**: You are in a scaffold/dry-run workflow (or explicitly requested scratch output). The docs-writer skill can scaffold into `website_scaffold_tmp` to avoid overwriting real docs.
 
 **Fix**:
 - If you are updating an existing docs page and want normal behavior, ask it to **edit the existing docs file in place** and avoid requesting scaffolding/dry-run output.

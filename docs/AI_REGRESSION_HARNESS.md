@@ -261,12 +261,12 @@ The corpus covers these review and guidance surfaces:
 - Managed resource migration
 - Acceptance-testing guidance
 
-The direct skill surface currently in scope for this harness is narrower:
+The following skills have dedicated regression tasks. Direct task coverage describes what the harness scores, not slash-menu visibility. Only `/aztf-migrate` in this list is a slash command:
 
-- `aztf-docs-writer`
-- `aztf-resource-implementation`
+- `docs-writer`
+- `resource-implementation`
 - `aztf-migrate`
-- `aztf-acceptance-testing`
+- `acceptance-testing`
 
 This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
 

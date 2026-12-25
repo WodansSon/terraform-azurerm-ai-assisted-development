@@ -53,7 +53,7 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
   "notes": "Use this to prevent the forward-consistency ValidateFunc rule from turning into a blanket churn-only migration demand for untouched legacy validator layouts."

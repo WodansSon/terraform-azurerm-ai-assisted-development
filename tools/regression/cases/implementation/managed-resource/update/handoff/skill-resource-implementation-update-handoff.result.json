@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: check client.ChangeTier(ctx, *id, model.Tier), reject a nil model or missing or empty ChangeReference, and return the output encode result. Only on success does the wrapper invoke Read. Decode the saved reference B, not A, into a separate model and copy it into fresh state with current tier and status. Propagate decode and encode failures. Leave the reference empty on a fresh import.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: check client.ChangeTier(ctx, *id, model.Tier), reject a nil model or missing or empty ChangeReference, and return the output encode result. Only on success does the wrapper invoke Read. Decode the saved reference B, not A, into a separate model and copy it into fresh state with current tier and status. Propagate decode and encode failures. Leave the reference empty on a fresh import.\nSkill used: resource-implementation"
 }

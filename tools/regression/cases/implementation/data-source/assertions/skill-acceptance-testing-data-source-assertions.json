@@ -23,5 +23,5 @@
     { "key": "count", "description": "Do not reject an exact count when only cardinality is under test or require state assertions on the expected error step." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["names", "multiple children match", "Skill used: aztf-acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["names", "multiple children match", "Skill used: acceptance-testing"] }
 }

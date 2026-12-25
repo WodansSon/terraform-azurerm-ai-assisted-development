@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: manually update website/docs/functions/example_label.html.markdown and function_01_output.tf to call provider::azurerm::example_label(\"item\", \"blue\") for item:blue. Remove the copyright header from the .tf file. Preserve the behavioral caveat, terraform fence and scalar signature. Only the pre-transition checkout uses Azure Resource Manager: example_label, the Terraform 1.8/provider 4.0 runtime note and hcl fence.\nPreflight complete: yes\nSkill used: aztf-docs-writer"
+  "notes": "Synthetic expectation: manually update website/docs/functions/example_label.html.markdown and function_01_output.tf to call provider::azurerm::example_label(\"item\", \"blue\") for item:blue. Remove the copyright header from the .tf file. Preserve the behavioral caveat, terraform fence and scalar signature. Only the pre-transition checkout uses Azure Resource Manager: example_label, the Terraform 1.8/provider 4.0 runtime note and hcl fence.\nPreflight complete: yes\nSkill used: docs-writer"
 }

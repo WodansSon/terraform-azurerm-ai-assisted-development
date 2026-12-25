@@ -33,5 +33,5 @@
     { "key": "duplicate-guards", "description": "Do not duplicate a caller guarantee inside a helper when every call path establishes it." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Skill used: aztf-resource-implementation", "metadata.ResourceDiff", "IMPL-SCHEMA-013"] }
+  "outputChecks": { "mustIncludeMarkers": ["Skill used: resource-implementation", "metadata.ResourceDiff", "IMPL-SCHEMA-013"] }
 }

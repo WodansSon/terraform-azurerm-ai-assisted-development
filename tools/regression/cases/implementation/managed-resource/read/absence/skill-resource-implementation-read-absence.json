@@ -23,5 +23,5 @@
     { "key": "extra-probes", "description": "Do not probe another location, preserve stale settings, remove the item for a secondary 404 or require a disappearance acceptance test." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["return metadata.MarkAsGone(id)", "definitions.Get", "GetSettings", "metadata.Encode", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["return metadata.MarkAsGone(id)", "definitions.Get", "GetSettings", "metadata.Encode", "Skill used: resource-implementation"] }
 }

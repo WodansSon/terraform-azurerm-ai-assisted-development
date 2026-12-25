@@ -23,5 +23,5 @@
     { "key": "no-removal", "description": "Do not use managed removal, fabricate success or reject a valid absent setting." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["secondaryClient", "GetSettings(ctx, id)", "metadata.Encode", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["secondaryClient", "GetSettings(ctx, id)", "metadata.Encode", "Skill used: resource-implementation"] }
 }

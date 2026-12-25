@@ -1,6 +1,6 @@
 ---
 applyTo: "internal/**/*_test.go"
-description: "Shared testing compliance contract (single source of truth) used by the aztf-acceptance-testing skill and test routing."
+description: "Shared testing compliance contract (single source of truth) used by the acceptance-testing skill and test routing."
 ---
 
 # Testing Compliance Contract
@@ -11,7 +11,7 @@ This file is the single source of truth for test implementation compliance in th
 
 Testing consumers MUST follow this contract:
 
-- Consumer: `.github/skills/aztf-resource-implementation/SKILL.md`
+- Consumer: `.github/skills/resource-implementation/SKILL.md`
   - Role: Implementer selecting coverage for provider changes
   - Requires EOF Load: yes
 
@@ -19,9 +19,8 @@ Testing consumers MUST follow this contract:
   - Role: Managed resource migration executor preserving coverage and verifying test execution
   - Requires EOF Load: yes
 
-- Consumer: `.github/skills/aztf-acceptance-testing/SKILL.md`
+- Consumer: `.github/skills/acceptance-testing/SKILL.md`
   - Role: Implementer
-  - Command: `/aztf-acceptance-testing`
   - Requires EOF Load: yes
   - Goal: write or troubleshoot acceptance tests under `internal/**/*_test.go` while applying `TEST-*` rules.
 
@@ -35,7 +34,7 @@ Testing consumers MUST follow this contract:
 - Consumer: `.github/instructions/ai-skill-routing-tests.instructions.md`
   - Role: Router
   - Requires EOF Load: no
-  - Goal: route test work through this contract and acceptance tests through the aztf-acceptance-testing skill.
+  - Goal: route test work through this contract and acceptance tests through the acceptance-testing skill.
 
 ## Canonical sources of truth (precedence)
 

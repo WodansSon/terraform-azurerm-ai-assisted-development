@@ -2,7 +2,7 @@
   {
     "section": "Notes",
     "tag": "Major Version",
-    "body": "All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the commands. Internal workflow stages no longer appear in the slash menu."
+    "body": "All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the five contributor commands. Ask for implementation, acceptance testing, documentation or custom poller work in plain language. These specialists and internal workflow stages no longer appear in the slash menu."
   },
   {
     "section": "Features",
@@ -22,7 +22,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Require the AzureRM Typed SDK and per-resource layout independently for new resources and data sources. A standalone data source gets its own package. On current AzureRM, both review modes also block managed resource conversions to the Typed SDK that leave the implementation at the service root. Maintenance preserves both SDK and layout."
+    "body": "Require the AzureRM Typed SDK and per-resource layout independently for new resources and data sources. A standalone data source gets its own package. On current AzureRM, both review modes block conversions that leave a managed resource at the service root. New and migrated typed managed resources of any size keep their state models before ModelObject() in r_models.go. Maintenance preserves both SDK and layout."
   },
   {
     "section": "Enhancements",
@@ -442,6 +442,6 @@
   {
     "section": "Features",
     "tag": "Implementation",
-    "body": "Use `/aztf-migrate` to convert an untyped managed resource or move a flat typed resource into its own package. The command checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. The report separates regressions, outstanding checks and optional improvements. One verification footer lists the executor and specialists used. Ask to check eligibility only for a read-only result."
+    "body": "Use `/aztf-migrate` to convert an untyped managed resource or move a flat typed resource into its own package. When approval is needed, the prompt explains which change applies. The command checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. The report separates regressions, outstanding checks and optional improvements. One verification footer lists the executor and specialists used. Ask to check eligibility only for a read-only result."
   }
 ]

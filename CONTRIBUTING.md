@@ -89,7 +89,7 @@ This shortened preview illustrates the layout. Run `-Preview` for the current no
 >
 > **NOTES:**
 >
-> * **Major Version**: All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the commands. Internal workflow stages no longer appear in the slash menu.
+> * **Major Version**: All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the five contributor commands. Ask for implementation, acceptance testing, documentation or custom poller work in plain language. These specialists and internal workflow stages no longer appear in the slash menu.
 >
 > ### USER-FACING CHANGES:
 >

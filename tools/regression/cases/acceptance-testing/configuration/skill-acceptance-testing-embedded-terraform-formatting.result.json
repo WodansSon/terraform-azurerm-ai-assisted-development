@@ -38,5 +38,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the aztf-acceptance-testing embedded Terraform formatting regression case."
+  "notes": "Example adjudicated result for the acceptance-testing embedded Terraform formatting regression case."
 }

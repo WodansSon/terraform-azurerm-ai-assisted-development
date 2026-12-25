@@ -25,5 +25,5 @@
     { "key": "wrong-owner", "description": "Do not relocate the existing cross-service client or prescribe one helper name for every AutoClient." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["exampleclient.AutoFrom(metadata.Client).V20240401.Widgets", "buildAutoClients", "sharedclient.From(meta).V20240401.Widgets", "labelsclient.From(metadata.Client).Tags", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["exampleclient.AutoFrom(metadata.Client).V20240401.Widgets", "buildAutoClients", "sharedclient.From(meta).V20240401.Widgets", "labelsclient.From(metadata.Client).Tags", "Skill used: resource-implementation"] }
 }

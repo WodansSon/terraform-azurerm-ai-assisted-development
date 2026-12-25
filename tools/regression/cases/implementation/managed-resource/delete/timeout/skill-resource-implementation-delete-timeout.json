@@ -23,5 +23,5 @@
     { "key": "release-only", "description": "Do not add a Group write or wait, reapply the default or give cleanup a fresh budget." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "5 * time.Minute", "client.DeleteThenPoll(ctx,", "helpers.DeleteThenPoll(ctx,", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "5 * time.Minute", "client.DeleteThenPoll(ctx,", "helpers.DeleteThenPoll(ctx,", "Skill used: resource-implementation"] }
 }

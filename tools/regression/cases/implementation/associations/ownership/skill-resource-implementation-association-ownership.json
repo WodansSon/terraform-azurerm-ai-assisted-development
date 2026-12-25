@@ -24,5 +24,5 @@
     { "key": "wrong-target", "description": "Do not delete either endpoint, replace the entire list from state, call a nonexistent binding endpoint or just clear Terraform state." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["parents.Get", "MemberKeys", "id.MemberKey", "CreateOrUpdateThenPoll", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["parents.Get", "MemberKeys", "id.MemberKey", "CreateOrUpdateThenPoll", "Skill used: resource-implementation"] }
 }

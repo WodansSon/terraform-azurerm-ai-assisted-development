@@ -24,5 +24,5 @@
     { "key": "no-replay", "description": "Do not submit the write again, restart the deadline or remove the fresh check because the SDK already saw Ready." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["SetIDAndIdentityCallback", "Configuring", "Ready", "PollUntilDone(ctx)", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["SetIDAndIdentityCallback", "Configuring", "Ready", "PollUntilDone(ctx)", "Skill used: resource-implementation"] }
 }

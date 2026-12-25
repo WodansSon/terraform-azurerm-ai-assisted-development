@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: before setup, basic calls r.preCheck(t) for r.contactEmail alone. Only withCertificate calls r.preCheckUserManagedCertificate(t), which calls r.preCheck(t) first and then checks r.certificate. Use t.Skip with missing names only. No live execution.\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: before setup, basic calls r.preCheck(t) for r.contactEmail alone. Only withCertificate calls r.preCheckUserManagedCertificate(t), which calls r.preCheck(t) first and then checks r.certificate. Use t.Skip with missing names only. No live execution.\nSkill used: acceptance-testing"
 }

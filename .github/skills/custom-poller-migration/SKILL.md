@@ -1,5 +1,6 @@
 ---
-name: aztf-custom-poller-migration
+name: custom-poller-migration
+user-invocable: false
 description: Assist in migrating legacy pluginsdk.Retry() and pluginsdk.StateChangeConf.WaitForStateContext() logic to custom pollers.
 ---
 
@@ -15,11 +16,11 @@ When migrating polling logic under `internal/**`, use `.github/instructions/impl
 
 Do not treat this skill as a second independent compliance source.
 
-This skill supports `.github/skills/aztf-resource-implementation/SKILL.md` or, during an explicit `/aztf-migrate` invocation, the `resource-migration` executor. It does not replace the calling workflow.
+This skill supports `.github/skills/resource-implementation/SKILL.md` or, during an explicit `/aztf-migrate` invocation, the `resource-migration` executor. It does not replace the calling workflow.
 
 ## Mandatory: read the entire skill
 
-Read this skill to EOF and verify `AZTF-CUSTOM-POLLER-MIGRATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `CUSTOM-POLLER-MIGRATION-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
@@ -45,7 +46,7 @@ Use this skill when the task under `internal/**/*.go` involves migrating or repl
 
 When called by `resource-migration`, return the polling comparison and any limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
 
-Skill used: aztf-custom-poller-migration
+Skill used: custom-poller-migration
 
 Rules:
 - Do NOT write this marker into repository files.
@@ -161,4 +162,4 @@ When asked to perform a polling migration, provide:
 [errors-retries]: ../../instructions/error-patterns.instructions.md#errors-retries
 [errors-timeouts]: ../../instructions/error-patterns.instructions.md#errors-timeouts
 
-<!-- AZTF-CUSTOM-POLLER-MIGRATION-SKILL-EOF -->
+<!-- CUSTOM-POLLER-MIGRATION-SKILL-EOF -->

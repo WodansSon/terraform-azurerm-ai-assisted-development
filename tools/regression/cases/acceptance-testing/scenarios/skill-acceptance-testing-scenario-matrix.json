@@ -26,5 +26,5 @@
     { "key": "global", "description": "Do not inspect credentials, skip the entire package, report a skip as a pass or run live tests." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["basic", "requiresImport", "complete", "r.preCheck(t)", "t.Skip", "ARM_TEST_DATA_RESOURCE_GROUP", "ARM_TEST_DNS_ZONE", "Skill used: aztf-acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["basic", "requiresImport", "complete", "r.preCheck(t)", "t.Skip", "ARM_TEST_DATA_RESOURCE_GROUP", "ARM_TEST_DNS_ZONE", "Skill used: acceptance-testing"] }
 }

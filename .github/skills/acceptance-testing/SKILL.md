@@ -1,5 +1,6 @@
 ---
-name: aztf-acceptance-testing
+name: acceptance-testing
+user-invocable: false
 description: Write and troubleshoot terraform-provider-azurerm acceptance tests safely and consistently (BuildTestData, ExistsInAzure, ImportStep, requiresImport). Use when adding or fixing TestAcc* tests.
 ---
 
@@ -17,7 +18,7 @@ Do not treat this skill as a second independent compliance source.
 
 ## Mandatory: read the entire skill
 
-Read this skill to EOF and verify `AZTF-ACCEPTANCE-TESTING-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Preflight checklist
 
@@ -39,7 +40,7 @@ Select this guide only when the task needs worked examples or specialized testin
 
 When called by `resource-migration`, return the test evidence, failures and limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
 
-Skill used: aztf-acceptance-testing
+Skill used: acceptance-testing
 
 Rules:
 - Do NOT write this marker into any repository file (docs, code, generated files).
@@ -219,4 +220,4 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 
 [action-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action_test.go
 
-<!-- AZTF-ACCEPTANCE-TESTING-SKILL-EOF -->
+<!-- ACCEPTANCE-TESTING-SKILL-EOF -->

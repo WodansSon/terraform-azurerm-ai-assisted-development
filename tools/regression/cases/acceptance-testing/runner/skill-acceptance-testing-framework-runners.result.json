@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: acceptance.ParallelTest(t, rotationCase) retains the 1.11 check and rotation steps. Use acceptance.Test(t, ephemeralCase) with the 1.10 check, ProtoV6ProviderFactories: acceptance.EchoProviderFactories() and the result assertion. Neither needs local factory setup. Keep data.ResourceTest. Follow the older checkout's own harness where the wrappers do not exist. Skill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: acceptance.ParallelTest(t, rotationCase) retains the 1.11 check and rotation steps. Use acceptance.Test(t, ephemeralCase) with the 1.10 check, ProtoV6ProviderFactories: acceptance.EchoProviderFactories() and the result assertion. Neither needs local factory setup. Keep data.ResourceTest. Follow the older checkout's own harness where the wrappers do not exist. Skill used: acceptance-testing"
 }

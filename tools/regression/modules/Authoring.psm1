@@ -637,13 +637,13 @@ function Get-TaskProfile {
         "docs-writer" = [ordered]@{
             expectedRules = @("DOCS-ARG-*", "DOCS-WORD-*", "DOCS-EVID-001")
             expectedTools = [ordered]@{}
-            outputChecks = [ordered]@{ mustIncludeMarkers = @("Preflight complete: yes", "Skill used: aztf-docs-writer") }
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Preflight complete: yes", "Skill used: docs-writer") }
             includeSampleOutput = $false
         }
         "resource-implementation" = [ordered]@{
             expectedRules = @("IMPL-SCHEMA-*", "IMPL-ERR-*")
             expectedTools = [ordered]@{}
-            outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: aztf-resource-implementation") }
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: resource-implementation") }
             includeSampleOutput = $false
         }
         "resource-migration" = [ordered]@{
@@ -655,7 +655,7 @@ function Get-TaskProfile {
         "acceptance-testing" = [ordered]@{
             expectedRules = @("TEST-PATTERN-*", "TEST-WF-*", "TEST-RUN-*")
             expectedTools = [ordered]@{}
-            outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: aztf-acceptance-testing") }
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: acceptance-testing") }
             includeSampleOutput = $false
         }
     }

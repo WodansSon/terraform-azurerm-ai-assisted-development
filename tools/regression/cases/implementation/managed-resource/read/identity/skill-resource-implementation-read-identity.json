@@ -23,5 +23,5 @@
     { "key": "require-prior", "description": "Do not depend on prior identity, use the default name key, write after removal, change Create or add a new acceptance scenario." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["SetResourceIdentityData(metadata.ResourceData, id, r.IdentityType())", "metadata.Encode(&state)", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["SetResourceIdentityData(metadata.ResourceData, id, r.IdentityType())", "metadata.Encode(&state)", "Skill used: resource-implementation"] }
 }

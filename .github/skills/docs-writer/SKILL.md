@@ -1,8 +1,9 @@
 ---
-name: aztf-docs-writer
+name: docs-writer
+user-invocable: false
 description: Write or update terraform-provider-azurerm reference pages and versioned upgrade guide entries, including deprecations, field renames, documentation lint fixes, and argument or attribute descriptions.
 ---
-# aztf-docs-writer (AzureRM Provider)
+# docs-writer (AzureRM Provider)
 
 ## Canonical sources of truth (contract-driven)
 
@@ -13,7 +14,7 @@ When writing or reviewing docs, use `.github/instructions/documentation-complian
 Do not duplicate drift-prone canonical-source lists in this skill.
 
 ## Mandatory: read the entire skill
-Read this skill to EOF and verify `AZTF-DOCS-WRITER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
+Read this skill to EOF and verify `DOCS-WRITER-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 <a name="docs-writer-preflight"></a>
 
@@ -29,8 +30,8 @@ Checklist:
 Hard-stop rule:
 - If preflight is not complete, do not audit and do not propose edits.
 - If preflight is not complete, return EXACTLY the following two lines to the caller (no additional text before or after). When called by `resource-migration`, return them internally so the executor can report the failure:
-   - `Preflight complete: no (skill/contract file not fully loaded to EOF; load missing context, then re-run /aztf-docs-writer)`
-   - `Skill used: aztf-docs-writer`
+   - `Preflight complete: no (skill/contract file not fully loaded to EOF; load missing context, then retry the documentation request)`
+   - `Skill used: docs-writer`
 
 No narration rule (mandatory):
 - Do not narrate preflight or contract reading progress (for example: "contract is long", "continuing to read", "loading to EOF").
@@ -144,7 +145,7 @@ Use this to avoid missing common compliance breakpoints. The authoritative detai
 
 ## Evidence extraction procedures (mandatory; drift prevention)
 
-These procedures exist to keep `/aztf-docs-writer` aligned with `/aztf-code-review-docs` and prevent run-to-run drift.
+These procedures exist to keep `docs-writer` aligned with `/aztf-code-review-docs` and prevent run-to-run drift.
 
 ### Match the documented behavior before drafting
 
@@ -215,12 +216,12 @@ In testing mode:
 When called by `resource-migration`, return the documentation changes and outstanding requirements to the executor without a footer. Otherwise, when this skill is invoked, append the following lines to the final response (in this order):
 
 Preflight complete: yes
-Skill used: aztf-docs-writer
+Skill used: docs-writer
 
 Guards (mandatory; prevents duplicated sections):
 - Emit these footer lines only after the full user-visible work is complete.
 - Each footer line must be on its own line (ensure a newline before `Preflight complete:` and between the two lines).
-- Do not output any other content after `Skill used: aztf-docs-writer`.
+- Do not output any other content after `Skill used: docs-writer`.
 
 Rules (mandatory):
 - Do NOT write the verification marker into any repository file.
@@ -237,4 +238,4 @@ Validation reporting (no false claims):
 [docs-migrations]: ../../instructions/documentation-guidelines.instructions.md#docs-migrations
 [docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example
 
-<!-- AZTF-DOCS-WRITER-SKILL-EOF -->
+<!-- DOCS-WRITER-SKILL-EOF -->

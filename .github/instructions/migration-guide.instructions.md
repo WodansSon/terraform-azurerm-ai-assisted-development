@@ -21,7 +21,7 @@ Start from the reviewed checkout. Follow service registration to the Terraform t
 | --- | --- |
 | Add a field to an existing flat typed resource | Follow its service-root receiver. Review the field across schema, model, operations, and tests; do not request a package migration as part of the field change. |
 | Add an operation file to an existing resource package | Follow its registered receiver across files. The file is new; the Terraform resource is not. Review the operation change. |
-| Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the new layout and check new-resource companions under `IMPL-WF-002`. A small scaffold may start in `resource.go`. |
+| Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the [split resource example][impl-typed-resource] under [IMPL-WF-001E] and check new-resource companions under `IMPL-WF-002`. |
 | Move an already-typed resource from the service root into its own package | Trace the same Terraform type on both sides. Review [what the move preserves][migration-package-move]; neither a new SDK nor a state upgrade is implied. |
 | Convert an untyped managed resource to typed on current AzureRM | Use the [resource package][impl-typed-resource] under `IMPL-WF-001B`. Move a flat implementation and its tests or reuse its existing package. Compare the [registration paths][migration-registration] and behavior before and after. |
 | Upgrade an Azure SDK or replace a client | Compare the [effective request targets][migration-target] even when the Terraform SDK, schema and resource files are unchanged. |
@@ -45,7 +45,9 @@ Start at the service's **typed** `Resources()` registration. In this example bot
 
 The old receiver was declared in the service package; the new receiver is declared in `resources/example/`. Both implement the typed SDK. A diff may report one deleted Go file and several added files instead of a rename. Conversely, another package may also declare `Resource`. Neither file status nor a matching Go type name establishes Terraform resource identity. In an upstream example, compare the [flat resource][flat-forwarding-rule] with the [resource package in the migration commit][migrated-forwarding-rule].
 
-Once the registrations match, compare behavior across the move:
+Once the registrations match, check the destination declarations under [IMPL-WF-001E] separately from behavior. Follow `ModelObject()` through the root model and its nested fields across the whole package. Verify that `r_models.go` contains the accessor and all resource-owned model types, with the types after any imports and before the first function or method. Finding the accessor alone does not establish correct placement.
+
+Compare behavior across the move:
 
 - **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and [plan-time checks][migration-plan]. Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
 - **Public names:** Under `IMPL-SCHEMA-014`, match each destination key to its original Terraform path. Keep [legacy abbreviations][schema-names] in moved keys and their model tags. Evaluate any genuinely new field in the same change separately. An intentional [field rename][migration-rename] is not a mechanical migration.
@@ -362,6 +364,7 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
+[IMPL-WF-001E]: ./implementation-compliance-contract.instructions.md#impl-wf-001e
 
 [impl-existing-service]: ./implementation-guide.instructions.md#impl-existing-service
 [impl-helpers]: ./implementation-guide.instructions.md#impl-helpers

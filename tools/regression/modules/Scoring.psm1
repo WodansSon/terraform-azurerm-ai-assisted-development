@@ -227,9 +227,9 @@ function Get-RegressionSuite {
     $weights = Get-JsonFile (Join-Path $RegressionRoot 'shared/config/score-weights.json')
 
     $skillCoverageTargets = @(
-        [pscustomobject]@{ name = 'aztf-docs-writer'; matchMode = 'task'; matchValue = 'docs-writer'; section = 'direct' },
-        [pscustomobject]@{ name = 'aztf-resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
-        [pscustomobject]@{ name = 'aztf-acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
+        [pscustomobject]@{ name = 'docs-writer'; matchMode = 'task'; matchValue = 'docs-writer'; section = 'direct' },
+        [pscustomobject]@{ name = 'resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
+        [pscustomobject]@{ name = 'acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
         [pscustomobject]@{ name = 'aztf-migrate'; matchMode = 'task'; matchValue = 'resource-migration'; section = 'direct' },
         [pscustomobject]@{ name = 'resource-migration'; matchMode = 'migration'; section = 'routed' },
         [pscustomobject]@{ name = 'migration-presentation'; matchMode = 'migration'; section = 'routed' },
@@ -241,7 +241,7 @@ function Get-RegressionSuite {
         [pscustomobject]@{ name = 'review-moderator'; matchMode = 'regex'; matchValue = 'Skill used:\s*review-moderator'; section = 'routed' },
         [pscustomobject]@{ name = 'review-presentation'; matchMode = 'regex'; matchValue = '/review-presentation-compliance-contract\.instructions\.md'; section = 'routed' },
         [pscustomobject]@{ name = 'docs-review-presentation'; matchMode = 'regex'; matchValue = 'DOCS-PRESENT-'; section = 'routed' },
-        [pscustomobject]@{ name = 'aztf-custom-poller-migration'; matchMode = 'regex'; matchValue = 'Skill used:\s*aztf-custom-poller-migration'; section = 'routed' }
+        [pscustomobject]@{ name = 'custom-poller-migration'; matchMode = 'regex'; matchValue = 'Skill used:\s*custom-poller-migration'; section = 'routed' }
     )
 
     $selectedCases = @($allCases | Where-Object {

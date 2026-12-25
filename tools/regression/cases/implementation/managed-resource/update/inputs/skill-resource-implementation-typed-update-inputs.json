@@ -24,5 +24,5 @@
     { "key": "extra-decode", "description": "Do not require a second decode, a replacement expander or rewriting unchanged siblings." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["metadata.Decode", "GetChange", "identity", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["metadata.Decode", "GetChange", "identity", "Skill used: resource-implementation"] }
 }

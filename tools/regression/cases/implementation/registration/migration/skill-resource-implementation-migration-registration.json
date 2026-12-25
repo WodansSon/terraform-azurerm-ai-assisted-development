@@ -24,5 +24,5 @@
     { "key": "extra-migration", "description": "Do not move the lookup, add a state upgrader, duplicate generated membership or remove Framework membership." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Resources()", "sdk.WrappedResource", "SupportedDataSources()", "DataSources()", "SupportedUntypedServices()", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["Resources()", "sdk.WrappedResource", "SupportedDataSources()", "DataSources()", "SupportedUntypedServices()", "Skill used: resource-implementation"] }
 }

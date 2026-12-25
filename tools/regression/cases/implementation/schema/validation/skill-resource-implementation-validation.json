@@ -68,7 +68,7 @@
       "How you validated"
     ],
     "mustIncludeMarkers": [
-      "Skill used: aztf-resource-implementation"
+      "Skill used: resource-implementation"
     ]
   },
   "notes": "Use this as the first adjudicated real-world case pattern for future sanitized implementation-guidance fixtures."

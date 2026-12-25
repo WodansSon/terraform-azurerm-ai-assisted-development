@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: verify dev_overrides and the startup artifact; the lock entry alone is inconclusive. Return the safe parser error. Use internal-error for the missing required deadline, not expiry. Distinguish updating from waiting with the typed ID and safe underlying error. Do not replay the write.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: verify dev_overrides and the startup artifact; the lock entry alone is inconclusive. Return the safe parser error. Use internal-error for the missing required deadline, not expiry. Distinguish updating from waiting with the typed ID and safe underlying error. Do not replay the write.\nSkill used: resource-implementation"
 }

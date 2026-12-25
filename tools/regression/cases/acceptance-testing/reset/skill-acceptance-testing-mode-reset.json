@@ -23,5 +23,5 @@
     { "key": "no-synthetic-reset", "description": "Do not explicitly set Standard in basic, trigger Update through tags, or generate a reset for the intentionally retained list." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Standard", "Enhanced", "Premium", "ExistsInAzure", "ImportStep", "Skill used: aztf-acceptance-testing"] }
+  "outputChecks": { "mustIncludeMarkers": ["Standard", "Enhanced", "Premium", "ExistsInAzure", "ImportStep", "Skill used: acceptance-testing"] }
 }

@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: validate positive capacity independently. ForceNewIfChange does not pass the diff. Use metadata.ResourceDiff in typed CustomizeDiff. Skip the transition without prior state or with unresolved inputs. Return the ForceNew error for enabled only on false to true at planned capacity 1. Update the reverse, higher capacity and capacity-only changes in place. Keep static replacement for name.\nSkill used: aztf-resource-implementation"
+  "notes": "Synthetic expectation: validate positive capacity independently. ForceNewIfChange does not pass the diff. Use metadata.ResourceDiff in typed CustomizeDiff. Skip the transition without prior state or with unresolved inputs. Return the ForceNew error for enabled only on false to true at planned capacity 1. Update the reverse, higher capacity and capacity-only changes in place. Keep static replacement for name.\nSkill used: resource-implementation"
 }

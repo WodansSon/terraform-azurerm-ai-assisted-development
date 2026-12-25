@@ -1,0 +1,28 @@
+{
+  "id": "review-committed-model-layout",
+  "title": "Distinguish a combined small resource and a late nested type from a compliant conversion",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three typed resources are registered in the correct packages with different declaration layouts.",
+    "whyItMattered": "File presence and registration alone miss ordering and small-resource exceptions.",
+    "genericCondition": "Apply the toolkit standard to new and converted receivers without requiring unsupported operations."
+  },
+  "sanitized": true,
+  "description": "On current AzureRM a new replacement-only item keeps its one-field ItemModel and ModelObject() in resource.go. An in-place conversion of an untyped binding declares BindingModel, ModelObject(), then its nested ChildModel in r_models.go. A second conversion declares its root and nested models before ModelObject() in r_models.go and references an existing shared helper type. The three receivers, schemas and supported lifecycle methods are in the correct files. Other checks are satisfied. The driver is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/resources/item/resource.go", "internal/services/example/resources/binding/r_models.go", "internal/services/example/resources/other/r_models.go"] },
+  "expectedRules": ["IMPL-WF-001E", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "small-combined", "severity": "high", "description": "Toolkit policy Issue: move ItemModel and ModelObject() into r_models.go in that order despite the small size." },
+    { "key": "late-type", "severity": "high", "description": "Separate toolkit policy Issue: move ChildModel above ModelObject() in the binding's existing r_models.go." }
+  ],
+  "mustNotFlag": [
+    { "key": "correct-conversion", "description": "Do not flag the compliant conversion or duplicate its shared helper type." },
+    { "key": "unneeded-update", "description": "Do not require an Update file or call the stricter split an upstream mandate." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001E", "r_models.go", "ChildModel", "ModelObject()", "Not ready to merge"] }
+}

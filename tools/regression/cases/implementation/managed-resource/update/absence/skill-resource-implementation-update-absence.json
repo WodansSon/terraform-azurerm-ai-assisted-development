@@ -23,5 +23,5 @@
     { "key": "no-removal", "description": "Do not clear the ID, invent an alternate lookup, invoke Read manually or change the existing Read handler." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["client.Get(ctx,", "GetSettings", "DeleteSettingsThenPoll", "ResizeThenPoll", "Skill used: aztf-resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["client.Get(ctx,", "GetSettings", "DeleteSettingsThenPoll", "ResizeThenPoll", "Skill used: resource-implementation"] }
 }

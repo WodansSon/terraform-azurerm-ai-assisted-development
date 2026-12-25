@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: parse both components of the association ID in Exists and check the exact member blue in the Azure parent GET response before and after the parent edit. Red alone fails. No Terraform membership field is needed on the parent. This proves preservation, not association Update. Keep both import comparisons and the binding duplicate-create scenario. For the validation-only resource keep Azure verification but omit the inapplicable conflict and import comparison.\nSkill used: aztf-acceptance-testing"
+  "notes": "Synthetic expectation: parse both components of the association ID in Exists and check the exact member blue in the Azure parent GET response before and after the parent edit. Red alone fails. No Terraform membership field is needed on the parent. This proves preservation, not association Update. Keep both import comparisons and the binding duplicate-create scenario. For the validation-only resource keep Azure verification but omit the inapplicable conflict and import comparison.\nSkill used: acceptance-testing"
 }
