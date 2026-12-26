@@ -9,9 +9,7 @@ Use it when you want to answer questions like:
 - Does bootstrap/install include the right runtime payload?
 - Did we update the docs that explain the current rule model?
 
-For repo-level customization layering, migration sequencing, and regression-safe modernization of prompts, instructions, skills, and agents, also consult:
-
-- `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md`
+Use the [architecture standard](AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md) to identify the agreed design. Check what the current files and workflows actually do against that design. Report outstanding differences rather than assuming a documented target is already implemented.
 
 This is a maintenance checklist for this repository only. It is not part of the runtime toolkit that gets installed into target repositories.
 
@@ -72,6 +70,7 @@ The current contract-driven domains are:
 - `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 - `.github/instructions/migration-presentation-compliance-contract.instructions.md`
+- `.github/instructions/pr-description-compliance-contract.instructions.md`
 - `.github/instructions/resource-migration-compliance-contract.instructions.md`
 - `.github/instructions/review-linter-compliance-contract.instructions.md`
 - `.github/instructions/review-architect-compliance-contract.instructions.md`
@@ -91,6 +90,8 @@ Check the [ID examples][impl-ids] against `IMPL-SCHEMA-006`: normalizing Azure-r
 
 ### 1. Contract structure is valid
 
+For each affected decision, identify the condition, required action, narrow exceptions and owning rule. For a behavior comparison, confirm the [maintainer-designated toolkit baseline][toolkit-baseline] and compare its authoring and review outcomes with the current and proposed outcomes for the same inputs. Distinguish approved changes from regressions. When moving a rule, preserve its ID, anchor and evidence and update its consumers. Remove competing instructions rather than repeating the rule in a router or skill.
+
 For each changed or new `*-contract.instructions.md` file, confirm it still has:
 
 - Frontmatter
@@ -104,8 +105,8 @@ For each changed or new `*-contract.instructions.md` file, confirm it still has:
 
 ### 1A. Guidance loading is complete and scoped
 
-- Check `applyTo` on every shipped instruction. Keep provider file globs for file-specific guidance. When adding a workflow contract or changing its consumers, [match its scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
-- Apply the [complete-read standard][guidance-loading]. A marker confirms the expected ending, not that every intervening line was read.
+- Check `applyTo` on every shipped instruction. Use a provider file glob only when the guidance applies throughout that scope. For workflow contracts, [match the scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
+- Trace automatic selection and mandatory reads together. Check that a broad selector or preflight does not pull every implementation path into a single task. Apply the [complete-read standard][guidance-loading] to each selected file and reuse verified reads within the same run. A marker alone does not prove a complete read.
 - Match each skill name to its directory. Shipped `aztf-` commands require `disable-model-invocation: true`. Automatic specialists and workflow stages use unprefixed names and `user-invocable: false`. Repo-only `aztf-maintainer-` commands support both invocation modes.
 - In the toolkit source root only, every declared maintainer skill must read [AGENTS.md](../AGENTS.md) to EOF and verify `AGENTS-EOF`. Skills marked for upstream reconciliation must also read [the reconciliation guide](UPSTREAM_RECONCILIATION.md) to EOF and verify `UPSTREAM_RECONCILIATION-EOF` before assessing drift. Keep both documents and all maintainer skills out of every installer section, including retired files. Never impose these checks on a provider checkout.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
@@ -141,10 +142,26 @@ For every declared consumer in a contract:
 - Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
 - For documentation, check the shared pair plus only the relevant resource or function pair. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone.
 
-Typical consumers include:
+### 2A. Implementation and review select the same rules
 
-- Skills in `.github/skills/`
-- Routing instructions in `.github/instructions/ai-skill-routing-*.instructions.md`
+For changes to routing or implementation guidance, use the applicable cases below. Compare authoring and both review modes with equivalent inputs, respecting each review's own change set. Verify which guidance was selected as well as the outcome.
+
+| Case | What to verify |
+| --- | --- |
+| New ordinary resource or data source | Select packaged typed guidance even beside an untyped counterpart. Check SDK and layout independently. |
+| Packaged maintenance | Follow registration to the factory or receiver. Preserve the existing SDK. Service-root registration alone is not a flat implementation. |
+| Specialized Framework surface | Select the specific surface. A List does not change the managed parent's SDK. |
+| Mixed changes or shared helpers | Include all affected callers and their applicable guidance once, including tests and documentation required without a corresponding file change. |
+| Verified flat implementation | Stop ordinary authoring for that target. Both reviews block an introduced flat implementation regardless of PR age. Do not blame unchanged historical code. Continue supported work and disclose excluded coverage. |
+| Missing registration or package evidence | Identify what remains unknown. Do not infer layout or migration eligibility from filenames. |
+
+For review changes, verify that the coordinator can schedule checks before the reviewer performs them. Trace a finding through inspection, handoff and linkage before completion. Distinguish an outstanding check from a completed investigation with an unresolved fact. Preserve required preflight stops, exact diagnostics and the consolidated verification footer with its approved exceptions.
+
+### 2B. Managed resource migration stays isolated
+
+- Check that only an explicit `/aztf-migrate` request starts migration. An eligibility-only request stops after classification without edits. Ordinary authoring and review must not load the execution procedure. Verify that reviews recommend the command for flat managed resources, not data sources, without deciding eligibility.
+- Exercise packaged untyped conversion in place and both eligible flat layout moves. Verify that layout moves preserve the SDK. Check an older PR with a later flat addition and a case with insufficient history: neither qualifies. Preserve the already-packaged typed hard stop.
+- Trace the selected destination through the executor, applicable shared and destination rules, handoff schema and report. Verify behavior against the original implementation, including local work, registration and tests. Do not require typed-only checks for an untyped destination.
 
 ### 3. Companion guidance points back to the contract
 
@@ -153,6 +170,7 @@ Declare every non-routing, non-contract instruction guide in its owning contract
 - Explicitly state that it is companion guidance
 - Link to the owning contract in the introduction without repeating the path after the link. The validator uses the same reference check as consumer discovery and also accepts existing repository-relative paths.
 - Defer compliance authority to the contract instead of acting as a second authority source
+- Show or link to a worked example for each prescribed path. When retiring a path, remove ordinary authoring examples and check for stale references. Keep transitional flat-layout examples in the migration companion only.
 
 ### 3A. Runtime guidance examples stay generic
 
@@ -174,10 +192,12 @@ You do not need to update it for every new individual rule inside an already-doc
 Update repo-only architecture and maintainer reference docs when the repository's customization layout or responsibilities materially change, for example:
 
 - `docs/ARCHITECTURE.md` when the repo structure, runtime payload, or repo-only maintenance tooling model changes
-- `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md` when the contract, routing, prompt, skill, or payload-boundary direction changes
+- `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md` when the contract, routing, skill, or payload-boundary direction changes
 - `docs/AI_REGRESSION_HARNESS.md` when the harness entrypoints, scoring flow, or maintainer benchmark model changes materially
 
 ### 5. Runtime payload and maintenance tooling stay separated
+
+Compare the contract families above and the architecture standard's runtime inventory with the active installer manifest sections. Check paths in both directions, not just counts. Retired entries are cleanup instructions, not shipped files.
 
 When a new file is added, decide whether it is:
 
@@ -214,6 +234,12 @@ Typical maintenance-only files that should stay out of the installed payload:
 <a name="checklist-validation"></a>
 
 ### 7. Validation passes
+
+For a batch of related changes, use focused checks between edits and run the full validation flow when the batch is ready. Report which checks ran and which remain outstanding.
+
+- For an affected implementation decision, compare a compliant case, a violation and a plausible false positive. If a path was intentionally retired, verify the expected stop or diagnostic rather than preserving an obsolete success expectation.
+- For routing changes, compare single and mixed tasks before and after the change. Record the selected files and, where available, initial and total model input. Do not equate source size or matching globs with observed input. Confirm that required evidence and coverage were preserved.
+- Label mechanical checks, stored regression expectations, isolated experiments and live workflow results separately. A passing stored case does not show that a live workflow made the same decision.
 
 Preferred one-shot maintainer validation:
 
@@ -356,6 +382,7 @@ At a minimum, verify that:
 - New or updated routing instructions are copied
 - Updated skills are copied
 - Maintenance-only scripts are not copied into target repositories
+- In an isolated installer test, verify that installation, upgrade and removal leave a target-owned `AGENTS.md` byte-for-byte unchanged and do not create one when absent. Keep this test separate from release dry runs.
 
 ### 9. Avoid known formatting and validation traps
 
@@ -363,7 +390,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 
 - Prefer flat bullet lists over numbered lists when the exact sequence is not important
 - Avoid adding ordered lists just for presentation symmetry
-- If a document is intended to be machine-read, copied into prompts, or reused in validation-sensitive contexts, favor simpler Markdown structures
+- If a document is intended to be machine-read, copied into chat, or reused in validation-sensitive contexts, favor simpler Markdown structures
 
 Standard authoring pattern for AI-toolkit files:
 
@@ -372,7 +399,7 @@ Standard authoring pattern for AI-toolkit files:
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering
-- Treat this as the default pattern for `.github/skills/`, `.github/prompts/`, and `.github/instructions/`
+- Treat this as the default pattern for `.github/skills/` and `.github/instructions/`
 
 This is a practical safeguard. The CI/CD pipeline validates Markdown with the immutable commit selected for `DavidAnson/markdownlint-cli2-action` v18, and we have previously hit `MD029` failures in AI-toolkit files.
 
@@ -387,13 +414,7 @@ Practical rule:
 - If you truly need an ordered list, keep one consistent ordered-list sequence instead of creating multiple sibling ordered lists that each restart at `1.`
 - Prefer titled subsections plus bullets for procedural guidance, letting heading order and bullet indentation convey sequence without explicit numbering
 
-Pay extra attention to files under:
-
-- `.github/skills/`
-- `.github/prompts/`
-- `.github/instructions/`
-
-If one of those files uses ordered lists only for presentation, flatten it to bullets.
+If a skill or instruction file uses ordered lists only for presentation, flatten them to bullets.
 
 Local pre-check equivalent:
 
@@ -410,9 +431,9 @@ When asked whether the AI toolkit is up to date, check these in order:
 - `docs/CODE_REVIEW_RULES.md` still matches the current contract families and rule areas.
 - Repo-only architecture and benchmark docs still describe the current layout and maintainer workflow shape.
 - LoggyPad reflects the pending changes and `CHANGELOG.md` reflects the current published major.
-- No new contract, skill, prompt, or companion file was added without corresponding alignment updates.
+- No new contract, skill, router, or companion file was added without corresponding alignment updates.
 
-If all six are true, the toolkit is usually aligned enough to answer “yes” with confidence.
+Report mechanical validation, upstream alignment and observed workflow behavior separately. Identify any unresolved drift, missing evidence or differences from the agreed design. Do not claim full alignment from a passing validator alone.
 
 [changelog-workflow]: ../CONTRIBUTING.md#changelog-workflow
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
@@ -421,6 +442,7 @@ If all six are true, the toolkit is usually aligned enough to answer “yes” w
 [preferred-model]: ../CONTRIBUTING.md#preferred-model
 [rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
 [section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
+[toolkit-baseline]: ../AGENTS.md#toolkit-baseline
 [toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction
 [upstream-authority]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 [workflow-scope]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#workflow-scope

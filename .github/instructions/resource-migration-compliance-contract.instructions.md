@@ -66,7 +66,7 @@ Read each selected companion to EOF and verify its final marker before use.
 | List and Resource Identity | Establish effective registration, parent binding, identity schema, importer and result mapping under [IMPL-WF-002D] and [IMPL-WF-002E]. If no List exists, check whether the target API version can enumerate this type under [IMPL-WF-002]. Verify scope, returned IDs and identity prerequisites. Keep uncertainty about a possible enhancement separate from an unknown existing dependency. |
 | Azure clients | In both modes, trace each Azure operation through helpers to its configured client under [IMPL-WF-006A]. Record the SDK, plane, endpoint, authorizer, API version and source of request scope independently of the Terraform SDK. An authentication import alone does not identify the operation client. |
 | Configuration and state | Nested paths, types, flags, defaults, validation, conflicts, plan decisions, replacement, model mappings, schema version and old-state readers under [IMPL-SCHEMA-013], [IMPL-SCHEMA-018] and [IMPL-SCHEMA-020]. |
-| Lifecycle | Supported operations, request targets and payloads, overwrite protection, ID and identity writes, import, refresh and drift, absence, Update resets, Delete ownership and errors. Include the [refresh handoff][IMPL-WF-002F] and [deadlines, overrides, cancellation and waits][IMPL-WF-007]. |
+| Lifecycle | Supported operations, request targets and payloads, overwrite protection, ID and identity writes, import, refresh and drift, absence, Update resets, Delete ownership and errors. Compare the [refresh handoff][IMPL-WF-002F] and [deadlines, overrides, cancellation and waits][IMPL-WF-007] using [untyped Create][IMPL-WF-007B] or [typed operations][IMPL-WF-007A] for the source and [typed operations][IMPL-WF-007A] for the destination. |
 | Dependencies | Trace shared mappings and all affected callers under [IMPL-WF-001C], including other resources, lookups and Lists. Identify test owners, effective scenarios, assertions and reference examples that depend on the implementation. |
 | Affected callers | Record the consumers of implementations, helpers and client wiring the migration may replace. Include supported provider modes, generated registrations, tests, callbacks and interfaces. |
 
@@ -137,6 +137,8 @@ Read each selected companion to EOF and verify its final marker before use.
 [IMPL-WF-006]: ./implementation-compliance-contract.instructions.md#impl-wf-006
 [IMPL-WF-006A]: ./implementation-compliance-contract.instructions.md#impl-wf-006a
 [IMPL-WF-007]: ./implementation-compliance-contract.instructions.md#impl-wf-007
+[IMPL-WF-007A]: ./implementation-compliance-contract.instructions.md#impl-wf-007a
+[IMPL-WF-007B]: ./implementation-compliance-contract.instructions.md#impl-wf-007b
 [TEST-RUN-001]: ./testing-compliance-contract.instructions.md#test-run-001
 
 [client-cleanup]: https://github.com/hashicorp/terraform-provider-azurerm/commit/21db8b3e82ba22636ecebe0a5ed86f20c858f000

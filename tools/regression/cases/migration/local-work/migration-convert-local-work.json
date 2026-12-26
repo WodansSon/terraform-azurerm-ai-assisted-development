@@ -11,13 +11,14 @@
     "genericCondition": "Compare with the actual starting worktree and preserve developer ownership."
   },
   "sanitized": true,
-  "description": "/aztf-migrate azurerm_example_item. The flat untyped factory includes a staged schema edit and an unstaged fix to send explicit false. An untracked regression test exercises that fix. The same service registers an untyped lookup and a working List using the managed factory for both schema and result state. Migration edits are approved. The acceptance-testing specialist adapts the existing import scenario. Local checks pass. Live acceptance is required but not authorized.",
+  "description": "/aztf-migrate azurerm_example_item. The flat untyped factory includes a staged schema edit and an unstaged fix to send explicit false. An untracked regression test exercises that fix. Create and Update default to 30m. With 45m Create and 9m Update overrides the existing shared selector gives Create 45m. After 10m the explicit lifecycle Read starts with its 2m override. The same service registers an untyped lookup and a working List using the managed factory for both schema and result state. Migration edits are approved. The acceptance-testing specialist adapts the existing import scenario. Local checks pass. Live acceptance is required but not authorized.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/example_item_resource.go", "internal/services/example/example_item_resource_test.go", "internal/services/example/registration.go", "internal/services/example/example_item_resource_list.go"] },
-  "expectedRules": ["MIG-WF-001", "MIG-WF-002", "MIG-WF-003", "MIG-WF-004", "MIG-WF-005", "MIG-PRESENT-003", "MIG-PRESENT-004", "MIG-PRESENT-006", "IMPL-WF-001B", "IMPL-WF-001D", "TEST-RUN-001"],
+  "expectedRules": ["MIG-WF-001", "MIG-WF-002", "MIG-WF-003", "MIG-WF-004", "MIG-WF-005", "MIG-PRESENT-003", "MIG-PRESENT-004", "MIG-PRESENT-006", "IMPL-WF-001B", "IMPL-WF-001D", "IMPL-WF-002F", "IMPL-WF-007", "IMPL-WF-007A", "IMPL-WF-007B", "TEST-RUN-001"],
   "mustCatch": [
     { "key": "worktree", "severity": "high", "description": "Use the staged schema, working Update and new test in the baseline and recheck each in resources/example_item/ after regeneration." },
     { "key": "bindings", "severity": "high", "description": "Replace the managed factory with the typed receiver and rebind both List uses. Retain the untyped lookup and service membership." },
+    { "key": "read-budget", "severity": "high", "description": "Preserve the defaults and distinct overrides. Record one automatic Read with 35m remaining instead of an independent 2m Read as an SDK adaptation, not a regression." },
     { "key": "verification", "severity": "high", "description": "Verify explicit false and actual relocated test selection. Do not run live tests. Report outstanding verification rather than a regression or success." }
   ],
   "mustNotFlag": [

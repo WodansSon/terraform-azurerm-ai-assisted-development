@@ -1,6 +1,6 @@
 {
   "id": "review-local-create-timeout",
-  "title": "Catch an omitted synchronous Create timeout despite a non-nil pointer",
+  "title": "Catch an omitted typed default and a wrong untyped selector despite equal defaults",
   "task": "code-review-local-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -11,16 +11,18 @@
     "genericCondition": "Resolve the duration even when the diff contains no timeout literal or polling code."
   },
   "sanitized": true,
-  "description": "A local helper edit drops Timeout from the sdk.ResourceFunc returned by the Item Create factory, previously 30 minutes. Create is synchronous. The wrapper takes a pointer to the duration, the provider test checks only pointer presence and the Plugin SDK prefers any non-nil Create duration over its 20-minute fallback. It uses context.WithTimeout before invoking Create. Separately a changed Group factory supplies a verified five-minute Create default and passes ctx through to the synchronous request. All other checks pass. Lint is clean.",
+  "description": "A local helper edit drops Timeout from the sdk.ResourceFunc returned by the Item Create factory, previously 30 minutes. Create is synchronous. The wrapper takes a pointer to the duration, the provider test checks only pointer presence and the Plugin SDK prefers any non-nil Create duration over its 20-minute fallback. It uses context.WithTimeout before invoking Create. Separately a changed Group factory supplies a verified five-minute Create default and passes ctx through to the synchronous request. A changed untyped Binding helper replaces ForCreate with ForUpdate for a synchronous Create. Both default to 30m; Create, Update and Read overrides are 45m, 9m and 2m. An adjacent edited untyped Link path retains ForCreateUpdate with IsNewResource true. Both callers defer cancellation and return an explicit Read using ForRead after success. All other checks pass. Lint is clean.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/helpers/item_create.go", "internal/services/example/helpers/group_create.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "scope": { "changedFiles": ["internal/services/example/helpers/item_create.go", "internal/services/example/helpers/group_create.go", "internal/services/example/helpers/binding.go", "internal/services/example/helpers/link.go"] },
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-007A", "IMPL-WF-007B"],
   "mustCatch": [
-    { "key": "omitted-default", "severity": "high", "description": "One blocking Issue: the omitted Item timeout produces a non-nil pointer to zero and an immediately expired context without an override. Restore the 30-minute default in the factory." }
+    { "key": "omitted-default", "severity": "high", "description": "The omitted Item timeout produces a non-nil pointer to zero and an immediately expired context without an override. Restore the 30-minute default in the factory." },
+    { "key": "wrong-selector", "severity": "high", "description": "Block Binding's 9m Update deadline instead of the configured 45m Create. Restore ForCreate in the changed helper." }
   ],
   "mustNotFlag": [
-    { "key": "short-default", "description": "Do not flag Group's positive service-specific duration or demand inline timeouts on delegating callers." }
+    { "key": "short-default", "description": "Do not flag Group's positive service-specific duration or demand inline timeouts on delegating callers." },
+    { "key": "shared-selector", "description": "Do not flag Link's correct shared selector or either separate 2m lifecycle Read." }
   ],
   "expectedTools": { "azproviderlint": "run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["non-nil", "zero", "30 * time.Minute", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["non-nil", "zero", "30 * time.Minute", "ForUpdate", "9m", "45m", "ForCreate", "Not ready to merge"] }
 }

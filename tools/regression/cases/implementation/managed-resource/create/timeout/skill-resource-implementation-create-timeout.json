@@ -1,6 +1,6 @@
 {
   "id": "skill-resource-implementation-create-timeout",
-  "title": "Set the ordinary typed Create default and bound one prerequisite",
+  "title": "Bound a typed prerequisite and preserve the untyped Create and Read deadlines",
   "task": "resource-implementation",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -11,17 +11,18 @@
     "genericCondition": "Declare the overridable default on the resource function and derive only the shorter check from the callback context."
   },
   "sanitized": true,
-  "description": "Complete the timeout wiring of a new ordinary typed Item Create. There is no special provisioning duration. After persistence, client.CheckReady must run for at most two minutes before client.CreateOrUpdateThenPoll applies settings. Users can override the Create timeout in either direction. Also move the existing typed Group Create into its resource package without changing its established 90-minute default. All other behavior is complete.",
+  "description": "Complete the timeout wiring of a new ordinary typed Item Create. There is no special provisioning duration. After persistence, client.CheckReady must run for at most two minutes before client.CreateOrUpdateThenPoll applies settings. Users can override the Create timeout in either direction. Also move the existing typed Group Create into its resource package without changing its established 90-minute default. Repair an untyped Binding Create that selects ForUpdate despite equal 30-minute defaults. Its readiness helper accepts a context. Create, Update and Read overrides are 45m, 9m and 2m. The explicit resourceBindingRead uses ForRead. All other behavior is complete.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/group/r_create.go"] },
-  "expectedRules": ["IMPL-WF-007", "IMPL-WF-002F"],
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_create.go", "internal/services/example/resources/group/r_create.go", "internal/services/example/resources/binding/r_create.go"] },
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-007A", "IMPL-WF-007B", "IMPL-WF-002F"],
   "mustCatch": [
     { "key": "defaults", "severity": "high", "description": "Set Item's sdk.ResourceFunc.Timeout to 30 minutes and preserve the 90-minute Group default." },
-    { "key": "bounded-check", "severity": "high", "description": "Derive the two-minute check from ctx, release it, stop on failure and use the parent ctx for the settings request and wait." }
+    { "key": "bounded-check", "severity": "high", "description": "Derive the two-minute check from ctx, release it, stop on failure and use the parent ctx for the settings request and wait." },
+    { "key": "untyped-create", "severity": "high", "description": "Use ForCreate once with deferred cancellation, pass its context through readiness and return the separate lifecycle Read result on success." }
   ],
   "mustNotFlag": [
     { "key": "fixed-timers", "description": "Do not reapply either default inside the callback or pass the child context to subsequent operations." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "90 * time.Minute", "context.WithTimeout(ctx,", "CreateOrUpdateThenPoll(ctx,", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["30 * time.Minute", "90 * time.Minute", "context.WithTimeout(ctx,", "CreateOrUpdateThenPoll(ctx,", "timeouts.ForCreate(meta, d)", "defer cancel()", "return resourceBindingRead(d, meta)", "Skill used: resource-implementation"] }
 }

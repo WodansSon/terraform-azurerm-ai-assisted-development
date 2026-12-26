@@ -21,22 +21,17 @@ Use it when working on the AI toolkit infrastructure in this repo, especially wh
 - maintaining pending LoggyPad entries for toolkit changes
 - validating contract-model and markdown alignment after AI-toolkit edits
 
-This skill is intentionally repo-only. It is not part of the shipped runtime toolkit and should not be added to `installer/file-manifest.config`.
+Keep this skill outside every section of `installer/file-manifest.config`, including retired files.
 
 ## Canonical sources of truth
 
-When doing AI-toolkit maintenance in this repository, use these sources in this order:
+Start with the source-checkout guardrails and the [alignment checklist](../../../docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md). Select the other sources by task, not as a mandatory reading list:
 
-- `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md`
-- `tools/config/upstream-contributor.json`
-- `CONTRIBUTING.md`
-- `.github/pull_request_template.md`
-- `installer/file-manifest.config`
-- `.changelog/*.json`, `tools/config/loggypad.json` and the published `CHANGELOG.md`
-- `tools/check-upstream-contributor-drift.ps1`
-- `tools/validate-contracts.ps1`
-- `.github/.markdownlint.json`
-- the current contracts, companion guidance, and skills under `.github/`
+- **Design:** The [architecture standard](../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md) describes the agreed boundaries. Verify current behavior in the owning contracts, companions, routers and skills under `.github/`. A design target is not evidence that a workflow implements it.
+- **Distribution:** `installer/file-manifest.config` defines the shipped files and lists upgrade cleanup separately.
+- **Upstream alignment:** `tools/config/upstream-contributor.json` records source baselines. `tools/check-upstream-contributor-drift.ps1` detects changes; the reconciliation procedure governs their assessment.
+- **Contribution and release notes:** Use `CONTRIBUTING.md` and `.github/pull_request_template.md` for this repository. Check `.changelog/*.json`, `tools/config/loggypad.json` and the published `CHANGELOG.md` for toolkit release notes.
+- **Validation:** Use the [checklist's validation commands][checklist-validation], `tools/validate-contracts.ps1` and `.github/.markdownlint.json` for the affected checks.
 
 ## Mandatory: read the entire skill
 
@@ -44,15 +39,15 @@ Read this skill to EOF and verify `AZTF-MAINTAINER-TOOLKIT-SKILL-EOF` as the fin
 
 ## Preflight checklist
 
-Before making AI-toolkit maintenance changes with this skill, complete this checklist:
+Before a maintenance assessment or edit, complete the applicable checks below. For `-show-upstream-changes`, read the source guardrails and checklist, then follow the read-only procedure instead of the editing workflow.
 
 - [ ] In the toolkit source root (alongside `installer/file-manifest.config`), I have read `AGENTS.md` to EOF and verified `AGENTS-EOF`. Never substitute a target repository's instructions.
 - [ ] I have read `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md` to EOF.
-- [ ] I have identified whether upstream HashiCorp contributor docs under `contributing/topics/` are part of the change I am making.
+- [ ] I have distinguished a read-only assessment from an approved edit and identified the affected decision, its owner and its consumers. For architecture or routing work, I have compared the current workflow with the architecture standard.
+- [ ] I have identified whether upstream HashiCorp contributor guidance or other tracked sources are in scope.
 - [ ] Before reconciling upstream drift or auditing a toolkit decision against AzureRM, I have read `docs/UPSTREAM_RECONCILIATION.md` to EOF and verified `UPSTREAM_RECONCILIATION-EOF` as the final marker. Reporting detector results alone does not require this guide.
 - [ ] If upstream contributor alignment is in scope, I will run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` before concluding the toolkit is current.
-- [ ] I have identified whether the target change is runtime payload or repo-maintenance-only.
-- [ ] I have identified whether the change also requires updates to `installer/file-manifest.config`, `docs/CODE_REVIEW_RULES.md`, or a pending LoggyPad entry.
+- [ ] For edits, I have classified each file as runtime payload or repo-only and checked whether the manifest, rule reference, maintainer documentation or pending LoggyPad entry needs to change.
 
 If preflight is incomplete, do not proceed with toolkit-maintenance work.
 
@@ -75,10 +70,10 @@ When the maintainer selects a document or section, explain only that change. Use
 
 - Use titled subsections plus bullets for AI-toolkit prose.
 - Let heading order and bullet indentation convey sequence.
-- Avoid fragile ordered-list structures in `.github/skills/`, `.github/prompts/`, and `.github/instructions/`.
+- Avoid fragile ordered-list structures in `.github/skills/` and `.github/instructions/`.
 - In runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, and `.github/skills/`, prefer generic placeholders such as `{{RESOURCE_NAME}}`, `{{FIELD_NAME}}`, and `{{SERVICE_NAME}}` for broad rules and worked patterns. Reserve concrete resource-specific examples for dedicated example docs, regression fixtures, or evidence that truly depends on the real upstream incident.
 
-## Maintenance workflow
+## Upstream maintenance rules
 
 ### MAINT-UPSTREAM-001: Review upstream PR workflow guidance before changing local maintainer workflow
 
@@ -128,49 +123,31 @@ When the maintainer selects a document or section, explain only that change. Use
   - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
   - Template structure can change independently from contributor-topic documentation and can invalidate local checklist or body-population assumptions
 
-- Classify the change first:
-  - Decide whether the file belongs in shipped runtime payload or repo-only maintenance tooling.
-  - Leave repo-only files out of `installer/file-manifest.config`.
+## Maintenance workflow
 
-- Keep authority boundaries clear:
-  - When translating provider guidance into toolkit rules, follow [Upstream requirements and toolkit examples][upstream-authority].
-  - Companion guidance should point back to the relevant contract.
-  - Skills and routing files should not become competing authority sources.
+### Trace the decision before editing
 
-- Update adjacent surfaces together when needed:
-  - Runtime payload changes may require manifest updates.
-  - New contract families or rule areas may require `docs/CODE_REVIEW_RULES.md` updates.
-  - Record user-visible toolkit changes using the [LoggyPad workflow][changelog-workflow], not the provider changelog guidance.
+- State the behavior that must hold across the affected workflows. When comparing behavior, identify the [maintainer-designated toolkit baseline][toolkit-baseline] first. If it is missing or unclear, ask the maintainer before proceeding with the comparison. Compare the baseline, current guidance and agreed target for the same inputs. Distinguish [provider requirements from toolkit choices][upstream-authority].
+- Follow the [contract and consumer checks][checklist-contracts] from the owning rule through examples, automatic selectors, explicit reads and regression expectations. Read selected guidance in full under the source guardrails. For a shared helper, include every affected caller without loading unrelated guidance.
+- For an assessment, report the evidence and stop. Resolve material behavior changes with the maintainer one decision at a time before editing. Do not treat approval of a design as approval to change the shipped workflows.
 
-- Keep upstream contributor guidance aligned without hardcoding it blindly:
-  - Use `tools/config/upstream-contributor.json` for tracked-source baselines only.
-  - Treat `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing` as the canonical remote contributor-doc root when comparing local references to upstream docs from this installer repo.
-  - Run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` to detect when tracked upstream docs have changed since the local baseline.
-  - Let the drift checker derive local mappings dynamically from exact upstream topic references already present in repo files and rule evidence blocks.
-  - Let non-catalog sources such as the upstream pull request template declare a canonical `referenceUrl`; derive their local file and rule mappings from exact references rather than hard-coded ownership.
-  - Apply `MAINT-UPSTREAM-003` to the report, including topics without explicit local references.
+### Apply the approved change
 
-- Run the repo maintenance checks:
-  - Prefer `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` for the one-shot maintainer validation flow.
-  - Use `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1 -AllowCatalogIssues` when CI should still fail on changed tracked sources or rule issues but the remaining uncovered upstream topic catalog gaps are being reviewed separately.
-  - Treat the one-shot validator as including an explicit branch-local changelog decision: add or update the branch's pending entry, or rerun with `-ChangelogNotRequired -ChangelogReason "..."` when no release-note entry is warranted.
-  - Run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` when local AI guidance is meant to stay aligned with upstream HashiCorp contributor docs.
-  - Run `pwsh -NoProfile -File ./tools/validate-contracts.ps1` after contract or consumer changes.
-  - Run `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` after Markdown-based AI-toolkit changes so npm dependencies are audited and installed from the repository lockfile before Markdown validation.
+- Change the owning rule first when the decision changes. Keep its stable ID, anchor, evidence, companion examples and consumer references aligned. Remove competing instructions rather than restating policy in a router or skill.
+- Check the affected handoffs, schemas, validators, regression cases and `docs/CODE_REVIEW_RULES.md`. Update the runtime inventory when files move. Keep maintainer guidance out of the manifest and leave the target repository's `AGENTS.md` untouched.
+- Record user-visible toolkit changes through the [LoggyPad workflow][changelog-workflow]. Use the documented changelog waiver only when explicitly justified.
+
+### Verify the result
+
+- Use focused checks between related edits. Run `pwsh -NoProfile -File ./tools/validate-contracts.ps1` after contract or consumer changes and lint affected Markdown. Run `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` when the batch is ready, not after every intermediate edit.
+- For implementation and routing work, use the checklist's applicable authoring, local review, committed review and migration cases. Compare both the selected guidance and the resulting decisions. Check that reducing context did not reduce coverage.
+- Apply `MAINT-UPSTREAM-003` when upstream alignment is in scope. Use the checklist for catalog exceptions and source mapping, including sources without explicit local references.
 
 ## Output expectation
 
-When asked to maintain the AI toolkit in this repository, provide:
+Report the decision, affected files, runtime versus repo-only scope and remaining gaps. Separate proposed changes from completed edits. State what passed, failed or was not run. Distinguish mechanical checks, stored expectations, isolated experiments and live workflow results.
 
-- The files that need to stay aligned
-- Whether `tools/check-upstream-contributor-drift.ps1` was run, and if not, why it was out of scope
-- Which upstream contributor docs were reviewed or reported as drifted
-- Whether the upstream topic catalog changed, including uncovered upstream topics, dynamically mapped untracked topics, stale tracked topics, or stale local topic references
-- Which dynamically discovered local rule IDs need provenance or evidence review
-- Which uncovered or changed upstream topics require AI semantic mapping review because no explicit local link already exists
-- Which changes are runtime payload versus repo-only
-- What validations were run
-- Any remaining alignment gaps
+State whether the drift checker ran and why if omitted. For upstream assessments, include the documents reviewed or changed, catalog changes, uncovered or stale topics and references, dynamically mapped untracked topics, rule IDs needing provenance review and topics requiring semantic mapping. A clean validator alone does not establish alignment.
 
 ## Verification (assistant response only)
 
@@ -183,6 +160,9 @@ Rules:
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
 
 [changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
+[checklist-contracts]: ../../../docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
+[checklist-validation]: ../../../docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation
+[toolkit-baseline]: ../../../AGENTS.md#toolkit-baseline
 [upstream-authority]: ../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 
 <!-- AZTF-MAINTAINER-TOOLKIT-SKILL-EOF -->

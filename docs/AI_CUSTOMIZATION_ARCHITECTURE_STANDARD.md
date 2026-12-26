@@ -4,25 +4,22 @@ This document defines how this repository should structure GitHub Copilot and VS
 
 Purpose:
 
-- preserve current functionality and determinism while modernizing the customization system
+- preserve supported functionality and determinism while modernizing the customization system
 - reflect the repository's current contract-first runtime layout more accurately
 - align the repository to current first-party GitHub Copilot and VS Code customization guidance
 - reduce user friction from too many entrypoints without hiding important behavior in fragile instruction text
-- give maintainers a regression-safe migration path for existing instructions, prompts, skills, and review workflows
+- give maintainers a regression-safe migration path for existing instructions, skills, and review workflows
 - keep runtime payload boundaries, repo-only maintainer assets, and executable validation surfaces explicit
 
 This is a repo-only maintainer document. It is not runtime payload and must not be added to `installer/file-manifest.config`.
 
-Actionable follow-up inventory:
-
-- `docs/AI_CUSTOMIZATION_MIGRATION_INVENTORY.md`
+Use the [maintainer guardrails](../AGENTS.md) for agreed design constraints and the [alignment checklist](AI_TOOLKIT_ALIGNMENT_CHECKLIST.md) for verification. The [migration inventory](AI_CUSTOMIZATION_MIGRATION_INVENTORY.md) records earlier proposals and trials, not approval to implement them.
 
 ## First-Party Basis
 
 This standard is based on the current first-party guidance from:
 
 - VS Code custom instructions guidance
-- VS Code prompt files guidance
 - VS Code agent skills guidance
 - GitHub Copilot repository custom instructions guidance
 
@@ -38,11 +35,11 @@ Key takeaways from that guidance:
 ## Design Goals
 
 - Complement human judgment by tracing the effects of a change across callers, dependencies and resource lifecycles. Keep findings attributable to the reviewed change while allowing [supporting evidence beyond the diff][how-review-coverage-works].
-- No regression in current review or implementation behavior during migration.
+- **Preserve supported behavior during modernization.** The [maintainer-designated toolkit baseline][toolkit-baseline] is for toolkit maintenance only. For the same inputs, use the baseline to identify the intended outcome and current AzureRM provider standards to determine how to implement it. If the baseline is unclear, ask the maintainer before comparing behavior. Preserve intentional design decisions unless a change is explicitly justified and approved. Distinguish approved changes from regressions.
 - No reduction in determinism for rule-heavy workflows.
 - No increase in required user steps for common workflows.
 - No silent movement of normative rules out of contract files.
-- No prompt removal until replacement behavior is validated.
+- Preserve slash commands until replacement behavior is validated.
 
 <a name="toolkit-direction"></a>
 
@@ -52,17 +49,60 @@ The repository is already operating in a contract-first architecture.
 
 The current direction is:
 
-- keep normative compliance rules in contract files with stable rule IDs
+- give each enforceable decision and its stable rule ID one owning contract; state the condition, required action and narrow exceptions there
 - keep slash-command names stable and separate entry-point orchestration from the contracts and skills it invokes
 - keep routing files short and deterministic so they point the model at the right contract and skill without becoming a second guide layer
-- keep companion guides focused on examples, heuristics, and pattern support rather than workflow orchestration or normative rules
+- illustrate each prescribed path in a companion guide or link to its worked example; do not let examples or skill checklists introduce competing requirements
 - treat `installer/file-manifest.config` as the source of truth for shipped runtime payload
 - treat validators, drift checks, and the regression harness as first-class parts of the architecture rather than optional maintenance extras
 - keep repo-only maintainer docs aligned with the shipped contracts and skills
 - use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review and migration output in presentation contracts and pirate-themed hard stops in the local review, committed review and managed resource migration entry points.
 
-For routed code-review workflows, keep the ownership split explicit:
+### Implementation and review routing target
 
+This is the agreed design, not a claim that the shipped workflows already implement it. The implementation router and review coordinator use the same classification rules. The router below represents that shared decision, not another command or agent.
+
+```text
+Deterministic Router
+    ├─ Shared guidance
+    │   ├─ Universal requirements
+    │   ├─ Managed resource requirements (affected operations only)
+    │   └─ Azure operation requirements (select as applicable)
+    │       ├─ API selection and upgrades
+    │       ├─ SDK eligibility
+    │       └─ Configured clients and dependencies
+    └─ Guidance for each affected surface
+        ├─ Untyped: packaged managed resource or data source
+        ├─ Typed: packaged managed resource or data source
+        └─ Framework: applicable specialized surface
+```
+
+Resolve each Terraform kind and name separately. Distinguish new work from maintenance using the requested change and available registration evidence. Follow factories and receivers to identify the SDK and check package eligibility independently. A service-root registration is valid wiring, not proof of a flat implementation.
+
+| Guidance | Responsibility |
+| --- | --- |
+| Universal shared | Classification, evidence standards and provider requirements common to all surfaces. |
+| Shared managed resource | Select only the obligations common to both SDKs for the affected managed resource operations. For example, Create import protection applies to both SDKs, not to a data source lookup. |
+| Shared Azure operation | Select checks for the Azure operations the change affects, including through shared clients or dependencies. Determine the API version, eligible Azure SDK and configured client independently of the Terraform SDK. |
+| Untyped | Maintain packaged Plugin SDK implementations without converting them. Select managed resource and data source guidance independently. |
+| Typed | Use the AzureRM Typed SDK for new ordinary managed resources and data sources in dedicated packages, existing typed implementations and typed migration destinations. Select managed resource and data source guidance independently. |
+| Framework | Select only the applicable List, ephemeral resource, Action or provider-defined function guidance. A List does not select its managed parent's SDK. Empty registration hooks do not enable ordinary Framework implementations. |
+
+Select shared guidance by task. A lookup that calls Azure needs the applicable client checks, not managed lifecycle rules. A pure provider-defined function needs neither. Load upgrade guidance when a change needs a newer API version and exception guidance when it introduces a preview API dependency or changes an exception. A documentation correction alone triggers neither procedure.
+
+Keep SDK-specific mechanics with the affected operation. An untyped Create needs the shared import protection rule and the untyped implementation example, not typed wrapper guidance.
+
+For mixed changes, select the required guidance once across all affected callers. If a changed mapping serves both a managed Read and a data source lookup, check both without pulling in unrelated Create rules. Include applicable testing and documentation obligations even when those files did not change.
+
+There is no ordinary flat-layout path. Stop authoring for that target. Both reviews report a newly introduced flat implementation as a blocking layout Issue regardless of PR age, independently of SDK choice. This is toolkit policy, not a claim about CI. Inspect historical code as evidence, continue supported work and disclose coverage limits. Missing evidence is not proof of a violation.
+
+### Review responsibilities
+
+Local and committed reviews differ in how they establish the change set, not in which rules apply. The target sequence separates readiness from completion:
+
+- the coordinator identifies affected surfaces and schedules required checks before inspection
+- the primary reviewer examines the evidence and links findings as they are discovered; the coordinator verifies coverage and linkage before findings can freeze
+- an unperformed check remains outstanding; a fact still unknown after inspection is an evidence limitation, not an automatic finding or a reason to skip unrelated checks
 - moderator contract plus skill own final visible finding selection and placement for `ISSUES` and `OBSERVATIONS`
 - entry-point skills own orchestration and payload transport only
 - presentation contract plus skill own final markdown rendering only
@@ -70,7 +110,33 @@ For routed code-review workflows, keep the ownership split explicit:
 
 Standalone documentation review has a different handoff. `aztf-code-review-docs` audits the active page, validates and freezes its own findings and invokes `docs-review-presentation` once. The presenter formats the nine-section report, including the conditional patch question, without running a second audit or adding a footer. Local and committed reviews of documentation keep their generic review presenter.
 
-Only `/aztf-migrate` starts a managed resource migration. An eligibility check stops at classification. For execution, `resource-migration` stays in charge across Go, test and documentation edits. Specialists return evidence to the executor rather than starting another authoring workflow or appending footers. The entry point appends one verification footer for the executor and specialists actually used, outside the rendered body. The exact pirate no-op remains unchanged.
+### Managed resource migration target
+
+Only an explicit `/aztf-migrate` request starts this workflow. An eligibility-only request stops at classification. Dependencies run in one direction:
+
+```text
+Migration Skill
+    ├─ Migration Contract
+    ├─ Migration Companion Guide
+    ├─ Universal Shared Guidance
+    ├─ Applicable Shared Managed Resource Guidance
+    ├─ Applicable Shared Azure Operation Guidance
+    └─ Applicable Destination Guidance
+```
+
+The migration contract owns eligibility and procedure. Its companion owns the historical layout examples. Consult source-specific guidance only as needed to establish parity. Keep the temporary paths removable without changing ordinary authoring or review.
+
+| Source | Destination | Scope |
+| --- | --- | --- |
+| Packaged untyped | Packaged typed | Explicit SDK conversion in place. |
+| Flat untyped | Packaged untyped | Eligible historical contribution only. |
+| Flat typed | Packaged typed | Eligible historical contribution only. |
+
+For a layout-only request, establish that both the PR and its flat implementation predate the affected service's move. Do not assume eligibility from PR age alone, combine the move with SDK conversion or waive the typed requirement for a new Terraform type. Do not enable speculative Framework conversions.
+
+Ordinary authoring and review do not load the migration procedure. Reviews check the resulting implementation and preserved behavior. They recommend `/aztf-migrate` for verified flat managed resources only, without deciding eligibility or running the command. State upgrades and client compatibility checks do not start a managed resource migration.
+
+For execution, `resource-migration` stays in charge across Go, test and documentation edits. Specialists return evidence to the executor rather than starting another authoring workflow or appending footers. The entry point appends one verification footer for the executor and specialists actually used, outside the rendered body. The exact pirate no-op remains unchanged.
 
 The executor retains complete comparisons and checks, including List and Resource Identity. It freezes the actual changes, exceptions, finding cards, supported corrections and outcome. `migration-presentation` uses the review visual hierarchy without running a review. It shows changed properties, groups exceptions by priority and distinguishes capability status from optional work.
 
@@ -188,7 +254,7 @@ Markdown definitions are local to a file. This small amount of repetition keeps 
 
 Leaving out `applyTo` can make a specialized contract part of every conversation. In a comparison across 30 fresh VS Code Copilot SDK Chat sessions, even a simple arithmetic question received all nine unscoped review and PR drafting contracts in full. Chat listed the 21 scoped instructions for discovery without including their full text.
 
-Keep the existing provider file globs for guidance that applies to a file domain. For a contract that belongs to a workflow instead, set `applyTo` to the exact paths in its `Consumers` section, separated by commas in one quoted string. For example, the [linter contract](../.github/instructions/review-linter-compliance-contract.instructions.md) serves both review entry points:
+Use provider file globs for guidance that applies throughout the matched domain. A Go path alone cannot distinguish SDKs or operations. When splitting guidance, check automatic selection and mandatory workflow reads together so that neither loads every implementation path. For a contract that belongs to a workflow, set `applyTo` to the exact paths in its `Consumers` section, separated by commas in one quoted string. For example, the [linter contract](../.github/instructions/review-linter-compliance-contract.instructions.md) serves both review entry points:
 
 ```yaml
 applyTo: ".github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
@@ -204,7 +270,7 @@ Changing only those nine headers reduced the arithmetic question's initial input
 
 The workflow selects the toolkit guidance it needs. Read every required contract, skill, and selected companion in full and verify its file-specific EOF comment before use. Do not expand a guide's links into a mandatory reading list. Reuse verified reads within the same run, never a search hit, an isolated final line, or an earlier run's summary. Stop if a required file cannot be read or verified.
 
-The [maintainer guardrails](../AGENTS.md) apply only in the toolkit source checkout. The installer neither owns nor replaces a provider checkout's `AGENTS.md`. Follow that checkout's instructions on their own terms; never require toolkit markers on provider-owned files. Routing pointers do not need to load contracts on behalf of the skills they invoke.
+The toolkit's `AGENTS.md` belongs only to this source checkout. Exclude it from every manifest section, including retired files. Installation, upgrades and removal must leave the target repository's own `AGENTS.md` untouched. Follow that checkout's instructions on their own terms; never require toolkit markers on provider-owned files. Routing pointers do not need to load contracts on behalf of the skills they invoke.
 
 See the [alignment checklist][checklist-contracts] for the validated marker and consumer formats.
 
@@ -255,7 +321,7 @@ Preferred skill pattern:
 
 ### Explicit slash commands
 
-For explicit-only workflows, ship `.github/skills/aztf-<command>/SKILL.md` with `name` matching the directory and `disable-model-invocation: true`. This keeps invocation under user control without shipping a second prompt-file entrypoint. Keep automatic invocation enabled for the unprefixed skills and the two repo-only maintainer commands.
+For explicit-only workflows, ship `.github/skills/aztf-<command>/SKILL.md` with `name` matching the directory and `disable-model-invocation: true`. The entry-point skill owns the slash command. Former prompt files appear in `RETIRED_PROMPT_FILES` only for upgrade cleanup. Keep automatic invocation enabled for the unprefixed skills and the two repo-only maintainer commands.
 
 Use **slash command** for what the user types, **entry-point skill** for the skill that orchestrates the workflow, and **routed skill** for a skill it invokes.
 
@@ -285,15 +351,17 @@ Use tooling for:
 
 Use prose only for the parts that cannot be enforced mechanically.
 
-In this repository, those validator and benchmark surfaces are part of the intended architecture. They are the safety rail that lets maintainers simplify prompts and companion guides without losing deterministic behavior.
+Use these validators and benchmarks to check that simplifying skills and companion guides preserves deterministic behavior.
 
 ## Current Repository Classification
 
 ### Runtime payload boundary
 
+**The installed toolkit must be self-contained.** Before shipping, put each approved requirement in its owning runtime contract and show how to apply it in the shipped companion guidance. In an AzureRM checkout, authoring and review workflows follow the provider's own instructions and apply the installed rules directly. They must not depend on this repository's `AGENTS.md`, maintainer documents or release history, or ask contributors to identify a toolkit baseline.
+
 - `installer/file-manifest.config` is the authoritative shipped-runtime boundary.
 - Runtime payload includes `.github/copilot-instructions.md`, manifest-listed files under `.github/instructions/` and `.github/skills/`, and `.vscode/settings.json`.
-- Repo-only docs, validators, regression fixtures, and maintainer-only skills must stay out of the installed payload unless the manifest is intentionally changed.
+- Repo-only docs, validators, regression fixtures and maintainer-only skills stay outside the installed payload. Retired entries are cleanup instructions, not a place to list repo-only files.
 
 ### Always-on runtime guidance
 
@@ -403,6 +471,7 @@ Near-term target state:
 - `.github/skills/migration-presentation/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
 - `.github/skills/resource-migration/SKILL.md`
+- `.github/skills/review-coordinator/SKILL.md`
 - `.github/skills/review-reviewer/SKILL.md`
 - `.github/skills/review-architect/SKILL.md`
 - `.github/skills/review-advocate/SKILL.md`
@@ -423,6 +492,7 @@ Current direction for runtime skills:
 
 ### Repo-only maintainer assets
 
+- `AGENTS.md`
 - `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md`
 - `docs/UPSTREAM_RECONCILIATION.md`
 - `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md`
@@ -466,11 +536,11 @@ Preferred future direction:
 
 ## Regression-Safe Migration Rules
 
-When modernizing the customization system:
+These rules govern changes to the toolkit itself, not provider resource migrations:
 
-- do not remove a runtime prompt, skill, or instruction file until an equivalent replacement exists
-- do not move normative rule text out of contract files unless all consumers are updated accordingly
-- do not convert a user-facing prompt into a skill-only workflow if that would require more user steps than today
+- preserve supported behavior before retiring a runtime file; for an explicitly retired path, verify the agreed stop or diagnostic instead of recreating the path
+- keep normative rules in contracts; move each rule with its ID, anchor, evidence and consumer references
+- keep existing slash commands usable without requiring additional user steps
 - preserve the entry-point skills' exact hard stops
 - do not shrink always-on guidance until the missing facts are preserved in a more appropriate layer
 - do not assume newer layering automatically improves outcomes; validate it with the repo's harness and maintainer checks
@@ -491,7 +561,6 @@ Allowed changes:
 
 Forbidden changes:
 
-- prompt removal
 - skill removal
 - runtime manifest changes
 - behavior-changing instruction rewrites without parity evidence
@@ -543,34 +612,43 @@ Rules:
 - remove only what is demonstrably redundant
 - preserve compatibility until maintainers intentionally retire it
 
-## Required Validation Before Runtime Migration
+## Required Validation Before Completion
 
-Before any runtime customization behavior is changed:
+### Before implementation
 
-- `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` passes
-- `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` passes when upstream alignment is in scope
-- relevant regression harness coverage exists for the changed workflow
-- new behavior is benchmarked against the old workflow when the change affects prompts, reviews, or routing
-- installer payload classification is re-checked before any manifest change
+Establish what the current workflow does and compare it with the intended outcome. Record supporting evidence and known failures separately from new regressions. This check does not require a full validation run. Recheck installer payload classification before changing the manifest.
+
+### During implementation
+
+Run focused checks for each change as needed. Ensure the regression harness covers the affected workflow and benchmark changes to skills, reviews or routing against the previous workflow. When upstream alignment is in scope, run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` and assess the results.
+
+For implementation decisions, compare authoring, local review and committed review on equivalent inputs: a compliant case, a violation and a plausible false positive. Distinguish live workflow results from stored expectations and isolated experiments.
+
+For routing changes, compare selected guidance and measured input where available for single and mixed changes, including shared callers. A smaller file or lower initial input alone does not prove lower total context use or preserved coverage.
 
 For review workflow changes specifically:
 
 - preserve current review command behavior until its replacement is validated
-- add or update regression cases before retiring or collapsing prompts
+- add or update regression cases before retiring or consolidating review commands
 - prefer backwards-compatible entrypoint additions over destructive entrypoint replacements
+
+### After implementation
+
+Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` as the final check. Report failures and outstanding checks. Do not declare the batch complete until full validation passes.
 
 ## Immediate Maintainer Actions
 
 - Use this document as the architecture target before broad instruction-file cleanup.
 - Keep fixing obviously stale or incorrect guidance now.
 - Do not begin wide cosmetic rewrites until each affected runtime file has been classified under this standard.
-- Prefer skills plus routing over new user-facing prompts when adding specialized workflow behavior.
+- Route specialized work to existing skills unless it represents a distinct user task.
 - Prefer contract edits over companion-guide edits when the change is normative.
 - Update repo-only architecture and rule-reference docs whenever the contract-first model or payload boundaries materially change.
-- Keep the regression harness and one-shot validator in the loop for any customization-layer change that affects prompts, routing, contracts, or maintainer workflow.
+- Keep the regression harness and one-shot validator in the loop for any customization-layer change that affects skills, routing, contracts, or maintainer workflow.
 
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [copied-links]: ../CONTRIBUTING.md#copied-links
 [how-review-coverage-works]: CODE_REVIEW_RULES.md#how-review-coverage-works
 [rule-links]: #rule-links
 [section-links]: #section-links
+[toolkit-baseline]: ../AGENTS.md#toolkit-baseline

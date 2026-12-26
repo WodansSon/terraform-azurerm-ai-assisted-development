@@ -1,13 +1,13 @@
 # Maintainer Workspace Guardrails
 
-This file is maintainer-only workspace guidance for this repository.
+**This `AGENTS.md` is for maintainers of the toolkit source repository only.**
 
-It must not be added to `installer/file-manifest.config` unless maintainers intentionally decide to ship it.
+HashiCorp maintains its own `AGENTS.md` in the AzureRM provider repository. The toolkit installer must never create, overwrite, modify or delete `AGENTS.md` in a target repository. Keep this file out of every section of `installer/file-manifest.config`, including the retired-file sections.
 
 ## Mandatory Guidance Loading
 
 - In this toolkit source checkout only, read this file to EOF and verify `AGENTS-EOF` as the final marker. Never apply this check to a provider checkout's own `AGENTS.md`.
-- Select only the toolkit guidance required for the task. Read each required contract, companion guide, and skill to EOF and verify its expected marker as an HTML comment on the last non-empty line. A search hit, excerpt, or marker alone is not a complete read.
+- Select only the toolkit guidance required for the task. Read each required contract, companion guide, and skill to EOF and verify its expected marker as an HTML comment on the last non-empty line. Reuse verified reads within the same run. A search hit, excerpt, marker alone or previous session summary is not a complete read.
 - Stop if a required read or marker cannot be verified. Routing pointers and incidental links do not select every guide they mention.
 - When adding or changing guidance, keep its marker, owning contract, consumer preflights, and [automated checks](tools/validate-contracts.ps1) aligned with the [alignment checklist](docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md).
 
@@ -25,19 +25,32 @@ The change set determines what the author is accountable for, not where the evid
 
 Judge review quality by how reliably it catches real problems and how easily a human can verify them, not by the number of findings. Show the evidence and consequence, distinguish proven defects from risks that need investigation, and say what could not be verified. False positives waste the reviewer's time; missed defects leave the reviewer to rediscover them.
 
+<a name="toolkit-baseline"></a>
+
 ## Toolkit Modernization and Behavioral Preservation
 
-**Modernize the toolkit to follow current AzureRM provider standards while preserving its original, opinionated behavior. Modernization is not authorization to redesign the toolkit.**
+**Modernize the toolkit to follow current AzureRM provider standards while preserving its opinionated behavior. Modernization is not authorization to redesign the toolkit.**
 
-During the v4 modernization, adapting to new SDKs and package layouts turned some established decisions into choices for the AI. That made generation and review less predictable. Use toolkit `v3.9.1` as the behavioral reference for this migration, not as a source of current AzureRM syntax. For the same supported inputs, an author should know what to implement and a reviewer should know what would violate the same rule.
+The **toolkit baseline** is the toolkit release or commit the maintainer explicitly chose for the work, either in the request or in a decision record. If the choice is missing or unclear, ask the maintainer before comparing behavior. Do not assume the working tree or latest release is the baseline.
 
-- **Start from the original behavior.** Compare what the original guidance and examples told authors and reviewers to do with the proposed outcome for the same inputs. Preserve that decision unless the change has a specific justification. Distinguish HashiCorp requirements from toolkit choices and pre-existing problems from regressions.
+- **Start from the toolkit baseline.** Use its rules and examples to determine the intended authoring and review outcomes for the same supported inputs. Use current AzureRM provider standards to determine how to implement them. Distinguish HashiCorp requirements from toolkit choices. Preserve intentional design decisions unless a change is explicitly justified and approved. Do not mistake approved changes or pre-existing problems for regressions.
 - **Prescribe the decision.** State the condition, the required action and any narrowly defined exception. The AI identifies which condition applies; it does not choose among implementations the toolkit has already decided between. If evidence is missing, identify what is unknown rather than inventing a requirement or workaround.
 - **Check the precedent.** A merged implementation can contain a defect or reflect a legacy convention. Check comparable constraints and recent additions, not just how often a pattern appears. For a toolkit safeguard, explain the technical reason and cite verified provider precedent where available. State when none was found. Do not present the safeguard as a HashiCorp requirement. Use the [upstream reconciliation procedure](docs/UPSTREAM_RECONCILIATION.md) when auditing a decision.
 - **Respect developer ownership.** Validate the submitted implementation against its intended scope and applicable requirements. Do not infer missing functionality from a broader SDK or a different implementation. A difference alone does not warrant an investigation or a blocking finding. Conversely, working code does not excuse a proven violation of a mandatory rule.
-- **Keep responsibilities separate.** Contracts own enforceable rules. Show each distinct prescribed implementation path with a concrete companion example or a link to an existing one. Skills perform their assigned tasks. Review skills share evidence without taking over one another's decisions. Remove conflicting guidance rather than adding another layer to reconcile it.
+- **Give each decision one owner.** Keep each enforceable rule and its stable ID in one contract. Show each prescribed path with a companion example or a link to one. Routers select guidance and skills apply it. Review skills share evidence without taking over one another's decisions. Remove competing instructions from consumers rather than adding another rule to resolve the conflict.
 - **Keep the scope bounded.** Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval.
 - **Verify behavior, not just mechanics.** Compare what the toolkit generates with what local and committed reviews report for the same inputs. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from stored expectations and isolated experiments. Passing mechanical checks alone does not establish correct behavior.
+
+### Toolkit Design and Routing
+
+**The toolkit contains the expertise. The AI applies it.** These are design constraints for maintaining the toolkit, not a substitute for the shipped contracts. Distinguish the agreed direction from what the current workflows actually do.
+
+- **Classify once, consistently.** Authoring and both review modes must use the same criteria for each affected Terraform surface. Identify the requested change, registered SDK and declaring package independently. Follow registration through factories and receivers. A filename, sibling or Framework List wrapper does not establish the parent's implementation.
+- **Keep supported paths explicit.** New ordinary managed resources and data sources use the AzureRM Typed SDK in dedicated packages. Maintain packaged typed and untyped implementations in their existing SDK. Reserve Framework guidance for supported specialized surfaces. Do not invent ordinary Framework implementations or future conversion paths.
+- **Keep flat layouts out of ordinary work.** Stop authoring for a verified flat target. Both reviews report a newly introduced flat implementation as a blocking layout Issue regardless of PR age. This is toolkit policy, not a claim about HashiCorp CI. Preserve historical code as evidence and service-root registration as valid wiring. Continue supported work and disclose excluded coverage.
+- **Keep migration separate.** Only an explicit `/aztf-migrate` request starts managed resource migration. Migration owns transitional eligibility and flat-layout examples. A layout move preserves the SDK; conversion is a separate decision. Migration consumes shared and destination guidance, consulting source guidance as needed for parity. Ordinary authoring and review never load the migration procedure. Reviews check the result and recommend the command for verified flat managed resources only, without deciding eligibility.
+- **Narrow guidance, not evidence or coverage.** Load shared guidance and only the applicable typed, untyped or specialized Framework guidance. For mixed changes and shared helpers, include the guidance needed by all affected callers. Check automatic selectors and mandatory reads together. Measure what representative tasks load before and after restructuring; splitting files alone does not demonstrate a reduction.
+- **Distinguish readiness from completion.** Schedule checks before inspection. Complete them only after examination and any required finding linkage. Perform outstanding checks; disclose facts still unknown after investigation. Neither a skipped check nor an unresolved fact proves a defect. Preserve required preflight stops.
 
 ### Skill Verification Footer
 

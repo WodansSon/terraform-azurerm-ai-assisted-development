@@ -34,7 +34,7 @@ Suppose the old Create checks for an existing object, writes it, records its ID,
 | --- | --- | --- |
 | GET finds the target before Create | Import required, no write | Keep the guard. Check that no create request or success refresh follows. |
 | Write succeeds but readiness fails | ID retained, failure returned | Retain the ID write and readiness wait. Trace the wrapper's error path: no lifecycle Read. |
-| Write and wait succeed | One explicit refresh | Return success after the wait. Trace the [wrapper handoff][impl-create-handoff] to one Read using the remaining Create budget. Record the handoff as an SDK adaptation. |
+| Write and wait succeed | One explicit refresh with its own Read timeout | Return success after the wait. Trace the [wrapper handoff][impl-create-handoff] to one Read using the remaining Create budget. Record the handoff and deadline change as an SDK adaptation. |
 | Read fails after success | Failure reaches Terraform | Follow the wrapper's return value. A successful write alone does not establish success. |
 
 A second lifecycle Read inside a helper is a regression. The initial GET and the separate readiness check are not duplicate refreshes. If the original callback selected the Update timeout for Create, identical defaults could mask a difference. Compare distinct overrides and seek a decision if the old behavior conflicts with the required mapping.

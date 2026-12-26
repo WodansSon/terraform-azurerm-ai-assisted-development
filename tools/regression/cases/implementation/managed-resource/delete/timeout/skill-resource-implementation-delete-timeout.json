@@ -14,7 +14,7 @@
   "description": "Complete timeout wiring for a new ordinary typed Item Delete. After parsing the saved ID and deriving helperID, call client.DeleteThenPoll then helpers.DeleteThenPoll for independently owned cleanup. A saved delete override can be 45 seconds or two hours. Also move an existing Group factory that returns a five-minute state-only Delete without changing its behavior. No remote operation is appropriate for Group. Other lifecycle wiring is complete.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_delete.go", "internal/services/example/helpers/group_delete.go"] },
-  "expectedRules": ["IMPL-WF-007", "IMPL-WF-002G", "IMPL-WF-009"],
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-007A", "IMPL-WF-002G", "IMPL-WF-009"],
   "mustCatch": [
     { "key": "registered-defaults", "severity": "high", "description": "Declare 30 minutes for Item and retain the five-minute Group default even though it performs no requests." },
     { "key": "shared-cleanup", "severity": "high", "description": "Pass ctx to both operations in order and propagate errors. Preserve cancellation and the remaining shorter or longer override through cleanup." }

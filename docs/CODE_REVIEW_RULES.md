@@ -264,13 +264,17 @@ For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explici
 
 For a [renamed argument][schema-feature-flags] available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
-For typed managed [Create][impl-create-timeout], [Read][impl-read-timeout], [Delete][impl-delete-timeout] and supported [Update][impl-update-timeout], [IMPL-WF-007] requires positive defaults even without a poller. An omitted timeout becomes zero. A nonpositive default or a proven bypass of the effective deadline or cancellation is a blocking Issue. A shorter prerequisite check derived from the operation context is valid. Reapplying the default to the whole operation can cut a longer user override short.
+Both reviews apply [IMPL-WF-007] and the timeout rule for the registered implementation, even without a poller. A missing or nonpositive required default or a proven bypass of the effective deadline or cancellation is a blocking Issue. A shorter prerequisite check derived from the operation context is valid. Reapplying the default to the whole operation can cut a longer user override short.
+
+For [untyped managed Create][impl-untyped-create-timeout], [IMPL-WF-007B] checks which timeout reaches the request. Equal defaults can hide an Update timeout used for Create. Compare distinct overrides, credit a shared selector that selects Create and check that the caller releases the context. Readiness checks use the remaining Create time. The explicit lifecycle Read may use its own Read timeout.
+
+For typed managed [Create][impl-create-timeout], [Read][impl-read-timeout], [Delete][impl-delete-timeout] and supported [Update][impl-update-timeout], [IMPL-WF-007A] checks the effective resource function and wrapper. An omitted timeout becomes zero.
 
 Check the Delete default even for state-only release. A successful destroy can use a saved timeout that masks a missing default. A saved duration need not match the current default. Each detach, purge or cleanup step shares the remaining Delete time.
 
-The ordinary 30-minute Create and Update defaults are not universal limits. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
+The ordinary 30-minute Create and Update defaults are not universal limits. The provider test **does** reject managed Read defaults above five minutes unless the registered type has an explicit exception. An unapproved longer default is blocking; a user's 12-minute Read override is not. Check standalone refresh separately: the typed wrapper's Read after Create or Update uses the remaining write deadline and can succeed even when the Read default is zero.
 
-For [typed data sources][impl-data-source-timeout], five minutes is the ordinary default, not a ceiling. Both reviews check the declared duration separately from the deadline and cancellation supplied to Read. Losing the default in a factory or detaching a later page from the caller is blocking. An unchanged SDK dispatch limitation is not a defect in the lookup.
+For [typed data sources][impl-data-source-timeout], five minutes is the ordinary default, not a ceiling. Under [IMPL-WF-007C], both reviews check the declared duration separately from the deadline and cancellation supplied to Read. Losing the default in a factory or detaching a later page from the caller is blocking. An unchanged SDK dispatch limitation is not a defect in the lookup.
 
 For [typed Update][impl-update-completion] and [typed Delete][impl-delete-completion], both reviews check each generated operation even when the diff shows no poller. HTTP 200 on Update or 204 on Delete can accompany a completed result or a response that still needs polling. Discarding a required poller before dependent work, automatic Read or state removal is a blocking Issue. A synchronous operation, a helper that waits internally or equivalent explicit polling is valid.
 
@@ -713,6 +717,9 @@ This reference is most useful when:
 [IMPL-WF-004A]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-004a
 [IMPL-WF-005]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-005
 [IMPL-WF-007]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007
+[IMPL-WF-007A]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007a
+[IMPL-WF-007B]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007b
+[IMPL-WF-007C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007c
 [REVIEW-CLASS-002C]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c
 [REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc
 
@@ -768,6 +775,7 @@ This reference is most useful when:
 [impl-registration]: ../.github/instructions/implementation-guide.instructions.md#impl-registration
 [impl-replacement]: ../.github/instructions/implementation-guide.instructions.md#impl-replacement
 [impl-typed-resource]: ../.github/instructions/implementation-guide.instructions.md#impl-typed-resource
+[impl-untyped-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-untyped-create-timeout
 [impl-update-absence]: ../.github/instructions/implementation-guide.instructions.md#impl-update-absence
 [impl-update-changes]: ../.github/instructions/implementation-guide.instructions.md#impl-update-changes
 [impl-update-completion]: ../.github/instructions/implementation-guide.instructions.md#impl-update-completion

@@ -14,7 +14,7 @@
   "description": "A staged factory change returns sdk.ResourceFunc{Func: d.read} instead of specifying a five-minute Timeout for a registered typed data source. Both revisions pass TestDataSourcesSupportCustomTimeouts and the unchanged SDK supplies a 20-minute callback budget even for a shorter override. An unstaged edit moves a separate ten-minute lookup without changing its default. Both pass ctx to every page after releasing a bounded access check derived from ctx. No managed resource changes. Lint is clean.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/helpers/lookup.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-007C"],
   "mustCatch": [
     { "key": "omitted", "severity": "high", "description": "One blocking Issue: the changed factory returns a zero Read timeout. Restore the five-minute default despite successful dispatch." }
   ],

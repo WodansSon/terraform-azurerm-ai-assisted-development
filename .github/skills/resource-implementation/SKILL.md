@@ -115,7 +115,7 @@ Rules:
    - Under `IMPL-SCHEMA-006B`, trace the [saved or imported ID][impl-read-scope] through affected requests, parent construction and final state writes. Check distinct provider, inherited and linked scopes where applicable. For a refactor or SDK change, compare [both request builders][migration-target] with the same inputs, including unchanged callers.
 
 - New or changed managed Create paths:
-   - For typed Create, establish the effective [timeout][impl-create-timeout] under `IMPL-WF-007`, including delegated defaults. Trace shorter and longer user overrides and cancellation through the callback, any waits and follow-up work.
+   - Resolve the [typed Create default][impl-create-timeout] under `IMPL-WF-007A` or the [untyped Create default and selector][impl-untyped-create-timeout] under `IMPL-WF-007B`. For untyped maintenance, compare distinct operation overrides and verify cancellation is released. Trace shorter and longer overrides and cancellation through the callback, helpers, waits and follow-up work under `IMPL-WF-007`.
    - For new typed resources and explicit Typed SDK conversions, trace [Create inputs][impl-create-inputs] under `IMPL-WF-001C` from the model tags through any shared decoder to the ID and payload. Verify that a decode error stops Create and identify why any field needs direct access.
    - Apply `IMPL-SCHEMA-001` to [optional Create values][impl-create-presence]. Select the effective value, top-level null check or [guarded traversal][azure-raw-config] from the schema and actual configuration path. Compare the serialized request for omission, explicit zero and a nonzero value where supported.
    - For [collection inputs][impl-collections], apply `IMPL-WF-001C` to the schema and expander together. Where multiple elements are valid, trace two distinct values through serialization and verify their fields, order or membership as applicable.
@@ -123,10 +123,10 @@ Rules:
    - Apply `IMPL-WF-002B` to the [target and any shared checks][impl-import-checks]. Distinguish validation of a parent-created link from a write to the binding. Trace existing, absent and failed lookups with overwrite disabled, then verify which reads remain necessary with overwrite enabled. Establish the reason for any exception.
    - For typed Create, identify the request that creates the object. Inspect its SDK implementation and select the [operation and callback][impl-callback-identity] under `IMPL-WF-002C`, even without Resource Identity. Trace acceptance, polling failure and successful completion with early persistence enabled and disabled.
    - Under `IMPL-WF-007`, trace the SDK wait and any [service readiness check][impl-create-readiness]. Preserve the intended checks, including fresh observations of the same status. Verify that no check replays the write and that request, callback and wait failures stop Create at the failing phase.
-   - Follow the registered [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. Verify one refresh on success and none on Create failure. Check required follow-ups, the remaining deadline and any creation-only outputs through the final state write.
+   - Follow the registered [handoff to Read][impl-create-handoff] under `IMPL-WF-002F`. Verify one refresh on success and none on Create failure. Check required follow-ups, the deadline selected by the registered Read path and any creation-only outputs through the final state write.
 
 - New or changed typed managed Read paths:
-   - Under `IMPL-WF-007`, verify the [Read default][impl-read-timeout] through any factory against the registered type and the provider timeout test. Trace the supplied context, cancellation and failures through each request for refresh, import and post-write Read.
+   - Under `IMPL-WF-007A`, verify the [typed Read default][impl-read-timeout] through any factory against the registered type and the provider timeout test. Trace the supplied context, cancellation and failures through each request for refresh, import and post-write Read.
    - Apply `IMPL-WF-002G` to each [lookup and helper][impl-read-absence]. Identify what the ID tracks and which results prove absence. Trace present, missing and failed lookups to the returned error, ID and final state writes. Check any alternate locations or membership search before removing state.
    - Apply `IMPL-WF-002H` to [Read state][impl-read-state]. For new resources and explicit Typed SDK conversions, build fresh output and decode separately only for values that must survive. Check refresh and supported import against the final writes, including mode changes, cleared properties and failure paths.
    - Under `IMPL-SCHEMA-001`, trace [field ownership][impl-read-ownership] through Read and the next plan. Contrast an external edit to a managed key with an internal key returned by the service. Check empty prior state and service-selected values.
@@ -175,7 +175,7 @@ Rules:
    - Apply `IMPL-WF-010` to [paged and streamed results][perf-memory]. Trace the final item, later errors, and any deferred requests through the client and iterator. Check what remains in memory before recommending an optimization.
 
 - Update requests:
-   - For typed managed Update, resolve the [effective timeout][impl-update-timeout] under `IMPL-WF-007`, including delegated implementations. Trace the supplied context from prerequisites through each write and wait to the wrapper's Read. Check cancellation and both shorter and longer overrides.
+   - For typed managed Update, resolve the [effective timeout][impl-update-timeout] under `IMPL-WF-007A`, including delegated implementations. Trace the supplied context from prerequisites through each write and wait to the wrapper's Read. Check cancellation and both shorter and longer overrides.
    - Apply `IMPL-WF-002G` to [typed Update lookups][impl-update-absence]. Contrast a missing target or indispensable parent with an absent optional component or an alternate location. Verify the returned error, managed ID and remaining planned work for each reachable result.
    - Inspect the generated client for [each Update write][impl-update-completion] under `IMPL-WF-007`. Identify where the request completes and where any additional readiness check must succeed. Verify that each failure stops dependent work and reaches the wrapper.
    - Trace the [typed Update handoff][impl-update-handoff] under `IMPL-WF-002F`. Check the wrapper's Read count and returned error on both paths. Follow any generated output unavailable from GET through the state write and final Read mapping using distinct old and new values.
@@ -188,14 +188,14 @@ Rules:
    - For a [PATCH exception][azure-patch], document why PUT cannot work above the request. Check the serialized removal and unchanged cases under `IMPL-PATCH-001` and `IMPL-PATCH-002`.
 
 - Typed managed Delete:
-   - Resolve the [registered Delete default][impl-delete-timeout] under `IMPL-WF-007` independently of any saved timeout, including for delegated and state-only callbacks. Follow the supplied context and cancellation from the first prerequisite through the final wait or cleanup.
+   - Resolve the [registered typed Delete default][impl-delete-timeout] under `IMPL-WF-007A` independently of any saved timeout, including for delegated and state-only callbacks. Follow the supplied context and cancellation from the first prerequisite through the final wait or cleanup.
    - Select the [Delete path][impl-delete] under `IMPL-WF-009` from the persisted target and supported lifecycle. Trace who owns each link, setting and cleanup target. Apply [Delete protections][impl-delete-protections] before the work they govern. Compare the default and configured paths through the actual request options, including which objects must survive.
    - Trace [Delete inputs][impl-delete-inputs] under `IMPL-WF-001C` from the instance being removed. Separate ID components, additional saved fields and current Azure facts. Verify the saved values after refresh and supported import, including what an empty result means and where decoding or validation failures stop deletion.
    - Inspect the generated client for [each Delete write][impl-delete-completion] under `IMPL-WF-007`, including detach, reset, purge and cleanup. Distinguish SDK completion from any required consistency check. Verify that either failure stops dependent work.
    - Apply `IMPL-WF-002G` to each return. Contrast confirmed absence with a failed lookup or incomplete result. Follow the caller after an already missing target, a failed wait or a partial detach. Verify the result reaches Terraform without relying on a follow-up Read.
 
 - New or changed typed data source Read paths:
-   - Under `IMPL-WF-007`, check the [Read default][impl-data-source-timeout] returned through any factory. Separately trace the supplied `ctx` through requests, retries and later pages, including cancellation during a wait.
+   - Under `IMPL-WF-007C`, check the [typed data source Read default][impl-data-source-timeout] returned through any factory. Separately trace the supplied `ctx` through requests, retries and later pages, including cancellation during a wait.
    - Trace the data source's own [arguments and outputs][impl-data-source-inputs] under `IMPL-WF-001C`. For a new or converted lookup, check `ModelObject()` and decode ordinary inputs before their first use. Follow tags and helpers to the request or filter and each applicable result to its final writer. Do not copy unrelated managed or API fields.
    - Establish the [lookup target][impl-data-source-scope] under `IMPL-SCHEMA-006A`. Distinguish individual segments, a full target or parent ID and independent links. Check the actual request, selection and state with distinct supported scopes. Verify any restriction before rejecting a mismatch.
    - Apply `IMPL-WF-002G` to the [lookup result][impl-data-source-lookup]. Establish the minimum result count and [selection behavior][impl-data-source-selection]: a unique key, exactly one filtered match, an established ranking or a collection. Check whether a later page can change the result. Follow required and optional requests, alternatives and page errors through helpers to the final error or encoded result. Check shared helpers separately for managed Read.
@@ -379,6 +379,7 @@ When asked to implement something, provide:
 [impl-resource-package]: ../../instructions/implementation-guide.instructions.md#impl-resource-package
 [impl-state-writes]: ../../instructions/implementation-guide.instructions.md#impl-state-writes
 [impl-typed-crud]: ../../instructions/implementation-guide.instructions.md#impl-typed-crud
+[impl-untyped-create-timeout]: ../../instructions/implementation-guide.instructions.md#impl-untyped-create-timeout
 [impl-update-absence]: ../../instructions/implementation-guide.instructions.md#impl-update-absence
 [impl-update-changes]: ../../instructions/implementation-guide.instructions.md#impl-update-changes
 [impl-update-completion]: ../../instructions/implementation-guide.instructions.md#impl-update-completion

@@ -191,7 +191,7 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/implementation-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/instructions/resource-migration-compliance-contract.instructions.md'
-            ruleIds = @('IMPL-WF-002', 'IMPL-WF-002A', 'IMPL-WF-002D', 'IMPL-WF-002E')
+            ruleIds = @('IMPL-WF-002', 'IMPL-WF-002A', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-007', 'IMPL-WF-007A', 'IMPL-WF-007B')
         }
         foreach ($path in @(
             '.github/instructions/resource-migration-compliance-contract.instructions.md'
@@ -227,7 +227,7 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001A', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-007', 'IMPL-SCHEMA-006B', 'IMPL-SCHEMA-006C')
+            ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001A', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-007', 'IMPL-WF-007A', 'IMPL-WF-007B', 'IMPL-WF-007C', 'IMPL-SCHEMA-006B', 'IMPL-SCHEMA-006C')
         }
         [PSCustomObject]@{
             path = '.github/instructions/error-patterns.instructions.md'
@@ -265,7 +265,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-001E', 'IMPL-WF-002B', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-002F', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-WF-007', 'IMPL-SCHEMA-006', 'IMPL-SCHEMA-006A', 'IMPL-SCHEMA-006B', 'IMPL-SCHEMA-006C', 'IMPL-TEST-002', 'IMPL-TEST-003')
+                ruleIds = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001D', 'IMPL-WF-001E', 'IMPL-WF-002B', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-002F', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-005', 'IMPL-WF-006A', 'IMPL-WF-007', 'IMPL-WF-007A', 'IMPL-WF-007B', 'IMPL-WF-007C', 'IMPL-SCHEMA-006', 'IMPL-SCHEMA-006A', 'IMPL-SCHEMA-006B', 'IMPL-SCHEMA-006C', 'IMPL-TEST-002', 'IMPL-TEST-003')
             }
         }
         foreach ($path in @(

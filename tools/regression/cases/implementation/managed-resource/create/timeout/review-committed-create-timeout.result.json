@@ -7,11 +7,11 @@
   "pass": true,
   "overallScore": 100,
   "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
-  "findings": { "caught": ["negative-default", "detached-follow-up"], "missed": [], "falsePositives": [] },
-  "severityChecks": { "matched": 2, "total": 2 },
+  "findings": { "caught": ["negative-default", "detached-follow-up", "restart"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 3, "total": 3 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: two blocking Issues. Replace Item's -time.Minute with its previous 30-minute default to prevent immediate expiry. Group's settings timer starts from context.Background() and loses cancellation and the remaining user deadline. Use CreateOrUpdateThenPoll(ctx, id, settings) with the parent context. Keep the bounded readiness check and 90-minute Group default. Neither repair is committed. Not ready to merge."
+  "notes": "Synthetic expectation: three blocking Issues. Replace Item's -time.Minute with its previous 30-minute default to prevent immediate expiry. Group's settings timer starts from context.Background() and loses cancellation and the remaining user deadline. Use CreateOrUpdateThenPoll(ctx, id, settings) with the parent context. Keep the bounded readiness check and 90-minute Group default. Binding's second ForCreate grants another 45m instead of the remaining 35m. Use the original ctx through readiness; the explicit 2m Read is separate. None of the repairs are committed. Not ready to merge."
 }

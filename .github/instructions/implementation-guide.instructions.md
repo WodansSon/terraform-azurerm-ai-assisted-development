@@ -912,7 +912,7 @@ The standalone lookup needs no `resource.go`. Placing that new lookup in `servic
 
 ### Declaring a typed data source timeout
 
-Under [IMPL-WF-007], an ordinary new lookup declares its default on `Read` and passes the supplied `ctx` into the [lookup requests][impl-data-source-lookup]:
+Under [IMPL-WF-007C], an ordinary new lookup declares its default on `Read` and passes the supplied `ctx` into the [lookup requests][impl-data-source-lookup]:
 
 ```go
 func (d DataSource) Read() sdk.ResourceFunc {
@@ -1787,11 +1787,36 @@ func resourceServiceNameCreate(d *pluginsdk.ResourceData, meta any) error {
 }
 ```
 
+<a name="impl-untyped-create-timeout"></a>
+
+### Following the untyped Create deadline
+
+The [maintenance example][impl-untyped-resource] declares a 30-minute Create default and calls `timeouts.ForCreate(meta, d)` once under [IMPL-WF-007B]. The initial GET and the write use that context. If the callback delegates a readiness check, it passes `ctx` to the helper rather than calling `ForCreate` again.
+
+Suppose Create and Update both default to 30 minutes. Set distinct overrides to trace which timeout reaches each call:
+
+```hcl
+timeouts {
+  create = "45m"
+  update = "9m"
+  read   = "2m"
+}
+```
+
+| Path | Result |
+| --- | --- |
+| Ordinary `timeouts.ForCreate(meta, d)` | Create starts with 45 minutes. After 10 minutes, readiness has at most 35 minutes left. |
+| Existing `timeouts.ForCreateUpdate(meta, d)` with `d.IsNewResource()` true | The same 45-minute Create budget. The selector does not require combining lifecycle callbacks. |
+| `timeouts.ForUpdate(meta, d)` inside Create | Only 9 minutes, despite identical defaults. Restore `ForCreate` and defer cancellation. |
+| Explicit `return resourceServiceNameRead(d, meta)` after success | Read calls `timeouts.ForRead(meta, d)` and defers cancellation. Its 2 minutes belong to lifecycle Read, not the readiness GET. |
+
+In contrast, the [typed wrapper][impl-create-handoff] gives its automatic Read the remaining Create time, not the 2-minute Read override.
+
 <a name="impl-create-timeout"></a>
 
 ### Setting the typed Create timeout
 
-**Ordinary Create.** The [typed example][impl-typed-crud] sets `Timeout: 30 * time.Minute` under [IMPL-WF-007]. The wrapper passes a pointer to this duration. Leaving it out supplies a pointer to zero, so without a user override the callback receives an already expired context.
+**Ordinary Create.** The [typed example][impl-typed-crud] sets `Timeout: 30 * time.Minute` under [IMPL-WF-007A]. The wrapper passes a pointer to this duration. Leaving it out supplies a pointer to zero, so without a user override the callback receives an already expired context.
 
 **Service-specific default.** This resource already allows 90 minutes for provisioning. Its existing `r.create` callback takes `ctx` and `metadata`. Keep the default when moving the code, even if another resource uses 30 minutes:
 
@@ -1826,7 +1851,7 @@ With 40 seconds left in Create, the check has at most 40 seconds. With a two-hou
 
 ### Following the typed managed Read deadline
 
-**Declared default.** The [ordinary Read][impl-typed-crud] declares five minutes under [IMPL-WF-007]. If `Read()` delegates, inspect the returned `sdk.ResourceFunc`. For example, this existing resource has a verified exception in `TestResourcesSupportCustomTimeouts` for its registered Terraform type. Moving its callback does not change the permitted 15-minute default:
+**Declared default.** The [ordinary Read][impl-typed-crud] declares five minutes under [IMPL-WF-007A]. If `Read()` delegates, inspect the returned `sdk.ResourceFunc`. For example, this existing resource has a verified exception in `TestResourcesSupportCustomTimeouts` for its registered Terraform type. Moving its callback does not change the permitted 15-minute default:
 
 ```go
 func (r Resource) Read() sdk.ResourceFunc {
@@ -1874,7 +1899,7 @@ The settings request uses the original `ctx`, not the released child. Neither re
 
 ### Sharing the typed Update deadline
 
-**Registered default.** The [ordinary Update][impl-typed-crud] declares `Timeout: 30 * time.Minute` under [IMPL-WF-007]. For a replacement-only resource there is no Update callback or Update timeout. For a delegated Update, follow the returned function. This existing service keeps its one-hour default even though Create takes 30 minutes:
+**Registered default.** The [ordinary Update][impl-typed-crud] declares `Timeout: 30 * time.Minute` under [IMPL-WF-007A]. For a replacement-only resource there is no Update callback or Update timeout. For a delegated Update, follow the returned function. This existing service keeps its one-hour default even though Create takes 30 minutes:
 
 ```go
 func (r Resource) Update() sdk.ResourceFunc {
@@ -1916,7 +1941,7 @@ With 45 seconds left, the check has at most 45 seconds. The writes and [automati
 
 ### Sharing the typed Delete deadline
 
-**Registered default.** The [ordinary Delete][impl-typed-crud] declares `30 * time.Minute` under [IMPL-WF-007]. Even an intentional state-only release needs a positive default. For a delegated Delete, check the returned function. This existing resource keeps its verified 24-hour default when the callback moves into a shared factory:
+**Registered default.** The [ordinary Delete][impl-typed-crud] declares `30 * time.Minute` under [IMPL-WF-007A]. Even an intentional state-only release needs a positive default. For a delegated Delete, check the returned function. This existing resource keeps its verified 24-hour default when the callback moves into a shared factory:
 
 ```go
 func (r Resource) Delete() sdk.ResourceFunc {
@@ -3643,6 +3668,9 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-WF-005]: ./implementation-compliance-contract.instructions.md#impl-wf-005
 [IMPL-WF-006A]: ./implementation-compliance-contract.instructions.md#impl-wf-006a
 [IMPL-WF-007]: ./implementation-compliance-contract.instructions.md#impl-wf-007
+[IMPL-WF-007A]: ./implementation-compliance-contract.instructions.md#impl-wf-007a
+[IMPL-WF-007B]: ./implementation-compliance-contract.instructions.md#impl-wf-007b
+[IMPL-WF-007C]: ./implementation-compliance-contract.instructions.md#impl-wf-007c
 [IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 
 [azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans

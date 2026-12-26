@@ -14,7 +14,7 @@
   "description": "The committed continuation helper for a typed data source now replaces ctx with context.WithDeadline(context.Background(), deadline) before waiting and retrying page two. The deadline comes from ctx. Previously the wait and request used ctx directly. Cancelling the caller during backoff now allows the next request. The registered 25-minute default and SDK dispatch are unchanged. A bounded prerequisite uses a child of ctx and releases it before listing. The working tree repairs the helper. Lint is unavailable.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/helpers/continuation.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-010"],
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-007C", "IMPL-WF-010"],
   "mustCatch": [
     { "key": "detached", "severity": "high", "description": "Block the introduced cancellation bypass. Use the supplied context through the retry wait and second page." }
   ],

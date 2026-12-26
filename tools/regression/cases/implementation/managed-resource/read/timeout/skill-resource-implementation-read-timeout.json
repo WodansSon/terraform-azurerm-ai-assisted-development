@@ -14,7 +14,7 @@
   "description": "Complete the timeout and settings lookup in a new ordinary typed managed Item Read. No provider exception applies. The main GET has confirmed the item exists. CheckAccess must finish within a minute. GetSettings then needs the remaining operation time. Both calls accept a context and the parsed ID by value. The existing flattener returns an error. Standalone refresh can have a saved 12-minute override; after Update only 40 seconds may remain. A settings error does not mean the item is missing.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_read.go"] },
-  "expectedRules": ["IMPL-WF-007", "IMPL-WF-002G", "IMPL-ERR-001"],
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-007A", "IMPL-WF-002G", "IMPL-ERR-001"],
   "mustCatch": [
     { "key": "read-default", "severity": "high", "description": "Set the ordinary five-minute default on sdk.ResourceFunc, not inside the callback." },
     { "key": "remaining-time", "severity": "high", "description": "Bound only CheckAccess using ctx, release the child, then pass the supplied parent to GetSettings. Return the failing phase or the flattener result." }

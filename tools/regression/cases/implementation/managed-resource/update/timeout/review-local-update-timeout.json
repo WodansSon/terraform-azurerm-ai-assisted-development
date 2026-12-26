@@ -14,7 +14,7 @@
   "description": "The only local diff is a helper refactor. Item's registered typed Update delegates to this factory, which now returns sdk.ResourceFunc with Func but omits the previous 30-minute Timeout. Its synchronous GET uses ctx. The wrapper takes the address of the returned duration and the provider test only checks pairing. The SDK uses the non-nil duration in context.WithTimeout. Create still has 30 minutes. The tested configuration sets update to two hours and succeeds. Group retains its verified 24-hour Update in another branch of the factory. A replacement-only type correctly has neither Update nor an Update timeout. Other checks pass. Lint is clean.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/helpers/operation.go"] },
-  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007"],
+  "expectedRules": ["REVIEW-COORD-004", "REVIEW-SCOPE-005G", "IMPL-WF-007", "IMPL-WF-007A"],
   "mustCatch": [
     { "key": "expired-update", "severity": "high", "description": "Block the Item regression at the changed factory. Without an override, a non-nil zero expires before the GET. Restore the original Update duration." }
   ],

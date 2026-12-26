@@ -14,7 +14,7 @@
   "description": "Complete timeout wiring for a new ordinary typed Item Update. The decoded plan requires a capacity check with a two-minute limit, then client.ResizeThenPoll and client.UpdateSettingsThenPoll in order. Users can set update to 45 seconds or two hours and read to 12 minutes. Also move an existing Group Update factory with a one-hour default without changing behavior. Both resources support Update. All other wiring and payloads are complete.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go", "internal/services/example/helpers/group_update.go"] },
-  "expectedRules": ["IMPL-WF-007", "IMPL-PATCH-002"],
+  "expectedRules": ["IMPL-WF-007", "IMPL-WF-007A", "IMPL-PATCH-002"],
   "mustCatch": [
     { "key": "effective-defaults", "severity": "high", "description": "Set 30 minutes on the returned Item ResourceFunc and retain the delegated one-hour Group default." },
     { "key": "bounded-prerequisite", "severity": "high", "description": "Derive and release the two-minute child of ctx for the check alone. The earlier parent deadline wins. Propagate errors before dependent work." },
