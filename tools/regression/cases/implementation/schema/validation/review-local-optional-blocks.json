@@ -1,0 +1,28 @@
+{
+  "id": "review-local-optional-blocks",
+  "title": "Check local optional blocks without mistaking SDK deferral for missing validation",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A local schema change permits conflicting choices and skips later blocks.",
+    "whyItMattered": "Correct nested validation can also defer when a sibling is unknown.",
+    "genericCondition": "Distinguish accepted invalid inputs from a deferred native check."
+  },
+  "sanitized": true,
+  "description": "Review the supplied schema and plan checks as local changes.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/optional-blocks.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-010", "IMPL-SCHEMA-013", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "exclusive", "severity": "high", "description": "AtLeastOneOf permits both zero values in limit. Use the same ExactlyOneOf group on both children." },
+    { "key": "each-rule", "severity": "high", "description": "Checking only the first rule accepts an empty rule.1. Check every known element in raw configuration, continuing past unknown entries." }
+  ],
+  "mustNotFlag": [
+    { "key": "presence", "description": "Do not reject omission, a single zero, false or both independent switches. Do not suggest .0 paths through repeated lists or MinItems as a content check." },
+    { "key": "deferral", "description": "Do not flag monitoring or request redundant custom validation when the native check rejects empty logs once metrics is known." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["limit", "AtLeastOneOf", "ExactlyOneOf", "rule.1", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
+}

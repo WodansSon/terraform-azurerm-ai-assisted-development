@@ -1,0 +1,33 @@
+{
+  "id": "review-local-sku-shape",
+  "title": "Check local SKU choices without regrouping shipped paths",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Separate resources expose fixed, scalar, grouped and shipped SKU settings.",
+    "whyItMattered": "SDK members and field prefixes do not count independent choices.",
+    "genericCondition": "Match the proposed input paths to the request and the prior schema."
+  },
+  "sanitized": true,
+  "description": "Review the supplied SKU proposals as local changes.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/sku-shape.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/plan/r_schema.go", "internal/services/example/resources/wrapped/r_schema.go", "internal/services/example/resources/pool/r_schema.go", "internal/services/example/resources/fixed/r_schema.go", "internal/services/example/resources/moved/r_schema.go", "internal/services/example/resources/scalar/r_schema.go", "internal/services/example/resources/grouped/r_schema.go", "internal/services/example/resources/extended/r_schema.go", "internal/services/example/resources/unknown/r_schema.go"] },
+  "expectedRules": ["IMPL-EVID-002", "IMPL-SCHEMA-011", "IMPL-SCHEMA-015", "IMPL-SCHEMA-019", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "plan", "severity": "medium", "description": "Use a top-level sku argument instead of new sku_name. Keep sku_family computed." },
+    { "key": "wrapped", "severity": "medium", "description": "Replace the single-name block with a sku argument and construct the object in the mapping." },
+    { "key": "pool", "severity": "medium", "description": "Use one singleton sku block with name and optional capacity, preserving the default and bounds." },
+    { "key": "fixed", "severity": "medium", "description": "Remove the configurable SKU and send Standard for both required request members." },
+    { "key": "moved", "severity": "high", "description": "Restore the shipped sku_name argument to avoid breaking configurations." }
+  ],
+  "mustNotFlag": [
+    { "key": "compliant", "description": "Accept scalar and grouped as submitted. Do not count derived or computed values as inputs." },
+    { "key": "exception", "description": "Keep the documented extended compatibility exception without applying it to pool." },
+    { "key": "outputs", "description": "Do not invent configuration for unknown or count SDK fields." },
+    { "key": "duplicate", "description": "Do not report wrapped twice under singleton and SKU rules." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-015", "sku_name", "sku_family", "sku argument", "singleton sku block", "capacity", "Standard", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
+}

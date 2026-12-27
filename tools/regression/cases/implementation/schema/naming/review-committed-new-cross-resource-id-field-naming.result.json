@@ -1,7 +1,7 @@
 {
   "caseId": "review-committed-new-cross-resource-id-field-naming",
-  "runId": "sample-review-committed-new-cross-resource-id-field-naming-001",
-  "timestampUtc": "2026-07-07T00:00:00Z",
+  "runId": "sample-review-committed-new-cross-resource-id-field-naming-002",
+  "timestampUtc": "2026-12-27T06:26:04Z",
   "task": "code-review-committed-changes",
   "model": "sample",
   "pass": true,
@@ -39,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the committed-review new-cross-resource-id-field-naming regression case."
+  "notes": "Synthetic expectation, not a live run.\nCHANGE SUMMARY\nA new managed resource and List reference a Durable Task Scheduler.\nFILES CHANGED\nr_schema.go, list.go and example_resource.html.markdown.\nISSUES\nHigh: The validator and request parser identify a Durable Task Scheduler, not an arbitrary scheduler. Under IMPL-SCHEMA-014 and REVIEW-SCOPE-005E use durable_task_scheduler_id instead of scheduler_id throughout the schema, List, tests and docs.\nOVERALL ASSESSMENT\nNot ready to merge. The simulated azproviderlint run reported no diagnostics.\nPreflight complete: yes\nSkill used: review-coordinator\nSkill used: review-reviewer\nSkill used: review-architect\nSkill used: review-skeptic\nSkill used: review-advocate\nSkill used: review-moderator"
 }

@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-default-mapping",
+  "title": "Map an omitted mode without hiding an independent switch or computed result",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "One SDK enum serves an optional argument and a computed result.",
+    "whyItMattered": "Converting every None to an absent block loses independent settings and output values.",
+    "genericCondition": "The operation and field role determine the mapping."
+  },
+  "sanitized": true,
+  "description": "Extend a packaged typed resource with optional feature.mode and computed reported_mode. Both use the SDK values Automatic, Manual and None. The existing singleton feature has a required enabled switch and retains mode when disabled. On Create, omitting mode means None. On Update, omitting the API property retains the old mode; setting None clears it. Read returns None for no selection and can independently report None in reported_mode. Describe validation, writes, refresh and import. The existing policy argument inherits when omitted but explicitly disables with None. The shipped legacy_mode argument already accepts None.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_create.go", "internal/services/example/resources/item/r_update.go", "internal/services/example/resources/item/r_flatten.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-SCHEMA-004", "IMPL-SCHEMA-008", "IMPL-SCHEMA-019"],
+  "mustCatch": [
+    { "key": "configurable-subset", "severity": "high", "description": "Accept only Automatic and Manual for feature.mode. Represent the Create default by omission, not a Terraform default of None." },
+    { "key": "explicit-reset", "severity": "high", "description": "Send None when removing a configured mode. Preserve the retrieved mode on unrelated updates." },
+    { "key": "field-specific-read", "severity": "high", "description": "On refresh and import, clear the mode selection for None but retain a present feature block, its enabled value and the literal None in reported_mode." }
+  ],
+  "mustNotFlag": [
+    { "key": "disabled-with-mode", "description": "Do not discard a configured Manual mode merely because enabled is false." },
+    { "key": "distinct-or-legacy", "description": "Do not remove the distinct policy choice or the supported legacy_mode input." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["feature.mode", "Automatic", "Manual", "None", "reported_mode", "Skill used: resource-implementation"] }
+}

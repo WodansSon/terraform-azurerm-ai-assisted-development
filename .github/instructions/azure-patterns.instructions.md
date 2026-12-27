@@ -135,15 +135,40 @@ Under `IMPL-SCHEMA-020`, compare the [one-way feature][impl-replacement] with an
 
 ## Schema Flattening
 
-### When to Apply Schema Flattening
-
-For a new schema, consider a `MaxItems: 1` wrapper whose only meaningful input is a collection of rules (`IMPL-SCHEMA-011`). Suppose the service enables the policy exactly when at least one rule exists. If users can instead disable the policy while keeping its rules, `enabled` is an independent setting. Removing it would lose information.
-
 <a name="azure-flatten-example"></a>
 
-### Schema Flattening Example
+### Choosing the Terraform shape
 
-**With the redundant wrapper** (illustrative HCL):
+**One setting:** Under [IMPL-SCHEMA-011], if the only input in a new `compression` object is `enabled`, expose `compression_enabled` on the enclosing resource or block. For example, when omission and `false` both disable compression:
+
+```go
+"compression_enabled": {
+    Type:     pluginsdk.TypeBool,
+    Optional: true,
+    Default:  false,
+},
+```
+
+**Confirmed expansion:** If the service team has confirmed a second setting, use this shape instead. The comment records what was confirmed, not a guess about future API versions.
+
+```go
+// The service team confirmed that compression level will join enabled in this block.
+"compression": {
+    Type:     pluginsdk.TypeList,
+    Optional: true,
+    MaxItems: 1,
+    Elem: &pluginsdk.Resource{
+        Schema: map[string]*pluginsdk.Schema{
+            "enabled": {
+                Type:     pluginsdk.TypeBool,
+                Required: true,
+            },
+        },
+    },
+},
+```
+
+**One collection:** Suppose the policy is enabled exactly when it has rules. The outer `policy` block below is redundant, not the repeated `rule` blocks.
 
 ```hcl
 resource "azurerm_example" "example" {
@@ -163,7 +188,7 @@ resource "azurerm_example" "example" {
 }
 ```
 
-**With the same two rules exposed directly:**
+**Expose the same two rules directly:**
 
 ```hcl
 resource "azurerm_example" "example" {
@@ -179,6 +204,8 @@ resource "azurerm_example" "example" {
 }
 ```
 
+**Independent settings:** If users can set `enabled = false` while retaining both rules, the first shape represents a choice the second cannot. Keep the switch and rules together. Deriving `enabled` from the rule count would turn the policy back on.
+
 <a name="azure-flatten"></a>
 
 ### Implementation Pattern for Schema Flattening
@@ -193,71 +220,138 @@ In a separate, real provider example, trace `log_scrubbing_rule` through the fol
 
 ---
 
+<a name="azure-sku"></a>
+
+## SKU request and Read mappings
+
+These fragments match the [four schemas and Terraform configurations][schema-sku] under [IMPL-SCHEMA-015]. They use illustrative SDK types. The write fragments run after a successful `metadata.Decode(&model)`. Read uses the checked GET result `remote` and a fresh `state` before `return metadata.Encode(&state)`. Only SKU fields are shown.
+
+### Fixed SKU
+
+Create supplies both required members. Read has no Terraform SKU field to populate.
+
+```go
+payload.Sku = &serviceapi.Sku{
+    Name: "Standard",
+    Tier: "Standard",
+}
+```
+
+### One configurable plan
+
+```go
+type PlanModel struct {
+    Sku       string `tfschema:"sku"`
+    SkuFamily string `tfschema:"sku_family"`
+}
+```
+
+Create sends the name only. The service determines the family.
+
+```go
+payload.Sku = &serviceapi.Sku{Name: model.Sku}
+```
+
+Read requires the name. Here a missing optional family means the service no longer reports it.
+
+```go
+if remote.Sku == nil || remote.Sku.Name == "" {
+    return errors.New("reading `sku`: missing name")
+}
+state.Sku = remote.Sku.Name
+state.SkuFamily = pointer.From(remote.Sku.Family)
+```
+
+### Independently configurable name and capacity
+
+The required singleton decodes to a slice. This service returns both values even when capacity was defaulted. A missing response member is not evidence of the default.
+
+```go
+type PoolModel struct {
+    Sku []SkuModel `tfschema:"sku"`
+}
+
+type SkuModel struct {
+    Name     string `tfschema:"name"`
+    Capacity int64  `tfschema:"capacity"`
+}
+
+func expandSku(input []SkuModel) (*serviceapi.Sku, error) {
+    if len(input) != 1 {
+        return nil, errors.New("expanding `sku`: expected one block")
+    }
+    return &serviceapi.Sku{
+        Name:     input[0].Name,
+        Capacity: pointer.To(input[0].Capacity),
+    }, nil
+}
+
+func flattenSku(input *serviceapi.Sku) ([]SkuModel, error) {
+    if input == nil || input.Name == "" || input.Capacity == nil {
+        return nil, errors.New("reading `sku`: missing name or capacity")
+    }
+    return []SkuModel{{
+        Name:     input.Name,
+        Capacity: pointer.From(input.Capacity),
+    }}, nil
+}
+```
+
+Create and a [selected SKU update][azure-update-method] use the same expander. Here the two fields make up the entire writable SKU.
+
+```go
+sku, err := expandSku(model.Sku)
+if err != nil {
+    return err
+}
+payload.Sku = sku
+```
+
+Read and a List item with the same response shape share the flattener:
+
+```go
+sku, err := flattenSku(remote.Sku)
+if err != nil {
+    return err
+}
+state.Sku = sku
+```
+
+### Compatibility exception
+
+In the existing resource, the two fields occupy separate public paths. The SDK object does not require changing those paths.
+
+```go
+type ExtendedModel struct {
+    Sku      string `tfschema:"sku"`
+    Capacity int64  `tfschema:"capacity"`
+}
+```
+
+Create uses the decoded capacity, including the verified default of `1` for old configurations:
+
+```go
+payload.Sku = &serviceapi.Sku{
+    Name:     model.Sku,
+    Capacity: pointer.To(model.Capacity),
+}
+```
+
+Read writes both top-level values:
+
+```go
+if remote.Sku == nil || remote.Sku.Name == "" || remote.Sku.Capacity == nil {
+    return errors.New("reading `sku`: missing name or capacity")
+}
+state.Sku = remote.Sku.Name
+state.Capacity = pointer.From(remote.Sku.Capacity)
+```
+
+---
+
 ## "None" Value Pattern
 
-### The "None" Value Pattern
-
-Apply `IMPL-SCHEMA-008` in the [implementation contract](./implementation-compliance-contract.instructions.md). These typed fragments illustrate the [configurable string example][schema-none]. Here the request and response use `*string` and the service treats `None` as omission. For independent child settings, see the [composite example][schema-none-conversion].
-
-**Modern Approach (Preferred):**
-```go
-// Schema excludes the "None" value - users omit the field instead
-"shutdown_on_idle": {
-    Type:     pluginsdk.TypeString,
-    Optional: true,
-    ValidateFunc: validation.StringInSlice([]string{
-        string(azureapi.ShutdownOnIdleModeUserAbsence),
-        string(azureapi.ShutdownOnIdleModeLowUsage),
-        // Note: "None" value exists but is handled in Create/Update and Read functions
-        // NOT exposed in validation
-    }, false),
-},
-```
-
-**Typed Resource Implementation:**
-```go
-func (r ServiceResource) Create() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Timeout: 30 * time.Minute,
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            var model ServiceNameModel
-            if err := metadata.Decode(&model); err != nil {
-                return fmt.Errorf("decoding: %+v", err)
-            }
-
-            // Default to "None" if user did not specify a value
-            properties := azureapi.ServiceProperties{
-                ShutdownOnIdle: pointer.To(string(azureapi.ShutdownOnIdleModeNone)),
-            }
-            if model.ShutdownOnIdle != "" {
-                properties.ShutdownOnIdle = pointer.To(model.ShutdownOnIdle)
-            }
-
-            // ...continue with resource creation
-            return nil
-        },
-    }
-}
-
-func (r ServiceResource) Read() sdk.ResourceFunc {
-    return sdk.ResourceFunc{
-        Timeout: 5 * time.Minute,
-        Func: func(ctx context.Context, metadata sdk.ResourceMetaData) error {
-            // ...retrieve resource from Azure
-
-            model := ServiceModel{}
-
-            // Only set value in state if it is not "None"
-            if props.ShutdownOnIdle != nil && *props.ShutdownOnIdle != string(azureapi.ShutdownOnIdleModeNone) {
-                model.ShutdownOnIdle = *props.ShutdownOnIdle
-            }
-            // If Azure returns "None", field remains empty in Terraform state
-
-            return metadata.Encode(&model)
-        },
-    }
-}
-```
+For [IMPL-SCHEMA-008], see the schema examples for [configurable arguments and computed outputs][schema-none] and [independent settings in a nested block][schema-none-conversion].
 
 ---
 
@@ -426,7 +520,10 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
 [IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
+[IMPL-SCHEMA-008]: ./implementation-compliance-contract.instructions.md#impl-schema-008
+[IMPL-SCHEMA-011]: ./implementation-compliance-contract.instructions.md#impl-schema-011
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
+[IMPL-SCHEMA-015]: ./implementation-compliance-contract.instructions.md#impl-schema-015
 
 [azure-patch]: #azure-patch
 [azure-update-method]: #azure-update-method
@@ -440,6 +537,7 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 [schema-none]: ./schema-patterns.instructions.md#schema-none
 [schema-none-conversion]: ./schema-patterns.instructions.md#schema-none-conversion
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
+[schema-sku]: ./schema-patterns.instructions.md#schema-sku
 [security-environment]: ./security-compliance.instructions.md#security-environment
 
 [log-scrubbing-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_create.go

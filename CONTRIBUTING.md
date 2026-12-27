@@ -161,4 +161,4 @@ Be respectful, constructive, and helpful. We're all here to improve Terraform de
 
 [changelog-validation]: .github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
 [changelog-workflow]: #changelog-workflow
-[checklist-validation]: docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation
+[checklist-validation]: docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation

@@ -636,7 +636,7 @@ This tool is designed to assist developers working with the [official Terraform 
 
 [changelog-workflow]: CONTRIBUTING.md#changelog-workflow
 [how-review-coverage-works]: docs/CODE_REVIEW_RULES.md#how-review-coverage-works
-[model-baseline]: docs/AI_REGRESSION_HARNESS.md#model-baseline
+[model-baseline]: docs/maintainers/AI_REGRESSION_HARNESS.md#model-baseline
 [review-response]: docs/CODE_REVIEW_RULES.md#review-response
 [troubleshoot-lint]: docs/TROUBLESHOOTING.md#troubleshoot-lint
 [troubleshoot-parameters]: docs/TROUBLESHOOTING.md#troubleshoot-parameters

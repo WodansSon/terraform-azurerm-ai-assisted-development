@@ -1,0 +1,17 @@
+{
+  "caseId": "review-local-collection-bounds",
+  "runId": "sample-local-collection-bounds-001",
+  "timestampUtc": "2026-12-27T04:25:36Z",
+  "task": "code-review-local-changes",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["required-empty", "optional-pair", "computed-output"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 3, "total": 3 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": { "azproviderlint": "not-run" },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation, not a live run. ISSUES: Required names accepts [] without MinItems: 1. Optional pair admits three values instead of two; use MaxItems: 2. The SDK rejects MaxItems on computed-only reported_names. OVERALL ASSESSMENT: Not ready to merge.\nPreflight complete: yes\nSkill used: review-coordinator\nSkill used: review-reviewer\nSkill used: review-architect\nSkill used: review-skeptic\nSkill used: review-advocate\nSkill used: review-moderator"
+}

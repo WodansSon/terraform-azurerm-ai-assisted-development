@@ -1,6 +1,6 @@
 # AI Customization Migration Inventory
 
-This document is the actionable follow-up to `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md`.
+This document is the actionable follow-up to `docs/maintainers/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md`.
 
 **Purpose:**
 
@@ -68,7 +68,7 @@ Skill conclusion:
 
 **Status: passed on 2026-12-14.** At toolkit checkpoint `794ae16`, the authoring trial moved `azurerm_private_dns_resolver_dns_forwarding_ruleset` from the [flat provider baseline][flat-provider-baseline] in response to the resource name and a request to move it. The saved patch also moved the same-name data source and their shared test fixtures. Both packages compiled, all five acceptance scenarios were discoverable, and offline checks confirmed one registration per surface and preserved name, endpoint and import ID validation.
 
-**Goal:** A contributor can ask, “Move this existing resource to the new package layout,” and the [implementation skill](../.github/skills/resource-implementation/SKILL.md) makes the change in the provider checkout. Apply `IMPL-WF-001A` and `IMPL-WF-001B` from the [implementation contract](../.github/instructions/implementation-compliance-contract.instructions.md): preserve the resource's SDK model unless conversion is explicitly requested. Routine field maintenance is not permission to move a resource.
+**Goal:** A contributor can ask, “Move this existing resource to the new package layout,” and the [implementation skill](../../.github/skills/resource-implementation/SKILL.md) makes the change in the provider checkout. Apply `IMPL-WF-001A` and `IMPL-WF-001B` from the [implementation contract](../../.github/instructions/implementation-compliance-contract.instructions.md): preserve the resource's SDK model unless conversion is explicitly requested. Routine field maintenance is not permission to move a resource.
 
 **Independent review trials:** A1 accepted the unaltered move with no issues or observations. B1 reviewed a copy missing the outbound endpoint ID validator and reported that loss of plan-time validation as its only blocking issue. Neither review objected to the package layout. The local lint driver was unavailable and live Azure tests were not run. The companion guide audit resumed after batch 22 at 56 of 119 corrections closed; the trial itself closed no additional rows.
 
@@ -127,6 +127,6 @@ These are the lowest-risk runtime modernization targets after the current archit
 
 These should wait until at least one runtime extraction has been completed without regressions.
 
-[migration-package-move]: ../.github/instructions/migration-guide.instructions.md#migration-package-move
+[migration-package-move]: ../../.github/instructions/migration-guide.instructions.md#migration-package-move
 
 [flat-provider-baseline]: https://github.com/hashicorp/terraform-provider-azurerm/commit/2d17425cbcff095afc6e9151b1f69e751c78cb8e

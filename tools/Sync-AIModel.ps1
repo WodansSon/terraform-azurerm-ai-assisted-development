@@ -20,7 +20,7 @@ $required = @('README.md', 'installer/README.md', 'docs/TROUBLESHOOTING.md', '.g
 $changes = @{}
 $files = git -C $root -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.md' '*.yml' '*.yaml' '*.ps1' '*.psm1' '*.sh' '*.json' `
     ':(exclude)CHANGELOG*.md' ':(exclude).changelog/**' ':(exclude)tools/regression/cases/**' `
-    ':(exclude)tools/regression/results/**' ':(exclude)tools/config/ai-model.json' ':(exclude)docs/AI_REGRESSION_HARNESS.md'
+    ':(exclude)tools/regression/results/**' ':(exclude)tools/config/ai-model.json' ':(exclude)docs/maintainers/AI_REGRESSION_HARNESS.md'
 if ($LASTEXITCODE) { throw 'Cannot list toolkit sources for preferred model validation' }
 
 foreach ($path in $files) {

@@ -60,7 +60,7 @@ For `/aztf-migrate`, start with `-Task resource-migration`. Refine the scaffold 
 | `FAIL` | Check the missed expectations and false positives in the result. A high overall score alone does not guarantee a pass. |
 | `SKIP` | The case is not adjudicated or has no result. The suite reports the reason. |
 
-The default [weights and thresholds](shared/config/score-weights.json) require at least 85 overall, 90% must-catch recall and no false positives. `-Score` shows the individual dimensions. See the [scoring model](../../docs/AI_REGRESSION_HARNESS.md) for details.
+The default [weights and thresholds](shared/config/score-weights.json) require at least 85 overall, 90% must-catch recall and no false positives. `-Score` shows the individual dimensions. See the [scoring model](../../docs/maintainers/AI_REGRESSION_HARNESS.md) for details.
 
 Direct coverage counts cases by task. Routed coverage looks for evidence such as verification markers in case definitions. It does not establish that a model invoked a skill. Coverage describes the loaded corpus; task and status filters limit the scored cases.
 
@@ -168,4 +168,4 @@ Use one action per invocation. `Get-Help` lists parameter combinations and examp
 | `results/latest/` | Current reports consumed by CI |
 | `runs/<execution-id>/` | Captured inputs, metadata and output for a separate evaluation |
 
-[regression-provider-lint]: ../../docs/AI_REGRESSION_HARNESS.md#regression-provider-lint
+[regression-provider-lint]: ../../docs/maintainers/AI_REGRESSION_HARNESS.md#regression-provider-lint

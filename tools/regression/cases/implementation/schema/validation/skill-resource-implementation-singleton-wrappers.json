@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-singleton-wrappers",
+  "title": "Choose Terraform inputs independently of Azure wrapper objects",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A typed resource adds switches and rule collections.",
+    "whyItMattered": "A service object can have a single input or an independently configurable switch and rules.",
+    "genericCondition": "Distinguish new redundant wrappers, confirmed expansion and shipped paths."
+  },
+  "sanitized": true,
+  "description": "Correct the proposed schema using the verified input requirements.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/singleton-wrappers.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-011", "IMPL-SCHEMA-015", "IMPL-CODE-001"],
+  "mustCatch": [
+    { "key": "compression", "severity": "medium", "description": "Expose storage.compression_enabled directly within storage. Keep the Azure object in the mapping, not the public schema." },
+    { "key": "delivery", "severity": "medium", "description": "Retain delivery and add an inline schema comment naming the service-confirmed schedule." },
+    { "key": "inspection", "severity": "high", "description": "Keep inspection.enabled independent of the repeated rule children so false preserves both rules." }
+  ],
+  "mustNotFlag": [
+    { "key": "confirmed", "description": "Do not flatten delivery or retention, invent new fields, or require a date." },
+    { "key": "preserved", "description": "Do not rewrite logging.0.enabled, wrap filter_rule, lose its order or limit, or restrict it to one entry." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["storage.compression_enabled", "delivery", "schedule", "inspection.enabled", "filter_rule", "logging.0.enabled", "Skill used: resource-implementation"] }
+}

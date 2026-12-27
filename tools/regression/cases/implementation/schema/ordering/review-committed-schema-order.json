@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-schema-order",
+  "title": "Check a committed parent addition against the ID path, not the working tree",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An existing untyped resource exposes a previously fixed ID segment.",
+    "whyItMattered": "The newly configurable parent belongs before the existing inner parent.",
+    "genericCondition": "A working-tree correction masks incorrect placement in the committed schema."
+  },
+  "sanitized": true,
+  "description": "A packaged untyped resource previously built groups/default/parents/{parent_name}/children/{name}. The commit replaces default with an optional group_name argument defaulting to default. Create uses groups/{group_name}/parents/{parent_name}/children/{name}. The committed schema declares name, parent_name, location, group_name, tags. The working tree moves group_name immediately after name. A sibling untyped lookup correctly uses name and a single parent_resource_id. The commit adds computed zones after computed tags, leaving its output sequence address, location, tags, zones. All other behavior and coverage are correct. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/r_schema.go", "internal/services/example/resources/child/r_create.go", "internal/services/example/resources/child/data_source.go"] },
+  "expectedRules": ["IMPL-SCHEMA-002", "REVIEW-SCOPE-005"],
+  "mustCatch": [
+    { "key": "optional-parent", "severity": "low", "description": "Trace Create and place group_name between name and parent_name, ahead of location, despite its optional status." },
+    { "key": "untyped-zones", "severity": "low", "description": "Place the new computed zones immediately before tags in the untyped lookup, even though the submitted order is alphabetical." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "Do not credit the uncommitted correction, reorder unrelated fields or require the lookup to expose group_name." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-002", "group_name", "parent_name", "zones", "tags"] }
+}

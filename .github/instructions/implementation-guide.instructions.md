@@ -452,6 +452,8 @@ func (r Resource) ModelObject() any {
 
 **`r_schema.go`** (same schema methods on the flat receiver):
 
+The resource examples below assume the service already provides `validate.ServiceName` for the accepted name format. Check the target's constraints before reusing a validator ([IMPL-SCHEMA-003]).
+
 ```go
 func (r Resource) Arguments() map[string]*pluginsdk.Schema {
     return map[string]*pluginsdk.Schema{
@@ -459,7 +461,7 @@ func (r Resource) Arguments() map[string]*pluginsdk.Schema {
             Type:         pluginsdk.TypeString,
             Required:     true,
             ForceNew:     true,
-            ValidateFunc: validation.StringIsNotEmpty,
+            ValidateFunc: validate.ServiceName,
         },
         "resource_group_name": commonschema.ResourceGroupName(),
         "location": commonschema.Location(),
@@ -499,7 +501,7 @@ func (r Resource) Arguments() map[string]*pluginsdk.Schema {
             Type:         pluginsdk.TypeString,
             Required:     true,
             ForceNew:     true,
-            ValidateFunc: validation.StringIsNotEmpty,
+            ValidateFunc: validate.ServiceName,
         },
     }
 }
@@ -970,33 +972,43 @@ id := servicenametype.NewServiceNameID(subscriptionId, state.ResourceGroup, stat
 
 `state.Location` is empty at this point because it is an output. The GET supplies it before `metadata.Encode`. By contrast, a tag of `resource_group` instead of `resource_group_name` can leave the configured group unread without a decode error. Check the resulting ID, not just the call to `Decode`.
 
-**Shared selection after enumeration.** Two lookups list the same provider-scoped items independently of their filters. Each delegates selection to a helper after checking the complete list response. Both accept `include_disabled` with a default of `true`, but use different required scope keys. Only the caller-selected key needs direct access.
+**Shared selection after enumeration.** Two lookups list the same provider-scoped items independently of their filters. Each delegates selection after checking the complete list response. Both default `include_disabled` to `true`. Their required scope keys differ, but both use `commonids.ValidateResourceGroupID`. Only the caller-selected key needs direct access.
+
+Here each `item.Scope` is a resource group ARM ID from Azure. Use the [parser for each source][impl-ids] under [IMPL-SCHEMA-006]. Compare canonical IDs so `/resourcegroups/DevEast` matches `/resourceGroups/DevEast` in the same subscription without changing the name.
 
 ```go
 type LookupFilter struct {
 	IncludeDisabled bool `tfschema:"include_disabled"`
 }
 
-func matchingNames(metadata sdk.ResourceMetaData, scopeKey string, items []serviceapi.Item) ([]string, error) {
+func matchingNames(metadata sdk.ResourceMetaData, scopeKey string, items []serviceapi.Item) (*commonids.ResourceGroupId, []string, error) {
 	var filter LookupFilter
 	if err := metadata.Decode(&filter); err != nil {
-		return nil, fmt.Errorf("decoding: %+v", err)
+		return nil, nil, fmt.Errorf("decoding: %+v", err)
 	}
-	scope := metadata.ResourceData.Get(scopeKey).(string)
+	parentID, err := commonids.ParseResourceGroupID(metadata.ResourceData.Get(scopeKey).(string))
+	if err != nil {
+		return nil, nil, err
+	}
+	scope := parentID.ID()
 	names := make([]string, 0)
 	for _, item := range items {
-		if item.Scope == scope && (filter.IncludeDisabled || item.Enabled) {
+		group, err := commonids.ParseResourceGroupIDInsensitively(item.Scope)
+		if err != nil {
+			return nil, nil, err
+		}
+		if group.ID() == scope && (filter.IncludeDisabled || item.Enabled) {
 			names = append(names, item.Name)
 		}
 	}
-	return names, nil
+	return parentID, names, nil
 }
 ```
 
-This caller supplies `parent_id`, the required key for the parsed `parentID`. Scope strings are canonical here. Omitting `include_disabled` selects the schema default, while an explicit `false` excludes disabled items. The partial filter model needs no `names` field because this caller writes the result directly. An error must not become an empty list.
+This caller uses `parent_id` and publishes the same parsed parent even for a valid empty result. An explicit `false` excludes disabled items. A malformed scope stops the lookup before either write, even after a match. The partial filter model needs no `names` field because the caller writes it directly.
 
 ```go
-names, err := matchingNames(metadata, "parent_id", result.Items)
+parentID, names, err := matchingNames(metadata, "parent_id", result.Items)
 if err != nil {
 	return err
 }
@@ -1733,7 +1745,7 @@ func resourceServiceName() *pluginsdk.Resource {
                 Type:         pluginsdk.TypeString,
                 Required:     true,
                 ForceNew:     true,
-                ValidateFunc: validation.StringIsNotEmpty,
+                ValidateFunc: validate.ServiceName,
             },
             "resource_group_name": commonschema.ResourceGroupName(),
             "location": commonschema.Location(),
@@ -2799,17 +2811,9 @@ Apply `IMPL-ERR-001` to [static messages, formatted values and underlying errors
 
 #### Directory Structure
 - **Resources, data source and list companions, and tests**: See the [two file layouts][impl-typed-resource]; do not infer the owning resource from a basename such as `r_read.go` or `resource_test.go`.
-- **Validation files**: Reserve `internal/services/[service]/validate/` for genuinely complex bespoke schema validators, using subject-specific names with matching `_test.go` coverage
+- **Validation files**: See [validator placement][schema-validation] for when to use `internal/services/[service]/validate/`.
 - **Utility files**: Check for an existing service helper before extracting a new one. For resource-package helpers, see [helper ownership][impl-helpers].
 - **Registration**: Each service has a `registration.go` file
-
-Validation placement note:
-
-- Prefer direct composition of established helpers inline in the schema, for example `commonids.Validate...`, `validation.StringInSlice(...)`, or nested `validation.All(...)` and `validation.Any(...)` composition.
-- Do not introduce a custom wrapper function, `validate/` file, or wrapper-only unit test solely because an understandable helper composition spans several lines or uses nested combinators.
-- For genuinely complex bespoke schema validation that requires substantial custom control flow, loops, or multi-stage checks, put the validator under the same service's `validate/` folder in a file named for the validated subject, with a matching `_test.go` file.
-- Do not churn untouched legacy validator placement solely to normalize layout if the current task is not already changing that validator.
-- Do not leave genuinely complex custom validation in a long anonymous inline `ValidateFunc` closure.
 
 #### File Naming
 - Use snake_case for file names
@@ -2996,7 +3000,7 @@ For this resource, `name` identifies the final ID segment and `resource_group_na
     Type:         pluginsdk.TypeString,
     Required:     true,
     ForceNew:     true,
-    ValidateFunc: validation.StringIsNotEmpty,
+    ValidateFunc: validate.ServiceName,
 },
 "resource_group_name": commonschema.ResourceGroupName(),
 "location":            commonschema.Location(),
@@ -3013,73 +3017,7 @@ Omitting `ForceNew` does not implement an update to `size`; verify that the reso
 
 Compare [two validators for the same SDK enum][schema-enums] under `IMPL-SCHEMA-004`. An explicit list can be correct even when the SDK exposes `PossibleValuesForMode()`. Check both what the validator admits and what it excludes.
 
-#### ValidateFunc Placement Patterns
-
-```go
-// PREFERRED - Established helper composition stays inline
-"certificate_type": {
-    Type:     pluginsdk.TypeString,
-    Optional: true,
-    ValidateFunc: validation.StringInSlice([]string{
-        "ManagedCertificate",
-        "CustomerCertificate",
-    }, false),
-},
-
-// PREFERRED - Reuse an established shared validator inline
-"{{REFERENCE_FIELD_NAME}}": {
-    Type:         pluginsdk.TypeString,
-    Required:     true,
-    ValidateFunc: commonids.Validate{{REFERENCE_TYPE}}ID,
-},
-
-// PREFERRED - Nested composition of established helpers stays inline
-"{{FIELD_NAME}}": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: validation.All(
-        validation.StringIsNotEmpty,
-        validation.Any(
-            validation.StringDoesNotStartWithOneOf("/"),
-            validation.StringInSlice([]string{"/"}, false),
-        ),
-    ),
-},
-
-// PREFERRED - Genuinely complex bespoke logic moves under validate/
-"{{FIELD_NAME}}": {
-    Type:         pluginsdk.TypeString,
-    Required:     true,
-    ValidateFunc: validate.{{VALIDATOR_NAME}},
-},
-
-// AVOID - Long anonymous closures hide the schema shape and do not reuse well
-"{{FIELD_NAME}}": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: func(v interface{}, k string) (warnings []string, errors []error) {
-        value := v.(string)
-        if len(value) < 1 || len(value) > 64 {
-            errors = append(errors, fmt.Errorf("property `%s` must be between 1 and 64 characters", k))
-        }
-        if strings.Contains(value, " ") {
-            errors = append(errors, fmt.Errorf("property `%s` cannot contain spaces", k))
-        }
-        return warnings, errors
-    },
-},
-```
-
-Use a service-local `validate/{{VALIDATOR_SUBJECT}}.go` helper with a matching `_test.go` file when the validator requires genuinely complex bespoke behavior, such as substantial custom control flow, loops, custom parsing, or multi-stage checks that cannot remain clear through established helper composition.
-
-Do not require unrelated cleanup of untouched legacy validator placement just to satisfy this rule.
-
-Keep the validator inline when:
-
-- the logic is already expressed entirely by existing helpers
-- the composition uses nested `validation.All(...)` or `validation.Any(...)` combinators but remains understandable
-- the schema remains easy to scan without jumping to another file
-- extracting a named helper would only add indirection and a wrapper-only unit test
+For [IMPL-SCHEMA-005], see the [validator placement examples][schema-validation] for direct reuse, inline composition, a single parse and a service-local validator.
 
 <a name="impl-mapping"></a>
 
@@ -3650,6 +3588,9 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-CODE-003]: ./implementation-compliance-contract.instructions.md#impl-code-003
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
+[IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
+[IMPL-SCHEMA-005]: ./implementation-compliance-contract.instructions.md#impl-schema-005
+[IMPL-SCHEMA-006]: ./implementation-compliance-contract.instructions.md#impl-schema-006
 [IMPL-SCHEMA-006A]: ./implementation-compliance-contract.instructions.md#impl-schema-006a
 [IMPL-SCHEMA-006B]: ./implementation-compliance-contract.instructions.md#impl-schema-006b
 [IMPL-SCHEMA-006C]: ./implementation-compliance-contract.instructions.md#impl-schema-006c
@@ -3749,6 +3690,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
 [schema-order]: ./schema-patterns.instructions.md#schema-order
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
+[schema-validation]: ./schema-patterns.instructions.md#schema-validation
 [schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
 [tests-consistency]: ./testing-guidelines.instructions.md#tests-consistency
 [tests-feature-flags]: ./testing-guidelines.instructions.md#tests-feature-flags

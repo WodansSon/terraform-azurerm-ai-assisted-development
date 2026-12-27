@@ -25,9 +25,9 @@ Keep this skill outside every section of `installer/file-manifest.config`, inclu
 
 ## Canonical sources of truth
 
-Start with the source-checkout guardrails and the [alignment checklist](../../../docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md). Select the other sources by task, not as a mandatory reading list:
+Start with the source-checkout guardrails and the [alignment checklist](../../../docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md). Select the other sources by task, not as a mandatory reading list:
 
-- **Design:** The [architecture standard](../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md) describes the agreed boundaries. Verify current behavior in the owning contracts, companions, routers and skills under `.github/`. A design target is not evidence that a workflow implements it.
+- **Design:** The [architecture standard](../../../docs/maintainers/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md) describes the agreed boundaries. Verify current behavior in the owning contracts, companions, routers and skills under `.github/`. A design target is not evidence that a workflow implements it.
 - **Distribution:** `installer/file-manifest.config` defines the shipped files and lists upgrade cleanup separately.
 - **Upstream alignment:** `tools/config/upstream-contributor.json` records source baselines. `tools/check-upstream-contributor-drift.ps1` detects changes; the reconciliation procedure governs their assessment.
 - **Contribution and release notes:** Use `CONTRIBUTING.md` and `.github/pull_request_template.md` for this repository. Check `.changelog/*.json`, `tools/config/loggypad.json` and the published `CHANGELOG.md` for toolkit release notes.
@@ -42,10 +42,10 @@ Read this skill to EOF and verify `AZTF-MAINTAINER-TOOLKIT-SKILL-EOF` as the fin
 Before a maintenance assessment or edit, complete the applicable checks below. For `-show-upstream-changes`, read the source guardrails and checklist, then follow the read-only procedure instead of the editing workflow.
 
 - [ ] In the toolkit source root (alongside `installer/file-manifest.config`), I have read `AGENTS.md` to EOF and verified `AGENTS-EOF`. Never substitute a target repository's instructions.
-- [ ] I have read `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md` to EOF.
+- [ ] I have read `docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md` to EOF.
 - [ ] I have distinguished a read-only assessment from an approved edit and identified the affected decision, its owner and its consumers. For architecture or routing work, I have compared the current workflow with the architecture standard.
 - [ ] I have identified whether upstream HashiCorp contributor guidance or other tracked sources are in scope.
-- [ ] Before reconciling upstream drift or auditing a toolkit decision against AzureRM, I have read `docs/UPSTREAM_RECONCILIATION.md` to EOF and verified `UPSTREAM_RECONCILIATION-EOF` as the final marker. Reporting detector results alone does not require this guide.
+- [ ] Before reconciling upstream drift or auditing a toolkit decision against AzureRM, I have read `docs/maintainers/UPSTREAM_RECONCILIATION.md` to EOF and verified `UPSTREAM_RECONCILIATION-EOF` as the final marker. Reporting detector results alone does not require this guide.
 - [ ] If upstream contributor alignment is in scope, I will run `pwsh -NoProfile -File ./tools/check-upstream-contributor-drift.ps1` before concluding the toolkit is current.
 - [ ] For edits, I have classified each file as runtime payload or repo-only and checked whether the manifest, rule reference, maintainer documentation or pending LoggyPad entry needs to change.
 
@@ -64,7 +64,7 @@ For `/aztf-maintainer-toolkit -show-upstream-changes`, use this procedure instea
 - Summarize the actual before and after by section. Separate requirements, recommendations, changed examples and editorial changes. Distinguish facts from interpretation. Cite the pinned source and relevant hunk; show exact differences on request. Do not treat a changed example as a new requirement or assume a removal and addition are a rename.
 - Identify potentially affected toolkit areas from `files` and `rules` and their declared consumers. Label these as leads, not proven gaps. Flag missing mappings. Do not make implementation decisions or start reconciliation. Stop after the report.
 
-When the maintainer selects a document or section, explain only that change. Use the original evidence or rerun with `-Revision <reported SHA>` and verify the baseline hashes still match. If the comparison changed, disclose it rather than silently switching revisions. Explain the previous and current meaning, supporting evidence and uncertainties. For an assessment of toolkit alignment, follow the [reconciliation procedure](../../../docs/UPSTREAM_RECONCILIATION.md) for that decision only. Explanation is not approval to edit.
+When the maintainer selects a document or section, explain only that change. Use the original evidence or rerun with `-Revision <reported SHA>` and verify the baseline hashes still match. If the comparison changed, disclose it rather than silently switching revisions. Explain the previous and current meaning, supporting evidence and uncertainties. For an assessment of toolkit alignment, follow the [reconciliation procedure](../../../docs/maintainers/UPSTREAM_RECONCILIATION.md) for that decision only. Explanation is not approval to edit.
 
 ## Default authoring pattern
 
@@ -98,7 +98,7 @@ When the maintainer selects a document or section, explain only that change. Use
 - Rule: It must not use heuristics to guess which local files or rules an upstream topic probably maps to.
 - Rule: Exact-reference aggregation is only for proving local links that are already explicitly written in repo content. It is not the semantic mapping step.
 - Rule: When the request is to check whether the AI toolkit is up to date, or when upstream HashiCorp contributor alignment is in scope, running `tools/check-upstream-contributor-drift.ps1` is a core step of this skill rather than an optional extra.
-- Rule: When the report requires semantic review, follow the [reconciliation procedure](../../../docs/UPSTREAM_RECONCILIATION.md) before changing local guidance, provenance, evidence, tracked sources or baselines. Report unresolved decisions rather than treating detection as reconciliation.
+- Rule: When the report requires semantic review, follow the [reconciliation procedure](../../../docs/maintainers/UPSTREAM_RECONCILIATION.md) before changing local guidance, provenance, evidence, tracked sources or baselines. Report unresolved decisions rather than treating detection as reconciliation.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added because pure logic can prove exact references and exact drift states, but cannot prove semantic equivalence or meaning-preserving upstream rewrites
@@ -160,9 +160,9 @@ Rules:
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
 
 [changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
-[checklist-contracts]: ../../../docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
-[checklist-validation]: ../../../docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation
+[checklist-contracts]: ../../../docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
+[checklist-validation]: ../../../docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation
 [toolkit-baseline]: ../../../AGENTS.md#toolkit-baseline
-[upstream-authority]: ../../../docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
+[upstream-authority]: ../../../docs/maintainers/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 
 <!-- AZTF-MAINTAINER-TOOLKIT-SKILL-EOF -->

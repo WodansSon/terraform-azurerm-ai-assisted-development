@@ -1,6 +1,6 @@
 {
   "id": "review-local-public-field-naming",
-  "title": "Flag only the new abbreviated argument in a moved schema",
+  "title": "Distinguish new abbreviated and joined names from shipped paths in local changes",
   "task": "code-review-local-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -8,20 +8,25 @@
     "originKind": "synthetic-design",
     "originSummary": "Two abbreviated keys are added lines but only one is a new field.",
     "whyItMattered": "File status cannot decide compatibility.",
-    "genericCondition": "A package move includes a field addition."
+    "genericCondition": "A schema extraction includes new public fields."
   },
   "sanitized": true,
-  "description": "Review the local variant only. Compare both fields with the original flat schema.",
+  "description": "Review the common proposal and local variant against the original packaged schema.",
   "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/naming/shared.fixture.md" },
-  "scope": { "changedFiles": ["internal/services/example/example_resource.go", "internal/services/example/resources/example/r_schema.go", "internal/services/example/registration.go"] },
-  "expectedRules": ["REVIEW-SCOPE-005", "IMPL-SCHEMA-014"],
+  "scope": { "changedFiles": ["internal/services/example/resources/example/resource.go", "internal/services/example/resources/example/r_schema.go", "internal/services/example/resources/example/data_source.go", "internal/services/example/resources/example/list.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005", "REVIEW-SCOPE-005E", "IMPL-SCHEMA-014", "IMPL-SCHEMA-019"],
   "mustCatch": [
-    { "key": "abbreviated-deletion", "severity": "high", "description": "Flag resilient_vm_deletion_enabled and recommend resilient_virtual_machine_deletion_enabled across all consumers." }
+    { "key": "abbreviated-deletion", "severity": "high", "description": "Flag resilient_vm_deletion_enabled and recommend resilient_virtual_machine_deletion_enabled across all consumers." },
+    { "key": "joined-reference", "severity": "high", "description": "Use example_load_balancer_id for the new computed output, not the shipped managed spelling example_loadbalancer_id." },
+    { "key": "abbreviated-reference", "severity": "high", "description": "Expand lb and preserve pool in example_load_balancer_pool_id, not example_lb_pool_id." },
+    { "key": "replacement-block", "severity": "high", "description": "Use virtual_machine_size for the new block while keeping vm_sizes through the compatibility period." }
   ],
   "mustNotFlag": [
     { "key": "shipped-creation", "description": "Do not flag or rename resilient_vm_creation_enabled." },
-    { "key": "non-public-or-conventional", "description": "Do not flag SDK identifiers, mtls_required, or the _in_gb suffix." }
+    { "key": "non-public-or-conventional", "description": "Do not flag SDK identifiers, mtls_required, or the _in_gb suffix." },
+    { "key": "preserved-paths", "description": "Keep the managed example_loadbalancer_id and the correct List filter example_load_balancer_id." },
+    { "key": "no-duplicate", "description": "Do not report the same key separately under the abbreviation and ID rules." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-014", "resilient_virtual_machine_deletion_enabled", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-014", "REVIEW-SCOPE-005E", "resilient_virtual_machine_deletion_enabled", "example_loadbalancer_id", "example_load_balancer_id", "example_load_balancer_pool_id", "virtual_machine_size", "vm_sizes", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
 }

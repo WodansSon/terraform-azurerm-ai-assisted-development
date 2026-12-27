@@ -208,13 +208,15 @@ This means the review applied Go/provider-specific guidance because the change t
 
 It is the rule that tells the auditor to load the scoped Go instructions and skills instead of relying only on the generic review contract.
 
-Under [IMPL-EVID-002], authoring and both review modes check whether a nearby example fits the target operation. For example, `IMPL-SCHEMA-004` compares the [full SDK enum and supported subset][schema-enums] even without a default. Reviewers flag an incorrect set of accepted inputs, not the use of an explicit list.
+Under [IMPL-EVID-002], authoring and both review modes check whether a nearby example fits the target operation. For example, `IMPL-SCHEMA-004` compares the [full SDK enum and supported subset][schema-enums] even without a default. Reviewers flag a validator that admits an unsupported choice or drops a supported one. Extra SDK values alone merit at most a factual Observation, not a request to expand or justify the subset.
+
+Under [IMPL-SCHEMA-007], an approved API version does not authorize a new preview field. Both reviews flag confirmed preview-only exposure without approval for that use, including computed outputs. Unknown status alone is not an Issue.
 
 For managed arguments, `IMPL-SCHEMA-020` distinguishes an invalid configuration from a valid change that requires [replacement][impl-replacement]. Reviewers check both directions: a feature that cannot be disabled in place might still support enabling it without recreation.
 
 Reviewers check [which Update method Terraform can call][impl-update-support]. A pointer can implement Update while the registered value does not. With an `Optional` + `Computed` argument, validation can pass and an explicit change can still fail at apply. Conversely, a working existing receiver needs no extra assertion. Removing the last mutable input can leave an Update method the SDK rejects.
 
-For [public field names][schema-names], `IMPL-SCHEMA-014` applies per Terraform schema path. Both review modes flag a new `vm` abbreviation for `virtual_machine` as an Issue, even on an existing resource. A migration must keep a shipped `vm` spelling. Silently expanding it breaks compatibility. A Go or SDK name alone is not a public field.
+For [public field names][schema-names], both reviews apply `IMPL-SCHEMA-014` per Terraform surface and path. A new reference to `azurerm_lb` uses `load_balancer_id`, not `lb_id` or `loadbalancer_id`. Report one naming Issue under `REVIEW-SCOPE-005E`, not a second finding for the same spelling. A shipped `loadbalancer_id` stays unchanged. A new replacement block uses `virtual_machine_size` even if the deprecated field used `vm_sizes`. A Go or SDK name alone is not a public field.
 
 For [durations and sizes][schema-consistency], `IMPL-SCHEMA-014` guides new names, not retroactive renames. Under `IMPL-SCHEMA-003`, reviewers compare the validator with the target operation's accepted values in Terraform units. Two fields measured in seconds can have different limits. An undocumented maximum does not prove that every larger value is valid.
 
@@ -223,6 +225,12 @@ Under [IMPL-SCHEMA-008], authoring and both review modes check for missing conve
 For [optional Create values][impl-create-presence], `IMPL-SCHEMA-001` distinguishes a service-selected default from an explicit `false`, `0` or empty string. Overriding the service on omission or dropping a supported setting is an Issue. An intentional schema default or an equivalent presence check is not.
 
 For [optional nested blocks][schema-capabilities], `IMPL-SCHEMA-010` distinguishes an omitted block, an empty block, and a configured `false`. A required parent field does not validate a child block. Reviewers also check whether a change to the parent or tier alone could silently discard a requested setting.
+
+Both reviews flag a [new single-property wrapper][azure-flatten-example] under `IMPL-SCHEMA-011` when the property belongs directly on the parent. If the service team confirmed more fields are coming, keep the block and document that confirmation in the schema. A missing comment is an Issue, not a reason to flatten the block. An independent switch and its settings are two inputs. This check does not require rewriting shipped paths or collapsing repeated blocks.
+
+For [portal-required inputs][schema-portal], both reviews apply `IMPL-SCHEMA-012` to the affected configuration. A successful Create that leaves no usable workers is not evidence that the count can be optional. Conversely, a portal marker alone does not justify breaking existing configurations or requiring an input in every mode.
+
+For [new SKU configuration][schema-sku], `IMPL-SCHEMA-015` makes the recommended shapes mandatory in this toolkit. Both reviews accept no input for a fixed SKU, a `sku` argument for one input and a singleton `sku` block for multiple inputs. An optional capacity counts; a computed family does not. Report a proven mismatch as an Issue, not a naming preference. Preserve shipped paths and accept documented technical exceptions.
 
 For [path inputs][security-paths], reviewers distinguish a local upload, a remote name, and a file that must stay inside a designated directory. `IMPL-SCHEMA-001` applies to the actual operation, not the field name.
 
@@ -251,6 +259,8 @@ For new ordinary typed managed resources and explicit Typed SDK conversions, [IM
 New and converted [typed data sources][impl-data-source-inputs] follow the same model rule for Read. Check the lookup's own arguments and exported attributes, not the managed resource's field list. A misspelled tag that silently changes the lookup target or a declared output lost before state is written is blocking. A deliberately smaller schema, a partial model with a separate output writer or a lookup with no arguments to decode is valid.
 
 Authoring and both review modes use [IMPL-WF-001C] to identify one owner for equivalent behavior. The [mapping examples][impl-mapping] show why a typed resource can use a raw Plugin SDK helper for one field. Reviewers check whether the final state preserves the value, not whether a helper uses `any` or `interface{}`.
+
+Both reviews check [collection bounds][schema-cardinality] under `IMPL-SCHEMA-009` independently of the collection type. For example, `Required` alone permits an empty list of strings. If the API requires at least one, use `MinItems: 1`. The Plugin SDK rejects both bounds on computed-only outputs.
 
 For [new collection fields][schema-collections], the toolkit prefers `TypeList` under `IMPL-SCHEMA-009A`. Use `TypeSet` only when the field needs set semantics. This is a toolkit safeguard, not a HashiCorp mandate or a reason to migrate existing sets.
 
@@ -711,6 +721,7 @@ This reference is most useful when:
 [DOCS-WORD-005]: ../.github/instructions/documentation-shared-compliance-contract.instructions.md#docs-word-005
 [IMPL-EVID-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002
 [IMPL-PATCH-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002
+[IMPL-SCHEMA-007]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-007
 [IMPL-SCHEMA-008]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-008
 [IMPL-SCHEMA-013]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-WF-001C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c
@@ -723,6 +734,7 @@ This reference is most useful when:
 [REVIEW-CLASS-002C]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c
 [REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc
 
+[azure-flatten-example]: ../.github/instructions/azure-patterns.instructions.md#azure-flatten-example
 [azure-update-method]: ../.github/instructions/azure-patterns.instructions.md#azure-update-method
 [docs-functions]: ../.github/instructions/function-documentation-guidelines.instructions.md#docs-functions
 [docs-lookup-example]: ../.github/instructions/documentation-guidelines.instructions.md#docs-lookup-example
@@ -794,6 +806,7 @@ This reference is most useful when:
 [perf-parallelism]: ../.github/instructions/performance-optimization.instructions.md#perf-parallelism
 [schema-boundary]: ../.github/instructions/schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ../.github/instructions/schema-patterns.instructions.md#schema-capabilities
+[schema-cardinality]: ../.github/instructions/schema-patterns.instructions.md#schema-cardinality
 [schema-collections]: ../.github/instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../.github/instructions/schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ../.github/instructions/schema-patterns.instructions.md#schema-enums
@@ -801,7 +814,9 @@ This reference is most useful when:
 [schema-names]: ../.github/instructions/schema-patterns.instructions.md#schema-names
 [schema-none-conversion]: ../.github/instructions/schema-patterns.instructions.md#schema-none-conversion
 [schema-optional-computed]: ../.github/instructions/schema-patterns.instructions.md#schema-optional-computed
+[schema-portal]: ../.github/instructions/schema-patterns.instructions.md#schema-portal
 [schema-sensitive]: ../.github/instructions/schema-patterns.instructions.md#schema-sensitive
+[schema-sku]: ../.github/instructions/schema-patterns.instructions.md#schema-sku
 [schema-write-only]: ../.github/instructions/schema-patterns.instructions.md#schema-write-only
 [security-compliance-checks]: ../.github/instructions/security-compliance.instructions.md#security-compliance-checks
 [security-encryption]: ../.github/instructions/security-compliance.instructions.md#security-encryption

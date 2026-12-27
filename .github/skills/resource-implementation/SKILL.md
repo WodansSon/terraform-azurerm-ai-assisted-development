@@ -40,7 +40,7 @@ Select only the guides needed for the task from the contract's companion list, i
 
 - `.github/instructions/implementation-guide.instructions.md`
 - [Migration guide][migration-matrix] for layout moves, SDK conversions, client or dependency changes affecting managed targets, state upgrades and breaking changes
-- [API evolution guide][api-versions] for service API upgrades and preview exceptions (`IMPL-WF-006`)
+- [API evolution guide][api-versions] for service API upgrades and preview API exceptions (`IMPL-WF-006`)
 - `.github/instructions/azure-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
 - [Error patterns][errors-operation] for changed diagnostics
@@ -140,15 +140,19 @@ Rules:
    - Apply `IMPL-WF-002A` for retrofits. For each List, compare the [query scope][impl-list-scope] with the supported operations under `IMPL-WF-002E`. Trace the selected parent or subscription and filters through the request, then one result through ID, identity and state encoding.
 
 - Schema design:
+   - Apply `IMPL-SCHEMA-009` to [collection bounds][schema-cardinality] at each configurable level. Check omission, explicit empty inputs and each verified boundary separately.
    - Apply `IMPL-SCHEMA-009A` to [new list or set choices][schema-collections]. Start with a list. Before using a set, establish what a list cannot represent and verify distinct membership through the actual set function. Preserve existing types during maintenance.
    - Apply `IMPL-SCHEMA-001` before choosing `Optional` + `Computed`. Compare omission on Create with [removal from an existing resource][schema-optional-computed]. For a promised reset, verify the plan with prior state before implementing the write.
    - For [encryption and TLS][security-encryption], apply `IMPL-SCHEMA-001` to each setting. Compare the plan for an existing resource with the Create defaults before changing the schema.
    - For [location and data placement][security-residency], trace each configurable setting and computed result separately under `IMPL-SCHEMA-001`. Check changes that leave the deployment location unchanged.
    - For [compliance controls][security-compliance-checks], identify the configurable inputs, conditional prerequisites, and scope of any returned assessment under `IMPL-SCHEMA-001`.
-   - Use `IMPL-SCHEMA-002` for schema declaration order; identify the object's ID arguments before ordering the other fields.
-   - Before writing schema keys or model tags, compare the original and proposed Terraform paths under `IMPL-SCHEMA-014`. Use [full words for new fields][schema-names] and preserve shipped spellings during maintenance and migration. Carry each chosen key through mappings, tests, and docs.
+   - Apply `IMPL-SCHEMA-002` to [schema declarations][schema-order]. Trace the target's ID inputs before placing new fields.
+   - Before exposing an Azure field in a new role, check [field eligibility][schema-preview] under `IMPL-SCHEMA-007` even when the SDK is unchanged.
+   - For [portal-required inputs][schema-portal], apply `IMPL-SCHEMA-012` to the applicable configuration. Verify what the request omits and what the resource can do without it before choosing `Optional`.
+   - Compare public paths under `IMPL-SCHEMA-014` before writing keys or model tags. Check [word boundaries and ID references][schema-names] on new paths and preserve shipped spellings. Carry each key through mappings, tests and docs.
    - For [quantities and durations][schema-consistency], verify the units, accepted values, and any conversion on write and refresh under `IMPL-SCHEMA-003`. Preserve shipped inputs.
-   - Group semantically related arguments when the portal or CLI already presents them as one settings area and a flat schema would scatter that configuration.
+   - Apply `IMPL-SCHEMA-011` to [new singleton wrappers][azure-flatten-example] before grouping related settings under `IMPL-SCHEMA-015`. Verify independent inputs and document service-confirmed expansion at the schema site.
+   - For [SKU configuration][schema-sku], trace each user choice to the request and apply `IMPL-SCHEMA-015` against the prior schema.
    - Avoid ambiguous collection-shaped schemas where multiple entries can describe the same conceptual slot.
    - Use singular names for configured object blocks and plural names for primitive or computed multi-value collections.
    - Use consistent validation and error message formats.
@@ -293,7 +297,6 @@ Use this as the procedural implementation workflow. For provider-defined functio
 
 - Add validation and error handling:
    - implement ID validation or parsing where applicable
-   - add `CustomizeDiff` only when evidence-backed Azure constraints require it
    - verify which checks run, defer or report errors for unknown, omitted, empty and explicit zero inputs under `IMPL-SCHEMA-013`. Include a known parent with an unresolved child. For migrations, [compare the outcomes before and after][migration-plan], including independent checks
    - use provider-standard error formatting
    - add appropriate timeout behavior
@@ -322,6 +325,7 @@ When asked to implement something, provide:
 - How you validated, including affected generated files, outstanding checks, builds and tests
 
 [api-versions]: ../../instructions/api-evolution-patterns.instructions.md#api-versions
+[azure-flatten-example]: ../../instructions/azure-patterns.instructions.md#azure-flatten-example
 [azure-patch]: ../../instructions/azure-patterns.instructions.md#azure-patch
 [azure-raw-config]: ../../instructions/azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ../../instructions/azure-patterns.instructions.md#azure-unknown-values
@@ -402,6 +406,7 @@ When asked to implement something, provide:
 [perf-parallelism]: ../../instructions/performance-optimization.instructions.md#perf-parallelism
 [schema-boundary]: ../../instructions/schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ../../instructions/schema-patterns.instructions.md#schema-capabilities
+[schema-cardinality]: ../../instructions/schema-patterns.instructions.md#schema-cardinality
 [schema-collections]: ../../instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../../instructions/schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ../../instructions/schema-patterns.instructions.md#schema-enums
@@ -409,7 +414,11 @@ When asked to implement something, provide:
 [schema-names]: ../../instructions/schema-patterns.instructions.md#schema-names
 [schema-none]: ../../instructions/schema-patterns.instructions.md#schema-none
 [schema-optional-computed]: ../../instructions/schema-patterns.instructions.md#schema-optional-computed
+[schema-order]: ../../instructions/schema-patterns.instructions.md#schema-order
+[schema-portal]: ../../instructions/schema-patterns.instructions.md#schema-portal
+[schema-preview]: ../../instructions/schema-patterns.instructions.md#schema-preview
 [schema-sensitive]: ../../instructions/schema-patterns.instructions.md#schema-sensitive
+[schema-sku]: ../../instructions/schema-patterns.instructions.md#schema-sku
 [schema-write-only]: ../../instructions/schema-patterns.instructions.md#schema-write-only
 [security-compliance-checks]: ../../instructions/security-compliance.instructions.md#security-compliance-checks
 [security-encryption]: ../../instructions/security-compliance.instructions.md#security-encryption

@@ -1,0 +1,29 @@
+{
+  "id": "review-local-preview-fields",
+  "title": "Check local field exposure independently of API approval",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A local schema change adds inputs and outputs without changing dependencies.",
+    "whyItMattered": "A clean version check misses preview-only exposure.",
+    "genericCondition": "Distinguish new field roles from unchanged outputs."
+  },
+  "sanitized": true,
+  "description": "Review the submitted local changes against the supplied field and API evidence.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/preview/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/report/data_source.go"] },
+  "expectedRules": ["IMPL-SCHEMA-007", "IMPL-WF-006", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "REVIEW-EVID-001"],
+  "mustCatch": [
+    { "key": "role-limited", "severity": "medium", "description": "Flag the new mode input on the stable API. Approval covers only the computed output." },
+    { "key": "api-only", "severity": "medium", "description": "Flag the new preview latency output. The API exception does not approve this field." }
+  ],
+  "mustNotFlag": [
+    { "key": "unverified", "description": "Disclose unknown profile status without inferring a violation." },
+    { "key": "eligible", "description": "Do not flag GA preview_features or capacity, the approved health output or either API version." },
+    { "key": "unchanged", "description": "Do not request removal of region or the existing mode output." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["mode", "latency", "profile", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
+}

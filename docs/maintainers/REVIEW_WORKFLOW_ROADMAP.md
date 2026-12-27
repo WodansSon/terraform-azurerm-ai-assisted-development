@@ -7,13 +7,13 @@ This document captures the intended evolution path for the review workflow so th
 If a future session starts without this context loaded, use the following instruction near the top of the conversation:
 
 ```text
-Load and use docs/REVIEW_WORKFLOW_ROADMAP.md as the canonical review-workflow roadmap for this repository. Treat it as the source of truth for the stabilization plan, role boundaries, and future multi-agent migration goals.
+Load and use docs/maintainers/REVIEW_WORKFLOW_ROADMAP.md as the canonical review-workflow roadmap for this repository. Treat it as the source of truth for the stabilization plan, role boundaries, and future multi-agent migration goals.
 ```
 
 Short form:
 
 ```text
-Load docs/REVIEW_WORKFLOW_ROADMAP.md into working memory and use it as the canonical review-workflow roadmap.
+Load docs/maintainers/REVIEW_WORKFLOW_ROADMAP.md into working memory and use it as the canonical review-workflow roadmap.
 ```
 
 ## Current State

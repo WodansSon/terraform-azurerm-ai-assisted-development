@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ArchitecturePath)) {
-    $ArchitecturePath = Join-Path $repoRoot 'docs/ARCHITECTURE.md'
+    $ArchitecturePath = Join-Path $repoRoot 'docs/maintainers/ARCHITECTURE.md'
 }
 elseif (-not [System.IO.Path]::IsPathRooted($ArchitecturePath)) {
     $ArchitecturePath = Join-Path $repoRoot $ArchitecturePath

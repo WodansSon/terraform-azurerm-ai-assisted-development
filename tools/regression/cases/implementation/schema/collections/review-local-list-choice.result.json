@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: one non-blocking Observation. A TypeSet could represent the unique display_names, but the submitted TypeList also preserves the stable sequence returned by the service. No change needed. No Issues or Concerns. Ready to merge."
+  "notes": "Synthetic expectation, not a live run. OBSERVATIONS: A TypeSet could represent the unique display_names, but the submitted TypeList also preserves the stable sequence returned by the service. No change needed. OVERALL ASSESSMENT: No Issues or Concerns. Ready to merge.\nPreflight complete: yes\nSkill used: review-coordinator\nSkill used: review-reviewer\nSkill used: review-architect\nSkill used: review-skeptic\nSkill used: review-advocate\nSkill used: review-moderator"
 }

@@ -1,0 +1,17 @@
+{
+  "caseId": "skill-resource-implementation-singleton-wrappers",
+  "runId": "sample-impl-singleton-wrappers-001",
+  "timestampUtc": "2026-12-27T05:25:23Z",
+  "task": "resource-implementation",
+  "model": "sample",
+  "pass": true,
+  "overallScore": 100,
+  "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
+  "findings": { "caught": ["compression", "delivery", "inspection"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 3, "total": 3 },
+  "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
+  "toolExecution": {},
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
+  "notes": "Synthetic expectation, not a live run. Expose storage.compression_enabled and build the Azure object in the mapping. Keep delivery and add this schema comment: // The service team confirmed a delivery schedule will join enabled in this block.\nKeep retention, logging.0.enabled and the direct ordered filter_rule list with its three-item limit. Use inspection.enabled separately from the repeated rule children; false must retain both rules.\nSkill used: resource-implementation"
+}

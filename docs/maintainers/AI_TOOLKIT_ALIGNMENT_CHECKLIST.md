@@ -108,9 +108,9 @@ For each changed or new `*-contract.instructions.md` file, confirm it still has:
 - Check `applyTo` on every shipped instruction. Use a provider file glob only when the guidance applies throughout that scope. For workflow contracts, [match the scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
 - Trace automatic selection and mandatory reads together. Check that a broad selector or preflight does not pull every implementation path into a single task. Apply the [complete-read standard][guidance-loading] to each selected file and reuse verified reads within the same run. A marker alone does not prove a complete read.
 - Match each skill name to its directory. Shipped `aztf-` commands require `disable-model-invocation: true`. Automatic specialists and workflow stages use unprefixed names and `user-invocable: false`. Repo-only `aztf-maintainer-` commands support both invocation modes.
-- In the toolkit source root only, every declared maintainer skill must read [AGENTS.md](../AGENTS.md) to EOF and verify `AGENTS-EOF`. Skills marked for upstream reconciliation must also read [the reconciliation guide](UPSTREAM_RECONCILIATION.md) to EOF and verify `UPSTREAM_RECONCILIATION-EOF` before assessing drift. Keep both documents and all maintainer skills out of every installer section, including retired files. Never impose these checks on a provider checkout.
+- In the toolkit source root only, every declared maintainer skill must read [AGENTS.md](../../AGENTS.md) to EOF and verify `AGENTS-EOF`. Skills marked for upstream reconciliation must also read [the reconciliation guide](UPSTREAM_RECONCILIATION.md) to EOF and verify `UPSTREAM_RECONCILIATION-EOF` before assessing drift. Keep both documents and all maintainer skills out of every installer section, including retired files. Never impose these checks on a provider checkout.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
-- For new files uppercase the guide filename without `.instructions.md`, the skill directory, or the contract family without `-compliance-contract.instructions.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the published abbreviations in [the validator](../tools/validate-contracts.ps1).
+- For new files uppercase the guide filename without `.instructions.md`, the skill directory, or the contract family without `-compliance-contract.instructions.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the published abbreviations in [the validator](../../tools/validate-contracts.ps1).
 - Keep JSON schemas valid JSON. Read required schemas end-to-end without inserting Markdown markers.
 
 If the contract uses provenance, only use supported labels:
@@ -170,7 +170,18 @@ Declare every non-routing, non-contract instruction guide in its owning contract
 - Explicitly state that it is companion guidance
 - Link to the owning contract in the introduction without repeating the path after the link. The validator uses the same reference check as consumer discovery and also accepts existing repository-relative paths.
 - Defer compliance authority to the contract instead of acting as a second authority source
-- Show or link to a worked example for each prescribed path. When retiring a path, remove ordinary authoring examples and check for stale references. Keep transitional flat-layout examples in the migration companion only.
+- When retiring a path, remove ordinary authoring examples and check for stale references. Keep transitional flat-layout examples in the migration companion only.
+
+<a name="checklist-companion-coverage"></a>
+
+#### Companion coverage checks
+
+Apply the [mandatory completion gate][mandatory-completion-gate] by behavior, not by counting rule IDs, links or code blocks:
+
+- Follow the applicable authoring or review route to the shipped example. For each standard path and exception, check that the example starts from the same condition and produces the required outcome. Link to an existing example when it demonstrates that behavior.
+- For implementation choices, show the code that makes the difference. Trace Terraform configuration through the schema, model, request and refreshed state only where relevant. For an evidence or eligibility decision, a worked scenario showing the evidence and resulting action can suffice.
+- Where practical, run the actual example in isolation and check the relevant result, not just compilation. If execution is impractical, explain why and what you verified instead. Apply the [validation cases][checklist-validation] to the affected behavior.
+- Report the example location, evidence and any uncovered paths. A passing validator, a stored expectation or a test of a different implementation cannot establish that the example works.
 
 ### 3A. Runtime guidance examples stay generic
 
@@ -191,9 +202,9 @@ You do not need to update it for every new individual rule inside an already-doc
 
 Update repo-only architecture and maintainer reference docs when the repository's customization layout or responsibilities materially change, for example:
 
-- `docs/ARCHITECTURE.md` when the repo structure, runtime payload, or repo-only maintenance tooling model changes
-- `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md` when the contract, routing, skill, or payload-boundary direction changes
-- `docs/AI_REGRESSION_HARNESS.md` when the harness entrypoints, scoring flow, or maintainer benchmark model changes materially
+- `docs/maintainers/ARCHITECTURE.md` when the repo structure, runtime payload, or repo-only maintenance tooling model changes
+- `docs/maintainers/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md` when the contract, routing, skill, or payload-boundary direction changes
+- `docs/maintainers/AI_REGRESSION_HARNESS.md` when the harness entrypoints, scoring flow, or maintainer benchmark model changes materially
 
 ### 5. Runtime payload and maintenance tooling stay separated
 
@@ -227,9 +238,9 @@ Typical maintenance-only files that should stay out of the installed payload:
 
 ### 6. Changelog and release docs are aligned
 
-- Follow the [toolkit changelog workflow][changelog-workflow] for pending changes. The [maintenance skill](../.github/skills/aztf-maintainer-changelog/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
-- Use [LoggyPad](../tools/LoggyPad.ps1) and its [catalog](../tools/config/loggypad.json) for validation, preview and generation. Keep the [CI check](../.github/workflows/loggypad.yml) read-only and independent of provider HCL guidance.
-- Keep dated release sections and archive contents intact. Update the [release procedure](../.github/workflows/RELEASING.md) when release or maintenance expectations change.
+- Follow the [toolkit changelog workflow][changelog-workflow] for pending changes. The [maintenance skill](../../.github/skills/aztf-maintainer-changelog/SKILL.md) owns editorial checks, wording and consolidation, not formatting.
+- Use [LoggyPad](../../tools/LoggyPad.ps1) and its [catalog](../../tools/config/loggypad.json) for validation, preview and generation. Keep the [CI check](../../.github/workflows/loggypad.yml) read-only and independent of provider HCL guidance.
+- Keep dated release sections and archive contents intact. Update the [release procedure](../../.github/workflows/RELEASING.md) when release or maintenance expectations change.
 
 <a name="checklist-validation"></a>
 
@@ -267,7 +278,7 @@ In the default text mode, the validator starts with a blank line and a divider-f
 
 If the current branch changes a regression case, fixture, or adjudicated example path under `tools/regression/`, the one-shot validator now expects the matching case to be `adjudicated` and to have a runnable `.result.json` example artifact. Schema-valid but non-runnable `ready` cases are not enough for the branch to validate cleanly.
 
-The dedicated regression workflow also passes `-EnforceRegressionExpectations` to check the full adjudicated suite, independent of the changed-file scope. To reproduce just that scoring check locally, run `pwsh -NoProfile -File ./tools/regression/regression.ps1 -Run -EnforceExpectations`. See the [harness guide](../tools/regression/README.md) for failure criteria and reports.
+The dedicated regression workflow also passes `-EnforceRegressionExpectations` to check the full adjudicated suite, independent of the changed-file scope. To reproduce just that scoring check locally, run `pwsh -NoProfile -File ./tools/regression/regression.ps1 -Run -EnforceExpectations`. See the [harness guide](../../tools/regression/README.md) for failure criteria and reports.
 
 By default this runnability gate uses the current worktree when uncommitted edits exist, and falls back to branch-diff scope when the worktree is clean. Override that behavior with `-ChangedRegressionScope Worktree`, `-ChangedRegressionScope Branch`, or `-ChangedRegressionScope Combined` when you need a stricter or broader audit.
 
@@ -395,7 +406,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 Standard authoring pattern for AI-toolkit files:
 
 - Follow the [plain-text guidance standard][toolkit-direction]. Check links to renamed headings and preserve exact review and migration output and pirate messages.
-- Follow the [Markdown link style][markdown-links], including evidence bullets. Keep [section anchors][section-links] stable when editing headings. Run [contract validation](../tools/validate-contracts.ps1) to check targets, reference labels, alphabetical order within each group, separation, and placement. Compare rendered destinations and verify that the [drift report](../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
+- Follow the [Markdown link style][markdown-links], including evidence bullets. Keep [section anchors][section-links] stable when editing headings. Run [contract validation](../../tools/validate-contracts.ps1) to check targets, reference labels, alphabetical order within each group, separation, and placement. Compare rendered destinations and verify that the [drift report](../../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering
@@ -435,14 +446,16 @@ When asked whether the AI toolkit is up to date, check these in order:
 
 Report mechanical validation, upstream alignment and observed workflow behavior separately. Identify any unresolved drift, missing evidence or differences from the agreed design. Do not claim full alignment from a passing validator alone.
 
-[changelog-workflow]: ../CONTRIBUTING.md#changelog-workflow
+[changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow
+[checklist-validation]: #checklist-validation
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
-[impl-ids]: ../.github/instructions/implementation-guide.instructions.md#impl-ids
+[impl-ids]: ../../.github/instructions/implementation-guide.instructions.md#impl-ids
+[mandatory-completion-gate]: ../../AGENTS.md#mandatory-completion-gate
 [markdown-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#markdown-links
-[preferred-model]: ../CONTRIBUTING.md#preferred-model
+[preferred-model]: ../../CONTRIBUTING.md#preferred-model
 [rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
 [section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
-[toolkit-baseline]: ../AGENTS.md#toolkit-baseline
+[toolkit-baseline]: ../../AGENTS.md#toolkit-baseline
 [toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction
 [upstream-authority]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 [workflow-scope]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#workflow-scope

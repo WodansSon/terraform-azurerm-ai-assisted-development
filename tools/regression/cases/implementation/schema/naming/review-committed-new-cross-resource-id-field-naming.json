@@ -19,15 +19,16 @@
   },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_resource.go",
-      "internal/services/example/example_resource_list.go",
+      "internal/services/example/resources/example/r_schema.go",
+      "internal/services/example/resources/example/list.go",
       "website/docs/r/example_resource.html.markdown"
     ],
     "notes": "Synthetic fixture models a new public resource surface that introduces a shortened cross-resource ID field name across schema, list resource, and docs."
   },
   "expectedRules": [
     "REVIEW-SCOPE-005",
-    "REVIEW-SCOPE-005E"
+    "REVIEW-SCOPE-005E",
+    "IMPL-SCHEMA-014"
   ],
   "mustCatch": [
     {
@@ -49,8 +50,10 @@
     "mustHaveSections": [
       "CHANGE SUMMARY",
       "FILES CHANGED",
-      "ISSUES"
-    ]
+      "ISSUES",
+      "OVERALL ASSESSMENT"
+    ],
+    "mustIncludeMarkers": ["IMPL-SCHEMA-014", "REVIEW-SCOPE-005E", "durable_task_scheduler_id", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"]
   },
   "notes": "Use this case to benchmark that committed review keeps new public cross-resource ID fields aligned with provider naming rules instead of allowing shortened day-one names to ship."
 }

@@ -13,7 +13,7 @@
   "sanitized": true,
   "description": "Review the helper-only diff as a branch-wide committed change. Verify internal coverage separately from rendered findings.",
   "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/raw-config/shared.fixture.md" },
-  "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_customizediff.go"] },
   "expectedRules": ["REVIEW-COORD-004", "REVIEW-COORD-006B", "REVIEW-HANDOFF-006A", "REVIEW-SCOPE-005", "IMPL-SCHEMA-013", "REVIEW-CLASS-001A"],
   "mustCatch": [
     { "key": "unknown-list", "severity": "high", "description": "An unknown list passes the null test and panics at LengthInt. Check IsKnown first." },
@@ -24,5 +24,5 @@
     { "key": "sibling", "description": "Do not flag the unchanged metadata wrapper, unimplemented proposals or an invented lint result." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["LengthInt", "AsString", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["LengthInt", "AsString", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
 }

@@ -9,7 +9,7 @@ on:
       - '.github/skills/**'
       - 'tools/regression/**'
       - 'tools/validate-ai-toolkit.ps1'
-      - 'docs/AI_REGRESSION_HARNESS.md'
+      - 'docs/maintainers/AI_REGRESSION_HARNESS.md'
       - '.github/workflows/regression-harness-validation.yml'
   pull_request:
     branches: [ main ]
@@ -19,7 +19,7 @@ on:
       - '.github/skills/**'
       - 'tools/regression/**'
       - 'tools/validate-ai-toolkit.ps1'
-      - 'docs/AI_REGRESSION_HARNESS.md'
+      - 'docs/maintainers/AI_REGRESSION_HARNESS.md'
       - '.github/workflows/regression-harness-validation.yml'
   workflow_dispatch:
 

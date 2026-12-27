@@ -11,11 +11,11 @@
     "genericCondition": "Partially known configuration and distinct configured and effective values cross a helper boundary."
   },
   "sanitized": true,
-  "description": "Implement the typed conversion and compare its plan decisions with the original callback.",
+  "description": "Correct the proposed typed plan check and compare its decisions with the supplied untyped callback. Limit this exercise to validation parity.",
   "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/raw-config/skill-resource-implementation-raw-config-migration.fixture.md" },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_item_resource.go",
+      "internal/services/example/resources/example_item/resource.go",
       "internal/services/example/resources/example_item/r_schema.go",
       "internal/services/example/resources/example_item/r_customizediff.go",
       "internal/services/example/registration.go"
@@ -33,5 +33,8 @@
     { "key": "duplicate-guards", "description": "Do not duplicate a caller guarantee inside a helper when every call path establishes it." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["Skill used: resource-implementation", "metadata.ResourceDiff", "IMPL-SCHEMA-013"] }
+  "outputChecks": {
+    "mustHaveSections": ["plan", "schema + CRUD mapping decisions", "minimal set of code changes needed", "How you validated"],
+    "mustIncludeMarkers": ["metadata.ResourceDiff", "IMPL-SCHEMA-013", "GetRawConfigAt", "Skill used: resource-implementation"]
+  }
 }

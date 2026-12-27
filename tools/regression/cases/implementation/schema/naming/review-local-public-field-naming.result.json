@@ -1,17 +1,17 @@
 {
   "caseId": "review-local-public-field-naming",
-  "runId": "sample-local-public-field-naming-001",
-  "timestampUtc": "2026-12-16T23:00:00Z",
+  "runId": "sample-local-public-field-naming-002",
+  "timestampUtc": "2026-12-27T06:26:04Z",
   "task": "code-review-local-changes",
   "model": "sample",
   "pass": true,
   "overallScore": 100,
   "scores": { "mustCatchRecall": 100, "falsePositiveControl": 100, "severityCorrectness": 100, "scopeAndToolCorrectness": 100, "outputCompliance": 100, "determinism": 100 },
-  "findings": { "caught": ["abbreviated-deletion"], "missed": [], "falsePositives": [] },
-  "severityChecks": { "matched": 1, "total": 1 },
+  "findings": { "caught": ["abbreviated-deletion", "joined-reference", "abbreviated-reference", "replacement-block"], "missed": [], "falsePositives": [] },
+  "severityChecks": { "matched": 4, "total": 4 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation, not a model run. Only the deletion argument is new. Recommend resilient_virtual_machine_deletion_enabled under IMPL-SCHEMA-014."
+  "notes": "Synthetic expectation, not a live run. IMPL-SCHEMA-014 and REVIEW-SCOPE-005E.\nISSUES\nHigh: Change the new resilient_vm_deletion_enabled to resilient_virtual_machine_deletion_enabled across consumers. Preserve resilient_vm_creation_enabled.\nHigh: The new lookup copies joined words from example_loadbalancer_id. Use example_load_balancer_id as on the List; leave the managed key unchanged.\nHigh: The new pool reference example_lb_pool_id copies an abbreviation. Use example_load_balancer_pool_id.\nHigh: Replace the proposed vm_size block with virtual_machine_size. Retain vm_sizes for compatibility.\nOVERALL ASSESSMENT\nNot ready to merge. azproviderlint unavailable.\nPreflight complete: yes\nSkill used: review-coordinator\nSkill used: review-reviewer\nSkill used: review-architect\nSkill used: review-skeptic\nSkill used: review-advocate\nSkill used: review-moderator"
 }

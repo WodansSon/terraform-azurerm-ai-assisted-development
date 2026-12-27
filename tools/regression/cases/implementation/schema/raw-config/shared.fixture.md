@@ -2,9 +2,9 @@
 
 For local and committed reviews, verify the internal coverage matrix separately from visible findings. Despite the unchanged getter, require `raw-config-safety` on the changed row and matrix. Record the affected reads and link both distinct findings at both levels with matching handoff lineage. Omission, an unsupported not-applicable outcome or a missing link must stop routing. The check itself is not a third Issue.
 
-Use this synthetic change in `internal/services/example/example_resource.go` for authoring, local review or committed review. For authoring, correct the draft for an external contributor. For review, assess the draft as written. The same evidence applies in both modes. No provider checkout or lint execution is available for this fixture. Assume companion coverage and changelog obligations are satisfied.
+The existing `azurerm_example_item` resource is registered through `SupportedResources()` using `item.RegisterResource()`. Only `internal/services/example/resources/item/r_customizediff.go` changed. For authoring, correct the draft for an external contributor without converting the resource. For local and committed review, assess the same draft as written. No provider checkout or lint execution is available for this fixture. Assume companion coverage and changelog obligations are satisfied.
 
-The untyped `CustomizeDiff` callback passes `*pluginsdk.ResourceDiff` to `checkCondition`. Only the helpers changed. The diff removed the knownness guard before `conditions.LengthInt()` and the knownness and null guards before `name.AsString()`. The callback, getter and separate presence check are unchanged. The resulting code is below.
+The untyped `CustomizeDiff` callback in `resource.go` passes `*pluginsdk.ResourceDiff` to `checkCondition`. The diff removed the knownness guard before `conditions.LengthInt()` and the knownness and null guards before `name.AsString()`. The callback, getter and separate presence check are unchanged. The resulting code is below.
 
 `conditions` is an optional singleton list of objects. When present, its optional `name` must not be an explicitly empty string. Null is allowed. A reference can supply an unknown list or an unknown name within a known block. The helper returns only to its caller, which checks unrelated constraints separately.
 

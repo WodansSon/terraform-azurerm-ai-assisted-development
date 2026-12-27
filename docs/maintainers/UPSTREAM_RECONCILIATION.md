@@ -8,14 +8,14 @@ This procedure is for toolkit maintainers only. Use it to resolve upstream drift
 
 ## Inspect changes without editing
 
-Use the [maintenance skill](../.github/skills/aztf-maintainer-toolkit/SKILL.md) to distinguish detection from assessment. A request to show or explain changes ends with the report or explanation. It does not authorize reconciliation, edits or a baseline refresh.
+Use the [maintenance skill](../../.github/skills/aztf-maintainer-toolkit/SKILL.md) to distinguish detection from assessment. A request to show or explain changes ends with the report or explanation. It does not authorize reconciliation, edits or a baseline refresh.
 
 | Evidence | Scope | Where to find affected files and rules |
 | --- | --- | --- |
 | [Drift report][checklist-validation] | Tracked sources, including the PR template and changelog configuration, plus contributor topic discovery | `sources[].dynamicReferencedFiles` and `sources[].dynamicReferencedRules` |
 | `/aztf-maintainer-toolkit -show-upstream-changes` | Pinned history and net changes for the contributor index and topics | `changes[].files` and `changes[].rules` |
 
-For a historical comparison, use each document's recorded AzureRM revision, exclusive, through the pinned upstream revision, inclusive. Use the [catalog baseline](../tools/config/upstream-contributor.json) unless the source declares its own `baseline`. For a tracked document, verify the local Git object's bytes against `baselineSha256` at that exact starting revision. Distinguish a genuinely new topic from a failed baseline lookup. Never substitute a guessed date or another document's baseline.
+For a historical comparison, use each document's recorded AzureRM revision, exclusive, through the pinned upstream revision, inclusive. Use the [catalog baseline](../../tools/config/upstream-contributor.json) unless the source declares its own `baseline`. For a tracked document, verify the local Git object's bytes against `baselineSha256` at that exact starting revision. Distinguish a genuinely new topic from a failed baseline lookup. Never substitute a guessed date or another document's baseline.
 
 Read the two parts of the pinned comparison separately:
 
@@ -32,7 +32,7 @@ Start with the reported difference or the behavior under investigation. Record t
 
 - Compare the source text and topic catalog across revisions. Follow moved, renamed, merged or removed material to determine which requirements, recommendations and examples actually changed.
 - Treat reported links as leads. Trace each owning rule to its examples, consumers and affected workflows, including unchanged callers. For new or unmapped material, search by the behavior it describes. A missing link does not establish a missing rule.
-- Separate independent decisions, even within one source. For each one, identify the supported inputs, the expected authoring and review outcomes, and the evidence needed to check them. Do not encode inferred mappings in the detector or [baseline file](../tools/config/upstream-contributor.json).
+- Separate independent decisions, even within one source. For each one, identify the supported inputs, the expected authoring and review outcomes, and the evidence needed to check them. Do not encode inferred mappings in the detector or [baseline file](../../tools/config/upstream-contributor.json).
 
 ## Establish the evidence
 
@@ -73,7 +73,7 @@ For a partial refresh, set the source's `baseline` to the full AzureRM `revision
 
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [checklist-validation]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation
-[toolkit-baseline]: ../AGENTS.md#toolkit-baseline
+[toolkit-baseline]: ../../AGENTS.md#toolkit-baseline
 [upstream-authority]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 
 <!-- UPSTREAM_RECONCILIATION-EOF -->

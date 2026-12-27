@@ -1,0 +1,29 @@
+{
+  "id": "review-committed-singleton-wrappers",
+  "title": "Check committed singletons without losing independent settings",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A schema adds redundant nesting, an undocumented exception and an incomplete rule collection.",
+    "whyItMattered": "Flattening a block can remove an independent switch.",
+    "genericCondition": "Check new singleton wrappers against verified settings and service confirmation."
+  },
+  "sanitized": true,
+  "description": "Review the supplied schema as committed changes with a clean working tree.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/singleton-wrappers.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-011", "IMPL-SCHEMA-015", "IMPL-CODE-001", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "compression", "severity": "medium", "description": "Issue: speculative future settings do not justify storage.compression. Expose storage.compression_enabled on its parent." },
+    { "key": "delivery", "severity": "medium", "description": "Issue: retain delivery and request the missing inline schema comment about the service-confirmed schedule." },
+    { "key": "inspection", "severity": "high", "description": "Issue: inspection_rule alone cannot disable inspection while retaining both rules. Preserve inspection.enabled independently." }
+  ],
+  "mustNotFlag": [
+    { "key": "confirmed", "description": "Do not flag retention, flatten delivery, require a date or request the future settings now." },
+    { "key": "preserved", "description": "Do not flag the existing logging path, the direct filter_rule list, or repeated children." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["storage.compression_enabled", "delivery", "comment", "schedule", "inspection.enabled", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
+}

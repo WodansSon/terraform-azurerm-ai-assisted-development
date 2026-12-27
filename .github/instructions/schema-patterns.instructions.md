@@ -20,7 +20,7 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Basic Field Types
 
-The [timeout example][schema-consistency] assumes a hypothetical service that accepts every whole second from 1 through 3600. These limits are not provider defaults.
+Suppose the service already has a `validate.ServiceName` helper matching its naming rules. The same service accepts every whole second from 1 through 3600 in the [timeout example][schema-consistency]. Neither constraint is a provider default.
 
 ```go
 // Required string field with validation
@@ -28,7 +28,7 @@ The [timeout example][schema-consistency] assumes a hypothetical service that ac
     Type:         pluginsdk.TypeString,
     Required:     true,
     ForceNew:     true,
-    ValidateFunc: validation.StringIsNotEmpty,
+    ValidateFunc: validate.ServiceName,
 },
 
 // Optional boolean with default
@@ -92,6 +92,8 @@ For the exception to the list default, see [choosing a list or set][schema-colle
 
 ### Complex Nested Block Patterns
 
+Here `setting1` accepts any non-empty free text.
+
 ```go
 // Single nested block (MaxItems: 1)
 "configuration": {
@@ -141,6 +143,37 @@ For the exception to the list default, see [choosing a list or set][schema-colle
 
 `Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See `IMPL-SCHEMA-013` in the [implementation contract](./implementation-compliance-contract.instructions.md) and the [worked cross-field example][impl-diff].
 
+<a name="schema-portal"></a>
+
+### Required in the Azure Portal
+
+Under [IMPL-SCHEMA-012], suppose the portal marks two new Create inputs with `*`. Both accept 1 to 10. Requests omitting each property separately succeeded, but the results differed:
+
+| Property absent from the request | Verified result | Terraform input |
+| --- | --- | --- |
+| `worker_count` | Zero workers. No jobs can run. | `Required` |
+| `retry_limit` | The service consistently allows three retries and jobs run normally. | `Optional` with `Default: 3` |
+
+```go
+"worker_count": {
+    Type:         pluginsdk.TypeInt,
+    Required:     true,
+    ValidateFunc: validation.IntBetween(1, 10),
+},
+"retry_limit": {
+    Type:         pluginsdk.TypeInt,
+    Optional:     true,
+    Default:      3,
+    ValidateFunc: validation.IntBetween(1, 10),
+},
+```
+
+Omitting `retry_limit` from HCL now supplies `3`. A request sending `3` does not test API omission. Neither does sending a pointer to `0`.
+
+If only `Manual` mode requires `worker_count` and `Automatic` accepts omission and runs normally, use `Optional` without a default and a [plan check][impl-diff]. Reject a known null count for `Manual`, not for `Automatic`. Defer an unresolved choice or count under [IMPL-SCHEMA-013]. A lookup reporting the count uses `Computed`.
+
+<a name="schema-string-validation"></a>
+
 ### String Validation
 
 The patterns, lengths and enum values below illustrate individual fields, not Azure-wide limits. Under `IMPL-SCHEMA-001` through `IMPL-SCHEMA-005`, verify what the target accepts before choosing a validator. For example, a name pattern for one resource does not establish the alphabet, length or reserved names for another.
@@ -167,17 +200,9 @@ The patterns, lengths and enum values below illustrate individual fields, not Az
     ),
 },
 
-// Manual enum validation when the SDK has no matching helper
-"sku_name": {
-    Type:     pluginsdk.TypeString,
-    Required: true,
-    ValidateFunc: validation.StringInSlice([]string{
-        "Standard_S1",
-        "Standard_S2",
-        "Premium_P1",
-    }, false),
-},
 ```
+
+For an explicit enum list when no SDK helper matches, see the [single SKU argument][schema-sku].
 
 ### Integer Validation
 
@@ -201,10 +226,11 @@ The patterns, lengths and enum values below illustrate individual fields, not Az
 
 ### Fallback Validators Should Stay Exceptional
 
-- Treat `validation.StringIsNotEmpty` as the floor, not the goal. Use it only when no stronger evidence-backed pattern, enum, length rule, resource ID validator, or format validator can be established.
-- Apply `IMPL-SCHEMA-003` to numeric fields. For example, `validation.IntAtLeast(1)` fits a positive count with no upper bound. It would also accept `4` for the `replica_count` above, which allows only specific counts.
-- For `name`-like fields, prefer concrete length and character-set validation. For resource references, prefer `commonids` or resource-specific SDK validators. For URLs, IPs, durations, percentages, and sizes, prefer the corresponding format-specific validators.
-- If the maximum is unclear, identify the missing service evidence rather than guessing a limit or assuming there is none.
+Under [IMPL-SCHEMA-003], match the validator to the inputs the operation accepts:
+
+- A description accepts any non-empty text, including spaces alone: `validation.StringIsNotEmpty`. If the service rejects whitespace-only text too, use `validation.StringIsNotWhiteSpace`.
+- A count accepts every positive integer with no upper bound: `validation.IntAtLeast(1)`. That check would wrongly accept `4` for the discrete `replica_count` above.
+- The SDK shows only `string` or a minimum count. Identify the missing format or upper bound. Missing constraints do not establish free text or an unbounded range.
 
 <a name="schema-enums"></a>
 
@@ -236,13 +262,13 @@ In the [omission example][schema-none], `None` is an API default, not another us
 
 ### Validation Placement
 
-Apply `IMPL-EVID-002` and `IMPL-SCHEMA-005` in the [implementation contract](./implementation-compliance-contract.instructions.md). Check the generated SDK, `commonids`, `internal/tf/validation` and the service's `validate` package. Compare accepted and rejected inputs, not just function names. If the target's requirements are unclear, identify the missing evidence rather than tightening validation.
+Under `IMPL-EVID-002` and [IMPL-SCHEMA-005], check similar fields, the generated SDK, `commonids`, `internal/tf/validation` and the service's `validate` package. Compare accepted and rejected inputs, not just function names. If the target's requirements are unclear, identify the missing evidence rather than tightening validation.
 
-Use a matching helper directly. If none fits, a readable combination of helpers or a short local check such as parsing one date can stay inline. The reason to extract a validator is the custom logic it owns, not the number of lines or the placement of unrelated legacy code.
+**Direct reuse.** The [name example][schema-fields] uses `validate.ServiceName` directly because it already enforces the required constraints. Leave unrelated legacy validators in place.
 
-### Custom Validation Functions
+**Inline composition.** For a string of 1 to 64 bytes with no ASCII spaces, use `validation.All(validation.StringLenBetween(1, 64), validation.StringDoesNotContainAny(" "))` instead of an anonymous function that repeats both checks.
 
-**Inline composition.** Suppose a path must be nonempty and only the root path may start with `/`. The following accepts `/` and `reports`, but not `/reports` or `""`. A named wrapper would add no behavior.
+Nested helpers also belong inline. Suppose a path must be nonempty and only the root path may start with `/`. The following accepts `/` and `reports`, but not `/reports` or `""`. A named wrapper would add no behavior.
 
 ```go
 "{{FIELD_NAME}}": {
@@ -255,6 +281,25 @@ Use a matching helper directly. If none fits, a readable combination of helpers 
             validation.StringInSlice([]string{"/"}, false),
         ),
     ),
+},
+```
+
+**Short inline check.** Suppose `expiry` accepts only a calendar date in `YYYYMMDD` format and no helper or clear composition matches. Keep the single parse inline. It accepts `20240229` but rejects `20230229` and `2024-02-29`.
+
+```go
+"expiry": {
+    Type:     pluginsdk.TypeString,
+    Optional: true,
+    ValidateFunc: func(v any, k string) ([]string, []error) {
+        value, ok := v.(string)
+        if !ok {
+            return nil, []error{fmt.Errorf("expected `%s` to be a string", k)}
+        }
+        if _, err := time.Parse("20060102", value); err != nil {
+            return nil, []error{fmt.Errorf("expected `%s` to be a valid date in `YYYYMMDD` format: %+v", k, err)}
+        }
+        return nil, nil
+    },
 },
 ```
 
@@ -306,9 +351,21 @@ Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](./testing-c
 
 ## Azure-Specific Schema Patterns
 
-### Common Azure Schema Helpers
+<a name="schema-preview"></a>
 
-For the authoritative preview-field requirement, see `IMPL-SCHEMA-007` in `.github/instructions/implementation-compliance-contract.instructions.md`.
+### Preview field eligibility
+
+Suppose the [API version check][api-versions] passes for a stable client or an approved preview client. Both models contain `mode`. Apply [IMPL-SCHEMA-007] to the proposed Terraform change:
+
+| Evidence for `mode` | Schema decision |
+| --- | --- |
+| The service confirms GA for this operation. | Add the requested field subject to the usual schema checks. |
+| The field is in preview. Only the API version was approved. | Defer the field, even as a computed-only attribute. |
+| Explicit approval covers the lookup output only. | Add the computed lookup attribute, not a configurable resource argument. |
+| Only the SDK member is known. | Identify the missing status or approval and defer the addition. |
+| The output already ships and the change affects another field. | Leave the output alone. |
+
+### Common Azure Schema Helpers
 
 ```go
 // Use common Azure schema helpers
@@ -418,7 +475,7 @@ Tri-state nuance (for example `Enabled`/`Disabled`/`None` or `On`/`Off`/`None`):
 
 ### Optional blocks and capability checks
 
-Apply `IMPL-SCHEMA-010` in the [implementation contract](./implementation-compliance-contract.instructions.md) at each level. In these illustrative singleton lists, the switches are independent and omitted switches default to `false`. The block itself is optional. Supplying `false` counts as a selection; relying on both defaults inside an empty block does not.
+Apply [IMPL-SCHEMA-010] at each level. Here `advanced_security` is optional and both switches may coexist. Supplying `false` counts as a selection; relying on both defaults inside an empty block does not.
 
 ```go
 "advanced_security": {
@@ -508,7 +565,7 @@ For an unresolved tier or switch, follow the [plan-time checks][azure-unknown-va
 },
 ```
 
-`monitoring { enabled = false }` is not empty. Adding `logs {}` makes it invalid even if `metrics` is configured. `ExactlyOneOf` would incorrectly prohibit two switches in the same child.
+`monitoring { enabled = false }` is not empty. Adding `logs {}` makes it invalid even if `metrics` is configured. `ExactlyOneOf` would incorrectly prohibit two switches in the same child. An unknown value inside `monitoring` can defer SDK validation of the whole list. With known inputs, the same schema rejects `logs {}`. Deferral alone is not a missing check or a reason to duplicate it in `CustomizeDiff`.
 
 **Request and state:** The schema does not establish the service's parent-child behavior. Compare these cases against the [default mapping example][schema-none-conversion] and the actual writable API model:
 
@@ -518,6 +575,62 @@ For an unresolved tier or switch, follow the [plan-time checks][azure-unknown-va
 | Disable the parent with configured children | If the API retains their settings, preserve those selections through expansion and Read. If it forbids them, validate the combination instead of dropping them. |
 | Remove only `logs` | Apply the verified reset to `logs` without resetting `metrics`. Preserve unrelated settings on the retrieved object. |
 | Remove the parent | Verify how the request clears prior settings and how Read represents the result. Compare the serialized request, refreshed state, and next plan under `IMPL-PATCH-001/002`. |
+
+**Exclusive singleton:** Suppose an optional `limit` takes either a non-negative count or a percentage from 0 to 100. Omission is valid, `limit { count = 0 }` is valid, and supplying neither or both inside the block is invalid.
+
+```go
+"limit": {
+    Type:     pluginsdk.TypeList,
+    Optional: true,
+    MaxItems: 1,
+    Elem: &pluginsdk.Resource{
+        Schema: map[string]*pluginsdk.Schema{
+            "count": {
+                Type:         pluginsdk.TypeInt,
+                Optional:     true,
+                ExactlyOneOf: []string{"limit.0.count", "limit.0.percentage"},
+                ValidateFunc: validation.IntAtLeast(0),
+            },
+            "percentage": {
+                Type:         pluginsdk.TypeInt,
+                Optional:     true,
+                ExactlyOneOf: []string{"limit.0.count", "limit.0.percentage"},
+                ValidateFunc: validation.IntBetween(0, 100),
+            },
+        },
+    },
+},
+```
+
+**Repeated blocks:** A managed resource accepts zero or more `rule` blocks. Each must configure `enabled`, `priority` or both. A `.0` path cannot cross this repeated list. Return the result of `validateRuleBlocks(metadata.ResourceDiff)` from typed [CustomizeDiff][impl-diff], or pass `diff` in an untyped callback. Check raw configuration before defaults under [IMPL-SCHEMA-013].
+
+```go
+func validateRuleBlocks(diff *pluginsdk.ResourceDiff) error {
+	raw := diff.GetRawConfig()
+	if !raw.IsKnown() || raw.IsNull() {
+		return nil
+	}
+	rules := raw.GetAttr("rule")
+	if !rules.IsKnown() || rules.IsNull() {
+		return nil
+	}
+	for i, rule := range rules.AsValueSlice() {
+		if !rule.IsKnown() || rule.IsNull() {
+			continue
+		}
+		enabled, priority := rule.GetAttr("enabled"), rule.GetAttr("priority")
+		if !enabled.IsKnown() || !priority.IsKnown() {
+			continue
+		}
+		if enabled.IsNull() && priority.IsNull() {
+			return fmt.Errorf("at least one of `enabled` or `priority` must be set in `rule.%d`", i)
+		}
+	}
+	return nil
+}
+```
+
+`enabled = false` and `priority = 0` each suffice. An unknown first rule does not hide an empty `rule.1`. Checking `MinItems` or returning early on `!rules.IsWhollyKnown()` would miss that error.
 
 <a name="schema-feature-flags"></a>
 
@@ -625,52 +738,48 @@ Keep the existence and import checks on successful applies (`TEST-PATTERN-002`).
 
 ### Advanced Schema Validation Patterns
 
-For the authoritative requirements on list cardinality, non-empty optional `TypeList` blocks, single-property wrapper flattening, and portal-required fields, see `IMPL-SCHEMA-009` through `IMPL-SCHEMA-012` in `.github/instructions/implementation-compliance-contract.instructions.md`.
-
-For a verified cross-field constraint inside a block, see the [nested raw-value example][azure-unknown-values]. The schema gives the block its type, but cannot tell you that its elements or their values are known during planning.
+See [non-empty optional blocks][schema-capabilities], [singleton flattening][azure-flatten] and [nested raw values][azure-unknown-values]. The schema gives a block its type, but cannot tell you that its elements or their values are known during planning.
 
 ## Complex Schema Patterns
 
-### Advanced Schema Patterns
+<a name="schema-cardinality"></a>
+
+### Collection item limits
+
+Under [IMPL-SCHEMA-009], suppose the service accepts an omitted `names` argument or exactly two non-empty strings in order. Omission is valid, but `[]`, one name and three names are not.
 
 ```go
-// Single configuration block
-"configuration": {
+"names": {
     Type:     pluginsdk.TypeList,
     Optional: true,
-    MaxItems: 1,
-    Elem: &pluginsdk.Resource{
-        Schema: configurationSchema(),
-    },
-},
-
-// Limited multiple items with Azure service constraints
-"log_scrubbing_rule": {
-    Type:     pluginsdk.TypeList,
-    Optional: true,
-    MaxItems: 3, // Azure service limitation
-    Elem: &pluginsdk.Resource{
-        Schema: scrubbingRuleSchema(),
-    },
-},
-
-// Unlimited items (don't specify MaxItems)
-"network_interface": {
-    Type:     pluginsdk.TypeList,
-    Optional: true,
-    Elem: &pluginsdk.Resource{
-        Schema: networkInterfaceSchema(),
+    MinItems: 2,
+    MaxItems: 2,
+    Elem: &pluginsdk.Schema{
+        Type:         pluginsdk.TypeString,
+        ValidateFunc: validation.StringIsNotEmpty,
     },
 },
 ```
+
+| Other verified cases | Schema settings |
+| --- | --- |
+| At least one name, no upper limit | `Required: true`, `MinItems: 1` |
+| Zero to three rules | `Optional: true`, `MaxItems: 3` |
+| Two to twelve blocks | `Required: true`, `MinItems: 2`, `MaxItems: 12` |
+| One optional [configuration block][schema-capabilities] | `Optional: true`, `MaxItems: 1` |
+| No verified limit | Leave both unset and identify any unresolved constraint. |
+| A lookup reports the same names as a computed-only list | `Computed: true`, neither bound |
+| An upgrader only decodes the previous list | Preserve its historical type and element shape without adding bounds. |
+
+For optional repeated blocks with `MinItems: 2`, omission is valid. One known block fails provider validation even though Terraform Core sees a minimum of zero. An unknown count is not evidence of a violation.
 
 <a name="schema-collections"></a>
 
 ### Choosing a list or set
 
-Under [IMPL-SCHEMA-009A], start with a list for a new field. The limit on `log_scrubbing_rule` above says how many rules are valid, not how to identify them. A `TypeMap` remains appropriate for keyed values.
+Under [IMPL-SCHEMA-009A], start with a list for a new field. A limit of three rules says nothing about how to identify them. A `TypeMap` remains appropriate for keyed values.
 
-**Reject duplicates.** Suppose `aliases` accepts distinct, case-sensitive names and GET preserves their sequence. A repeated name is a configuration error, not an instruction to discard one copy.
+**Reject duplicates.** Suppose `aliases` accepts any non-empty strings, compares them case-sensitively and preserves their sequence on GET. A repeated name is a configuration error, not an instruction to discard one copy.
 
 ```go
 "aliases": {
@@ -710,7 +819,7 @@ func validateAliases(diff *pluginsdk.ResourceDiff) error {
 }
 ```
 
-**Require membership semantics.** In contrast, suppose `member_ids` must treat `["b", "a", "b"]` and `["a", "b"]` as the same selection at plan time. Repeated IDs are valid, reordering must not plan changes and the exact string identifies a member. Rejecting duplicates or sorting only on Read cannot implement that behavior.
+**Require membership semantics.** Suppose `member_ids` accepts any non-empty opaque strings, not ARM resource IDs. `["b", "a", "b"]` and `["a", "b"]` select the same members at plan time. Repeated IDs are valid and reordering must not plan changes. Rejecting duplicates or sorting only on Read cannot implement that behavior.
 
 ```go
 "member_ids": {
@@ -956,7 +1065,7 @@ On Create there is no prior version to compare. On Read retain the configured ve
 
 ### Consistency Across Resources
 
-Use `IMPL-SCHEMA-014` for the name and `IMPL-SCHEMA-003` for the validator. The [basic field][schema-fields] uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
+Use [IMPL-SCHEMA-014] for the name and `IMPL-SCHEMA-003` for the validator. The [basic field][schema-fields] uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
 
 ```go
 "retention_period": {
@@ -978,7 +1087,25 @@ Use `IMPL-SCHEMA-014` for the name and `IMPL-SCHEMA-003` for the validator. The 
 
 ### Field Ordering Standards
 
-Use `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md). In this typed resource, the ID ends with `name` and is scoped to `resource_group_name`. It uses the [basic fields][schema-fields] above, with `tags` last in `Arguments()`.
+Apply `IMPL-SCHEMA-002` in the [implementation contract](./implementation-compliance-contract.instructions.md) to the actual Create or lookup ID. These examples omit fixed prefixes and provider-supplied segments. Braces identify Terraform arguments.
+
+| ID path or lookup | Declaration order |
+| --- | --- |
+| `resourceGroups/{resource_group_name}/parents/{parent_name}/children/{name}` | `name`, `resource_group_name`, `parent_name` for both the resource and a lookup using those inputs. Computed `location` stays with the outputs. |
+| `{parent_resource_id}/bindings/{binding_key}` with configurable `location`, required `mode` and `capacity`, optional `tags` and `zone_enabled` | `binding_key`, `parent_resource_id`, `location`, `capacity`, `mode`, `zone_enabled`, `tags`. The parent ID supplies the whole prefix. |
+| A lookup returns a service-generated ID. Its required filters are `name` and `category`. | `category`, `name`. Neither filter supplies an ID segment. |
+
+If an existing schema starts with `name`, `parent_name`, `resource_group_name`, adding optional `enabled` before `tags` does not move either parent.
+
+For a data source that looks up `name` and returns four computed fields, adding `zones` puts it immediately before `tags`:
+
+| Go declaration | Field order |
+| --- | --- |
+| Typed `Arguments()` | `name` |
+| Typed `Attributes()` | `access_tier`, `location`, `zones`, `tags` |
+| Untyped `Schema` | `name`, `access_tier`, `location`, `zones`, `tags` |
+
+This typed resource uses the [basic fields][schema-fields] above. Its ID ends with `name` and is scoped to `resource_group_name`.
 
 ```go
 func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
@@ -987,7 +1114,7 @@ func (r ServiceResource) Arguments() map[string]*pluginsdk.Schema {
             Type:         pluginsdk.TypeString,
             Required:     true,
             ForceNew:     true,
-            ValidateFunc: validation.StringIsNotEmpty,
+            ValidateFunc: validate.ServiceName,
         },
         "resource_group_name": commonschema.ResourceGroupName(),
         "location":            commonschema.Location(),
@@ -1018,21 +1145,148 @@ func (r ServiceResource) Attributes() map[string]*pluginsdk.Schema {
 
 ### Upstream Property Naming Rules
 
-Apply `IMPL-SCHEMA-014` in the [implementation contract](./implementation-compliance-contract.instructions.md) to each public key, not the age of its containing resource. For example, given an SDK member `ResilientVMCreationEnabled`:
+Apply [IMPL-SCHEMA-014] to each public path. The same ID can have different spellings on different surfaces:
 
 | Terraform schema history | Name to use |
 | --- | --- |
-| The setting is new to this schema path | `resilient_virtual_machine_creation_enabled`, even if a neighboring key uses `vm`. |
-| This path already shipped as `resilient_vm_creation_enabled` | Keep `resilient_vm_creation_enabled` in the schema, `tfschema` tag, state mapping, tests, and documentation. A [package move][migration-package-move] does not change that decision. |
+| Managed argument shipped as `loadbalancer_id` | Keep `loadbalancer_id` through a [package move][migration-package-move] or SDK conversion. |
+| New List filter for the same Load Balancer ID, registered target shortened to `lb` | `load_balancer_id`, not `lb_id` or `loadbalancer_id`. |
+| New reference to a Load Balancer Backend Address Pool | `load_balancer_backend_address_pool_id`, not `backend_address_pool_id`. |
+| A new block replaces `vm_sizes` in an approved transition | `virtual_machine_size`, not `vm_size` or `virtualmachine_size`. Keep the old path for its compatibility period. |
+| New `ResilientVMCreationEnabled` setting beside a shipped `vm` key | `resilient_virtual_machine_creation_enabled`. Leave the SDK member unchanged. |
 
-The SDK spelling is unchanged in both cases. The same distinction applies to `resource_group_name` versus `rg_name`. Do not mechanically expand every short token: the upstream guide itself uses `mtls_required` and `data_storage_size_in_gb`. See [units of measure][schema-consistency].
+Carry each spelling through its schema, model tag, mappings, tests and documentation. Use `resource_group_name` rather than `rg_name`, but keep established terms such as `mtls_required` and `data_storage_size_in_gb`. See [units of measure][schema-consistency].
 
 - Use singular names for blocks that represent one configured object at a time, even when the implementation uses `TypeList` or a similar container.
 - Use plural names for lists of primitive values and for computed-only collections that return multiple values.
-- Suffix resource references as `{resource_name}_id` using the full resource name without the `azurerm_` prefix.
 - Use `_enabled` for booleans by default, but prefer more accurate stateful names such as `mtls_required` or `terms_of_service_accepted` when `_enabled` would be awkward or misleading.
 - Flip negative API booleans into affirmative provider names and avoid `is_` or `no_` prefixes in public schema.
 - Other suffixes can identify an encoding (`_base64`), time reference (`_in_utc`), or percentage (`_percentage`).
+
+<a name="schema-sku"></a>
+
+### SKU configuration
+
+Under [IMPL-SCHEMA-015], compare these typed resources with their [Azure requests and Read mappings][azure-sku]. Each example has the same required `name` argument. After the first example, only the additional schema entries are shown.
+
+#### Fixed SKU
+
+The API requires `Standard` for both name and tier. Neither is a user choice. The resource already has a matching [name validator][schema-fields].
+
+```go
+func (r Resource) Arguments() map[string]*pluginsdk.Schema {
+    return map[string]*pluginsdk.Schema{
+        "name": {
+            Type:         pluginsdk.TypeString,
+            Required:     true,
+            ForceNew:     true,
+            ValidateFunc: validate.ServiceName,
+        },
+    }
+}
+```
+
+```hcl
+resource "azurerm_example_fixed" "example" {
+  name = "example"
+}
+```
+
+#### One configurable plan
+
+Only the plan is writable. No SDK helper matches the three permitted values. These entries belong in `Arguments()` and `Attributes()`, respectively:
+
+```go
+"sku": {
+    Type:     pluginsdk.TypeString,
+    Required: true,
+    ValidateFunc: validation.StringInSlice([]string{
+        "Standard_S1",
+        "Standard_S2",
+        "Premium_P1",
+    }, false),
+},
+```
+
+```go
+"sku_family": {
+    Type:     pluginsdk.TypeString,
+    Computed: true,
+},
+```
+
+```hcl
+resource "azurerm_example_plan" "example" {
+  name = "example"
+  sku  = "Standard_S1"
+}
+```
+
+#### Independently configurable name and capacity
+
+This service accepts `Standard` or `Premium` and any capacity from 1 to 10, defaulting to 1. The default does not remove the user's choice.
+
+```go
+"sku": {
+    Type:     pluginsdk.TypeList,
+    Required: true,
+    MaxItems: 1,
+    Elem: &pluginsdk.Resource{
+        Schema: map[string]*pluginsdk.Schema{
+            "name": {
+                Type:         pluginsdk.TypeString,
+                Required:     true,
+                ValidateFunc: validation.StringInSlice([]string{"Standard", "Premium"}, false),
+            },
+            "capacity": {
+                Type:         pluginsdk.TypeInt,
+                Optional:     true,
+                Default:      1,
+                ValidateFunc: validation.IntBetween(1, 10),
+            },
+        },
+    },
+},
+```
+
+```hcl
+resource "azurerm_example_pool" "example" {
+  name = "example"
+
+  sku {
+    name     = "Premium"
+    capacity = 3
+  }
+}
+```
+
+#### Compatibility exception
+
+This resource already accepts `sku = "Standard"`. Changing the string to a block would reject that configuration. Here the service previously allocated one unit, so omitting the new argument preserves the old result.
+
+```go
+"sku": {
+    Type:         pluginsdk.TypeString,
+    Required:     true,
+    ValidateFunc: validation.StringInSlice([]string{"Standard", "Premium"}, false),
+},
+"capacity": {
+    Type:         pluginsdk.TypeInt,
+    Optional:     true,
+    Default:      1,
+    ValidateFunc: validation.IntBetween(1, 10),
+},
+```
+
+```hcl
+resource "azurerm_example_extended" "example" {
+  name     = "example"
+  sku      = "Standard"
+  capacity = 3
+}
+```
+
+Removing `capacity` from this configuration still leaves a valid string argument. For a different exception involving service-confirmed expansion, see the [documented wrapper][azure-flatten-example].
 
 ### Upstream Schema Shape Heuristics
 
@@ -1128,7 +1382,7 @@ The action check accepts either replacement order and rejects an update or a rep
 
 ### Optional+Computed Field Testing
 
-**Omission on Create is not removal.** Suppose an importable resource requires only `name` and `sku_name`. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and also accepts `Enhanced` and `Premium`. The following field illustrates `IMPL-SCHEMA-001`:
+**Omission on Create is not removal.** This importable resource already shipped with required `name` and `sku_name` arguments. Keep those paths. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and also accepts `Enhanced` and `Premium`. The following field illustrates `IMPL-SCHEMA-001`:
 
 ```go
 "mode": {
@@ -1259,7 +1513,16 @@ resource "azurerm_resource" "test" {
 - **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
 - **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
 
+[IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
+[IMPL-SCHEMA-005]: ./implementation-compliance-contract.instructions.md#impl-schema-005
+[IMPL-SCHEMA-007]: ./implementation-compliance-contract.instructions.md#impl-schema-007
+[IMPL-SCHEMA-009]: ./implementation-compliance-contract.instructions.md#impl-schema-009
 [IMPL-SCHEMA-009A]: ./implementation-compliance-contract.instructions.md#impl-schema-009a
+[IMPL-SCHEMA-010]: ./implementation-compliance-contract.instructions.md#impl-schema-010
+[IMPL-SCHEMA-012]: ./implementation-compliance-contract.instructions.md#impl-schema-012
+[IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
+[IMPL-SCHEMA-014]: ./implementation-compliance-contract.instructions.md#impl-schema-014
+[IMPL-SCHEMA-015]: ./implementation-compliance-contract.instructions.md#impl-schema-015
 [IMPL-SCHEMA-017]: ./implementation-compliance-contract.instructions.md#impl-schema-017
 [IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 [TEST-PATTERN-002]: ./testing-compliance-contract.instructions.md#test-pattern-002
@@ -1267,8 +1530,11 @@ resource "azurerm_resource" "test" {
 
 [api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
 [api-rename-notice]: ./api-evolution-patterns.instructions.md#api-rename-notice
+[api-versions]: ./api-evolution-patterns.instructions.md#api-versions
 [azure-flatten]: ./azure-patterns.instructions.md#azure-flatten
+[azure-flatten-example]: ./azure-patterns.instructions.md#azure-flatten-example
 [azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
+[azure-sku]: ./azure-patterns.instructions.md#azure-sku
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [impl-associations]: ./implementation-guide.instructions.md#impl-associations
@@ -1287,6 +1553,7 @@ resource "azurerm_resource" "test" {
 [schema-optional-computed]: #schema-optional-computed
 [schema-removal]: #schema-removal
 [schema-sensitive]: #schema-sensitive
+[schema-sku]: #schema-sku
 [schema-write-only]: #schema-write-only
 [security-sensitive-data]: ./security-compliance.instructions.md#security-sensitive-data
 [tests-replacement]: ./testing-guidelines.instructions.md#tests-replacement

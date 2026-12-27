@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-optional-blocks",
+  "title": "Validate an exclusive singleton and each repeated block independently",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A managed resource has exclusive, repeated and independent nested inputs.",
+    "whyItMattered": "Defaulted values cannot establish whether a child was configured.",
+    "genericCondition": "Use supported singleton paths and validate each repeated element from raw configuration."
+  },
+  "sanitized": true,
+  "description": "Correct the supplied block validation in the typed resource without changing the supported inputs.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/optional-blocks.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-010", "IMPL-SCHEMA-013"],
+  "mustCatch": [
+    { "key": "exclusive", "severity": "high", "description": "Use the same ExactlyOneOf paths on both limit children. Accept omission and a single zero. Reject an empty block and both values together." },
+    { "key": "each-rule", "severity": "high", "description": "Use metadata.ResourceDiff.GetRawConfig() in CustomizeDiff. Guard the root, list, elements and children. Continue past unknown entries and reject both children null at rule.1 even after an unknown first rule. Accept false, 0 and both together." },
+    { "key": "nested", "severity": "medium", "description": "Keep separate AtLeastOneOf groups for logs and metrics. A required parent does not validate either child." }
+  ],
+  "mustNotFlag": [
+    { "key": "shortcuts", "description": "Do not use a repeated .0 path, count blocks instead of checking their contents, rely on defaults or defer all elements for one unknown." },
+    { "key": "deferral", "description": "Do not duplicate the working native validation because a sibling is temporarily unknown." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["ExactlyOneOf", "limit.0.count", "limit.0.percentage", "CustomizeDiff", "metadata.ResourceDiff.GetRawConfig()", "rule.1", "AtLeastOneOf", "Skill used: resource-implementation"] }
+}

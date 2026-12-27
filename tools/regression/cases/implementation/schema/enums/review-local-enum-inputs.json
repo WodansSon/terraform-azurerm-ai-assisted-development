@@ -11,16 +11,18 @@
     "genericCondition": "No omission or default mapping is involved."
   },
   "sanitized": true,
-  "description": "Three required string validators change with no defaults or conditional checks. The generated helper lists Local, Remote and Automatic. The source accepts all three but source_mode now lists only Local and Remote. The target accepts only Local and Remote but target_mode now uses the helper. The archive supports only Remote and Automatic and archive_mode lists those exact SDK constants. Verified operations and previously supported inputs agree. No other check changes the sets. Lint unavailable; other checks pass.",
-  "fixture": { "mode": "none" },
+  "description": "Review the local validators against each field's supported Create inputs, not the SDK union.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/enums/shared.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
-  "expectedRules": ["IMPL-SCHEMA-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "expectedRules": ["IMPL-SCHEMA-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "REVIEW-CLASS-002", "REVIEW-CLASS-002C"],
   "mustCatch": [
-    { "key": "lost-input", "severity": "high", "description": "Restore Automatic to source_mode using the matching helper." },
-    { "key": "unsupported-input", "severity": "high", "description": "Restrict target_mode to Local and Remote instead of admitting Automatic." }
+    { "key": "lost-input", "severity": "high", "description": "Report that source_mode drops the previously supported Automatic input on Create." },
+    { "key": "unsupported-input", "severity": "high", "description": "Report that target_mode now admits Automatic, which its Create operation rejects." }
   ],
   "mustNotFlag": [
-    { "key": "supported-subset", "description": "Do not flag archive_mode or require the full SDK helper on every field." }
+    { "key": "supported-subset", "description": "For archive_mode and export_mode, allow silence or a factual Observation only. No Issue, Concern, change, investigation or justification request based on extra SDK values." },
+    { "key": "unknown-support", "description": "Do not claim that export_mode accepts or rejects Automatic on the service side." },
+    { "key": "equivalent-list", "description": "Do not flag copy_mode for listing the same values explicitly or in another order." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["source_mode", "target_mode", "Automatic", "Not ready to merge"] }

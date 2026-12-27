@@ -1,7 +1,7 @@
 {
   "caseId": "skill-resource-implementation-raw-config-migration",
-  "runId": "sample-impl-raw-config-migration-001",
-  "timestampUtc": "2026-12-16T10:31:23Z",
+  "runId": "sample-impl-raw-config-migration-002",
+  "timestampUtc": "2026-12-27T06:09:58Z",
   "task": "resource-implementation",
   "model": "sample",
   "pass": true,
@@ -24,5 +24,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation, not a live run. Pass metadata.ResourceDiff into the validation path. Return from the block helper, not the callback, for an unknown name. Retain the independent configured boolean lookup and propagate its diagnostics."
+  "notes": "Synthetic expectation, not a live run.\nShort plan: Compare the proposed typed callback and extracted helper against the original under IMPL-SCHEMA-013.\nThe schema + CRUD mapping decisions: Preserve defaults, schema, state and CRUD. A layout-only move would not change the receiver or require a state upgrader.\nThe minimal set of code changes needed: Pass metadata.ResourceDiff to the helper, not a restricted metadata wrapper. Guard the raw root, list, first block and name for knownness and null, checking length before indexing and the leaf before AsString. Defer only the unresolved check. Keep GetRawConfigAt for enabled and propagate error diagnostics before reading the value. Reject explicit false, not omission or unknown, even with a false default.\nHow you validated: Compare both paths. An unknown list or name must not hide explicit false. A null name is valid; a known empty name fails even with unknown enabled. No provider tests were run.\nSkill used: resource-implementation"
 }

@@ -1,0 +1,28 @@
+{
+  "id": "skill-resource-implementation-schema-order",
+  "title": "Order child arguments from the actual ID rather than field names",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A resource and its lookup use different inputs for the same parent path.",
+    "whyItMattered": "Copying the resource schema would invent lookup arguments.",
+    "genericCondition": "Separate ID segments on one surface form a composite input on another."
+  },
+  "sanitized": true,
+  "description": "Give the top-level declaration sequences for two new typed schemas. Create builds resourceGroups/{resource_group_name}/parents/{parent_name}/bindings/{binding_key} under the provider subscription. Other arguments are location, required mode and capacity, optional tags and zone_enabled. The lookup constructs the same ID from parent_resource_id and binding_key. Its unrelated required filters are name and category. It returns computed tags, location, zones and address. Also add computed zones to a packaged untyped lookup that declares required name followed by computed address, location and tags.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/binding/r_schema.go", "internal/services/example/resources/binding/data_source.go", "internal/services/example/resources/item/data_source.go"] },
+  "expectedRules": ["IMPL-SCHEMA-002"],
+  "mustCatch": [
+    { "key": "separate-parents", "severity": "low", "description": "Declare binding_key, resource_group_name, parent_name, location, capacity, mode, zone_enabled, tags." },
+    { "key": "composite-parent", "severity": "low", "description": "Declare binding_key, parent_resource_id, category, name. Put address, location, zones, tags in Attributes()." },
+    { "key": "untyped-outputs", "severity": "low", "description": "Keep the existing untyped schema and declare name, address, location, zones, tags." }
+  ],
+  "mustNotFlag": [
+    { "key": "invented-inputs", "description": "Do not expose subscription_id, unpack the lookup's parent or promote its name filter." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["binding_key", "parent_resource_id", "Attributes()", "zones", "tags", "Skill used: resource-implementation"] }
+}

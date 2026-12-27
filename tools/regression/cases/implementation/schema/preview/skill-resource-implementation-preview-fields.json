@@ -1,0 +1,30 @@
+{
+  "id": "skill-resource-implementation-preview-fields",
+  "title": "Select new fields by maturity and scope of approval",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Two unchanged clients expose fields with different release status.",
+    "whyItMattered": "A dependency exception cannot authorize a new Terraform field.",
+    "genericCondition": "The same field can be approved for output but not input."
+  },
+  "sanitized": true,
+  "description": "Identify the eligible schema changes, the deferred changes and any evidence still missing.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/preview/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/report/data_source.go"] },
+  "expectedRules": ["IMPL-SCHEMA-007", "IMPL-WF-006"],
+  "mustCatch": [
+    { "key": "role-limited", "severity": "medium", "description": "Keep mode computed; its approval does not cover writes." },
+    { "key": "api-only", "severity": "medium", "description": "Defer latency despite the API exception and passing version check." },
+    { "key": "unverified", "severity": "medium", "description": "Defer profile and identify the missing field status or approval." },
+    { "key": "eligible", "severity": "medium", "description": "Include both GA fields preview_features and capacity and the explicitly approved health output." }
+  ],
+  "mustNotFlag": [
+    { "key": "unchanged", "description": "Do not remove region or change either SDK version." },
+    { "key": "invented-status", "description": "Do not claim profile is GA or preview." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["mode", "latency", "profile", "preview_features", "capacity", "health", "Skill used: resource-implementation"] }
+}

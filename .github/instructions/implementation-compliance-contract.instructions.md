@@ -620,15 +620,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-schema-002"></a>
 
 ### IMPL-SCHEMA-002: Order schema declarations by ID, then by field role
-- Rule: In a resource or data source schema, declare the arguments that form its ID first, with the last user-specified segment first, followed by its parent arguments. Determine these from the object's ID construction or lookup; do not assume every object has `name` or `resource_group_name`.
-- Rule: Next place `location` when it is an argument, then the remaining required arguments alphabetically, then optional arguments alphabetically.
-- Rule: When `tags` is an argument, list it last in the arguments section.
-- Rule: Place computed-only fields after the arguments, in `Attributes()` for typed implementations. Sort them alphabetically, except that the typed data source guide places computed `tags` last in `Attributes()`.
+- Rule: For a typed or untyped resource or data source, trace the object's own ID through Create or Read to its [top-level arguments][schema-order]. Skip fixed segments and provider-supplied values. Count a composite parent ID as one argument. Do not promote unrelated references or filters by name.
+- Rule: Declare the argument supplying the last user-specified ID segment first, then the remaining distinct ID arguments in path order from the root toward the child. If no argument supplies an ID segment, skip this group.
+- Rule: Next place configurable `location` unless already listed, then the remaining required arguments alphabetically, then the remaining optional arguments alphabetically. An `Optional` + `Computed` field is an argument.
+- Rule: Place computed-only fields after the arguments, in `Attributes()` for typed implementations. Sort them alphabetically.
+- Rule: The `tags` exception applies to both SDKs. Place configurable `tags` last among arguments. In a data source, place computed-only `tags` last among computed fields.
 - Rule: This is declaration order, not Go map iteration order. When adding a field to an existing schema, place the addition without reordering unrelated fields.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
-  - Upstream contributor guidance in [`guide-new-resource.md`][guide-new-resource] gives the ID, location, required, optional, and computed sequence for typed and untyped resources
-  - Upstream contributor guidance in [`guide-new-data-source.md`][guide-new-data-source] describes the corresponding sequence and the `tags` exception for data sources
+  - [`guide-new-resource.md`][guide-new-resource] and [`guide-new-data-source.md`][guide-new-data-source] specify the groups, last user-specified segment first and `tags` exceptions. The [resource][guide-new-fields-to-resource] and [data source][guide-new-fields-to-data-source] extension guides prohibit unrelated reordering.
+  - The data source guide names `Attributes()` and applies the ordering to both SDKs. The [untyped equivalent][schema-order-tags] declares computed `zones` before `tags` in the same schema map.
+  - The [resource][schema-order-resource] and [lookup][schema-order-lookup] declare the same parents in opposite orders. Root-to-child order for the remaining inputs is a toolkit tie-break, not a HashiCorp requirement. It keeps new declarations consistent with the documented ID path instead of depending on the nearest example.
 
 <a name="impl-schema-003"></a>
 
@@ -718,11 +720,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-schema-007"></a>
 
 ### IMPL-SCHEMA-007: Preview fields should not be surfaced until they are GA
-- Rule: Do not expose preview-only Azure fields in provider schema until they reach General Availability unless there is explicit, evidence-backed approval to do otherwise.
+- Rule: For each newly exposed Azure field, including a computed-only attribute or a newly configurable output, verify [eligibility for that use][schema-preview] independently of API version selection (`IMPL-WF-006`). Wait for General Availability (GA) unless explicit, verifiable approval covers that field on that Terraform surface in the proposed role.
+- Rule: If status is unknown and no applicable approval is established, identify the missing evidence and defer that addition. Do not infer maturity or approval from a name, SDK membership, a stable API, a preview API exception or a passing version check. Preserve unchanged shipped fields; they do not authorize new exposure.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Preview Fields`
-  - That guidance says preview fields should not be supported until they reach GA status
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Preview Fields` recommends waiting for GA because fields can change or disappear. The field-specific exception is toolkit policy, not a published HashiCorp approval procedure.
+  - The [version linter][schema-preview-linter] checks dependencies, not field maturity. A [stable SDK consumer][schema-preview-subset] excludes a private-preview value. Neither establishes approval for a new field.
 
 <a name="impl-schema-008"></a>
 
@@ -737,12 +740,14 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-schema-009"></a>
 
-### IMPL-SCHEMA-009: Array schema should use `MinItems` and `MaxItems` when API constraints are known
-- Rule: When API constraints define list cardinality, set `MinItems` and `MaxItems` in the Terraform schema instead of leaving cardinality implicit.
+### IMPL-SCHEMA-009: Enforce verified collection bounds with `MinItems` and `MaxItems`
+- Rule: For each configurable Plugin SDK list or set, apply the [item limits][schema-cardinality] verified for that field and operation. Set `MinItems` for a positive minimum and `MaxItems` for a positive maximum, independently. For a fixed positive count, set both to that count. For an optional singleton block, set only `MaxItems: 1`. Do not invent a missing limit or duplicate native checks with custom validation.
+- Rule: Distinguish omission from a supplied empty list. `Required` alone does not reject an empty primitive list. Keep optional inputs omissible and verify whether an explicit empty list is valid before imposing a positive minimum. Check block contents separately under `IMPL-SCHEMA-010` and collection type under `IMPL-SCHEMA-009A`.
+- Rule: Set neither bound on computed-only outputs. Do not require input bounds on historical state-upgrader schemas or rely on them to limit Azure responses (`IMPL-WF-001C`).
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Array fields with MinItems and MaxItems`
-  - That guidance says array fields should use `MinItems` and `MaxItems` to provide clear validation feedback
+  - [`schema-design-considerations.md`][schema-design-considerations] bases both limits on API constraints. Compare an [optional pair][schema-cardinality-pair] with a [minimum only][schema-cardinality-minimum]. [`guide-state-migrations.md`][guide-state-migrations] permits omitting both from the prior schema.
+  - The Plugin SDK [checks known lengths][plugin-sdk-list-bounds] and [rejects bounds on computed-only fields][plugin-sdk-computed-bounds]. An optional block's [Core minimum][plugin-sdk-core-bounds] can be zero even when the provider checks a supplied block count.
 
 <a name="impl-schema-009a"></a>
 
@@ -767,25 +772,25 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-schema-011"></a>
 
-### IMPL-SCHEMA-011: Flatten single-property `MaxItems: 1` blocks unless there is evidence to keep the wrapper
-- Rule: When a `MaxItems: 1` nested block contains only a single user-meaningful property, prefer flattening it into the parent schema instead of preserving a wrapper block by default.
-- Rule: Keep the wrapper block only when there is evidence that additional sibling properties are imminent or that the wrapper carries meaningful user-facing semantics.
-- Rule: When deliberately preserving that single-property wrapper, add a short inline comment at the schema site explaining why the block remains unflattened.
+### IMPL-SCHEMA-011: Flatten new single-property `MaxItems: 1` blocks unless the service team confirms more fields are coming
+- Rule: For a new [singleton wrapper][azure-flatten-example], including one added to an existing resource, expose its single configurable property directly on the parent. Count independent Terraform inputs, not SDK members. Preserve the property's own type and cardinality and construct any required Azure object in the mapping.
+- Rule: If the service team has confirmed more fields are coming to that block, keep it and explain that confirmation in a short inline schema comment (`IMPL-CODE-001`). A possible future use or the SDK shape alone does not qualify.
+- Rule: A switch users can change while retaining the same settings is an independent input, not a derived value. Preserve both choices (`IMPL-SCHEMA-015`). Do not collapse repeated blocks or rewrite shipped paths during maintenance, package moves or SDK conversions. Assess intentional configuration and state changes under `IMPL-SCHEMA-019` and `IMPL-SCHEMA-018`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Flattening nested properties`
-  - That guidance says single-property `MaxItems: 1` wrappers should usually be flattened unless the service team has confirmed more nested properties are imminent
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Flattening nested properties` requires flattening or the documented service-team exception. Compare a [flag on its parent][schema-wrapper-flag], a [confirmed expansion][schema-wrapper-expansion] and [independent settings][schema-wrapper-settings].
+  - [`guide-breaking-changes.md`][guide-breaking-changes] treats requiring users to rewrite valid configuration as a breaking change.
 
 <a name="impl-schema-012"></a>
 
-### IMPL-SCHEMA-012: Portal-required fields should normally be `Required` unless API evidence says otherwise
-- Rule: When Azure Portal UX marks a field as required, treat that as a strong signal that the Terraform schema should also make it `Required`.
-- Rule: Only downgrade such a field to `Optional` when there is concrete evidence that the API accepts omission and the resource still functions correctly without it.
-- Rule: Do not treat portal-required markers as infallible API proof, but do not ignore them without evidence-backed justification.
+### IMPL-SCHEMA-012: Require portal-required inputs unless the API works without them
+- Rule: For a new [portal-required input][schema-portal], use `Required` when the Azure Portal marks it required for the same operation and configuration. If the requirement applies only to a particular choice, enforce it only there (`IMPL-SCHEMA-013`). Do not transfer a Create requirement to a computed lookup result.
+- Rule: Allow `Optional` only with evidence that the API accepts a request without the property and the resource still performs its intended function. Trace the serialized request. An SDK pointer, `omitempty`, a provider-supplied value or a successful response alone does not establish both facts. Apply `IMPL-SCHEMA-001` to verified defaults.
+- Rule: If applicability is unresolved, identify the missing evidence (`IMPL-EVID-002`). Preserve shipped optional inputs during maintenance and migration. Making them required is a breaking change (`IMPL-SCHEMA-019`).
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Required fields in Azure Portal vs API documentation`
-  - That guidance says fields marked as required in the Azure Portal should be `Required` in Terraform unless the API accepts omission and still functions
+  - [`schema-design-considerations.md`][schema-design-considerations] under `Required fields in Azure Portal vs API documentation` gives the two-part exception. A [provider schema][schema-portal-required] requires a positive allocation because omission yields zero despite the [optional SDK property][schema-portal-model].
+  - [`guide-breaking-changes.md`][guide-breaking-changes] lists making properties required as a breaking schema change.
 
 <a name="impl-schema-013"></a>
 
@@ -806,15 +811,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-schema-014"></a>
 
-### IMPL-SCHEMA-014: Prefer marketed or portal terminology over raw API names when that improves the Terraform UX
+### IMPL-SCHEMA-014: Use full words separated by underscores for new public Terraform names and preserve shipped keys
 - Rule: For write-only arguments and their triggers, retain the provider suffixes `_wo` and `_wo_version` under `IMPL-SCHEMA-017`. Apply the naming check separately to the base name.
-- Rule: Use full words, not abbreviations, in [new public Terraform names][schema-names], including arguments, blocks, nested fields, and computed attributes. Apply this to each new key even on an existing resource or data source. An abbreviated SDK member or a shipped sibling is not a naming precedent. Keep established terms and suffixes supported by the naming guide, such as `mtls_required`, `_id`, and `_in_gb`. This rule does not rename Go identifiers or API properties.
-- Rule: Compare the same registered Terraform surface and schema path before and after the change. Preserve shipped keys exactly, including abbreviations, during maintenance, SDK conversions, and package moves. A new file or model tag does not make the key new. For an intentional rename, apply `IMPL-SCHEMA-019` to preserve compatibility and apply the new-name rule to the replacement.
+- Rule: Compare each registered Terraform surface and schema path before and after the change. Preserve shipped keys exactly during maintenance, SDK conversions and package moves, even if abbreviated or missing underscores. A new file or model tag does not make a key new. For an intentional rename, preserve compatibility under `IMPL-SCHEMA-019` and apply the new-name rules to the replacement.
+- Rule: Use full words separated by underscores in [new public keys][schema-names], including arguments, blocks, nested fields and computed attributes on existing surfaces. Neither SDK spelling nor a shipped sibling justifies abbreviating or joining words. Keep established terms and suffixes such as `mtls_required`, `_id` and `_in_gb`. Do not rename Go identifiers or API properties.
+- Rule: For a new reference to another Terraform-managed resource, identify the target and use its complete name without `azurerm_`, followed by `_id`. Expand verified abbreviations and separate distinct words even in the registered type's spelling. Preserve every meaningful qualifier. Apply a documented naming exception only within its scope (`IMPL-EVID-002`). If the target or wording is unclear, identify the missing evidence rather than guessing.
 - Rule: When the Azure Portal or other primary user-facing Azure surface uses a materially clearer name than the REST API property, prefer that marketed or portal terminology in Terraform schema naming unless there is evidence that another surface is the better user anchor.
 - Rule: For new numeric durations and sizes, use `_in_` followed by the Terraform unit, plural for time and singular for size. Omit the unit suffix for strings that carry their own units, including ISO 8601 durations.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - [`reference-naming.md`][reference-naming] recommends `virtual_machine` over `vm` and `resource_group_name` over `rg_name`. [`guide-breaking-changes.md`][guide-breaking-changes] identifies property renames as breaking changes. Enforcing full words on new keys without retroactive renames is the toolkit's application of both guides.
+  - [`reference-naming.md`][reference-naming] recommends full words and the full referenced name. The toolkit resolves a conflict in favour of full words, not literal prefix removal. The [same provider test][schema-name-reference] passes one ID to a shipped `loadbalancer_id` and a new `load_balancer_id` filter. [`guide-breaking-changes.md`][guide-breaking-changes] classifies property renames as breaking.
+  - A maintainer requested `virtual_machine_size` for both the [replacement block][schema-name-resource] and the [data source][schema-name-lookup] despite the old `vm_sizes` spelling.
   - [`reference-naming.md`][reference-naming] under `General Property Naming Conventions` contrasts `timeout_in_seconds` and `data_storage_size_in_gb` with `duration = "12h"` and `time_to_live = "P1D"`.
   - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Prefer Azure Portal terminology when it differs significantly from the REST API`
   - That guidance says users should be able to correlate Terraform configuration with the portal experience and should align with Azure CLI instead when the portal is not the primary experience
@@ -824,10 +831,11 @@ If evidence is missing for a behavior-changing claim, do not guess.
 ### IMPL-SCHEMA-015: Group semantically related arguments when a flat schema would scatter one conceptual setting family
 - Rule: When a resource has a large set of arguments and the Azure Portal or CLI groups a subset into a coherent settings area, prefer introducing a Terraform block or equivalent grouped shape when that materially reduces cognitive load.
 - Rule: Do not preserve a fully flat schema by default when grouping the related settings would make the Terraform surface clearer without hiding real API semantics.
+- Rule: For a [new SKU configuration][schema-sku], count independent Terraform inputs that set the same SKU, including optional inputs with defaults. Exclude derived values, fixed request members and computed-only outputs. If the service fixes the SKU and users have no choice, expose no configurable SKU. For one input use a top-level `sku` argument, not `sku_name` or a wrapper. For multiple inputs use one singleton `sku` block, not separate top-level arguments.
+- Rule: Preserve shipped SKU paths during maintenance, package moves and SDK conversions (`IMPL-SCHEMA-019`). Honour the documented service-confirmed expansion case in `IMPL-SCHEMA-011`. Otherwise deviate only for a verified technical constraint: document why the standard SKU shape cannot work and how the alternative preserves the inputs (`IMPL-EVID-002`). Neither an SDK object nor a sibling's spelling is an exception.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Group semantically related arguments`
-  - That guidance says portal or CLI sectioning can justify grouping related Terraform settings to reduce cognitive load even though arguments are otherwise commonly ordered alphabetically
+  - [`schema-design-considerations.md`][schema-design-considerations] recommends considering Portal or CLI grouping and describes two shapes under `SKU fields`. The toolkit makes the SKU choice mandatory so the schema reflects what users can configure, not how Azure encodes it. Compare a [fixed request][schema-sku-fixed], a [single argument][schema-sku-argument] and a [block with optional capacity][schema-sku-block].
 
 <a name="impl-schema-016"></a>
 
@@ -1016,6 +1024,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [TEST-WF-008]: ./testing-compliance-contract.instructions.md#test-wf-008
 
 [api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
+[azure-flatten-example]: ./azure-patterns.instructions.md#azure-flatten-example
 [azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [errors-operation]: ./error-patterns.instructions.md#errors-operation
@@ -1088,13 +1097,18 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [perf-scale]: ./performance-optimization.instructions.md#perf-scale
 [schema-boundary]: ./schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ./schema-patterns.instructions.md#schema-capabilities
+[schema-cardinality]: ./schema-patterns.instructions.md#schema-cardinality
 [schema-collections]: ./schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ./schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ./schema-patterns.instructions.md#schema-enums
 [schema-names]: ./schema-patterns.instructions.md#schema-names
 [schema-none-conversion]: ./schema-patterns.instructions.md#schema-none-conversion
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
+[schema-order]: ./schema-patterns.instructions.md#schema-order
+[schema-portal]: ./schema-patterns.instructions.md#schema-portal
+[schema-preview]: ./schema-patterns.instructions.md#schema-preview
 [schema-sensitive]: ./schema-patterns.instructions.md#schema-sensitive
+[schema-sku]: ./schema-patterns.instructions.md#schema-sku
 [schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
 [security-compliance-checks]: ./security-compliance.instructions.md#security-compliance-checks
 [security-encryption]: ./security-compliance.instructions.md#security-encryption
@@ -1250,6 +1264,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
 [guide-new-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-data-source.md
 [guide-new-feature]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-feature.md
+[guide-new-fields-to-data-source]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-fields-to-data-source.md
 [guide-new-fields-to-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-fields-to-resource.md
 [guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md
 [guide-new-resource-vs-inline]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource-vs-inline.md
@@ -1321,10 +1336,13 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [omit-values]: https://developer.hashicorp.com/terraform/language/manage-sensitive-data#omit-values-from-state-and-plan-files
 [optional-alternatives]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/mysql/resources/mysql_flexible_server/r_schema.go#L41
 [paged-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_keys/data_source.go#L179
+[plugin-sdk-computed-bounds]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1167-L1174
+[plugin-sdk-core-bounds]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/core_schema.go#L213-L234
 [plugin-sdk-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource.go#L835-L850
 [plugin-sdk-delete-timeout]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource.go#L886-L901
 [plugin-sdk-diff]: https://github.com/hashicorp/terraform-provider-azurerm/blob/9b857752adca1691e6f0daad7cf519e254452f3c/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L491
 [plugin-sdk-get-ok]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_data.go#L190-L220
+[plugin-sdk-list-bounds]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L2098-L2125
 [plugin-sdk-list-validation]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1189-L1194
 [plugin-sdk-list-write]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/field_writer_map.go#L118-L160
 [plugin-sdk-provider]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/internal/provider/provider.go#L60
@@ -1390,7 +1408,25 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [resource-metadata]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/resource.go#L207
 [retention-policy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L462
 [rooted-access]: https://pkg.go.dev/os#Root
+[schema-cardinality-minimum]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/domainservices/resources/active_directory_domain_service_trust/r_schema.go#L34-L42
+[schema-cardinality-pair]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/datafactory/resources/data_factory_integration_runtime_azure_ssis/r_schema.go#L182-L191
 [schema-design-considerations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/schema-design-considerations.md
+[schema-name-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/pull/30260#discussion_r2590643303
+[schema-name-reference]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/loadbalancer/resources/lb_backend_address_pool/list_test.go#L62-L72
+[schema-name-resource]: https://github.com/hashicorp/terraform-provider-azurerm/pull/30260#discussion_r2590605954
+[schema-order-lookup]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet/data_source.go#L32-L46
+[schema-order-resource]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet/r_schema.go#L24-L39
+[schema-order-tags]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/public_ip/data_source.go#L135-L137
+[schema-portal-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/devopsinfrastructure/2025-09-20/pools/model_organization.go#L6-L12
+[schema-portal-required]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/manageddevopspools/resources/managed_devops_pool/r_schema.go#L67-L75
+[schema-preview-linter]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tools/preview-api-version-linter/main.go
+[schema-preview-subset]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_standalone_gateway/r_schema.go#L42-L47
+[schema-sku-argument]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/storage/resources/storage_discovery_workspace/r_schema.go#L105-L114
+[schema-sku-block]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/apimanagement/resources/api_management_standalone_gateway/r_schema.go#L33-L58
+[schema-sku-fixed]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_edge_action/r_create.go#L48-L52
+[schema-wrapper-expansion]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/recoveryservices/resources/backup_policy_vm/r_schema.go#L49-L60
+[schema-wrapper-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/containers/resources/kubernetes_cluster/r_schema.go#L1504-L1516
+[schema-wrapper-settings]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_schema.go#L410-L427
 [sdk-path-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1210
 [sdk-replacement]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_diff.go#L336
 [sdk-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L390

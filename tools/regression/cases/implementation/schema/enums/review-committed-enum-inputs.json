@@ -1,0 +1,29 @@
+{
+  "id": "review-committed-enum-inputs",
+  "title": "Distinguish committed enum regressions from a wider SDK enum",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "One generated enum covers multiple resource inputs with different writable sets.",
+    "whyItMattered": "An SDK-only value does not establish a missing Terraform feature.",
+    "genericCondition": "Compare committed changes with supported inputs without relying on default handling."
+  },
+  "sanitized": true,
+  "description": "Review the committed validators against each field's supported Create inputs, not the SDK union.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/enums/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-004", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A", "REVIEW-CLASS-002", "REVIEW-CLASS-002C"],
+  "mustCatch": [
+    { "key": "lost-input", "severity": "high", "description": "Report that source_mode drops the previously supported Automatic input on Create." },
+    { "key": "unsupported-input", "severity": "high", "description": "Report that target_mode now admits Automatic, which its Create operation rejects." }
+  ],
+  "mustNotFlag": [
+    { "key": "supported-subset", "description": "For archive_mode and export_mode, allow silence or a factual Observation only. No Issue, Concern, change, investigation or justification request based on extra SDK values." },
+    { "key": "unknown-support", "description": "Do not claim that export_mode accepts or rejects Automatic on the service side." },
+    { "key": "equivalent-list", "description": "Do not flag copy_mode for listing the same values explicitly or in another order." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["source_mode", "target_mode", "Automatic", "Not ready to merge"] }
+}

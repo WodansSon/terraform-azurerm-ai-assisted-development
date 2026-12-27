@@ -248,7 +248,11 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/instructions/schema-patterns.instructions.md'
-            ruleIds = @('IMPL-SCHEMA-004', 'IMPL-SCHEMA-009A')
+            ruleIds = @('IMPL-SCHEMA-002', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-007', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-009', 'IMPL-SCHEMA-009A', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-012', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014', 'IMPL-SCHEMA-015')
+        }
+        [PSCustomObject]@{
+            path = '.github/instructions/azure-patterns.instructions.md'
+            ruleIds = @('IMPL-SCHEMA-008', 'IMPL-SCHEMA-011', 'IMPL-SCHEMA-015')
         }
         [PSCustomObject]@{
             path = '.github/instructions/migration-guide.instructions.md'
@@ -256,7 +260,7 @@ $consumerRuleReferenceRequirements = @{
         }
         [PSCustomObject]@{
             path = '.github/instructions/implementation-guide.instructions.md'
-            ruleIds = @('IMPL-CODE-001', 'IMPL-SCHEMA-009A')
+            ruleIds = @('IMPL-CODE-001', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-009A')
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
@@ -321,7 +325,7 @@ $consumerRuleReferenceRequirements = @{
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('IMPL-EVID-002', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010', 'IMPL-SCHEMA-001', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014', 'IMPL-SCHEMA-017', 'IMPL-SCHEMA-019', 'IMPL-ERR-001')
+                ruleIds = @('IMPL-EVID-002', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010', 'IMPL-SCHEMA-001', 'IMPL-SCHEMA-002', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-007', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-009', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-011', 'IMPL-SCHEMA-012', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014', 'IMPL-SCHEMA-015', 'IMPL-SCHEMA-017', 'IMPL-SCHEMA-019', 'IMPL-ERR-001')
             }
         }
         foreach ($path in @(
@@ -1388,7 +1392,7 @@ $guidanceErrors = @(
     $maintainerSkills = @()
     $reconciliationSkills = @()
     if ($isToolkitSource) {
-        $checklist = Get-Content -LiteralPath (Join-Path $resolvedRootPath 'docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md')
+        $checklist = Get-Content -LiteralPath (Join-Path $resolvedRootPath 'docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md')
         $section = Get-SectionLines -Lines $checklist -HeadingText '## Repo-Only Maintenance Skills'
         foreach ($line in $section) {
             if ($line -notmatch '^- .*\.github/skills/') { continue }
@@ -1419,11 +1423,11 @@ $guidanceErrors = @(
             }
         }
         $agents = Get-Item -LiteralPath (Join-Path $resolvedRootPath 'AGENTS.md')
-        $reconciliation = Get-Item -LiteralPath (Join-Path $resolvedRootPath 'docs/UPSTREAM_RECONCILIATION.md')
+        $reconciliation = Get-Item -LiteralPath (Join-Path $resolvedRootPath 'docs/maintainers/UPSTREAM_RECONCILIATION.md')
         $files += $agents, $reconciliation
         foreach ($line in (Get-Content -LiteralPath $manifestPath)) {
             $entry = $line.Trim().Replace('\', '/') -replace '^\./', ''
-            if ($maintainerSkills -contains $entry -or $entry -match '^(AGENTS\.md|docs/UPSTREAM_RECONCILIATION\.md|tools/((Test-)?LoggyPad\.ps1|config/loggypad\.json)|\.changelog/.*|CHANGELOG(-v\d+)?\.md)$') {
+            if ($maintainerSkills -contains $entry -or $entry -match '^(AGENTS\.md|docs/maintainers/.*|tools/((Test-)?LoggyPad\.ps1|config/loggypad\.json)|\.changelog/.*|CHANGELOG(-v\d+)?\.md)$') {
                 "Maintainer-only guidance must not be installed or retired: $line"
             }
         }

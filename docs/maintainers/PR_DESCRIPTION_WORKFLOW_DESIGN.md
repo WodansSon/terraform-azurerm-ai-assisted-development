@@ -9,7 +9,7 @@ Runtime behavior is owned by:
 - `.github/skills/aztf-draft-pr-description/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
 - `.github/instructions/pr-description-compliance-contract.instructions.md`
-- [Provider changelog compliance contract](../.github/instructions/provider-changelog-compliance-contract.instructions.md)
+- [Provider changelog compliance contract](../../.github/instructions/provider-changelog-compliance-contract.instructions.md)
 - `.github/instructions/pr-description-draft.schema.json`
 
 ## Product Goal
@@ -172,7 +172,7 @@ The response contains exactly:
 - `Preflight complete: yes`
 - `Skill used: pr-description`
 
-The [annotated example](../tools/regression/cases/pr-description/schema-output/draft-pr-description-schema-output-contract.review.md) shows the only permitted edits: standalone `<!-- Helper: ... -->` lines and supported checkbox changes. Original placeholders, comments, formatting, and unproven attestations remain untouched. Evidence that tests exist is not evidence that they passed.
+The [annotated example](../../tools/regression/cases/pr-description/schema-output/draft-pr-description-schema-output-contract.review.md) shows the only permitted edits: standalone `<!-- Helper: ... -->` lines and supported checkbox changes. Original placeholders, comments, formatting, and unproven attestations remain untouched. Evidence that tests exist is not evidence that they passed.
 
 ## Validation Strategy
 

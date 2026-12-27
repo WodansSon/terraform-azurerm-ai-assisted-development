@@ -1,0 +1,30 @@
+{
+  "id": "skill-resource-implementation-collection-bounds",
+  "title": "Set native item limits for configurable collections only",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A resource and lookup represent related lists in different roles.",
+    "whyItMattered": "Presence, minimum length and computed results need different schema settings.",
+    "genericCondition": "Apply independently verified input limits without changing state readers."
+  },
+  "sanitized": true,
+  "description": "Give the native bounds for the supplied declarations and explain omission versus empty input.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/collections/bounds.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/data_source.go", "internal/services/example/resources/item/migration/item_v0_to_v1.go"] },
+  "expectedRules": ["IMPL-SCHEMA-009"],
+  "mustCatch": [
+    { "key": "required-empty", "severity": "high", "description": "Use MinItems: 1 and MaxItems: 20 for names; Required alone allows an empty string list." },
+    { "key": "optional-pair", "severity": "high", "description": "Keep pair optional and set both bounds to 2. Accept omission but reject zero, one or three items." },
+    { "key": "computed-output", "severity": "high", "description": "Omit both bounds on computed-only reported_names." },
+    { "key": "one-sided", "severity": "medium", "description": "Keep only MinItems: 2 on steps and only MaxItems: 1 on settings." }
+  ],
+  "mustNotFlag": [
+    { "key": "native-checks", "description": "Do not duplicate count checks in custom validation, require steps or change collection type." },
+    { "key": "no-inference", "description": "Do not invent an aliases cap or add input limits to the state upgrader's schema." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["names", "pair", "reported_names", "steps", "settings", "MinItems", "MaxItems", "Skill used: resource-implementation"] }
+}

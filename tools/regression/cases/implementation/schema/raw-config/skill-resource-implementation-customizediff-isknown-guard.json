@@ -12,14 +12,14 @@
     "notes": ""
   },
   "sanitized": true,
-  "description": "A synthetic implementation-guidance scenario where a contributor walks nested raw `cty.Value` data from `GetRawConfig()` inside `CustomizeDiff` and calls shape-inspection methods directly. The correct guidance should anchor on `IMPL-SCHEMA-013`, require `IsKnown()` before shape inspection, and defer validation for unknown values without broadening the rule into generic `IsKnown()` everywhere advice.",
+  "description": "Repair the raw configuration checks in the existing packaged untyped resource. Preserve the callback, independent validation and lookup diagnostics.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/cases/implementation/schema/raw-config/shared.fixture.md"
   },
   "scope": {
     "changedFiles": [
-      "internal/services/example/example_resource.go"
+      "internal/services/example/resources/item/r_customizediff.go"
     ],
     "notes": "Synthetic implementation-guidance scenario focused on raw cty traversal in CustomizeDiff rather than ordinary schema validation or acceptance-test coverage."
   },
@@ -30,19 +30,19 @@
     {
       "key": "isknown-before-shape-inspection",
       "severity": "high",
-      "file": "internal/services/example/example_resource.go",
+      "file": "internal/services/example/resources/item/r_customizediff.go",
       "description": "Guard conditions with IsKnown before LengthInt and AsValueSlice. Retain the null, length and first-element checks."
     },
     {
       "key": "defer-unknown-validation",
       "severity": "medium",
-      "file": "internal/services/example/example_resource.go",
+      "file": "internal/services/example/resources/item/r_customizediff.go",
       "description": "Defer only the unresolved decision. Continue the independent presence check when the name is unknown and preserve explicit false versus omission."
     },
     {
       "key": "guard-leaf",
       "severity": "high",
-      "file": "internal/services/example/example_resource.go",
+      "file": "internal/services/example/resources/item/r_customizediff.go",
       "description": "Check the actual name for knownness and null before AsString, including across the helper boundary. Reject only a known empty string."
     },
     {
@@ -52,6 +52,10 @@
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "untyped-maintenance",
+      "description": "Do not move the existing packaged helpers or convert the registered untyped resource to the typed SDK."
+    },
     {
       "key": "generic-isknown-everywhere",
       "description": "The guidance must not broaden the requirement into generic advice to call `IsKnown()` everywhere regardless of whether raw diff-time shape inspection is happening."

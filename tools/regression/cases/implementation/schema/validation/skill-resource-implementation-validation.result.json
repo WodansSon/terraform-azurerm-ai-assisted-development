@@ -17,14 +17,15 @@
   "findings": {
     "caught": [
       "fallback-validator-overuse",
+      "unknown-constraints",
       "redundant-parser-wrapper"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 2,
-    "total": 2
+    "matched": 3,
+    "total": 3
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -38,5 +39,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the first sanitized real-world resource-implementation case."
+  "notes": "Stored example, not a live run. Accept non-empty free text for description. Report the unknown label format and worker_count upper bound without guessing validators."
 }

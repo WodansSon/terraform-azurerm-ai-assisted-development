@@ -1,7 +1,7 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../.github/architectureTitle-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="../.github/architectureTitle-light.png">
-  <img src="../.github/architectureTitle-light.png" alt="AI-Assisted Development Architecture" width="900" height="80">
+  <source media="(prefers-color-scheme: dark)" srcset="../../.github/architectureTitle-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../../.github/architectureTitle-light.png">
+  <img src="../../.github/architectureTitle-light.png" alt="AI-Assisted Development Architecture" width="900" height="80">
 </picture>
 
 > **Comprehensive architectural overview of the AI-powered development infrastructure**
@@ -450,15 +450,18 @@ terraform-azurerm-ai-assisted-development/
 │   └── VERSION
 │
 ├── docs/
-│   ├── AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md
-│   ├── AI_CUSTOMIZATION_MIGRATION_INVENTORY.md
-│   ├── AI_REGRESSION_HARNESS.md
-│   ├── AI_TOOLKIT_ALIGNMENT_CHECKLIST.md
-│   ├── ARCHITECTURE.md
+│   ├── maintainers/
+│   │   ├── AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md
+│   │   ├── AI_CUSTOMIZATION_MIGRATION_INVENTORY.md
+│   │   ├── AI_REGRESSION_HARNESS.md
+│   │   ├── AI_TOOLKIT_ALIGNMENT_CHECKLIST.md
+│   │   ├── ARCHITECTURE.md
+│   │   ├── PR_DESCRIPTION_WORKFLOW_DESIGN.md
+│   │   ├── REVIEW_WORKFLOW_ROADMAP.md
+│   │   └── UPSTREAM_RECONCILIATION.md
 │   ├── CODE_REVIEW_RULES.md
 │   ├── EXAMPLES.md
-│   ├── TROUBLESHOOTING.md
-│   └── UPSTREAM_RECONCILIATION.md
+│   └── TROUBLESHOOTING.md
 │
 ├── tools/
 │   ├── check-upstream-contributor-drift.ps1
@@ -524,27 +527,27 @@ The current repository architecture includes deterministic validation and benchm
 
 - `tools/Get-PRReady.ps1`: repo-only reporting of the current HashiCorp AzureRM Project readiness value, contributor, and timestamps for a pull request.
 - `tools/Test-PRReady.ps1`: deterministic offline regression coverage for project-readiness argument handling, help, output, and errors.
-- [LoggyPad](../tools/LoggyPad.ps1) uses one renderer for previews and releases, following the [approved changelog layout][changelog-layout]. The [catalog](../tools/config/loggypad.json) controls audience and category order. LoggyPad sorts capability labels alphabetically within each category. CI runs mechanical checks on [pending JSON notes][changelog-workflow]. The maintainer skill can write notes or independently [check them against branch evidence][changelog-validation] without editing them. Release preparation generates the current major's Markdown and archives earlier majors. Publication extracts approved notes from the tagged checkout.
+- [LoggyPad](../../tools/LoggyPad.ps1) uses one renderer for previews and releases, following the [approved changelog layout][changelog-layout]. The [catalog](../../tools/config/loggypad.json) controls audience and category order. LoggyPad sorts capability labels alphabetically within each category. CI runs mechanical checks on [pending JSON notes][changelog-workflow]. The maintainer skill can write notes or independently [check them against branch evidence][changelog-validation] without editing them. Release preparation generates the current major's Markdown and archives earlier majors. Publication extracts approved notes from the tagged checkout.
 - `tools/validate-ai-toolkit.ps1`: one-shot maintainer validation for changelog, contracts, project-readiness behavior, markdown, architecture layout, copied-template links, regression harness, and upstream drift.
 - `tools/validate-architecture-layout.ps1`: fixed-width and border-padding validation for the System Architecture diagram.
 - `tools/validate-copied-markdown-links.ps1`: absolute HTTPS link validation for Markdown copied from the pull request template into pull request bodies.
 - `tools/validate-contracts.ps1`: contract structure and consumer wiring validation.
 - `tools/check-upstream-contributor-drift.ps1`: deterministic upstream contributor drift detection. Only `-ShowUpstreamChanges` invokes `tools/Get-UpstreamDocumentChanges.ps1` to compare hash-verified Git history with a pinned contributor snapshot. The maintenance skill explains the changes; [reconciliation](UPSTREAM_RECONCILIATION.md) is a separate decision.
-- The [regression harness](../tools/regression/README.md) owns stored cases, scoring and reports. CI uses the toolkit validator directly without Copilot.
-- `docs/AI_REGRESSION_HARNESS.md`: the benchmark model and scoring philosophy behind the regression suite.
+- The [regression harness](../../tools/regression/README.md) owns stored cases, scoring and reports. CI uses the toolkit validator directly without Copilot.
+- `docs/maintainers/AI_REGRESSION_HARNESS.md`: the benchmark model and scoring philosophy behind the regression suite.
 
 ### Slash-command skills
 
 The three review commands, `/aztf-draft-pr-description` and `/aztf-migrate` are explicitly invoked skills, not automatically selected workflows. `/aztf-migrate` first requests read-only classification from `resource-migration`. An eligibility-only request stops there. The pirate response is reserved for a confirmed no-op.
 
-For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../.github/instructions/migration-presentation-compliance-contract.instructions.md) without running a review or changing the assessment.
+For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../../.github/instructions/migration-presentation-compliance-contract.instructions.md) without running a review or changing the assessment.
 
 Docs components (quick links):
-- [Shared contract](../.github/instructions/documentation-shared-compliance-contract.instructions.md) and [shared examples](../.github/instructions/documentation-shared-guidelines.instructions.md)
-- [Resource and upgrade contract](../.github/instructions/documentation-compliance-contract.instructions.md) and [companion guide](../.github/instructions/documentation-guidelines.instructions.md)
-- [Function contract](../.github/instructions/function-documentation-compliance-contract.instructions.md) and [function examples](../.github/instructions/function-documentation-guidelines.instructions.md)
+- [Shared contract](../../.github/instructions/documentation-shared-compliance-contract.instructions.md) and [shared examples](../../.github/instructions/documentation-shared-guidelines.instructions.md)
+- [Resource and upgrade contract](../../.github/instructions/documentation-compliance-contract.instructions.md) and [companion guide](../../.github/instructions/documentation-guidelines.instructions.md)
+- [Function contract](../../.github/instructions/function-documentation-compliance-contract.instructions.md) and [function examples](../../.github/instructions/function-documentation-guidelines.instructions.md)
 - Auditor skill: `.github/skills/aztf-code-review-docs/SKILL.md`
-- [Documentation router](../.github/instructions/ai-skill-routing-docs.instructions.md), [website writer](../.github/skills/docs-writer/SKILL.md) and [function writer](../.github/skills/function-docs-writer/SKILL.md)
+- [Documentation router](../../.github/instructions/ai-skill-routing-docs.instructions.md), [website writer](../../.github/skills/docs-writer/SKILL.md) and [function writer](../../.github/skills/function-docs-writer/SKILL.md)
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
 
 - `/aztf-code-review-local-changes`: reviews local workspace changes and uses local-diff linting.
@@ -607,11 +610,11 @@ This repository intentionally separates docs *rules* from docs *workflows*:
 ---
 
 **Related Documentation:**
-- [README](../README.md)
-- [Examples](EXAMPLES.md)
-- [Troubleshooting](TROUBLESHOOTING.md)
-- [Contributing](../CONTRIBUTING.md)
+- [README](../../README.md)
+- [Examples](../EXAMPLES.md)
+- [Troubleshooting](../TROUBLESHOOTING.md)
+- [Contributing](../../CONTRIBUTING.md)
 
-[changelog-layout]: ../CONTRIBUTING.md#changelog-layout
-[changelog-validation]: ../.github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
-[changelog-workflow]: ../CONTRIBUTING.md#changelog-workflow
+[changelog-layout]: ../../CONTRIBUTING.md#changelog-layout
+[changelog-validation]: ../../.github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
+[changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow

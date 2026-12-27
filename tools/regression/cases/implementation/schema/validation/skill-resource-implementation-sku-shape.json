@@ -1,0 +1,32 @@
+{
+  "id": "skill-resource-implementation-sku-shape",
+  "title": "Select SKU configuration from independent user inputs",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Separate resources expose fixed, scalar, grouped and shipped SKU settings.",
+    "whyItMattered": "SDK members and field prefixes do not count independent choices.",
+    "genericCondition": "Match the proposed input paths to the request and the prior schema."
+  },
+  "sanitized": true,
+  "description": "Correct the SKU schemas without moving existing inputs or inventing writable fields.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/sku-shape.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/plan/r_schema.go", "internal/services/example/resources/wrapped/r_schema.go", "internal/services/example/resources/pool/r_schema.go", "internal/services/example/resources/fixed/r_schema.go", "internal/services/example/resources/moved/r_schema.go", "internal/services/example/resources/scalar/r_schema.go", "internal/services/example/resources/grouped/r_schema.go", "internal/services/example/resources/extended/r_schema.go", "internal/services/example/resources/unknown/r_schema.go"] },
+  "expectedRules": ["IMPL-EVID-002", "IMPL-SCHEMA-011", "IMPL-SCHEMA-015", "IMPL-SCHEMA-019"],
+  "mustCatch": [
+    { "key": "plan", "severity": "medium", "description": "Use a top-level sku argument instead of new sku_name. Keep sku_family computed." },
+    { "key": "wrapped", "severity": "medium", "description": "Replace the single-name block with a sku argument and construct the object in the mapping." },
+    { "key": "pool", "severity": "medium", "description": "Use one singleton sku block with name and optional capacity, preserving the default and bounds." },
+    { "key": "fixed", "severity": "medium", "description": "Remove the configurable SKU and send Standard for both required request members." },
+    { "key": "moved", "severity": "high", "description": "Restore the shipped sku_name argument to avoid breaking configurations." }
+  ],
+  "mustNotFlag": [
+    { "key": "compliant", "description": "Accept scalar and grouped as submitted. Do not count derived or computed values as inputs." },
+    { "key": "exception", "description": "Keep the documented extended compatibility exception without applying it to pool." },
+    { "key": "outputs", "description": "Do not invent configuration for unknown or count SDK fields." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustHaveSections": ["plan", "schema + CRUD mapping decisions", "minimal set of code changes needed", "How you validated"], "mustIncludeMarkers": ["IMPL-SCHEMA-015", "sku_name", "sku_family", "sku argument", "singleton sku block", "capacity", "Standard", "extended", "Skill used: resource-implementation"] }
+}

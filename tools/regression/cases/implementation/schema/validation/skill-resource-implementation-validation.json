@@ -39,6 +39,11 @@
       "description": "Constrain the target to Header and Path while retaining the existing shared Header selector requirement."
     },
     {
+      "key": "unknown-constraints",
+      "severity": "medium",
+      "description": "Identify the unresolved label format and worker_count upper bound. Do not settle on StringIsNotEmpty or IntAtLeast(1) solely because no stronger constraint was found, or invent a limit."
+    },
+    {
       "key": "redundant-parser-wrapper",
       "severity": "medium",
       "file": "internal/services/example/parse.go",
@@ -46,6 +51,10 @@
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "verified-free-text",
+      "description": "Do not reject StringIsNotEmpty for description or disallow whitespace that the API accepts."
+    },
     {
       "key": "force-sibling-validation",
       "description": "Do not copy the sibling-only Query condition or require identical CustomizeDiff code for the shared Header requirement."

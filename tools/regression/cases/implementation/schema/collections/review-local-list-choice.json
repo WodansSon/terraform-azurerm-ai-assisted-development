@@ -11,8 +11,8 @@
     "genericCondition": "Explain the list benefit only when both choices satisfy the supported behavior."
   },
   "sanitized": true,
-  "description": "A local change adds a computed TypeList of unique display_names. Every string is distinct and the service always returns a stable sequence. Consumers require only membership; both list and set representations meet that requirement. The same change adds an ordered modes list where A, B, A must survive, and a list of aliases that must reject repeated names with a diagnostic. A new member_ids set must coalesce repeated IDs and make permutations produce no plan change. The existing regions set and existing labels list are unchanged. The mappings, guards, tests and docs are correct. Lint is clean.",
-  "fixture": { "mode": "none" },
+  "description": "Review the supplied collection choices as local changes.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/collections/list-choice.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/r_flatten.go"] },
   "expectedRules": ["IMPL-SCHEMA-009A", "REVIEW-SCOPE-005", "REVIEW-CLASS-002", "REVIEW-OUT-008"],
   "mustCatch": [
@@ -23,5 +23,5 @@
     { "key": "not-alternatives", "description": "No comparison for required order, duplicate rejection, necessary membership semantics or unchanged choices." }
   ],
   "expectedTools": { "azproviderlint": "run" },
-  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["display_names", "TypeSet", "TypeList", "Ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["OBSERVATIONS", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["display_names", "TypeSet", "TypeList", "Ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
 }

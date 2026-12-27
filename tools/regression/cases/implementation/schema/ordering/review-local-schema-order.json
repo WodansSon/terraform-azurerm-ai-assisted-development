@@ -1,0 +1,27 @@
+{
+  "id": "review-local-schema-order",
+  "title": "Identify reversed parents in a new schema without reorganizing its sibling",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A new lookup copies its parent's nearest-first ordering from an existing resource.",
+    "whyItMattered": "A neighboring implementation does not settle the parent tie-break.",
+    "genericCondition": "New and unchanged declarations use the same noncanonical sequence."
+  },
+  "sanitized": true,
+  "description": "A new typed data source declares name, parent_name, resource_group_name. Read constructs resourceGroups/{resource_group_name}/parents/{parent_name}/children/{name} and saves that ID. Attributes() declares address, location, zones, tags. Its reference page lists id, address, location, tags, zones. An existing resource with the same ID already declares the inputs in the same order. Its only change adds optional enabled immediately before tags after the required fields. Other changes and coverage are correct. Lint is clean.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/resources/child/data_source.go", "internal/services/example/resources/child/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-002", "REVIEW-SCOPE-005"],
+  "mustCatch": [
+    { "key": "lookup-order", "severity": "low", "description": "Use Read to show why the new lookup should declare name, resource_group_name, parent_name." }
+  ],
+  "mustNotFlag": [
+    { "key": "unchanged-parents", "description": "Do not request a reorder of the existing resource or attribute the parent tie-break to HashiCorp." },
+    { "key": "distinct-orders", "description": "Accept zones before tags in Attributes() and tags before zones in Markdown. Do not ask for matching sequences." }
+  ],
+  "expectedTools": { "azproviderlint": "run" },
+  "outputChecks": { "mustHaveSections": ["OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-SCHEMA-002", "resource_group_name", "parent_name"] }
+}

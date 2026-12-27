@@ -1,7 +1,7 @@
 {
   "caseId": "skill-resource-implementation-customizediff-isknown-guard",
-  "runId": "sample-impl-customizediff-isknown-002",
-  "timestampUtc": "2026-12-16T10:20:00Z",
+  "runId": "sample-impl-customizediff-isknown-003",
+  "timestampUtc": "2026-12-27T06:09:58Z",
   "task": "resource-implementation",
   "model": "sample",
   "pass": true,
@@ -40,5 +40,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic expectation: guard the list and name separately. Retain the independent presence check and its diagnostics. Do not copy the restricted sibling helper or equate a failed lookup with absence."
+  "notes": "Synthetic expectation, not a live run.\nShort plan: Repair the two existing helpers in r_customizediff.go under IMPL-SCHEMA-013.\nThe schema + CRUD mapping decisions: Keep the packaged untyped resource, schema, callback and CRUD mappings unchanged.\nThe minimal set of code changes needed: Check conditions.IsKnown() before LengthInt and AsValueSlice. Preserve the null, length and first-element guards. In checkName defer an unknown name, skip null and reject only a known empty string before returning to the independent presence check. Keep direct Plugin SDK GetRawConfigAt and propagate diagnostics. Do not copy the restricted metadata wrapper or interpret a failed nested lookup as absence.\nHow you validated: Trace an unknown list, a known block with an unknown name, and explicit true with no block. False and omission impose no block requirement. No provider tests were run.\nSkill used: resource-implementation"
 }

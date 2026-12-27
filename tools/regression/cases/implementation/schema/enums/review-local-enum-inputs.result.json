@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: source_mode rejects the supported Automatic input; restore the full helper. Independently, target_mode admits Automatic even though the target rejects it; list Local and Remote explicitly. The archive subset is correct. Not ready to merge."
+  "notes": "Synthetic expectation, not a live run. Two Create Issues: source_mode drops Automatic and target_mode wrongly admits it. The archive subset and equivalent copy list need no change. No finding for export_mode. Not ready to merge."
 }

@@ -13,7 +13,7 @@ Purpose:
 
 This is a repo-only maintainer document. It is not runtime payload and must not be added to `installer/file-manifest.config`.
 
-Use the [maintainer guardrails](../AGENTS.md) for agreed design constraints and the [alignment checklist](AI_TOOLKIT_ALIGNMENT_CHECKLIST.md) for verification. The [migration inventory](AI_CUSTOMIZATION_MIGRATION_INVENTORY.md) records earlier proposals and trials, not approval to implement them.
+Use the [maintainer guardrails](../../AGENTS.md) for agreed design constraints and the [alignment checklist](AI_TOOLKIT_ALIGNMENT_CHECKLIST.md) for verification. The [migration inventory](AI_CUSTOMIZATION_MIGRATION_INVENTORY.md) records earlier proposals and trials, not approval to implement them.
 
 ## First-Party Basis
 
@@ -66,11 +66,20 @@ This is the agreed design, not a claim that the shipped workflows already implem
 Deterministic Router
     ├─ Shared guidance
     │   ├─ Universal requirements
+    │   ├─ Schema requirements (when applicable)
+    │   │   ├─ Common schema decisions
+    │   │   └─ Field-specific constraints
     │   ├─ Managed resource requirements (affected operations only)
+    │   │   ├─ Lifecycle obligations
+    │   │   └─ Resource ownership and relationships
     │   └─ Azure operation requirements (select as applicable)
     │       ├─ API selection and upgrades
     │       ├─ SDK eligibility
-    │       └─ Configured clients and dependencies
+    │       ├─ Configured clients and dependencies
+    │       ├─ Request completion, polling and readiness
+    │       ├─ Lookup freshness and caching
+    │       ├─ Pagination and result completeness
+    │       └─ Operation ordering, concurrency and batching
     └─ Guidance for each affected surface
         ├─ Untyped: packaged managed resource or data source
         ├─ Typed: packaged managed resource or data source
@@ -82,15 +91,26 @@ Resolve each Terraform kind and name separately. Distinguish new work from maint
 | Guidance | Responsibility |
 | --- | --- |
 | Universal shared | Classification, evidence standards and provider requirements common to all surfaces. |
-| Shared managed resource | Select only the obligations common to both SDKs for the affected managed resource operations. For example, Create import protection applies to both SDKs, not to a data source lookup. |
-| Shared Azure operation | Select checks for the Azure operations the change affects, including through shared clients or dependencies. Determine the API version, eligible Azure SDK and configured client independently of the Terraform SDK. |
+| Shared schema | Check requiredness, defaults, `Optional` + `Computed` eligibility, compatibility, variant differences and capability constraints. Select additional checks by the affected field's behavior. |
+| Shared managed resource | Select lifecycle obligations common to both SDKs for the affected operations. For relationships, identify which resource owns each change and how Terraform orders creation and destruction. |
+| Shared Azure operation | For each affected operation, including through shared clients or dependencies, check API version, Azure SDK eligibility and client configuration independently of the Terraform SDK. Distinguish request retries, completion of an accepted operation and any additional service readiness checks. |
 | Untyped | Maintain packaged Plugin SDK implementations without converting them. Select managed resource and data source guidance independently. |
 | Typed | Use the AzureRM Typed SDK for new ordinary managed resources and data sources in dedicated packages, existing typed implementations and typed migration destinations. Select managed resource and data source guidance independently. |
 | Framework | Select only the applicable List, ephemeral resource, Action or provider-defined function guidance. A List does not select its managed parent's SDK. Empty registration hooks do not enable ordinary Framework implementations. |
 
 Select shared guidance by task. A lookup that calls Azure needs the applicable client checks, not managed lifecycle rules. A pure provider-defined function needs neither. Load upgrade guidance when a change needs a newer API version and exception guidance when it introduces a preview API dependency or changes an exception. A documentation correction alone triggers neither procedure.
 
-Keep SDK-specific mechanics with the affected operation. An untyped Create needs the shared import protection rule and the untyped implementation example, not typed wrapper guidance.
+In authoring and both review modes, select the applicable constraints and examples for compliance controls and results, encryption and TLS, network inputs, data placement or paths. Follow the field to its consumer even when only a helper changes. For example, a delivery URL and an application identifier can accept different schemes in the same block. Neither requires unrelated data placement guidance.
+
+Keep managed lifecycle decisions with the operation. Create distinguishes omitted inputs from meaningful zero values. Planning and Update distinguish retention, explicit clearing and promised resets. Read and import reconstruct effective values according to field and key ownership.
+
+Share checks for deadline and cancellation propagation. Keep timeout selection and lifecycle handoffs with the affected SDK and operation. An untyped Create needs shared import protection and the untyped Read handoff, not typed wrapper guidance. A Framework Action that polls Azure needs the shared completion checks, not managed resource lifecycle rules.
+
+Check the caller and poller together, including terminal errors. SDK completion alone does not make a service readiness check redundant. Use `custom-poller-migration` only when replacing legacy polling logic, not when reviewing or moving an existing wait.
+
+Select operation guidance and its examples by behavior in authoring and both review modes. A change to lookup reuse needs freshness checks. A pager needs result and error checks through the last required page. Only a Framework List needs the deferred iterator guidance. Neither caching nor pagination implies concurrent work.
+
+Distinguish Terraform's dependency graph from the order of API calls within one operation. Check prerequisites even for sequential calls. Select worker and batch examples only for the corresponding work, and memory tuning examples only when assessing memory use. Competing acceptance tests use testing guidance, not provider worker limits.
 
 For mixed changes, select the required guidance once across all affected callers. If a changed mapping serves both a managed Read and a data source lookup, check both without pulling in unrelated Create rules. Include applicable testing and documentation obligations even when those files did not change.
 
@@ -119,6 +139,7 @@ Migration Skill
     ├─ Migration Contract
     ├─ Migration Companion Guide
     ├─ Universal Shared Guidance
+    ├─ Applicable Shared Schema Guidance
     ├─ Applicable Shared Managed Resource Guidance
     ├─ Applicable Shared Azure Operation Guidance
     └─ Applicable Destination Guidance
@@ -155,13 +176,13 @@ For a `Local safeguard`, explain the technical reason for the toolkit's choice a
 Keep the raw Markdown easy to read. In `the [vendored SDK transport][sdk-transport] uses a numeric delay`, the reader can follow the sentence without skipping over a commit hash and a vendor path.
 
 - Use [stable rule links][rule-links] for contract rules. Use reference-style links for GitHub source files, commit-pinned examples, long external URLs and repeated external destinations. Reuse one definition even when the visible link text differs.
-- Apply the same link style to evidence. Cite the source in each rule's evidence bullet, for example `[TeamCity][teamcity-project]`. The [upstream drift checker](../tools/check-upstream-contributor-drift.ps1) resolves references in that file and credits each citing rule, not the definition table.
+- Apply the same link style to evidence. Cite the source in each rule's evidence bullet, for example `[TeamCity][teamcity-project]`. The [upstream drift checker](../../tools/check-upstream-contributor-drift.ps1) resolves references in that file and credits each citing rule, not the definition table.
 - Use [stable section links][section-links] for local Markdown headings, including navigation within the same file. Keep short file paths without fragments and short one-off external URLs inline.
 - Keep examples and [Markdown copied outside its source file][copied-links] self-contained. A reference definition at the bottom of a guide does not travel with a copied excerpt.
 
 Use descriptive lowercase labels with hyphens for external links. For contributor topics, use the filename without `.md` as the label. At the end of each file, put uppercase rule definitions first, local section definitions second, and external definitions last. Sort each group alphabetically by label, separate groups with a blank line, and keep the EOF marker last. Preserve visible text, the intended section, and all external destinations including commit pins and fragments.
 
-The [contract validator](../tools/validate-contracts.ps1) checks these groups in source order. It reports missing or duplicate anchors, incorrect section targets, and misplaced, duplicate, or unused definitions without rewriting the file. Examples in code blocks and inline code do not define or use references.
+The [contract validator](../../tools/validate-contracts.ps1) checks these groups in source order. It reports missing or duplicate anchors, incorrect section targets, and misplaced, duplicate, or unused definitions without rewriting the file. Examples in code blocks and inline code do not define or use references.
 
 <a name="section-links"></a>
 
@@ -246,7 +267,7 @@ Use a short reference such as `[IMPL-WF-001B]` or `[package layout][IMPL-WF-001B
 [IMPL-WF-001B]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
 ```
 
-Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../tools/validate-contracts.ps1) derives the owner of each ID from the contract headings and checks the mappings. If a rule moves to another contract, move its anchor with it and update one definition per referring file. Keep literal IDs in examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
+Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../../tools/validate-contracts.ps1) derives the owner of each ID from the contract headings and checks the mappings. If a rule moves to another contract, move its anchor with it and update one definition per referring file. Keep literal IDs in examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
 
 <a name="workflow-scope"></a>
 
@@ -254,7 +275,7 @@ Markdown definitions are local to a file. This small amount of repetition keeps 
 
 Leaving out `applyTo` can make a specialized contract part of every conversation. In a comparison across 30 fresh VS Code Copilot SDK Chat sessions, even a simple arithmetic question received all nine unscoped review and PR drafting contracts in full. Chat listed the 21 scoped instructions for discovery without including their full text.
 
-Use provider file globs for guidance that applies throughout the matched domain. A Go path alone cannot distinguish SDKs or operations. When splitting guidance, check automatic selection and mandatory workflow reads together so that neither loads every implementation path. For a contract that belongs to a workflow, set `applyTo` to the exact paths in its `Consumers` section, separated by commas in one quoted string. For example, the [linter contract](../.github/instructions/review-linter-compliance-contract.instructions.md) serves both review entry points:
+Use provider file globs for guidance that applies throughout the matched domain. A Go path alone cannot distinguish SDKs or operations. When splitting guidance, check automatic selection and mandatory workflow reads together so that neither loads every implementation path. For a contract that belongs to a workflow, set `applyTo` to the exact paths in its `Consumers` section, separated by commas in one quoted string. For example, the [linter contract](../../.github/instructions/review-linter-compliance-contract.instructions.md) serves both review entry points:
 
 ```yaml
 applyTo: ".github/skills/aztf-code-review-local-changes/SKILL.md,.github/skills/aztf-code-review-committed-changes/SKILL.md"
@@ -493,13 +514,7 @@ Current direction for runtime skills:
 ### Repo-only maintainer assets
 
 - `AGENTS.md`
-- `docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md`
-- `docs/UPSTREAM_RECONCILIATION.md`
-- `docs/AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md`
-- `docs/AI_CUSTOMIZATION_MIGRATION_INVENTORY.md`
-- `docs/AI_REGRESSION_HARNESS.md`
-- `docs/CODE_REVIEW_RULES.md`
-- `docs/ARCHITECTURE.md`
+- `docs/maintainers/` for architecture, workflow design, migration planning, regression testing and alignment procedures
 - `tools/check-upstream-contributor-drift.ps1`
 - `tools/validate-ai-toolkit.ps1`
 - `tools/validate-contracts.ps1`
@@ -508,7 +523,7 @@ Current direction for runtime skills:
 - `tools/config/upstream-contributor.json`
 - repo-only maintainer skills and supporting docs
 
-These remain outside the installed payload.
+These remain outside the installed payload. User-facing guides, including the [code review rule reference](../CODE_REVIEW_RULES.md), stay directly under `docs/`.
 
 ## Review Workflow Position
 
@@ -647,8 +662,8 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 - Keep the regression harness and one-shot validator in the loop for any customization-layer change that affects skills, routing, contracts, or maintainer workflow.
 
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
-[copied-links]: ../CONTRIBUTING.md#copied-links
-[how-review-coverage-works]: CODE_REVIEW_RULES.md#how-review-coverage-works
+[copied-links]: ../../CONTRIBUTING.md#copied-links
+[how-review-coverage-works]: ../CODE_REVIEW_RULES.md#how-review-coverage-works
 [rule-links]: #rule-links
 [section-links]: #section-links
-[toolkit-baseline]: ../AGENTS.md#toolkit-baseline
+[toolkit-baseline]: ../../AGENTS.md#toolkit-baseline

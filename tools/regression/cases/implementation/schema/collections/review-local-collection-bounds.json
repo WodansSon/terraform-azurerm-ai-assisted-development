@@ -1,0 +1,29 @@
+{
+  "id": "review-local-collection-bounds",
+  "title": "Check local list bounds without requiring limits on prior state",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Local edits add input constraints and a computed result.",
+    "whyItMattered": "An invalid output bound and two input count errors have independent causes.",
+    "genericCondition": "Compare each declaration with the applicable input contract."
+  },
+  "sanitized": true,
+  "description": "Review the supplied declarations as local changes, including the state-only schema.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/collections/bounds.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go", "internal/services/example/resources/item/data_source.go", "internal/services/example/resources/item/migration/item_v0_to_v1.go"] },
+  "expectedRules": ["IMPL-SCHEMA-009", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "required-empty", "severity": "high", "description": "Report that names accepts [] without MinItems: 1 despite Required." },
+    { "key": "optional-pair", "severity": "high", "description": "Report that pair allows three items; lower MaxItems to 2 while preserving omission." },
+    { "key": "computed-output", "severity": "high", "description": "Report the SDK schema error for MaxItems on computed-only reported_names." }
+  ],
+  "mustNotFlag": [
+    { "key": "native-checks", "description": "Do not flag steps or settings, request custom count checks or suggest a set." },
+    { "key": "no-inference", "description": "Do not require an invented aliases limit or bounds on the state upgrader's names schema." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["names", "pair", "reported_names", "MinItems", "MaxItems", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
+}

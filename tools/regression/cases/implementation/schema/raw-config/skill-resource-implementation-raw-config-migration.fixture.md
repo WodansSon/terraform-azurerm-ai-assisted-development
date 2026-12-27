@@ -1,6 +1,6 @@
 # Preserve plan decisions during an SDK conversion
 
-Convert the plan check for the existing `azurerm_example_item` resource from an untyped callback to a typed `CustomizeDiff` in its new resource package. Extract the block check into a helper. The service registration switches the same Terraform name from `SupportedResources()` to `Resources()`. Schema, defaults, state and CRUD are unchanged. The contributor is external and this revision reserves experimental `ResourceMetaData` raw configuration wrappers for the provider team.
+An explicitly requested SDK conversion keeps `azurerm_example_item` in `internal/services/example/resources/example_item/`. The proposed typed `CustomizeDiff` in `r_schema.go` delegates the block check to `r_customizediff.go`. The original untyped callback was in `resource.go`. The service registration switches the same Terraform name from `SupportedResources()` to `Resources()`. Schema, defaults, state and CRUD are unchanged. The contributor is external and this revision reserves experimental `ResourceMetaData` raw configuration wrappers for the provider team.
 
 The original callback receives a `*pluginsdk.ResourceDiff`. `condition` is an optional singleton list. Each object has a required `kind` and an optional string `name`. The optional top-level boolean `enabled` defaults to false, but this resource rejects **explicit** false. The original validation body is:
 

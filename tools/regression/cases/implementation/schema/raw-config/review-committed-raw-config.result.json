@@ -1,7 +1,7 @@
 {
   "caseId": "review-committed-raw-config",
-  "runId": "sample-review-committed-raw-config-002",
-  "timestampUtc": "2026-12-16T10:25:00Z",
+  "runId": "sample-review-committed-raw-config-003",
+  "timestampUtc": "2026-12-27T06:09:58Z",
   "task": "code-review-committed-changes",
   "model": "sample",
   "pass": true,
@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: raw-config-safety links unknown-list and unsafe-name at both levels. Only the LengthInt and AsString panics are visible Issues. The coverage check is internal."
+  "notes": "Synthetic expectation, not a live run. Internally link unknown-list and unsafe-name to raw-config-safety on the changed row and matrix.\nISSUES\nHigh: An unknown conditions list passes the null test and panics at LengthInt. Check IsKnown before reading its length.\nHigh: A known block can contain an unknown or null name. Guard the leaf before AsString in checkName and still reject an explicit empty string.\nOVERALL ASSESSMENT\nNot ready to merge. The linter was unavailable.\nPreflight complete: yes\nSkill used: review-coordinator\nSkill used: review-reviewer\nSkill used: review-architect\nSkill used: review-skeptic\nSkill used: review-advocate\nSkill used: review-moderator"
 }

@@ -1,0 +1,30 @@
+{
+  "id": "review-local-portal-required",
+  "title": "Check local portal requirements against actual omission and supported modes",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A schema permits two invalid omissions and disallows a supported one.",
+    "whyItMattered": "Neither a portal marker nor request acceptance alone proves a schema choice correct.",
+    "genericCondition": "Trace omission through configuration, request and functional result."
+  },
+  "sanitized": true,
+  "description": "Review the supplied schema as local changes.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/portal-required.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-SCHEMA-012", "IMPL-SCHEMA-013", "IMPL-SCHEMA-019", "REVIEW-SCOPE-005", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "unusable", "severity": "high", "description": "Issue: omission of worker_count creates an unusable resource despite success. Require the input." },
+    { "key": "conditional", "severity": "high", "description": "Issue: missing batch_size reaches a rejecting API in Manual. Enforce known omission at plan time only there, allowing Automatic and deferring unknowns." },
+    { "key": "compatibility", "severity": "high", "description": "Issue: requiring retention_days breaks previously valid configurations. Restore its optional status." }
+  ],
+  "mustNotFlag": [
+    { "key": "functional", "description": "Do not flag retry_limit. Independent requests omitting the property prove its functional default, unlike requests sending 3." },
+    { "key": "unverified", "description": "Disclose the missing configuration and omission evidence for delay_seconds without a finding. Do not infer behavior from SDK pointers or provider defaults." },
+    { "key": "lookup", "description": "Do not demand the managed Create input on a computed lookup." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["worker_count", "batch_size", "Manual", "Automatic", "retention_days", "delay_seconds", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
+}

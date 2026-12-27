@@ -230,6 +230,8 @@ When the replacement is already available, exercise it in both modes. Only the [
 
 ### Schema Flattening Breaking Changes
 
+This example assumes an approved breaking change and a switch that is true exactly when nested entries exist. If users can disable the feature while keeping entries, removing `enabled` loses a choice. A package move or SDK conversion preserves the original paths (`IMPL-SCHEMA-011`).
+
 **Before Flattening (v3.x):**
 ```hcl
 resource "azurerm_{{RESOURCE_SLUG}}" "example" {

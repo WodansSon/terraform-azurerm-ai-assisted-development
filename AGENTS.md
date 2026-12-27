@@ -9,7 +9,7 @@ HashiCorp maintains its own `AGENTS.md` in the AzureRM provider repository. The 
 - In this toolkit source checkout only, read this file to EOF and verify `AGENTS-EOF` as the final marker. Never apply this check to a provider checkout's own `AGENTS.md`.
 - Select only the toolkit guidance required for the task. Read each required contract, companion guide, and skill to EOF and verify its expected marker as an HTML comment on the last non-empty line. Reuse verified reads within the same run. A search hit, excerpt, marker alone or previous session summary is not a complete read.
 - Stop if a required read or marker cannot be verified. Routing pointers and incidental links do not select every guide they mention.
-- When adding or changing guidance, keep its marker, owning contract, consumer preflights, and [automated checks](tools/validate-contracts.ps1) aligned with the [alignment checklist](docs/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md).
+- When adding or changing guidance, keep its marker, owning contract, consumer preflights, and [automated checks](tools/validate-contracts.ps1) aligned with the [alignment checklist](docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md).
 
 ## Purpose
 
@@ -35,11 +35,17 @@ The **toolkit baseline** is the toolkit release or commit the maintainer explici
 
 - **Start from the toolkit baseline.** Use its rules and examples to determine the intended authoring and review outcomes for the same supported inputs. Use current AzureRM provider standards to determine how to implement them. Distinguish HashiCorp requirements from toolkit choices. Preserve intentional design decisions unless a change is explicitly justified and approved. Do not mistake approved changes or pre-existing problems for regressions.
 - **Prescribe the decision.** State the condition, the required action and any narrowly defined exception. The AI identifies which condition applies; it does not choose among implementations the toolkit has already decided between. If evidence is missing, identify what is unknown rather than inventing a requirement or workaround.
-- **Check the precedent.** A merged implementation can contain a defect or reflect a legacy convention. Check comparable constraints and recent additions, not just how often a pattern appears. For a toolkit safeguard, explain the technical reason and cite verified provider precedent where available. State when none was found. Do not present the safeguard as a HashiCorp requirement. Use the [upstream reconciliation procedure](docs/UPSTREAM_RECONCILIATION.md) when auditing a decision.
+- **Check the precedent.** A merged implementation can contain a defect or reflect a legacy convention. Check comparable constraints and recent additions, not just how often a pattern appears. For a toolkit safeguard, explain the technical reason and cite verified provider precedent where available. State when none was found. Do not present the safeguard as a HashiCorp requirement. Use the [upstream reconciliation procedure](docs/maintainers/UPSTREAM_RECONCILIATION.md) when auditing a decision.
 - **Respect developer ownership.** Validate the submitted implementation against its intended scope and applicable requirements. Do not infer missing functionality from a broader SDK or a different implementation. A difference alone does not warrant an investigation or a blocking finding. Conversely, working code does not excuse a proven violation of a mandatory rule.
 - **Give each decision one owner.** Keep each enforceable rule and its stable ID in one contract. Show each prescribed path with a companion example or a link to one. Routers select guidance and skills apply it. Review skills share evidence without taking over one another's decisions. Remove competing instructions from consumers rather than adding another rule to resolve the conflict.
-- **Keep the scope bounded.** Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval.
+- **Keep the scope bounded.** Reopen a settled decision only when new evidence challenges it or the maintainer changes direction. Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval. Defer unrelated improvements.
 - **Verify behavior, not just mechanics.** Compare what the toolkit generates with what local and committed reviews report for the same inputs. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from stored expectations and isolated experiments. Passing mechanical checks alone does not establish correct behavior.
+
+<a name="mandatory-completion-gate"></a>
+
+### Mandatory Completion Gate
+
+Before marking a decision complete, apply the [companion coverage checks][checklist-companion-coverage] to each distinct path, including exceptions. Identify the worked example and what you verified. If a required path is missing, unreachable or demonstrates different behavior, report the gap and leave the decision open. Record ownership progress separately from verified coverage.
 
 ### Toolkit Design and Routing
 
@@ -118,6 +124,7 @@ Before editing AI-toolkit files for a surfaced issue, identify all of the follow
 
 If those answers are not clear yet, continue diagnosis and do not patch.
 
+[checklist-companion-coverage]: docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-companion-coverage
 [preferred-model]: CONTRIBUTING.md#preferred-model
 
 <!-- AGENTS-EOF -->

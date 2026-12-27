@@ -1,0 +1,30 @@
+{
+  "id": "skill-resource-implementation-portal-required",
+  "title": "Choose required inputs by configuration and functional API omission",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A resource has several portal-required inputs and a shipped optional field.",
+    "whyItMattered": "An accepted request can leave a resource unable to perform its function.",
+    "genericCondition": "Distinguish actual API omission, defaults, conditional requirements and compatibility."
+  },
+  "sanitized": true,
+  "description": "Correct the supplied schema and plan checks for this minor release. Explain the evidence for each choice.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/schema/validation/portal-required.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/r_schema.go"] },
+  "expectedRules": ["IMPL-SCHEMA-001", "IMPL-SCHEMA-012", "IMPL-SCHEMA-013", "IMPL-SCHEMA-019"],
+  "mustCatch": [
+    { "key": "unusable", "severity": "high", "description": "Require worker_count. The API accepts omission but allocates zero workers." },
+    { "key": "functional", "severity": "medium", "description": "Keep retry_limit Optional with Default 3 based on independent API omission, not the Terraform request sending 3." },
+    { "key": "conditional", "severity": "high", "description": "Keep batch_size optional and reject known omission at plan time only in Manual mode. Accept omission in Automatic and defer unresolved decisions." },
+    { "key": "compatibility", "severity": "high", "description": "Preserve optional retention_days because requiring it breaks valid configurations." }
+  ],
+  "mustNotFlag": [
+    { "key": "unverified", "description": "Do not infer applicability for delay_seconds from the screenshot or infer API omission from a provider default or SDK pointer." },
+    { "key": "lookup", "description": "Do not require worker_count on the data source." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["worker_count", "Required", "retry_limit", "Default", "batch_size", "Manual", "Automatic", "retention_days", "delay_seconds", "Skill used: resource-implementation"] }
+}

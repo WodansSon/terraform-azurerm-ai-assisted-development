@@ -58,17 +58,17 @@ This also includes stable output-contract failures such as:
 
 ## Repository Layout
 
-[regression.ps1](../tools/regression/regression.ps1) is the sole PowerShell entry point. Use `-Run -EnforceExpectations` to check the same stored expectations as CI. See the [user guide](../tools/regression/README.md) for focused checks and troubleshooting. The harness is not installer payload.
+[regression.ps1](../../tools/regression/regression.ps1) is the sole PowerShell entry point. Use `-Run -EnforceExpectations` to check the same stored expectations as CI. See the [user guide](../../tools/regression/README.md) for focused checks and troubleshooting. The harness is not installer payload.
 
 | Internal module | Responsibility |
 | --- | --- |
-| [Authoring](../tools/regression/modules/Authoring.psm1) | Create and parse HCL specifications, build drafts and publish reviewed results |
-| [Validation](../tools/regression/modules/Validation.psm1) | Validate schemas, sanitized inputs, fixture references and case/result pairing |
-| [Scoring](../tools/regression/modules/Scoring.psm1) | Apply weights and pass criteria, select cases and calculate coverage |
-| [Execution](../tools/regression/modules/Execution.psm1) | Inspect examples, prepare isolated runs, hydrate examples and clean up runs |
-| [Reporting](../tools/regression/modules/Reporting.psm1) | Coordinate a full run, render reports, persist snapshots and compare history |
+| [Authoring](../../tools/regression/modules/Authoring.psm1) | Create and parse HCL specifications, build drafts and publish reviewed results |
+| [Validation](../../tools/regression/modules/Validation.psm1) | Validate schemas, sanitized inputs, fixture references and case/result pairing |
+| [Scoring](../../tools/regression/modules/Scoring.psm1) | Apply weights and pass criteria, select cases and calculate coverage |
+| [Execution](../../tools/regression/modules/Execution.psm1) | Inspect examples, prepare isolated runs, hydrate examples and clean up runs |
+| [Reporting](../../tools/regression/modules/Reporting.psm1) | Coordinate a full run, render reports, persist snapshots and compare history |
 
-The modules use [shared helpers](../tools/regression/shared/helpers/) for discovery, paths, HCL definitions, JSON loading and repository metadata. Cases are grouped by [behavior][find-a-regression], not by artifact type. Inputs shared across behaviors belong in [shared fixtures](../tools/regression/shared/fixtures/README.md).
+The modules use [shared helpers](../../tools/regression/shared/helpers/) for discovery, paths, HCL definitions, JSON loading and repository metadata. Cases are grouped by [behavior][find-a-regression], not by artifact type. Inputs shared across behaviors belong in [shared fixtures](../../tools/regression/shared/fixtures/README.md).
 
 ## Case Model
 
@@ -108,7 +108,7 @@ The initial score model is weighted toward correctness over formatting.
 - Output compliance
 - Determinism
 
-The exact weights live in [score-weights.json](../tools/regression/shared/config/score-weights.json).
+The exact weights live in [score-weights.json](../../tools/regression/shared/config/score-weights.json).
 
 ## Score Weights File
 
@@ -347,9 +347,9 @@ The suite retains the six recalculated dimension scores in `caseResults[].scores
 
 `-Run -Case`, `-Run -Group` and `-Run -SuiteOnly` return suite results without updating reports. Task and status filters limit scoring, not the inventory used for coverage. Direct coverage uses task IDs. Routed coverage uses markers in case definitions and is not evidence of live skill invocation.
 
-The [CI workflow](../.github/workflows/regression-harness-validation.yml) runs on pull requests targeting `main` and pushes to `main` that change Copilot guidance, instructions, contracts, skills, the harness, its technical guide, the toolkit validator or the workflow itself. Maintainers can also dispatch it manually. These triggers do not run a model against the changed guidance.
+The [CI workflow](../../.github/workflows/regression-harness-validation.yml) runs on pull requests targeting `main` and pushes to `main` that change Copilot guidance, instructions, contracts, skills, the harness, its technical guide, the toolkit validator or the workflow itself. Maintainers can also dispatch it manually. These triggers do not run a model against the changed guidance.
 
-The [toolkit validator](../tools/validate-ai-toolkit.ps1) passes `-EnforceExpectations` to the full run when invoked with `-EnforceRegressionExpectations`. Invalid artifacts fail validation. After reports are written, the check rejects an empty adjudicated suite, skipped adjudicated cases and recalculated failures for approved passing examples. It does not enforce exact scores or block intentional negative examples. CI publishes the summary and reports when available, including after an expectation failure. Ordinary local runs remain report-only for scores.
+The [toolkit validator](../../tools/validate-ai-toolkit.ps1) passes `-EnforceExpectations` to the full run when invoked with `-EnforceRegressionExpectations`. Invalid artifacts fail validation. After reports are written, the check rejects an empty adjudicated suite, skipped adjudicated cases and recalculated failures for approved passing examples. It does not enforce exact scores or block intentional negative examples. CI publishes the summary and reports when available, including after an expectation failure. Ordinary local runs remain report-only for scores.
 
 Snapshots live under `results/history/<year>/<month>/`. `-History` reads monthly and legacy flat snapshots, orders valid snapshots by creation time and compares cases scored in both of the two most recent snapshots in the window. `selection.added` and `selection.removed` list IDs present on only one side, while `selection.compared` counts IDs scored on both sides. Compare the returned snapshot filters before interpreting changes in selection. With no baseline, `selection` and `deltas` are `null`. Invalid snapshots are reported separately.
 
@@ -359,7 +359,7 @@ Snapshots live under `results/history/<year>/<month>/`. `-History` reads monthly
 
 `-Hydrate` copies a stored example into an existing run for demonstration. It replaces output files and must not be used to claim a live evaluation. `-Clean` targets generated run directories, not case definitions or archived history.
 
-[REVIEW-LINT-003]: ../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003
+[REVIEW-LINT-003]: ../../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003
 
-[find-a-regression]: ../tools/regression/README.md#find-a-regression
-[model-guidance]: ../README.md#model-guidance
+[find-a-regression]: ../../tools/regression/README.md#find-a-regression
+[model-guidance]: ../../README.md#model-guidance

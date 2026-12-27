@@ -47,7 +47,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Correct schema ordering. New and migrated code distinguishes unknown plan values from omitted inputs, empty blocks and explicit `false`. Both review modes check raw values even when only a helper changes or the linter reports nothing."
+    "body": "Declare the last user-supplied ID argument first, then the remaining ID arguments from root to child. Place computed `tags` last in both typed and untyped data source schemas. Leave unrelated fields in place. New and migrated code distinguishes unknown plan values from omitted inputs, empty blocks and explicit `false` or `0`. Examples show how to enforce an exclusive choice and check each repeated block even when another is unknown. Both review modes check raw values even when only a helper changes or the linter reports nothing."
   },
   {
     "section": "Bug Fixes",
@@ -112,7 +112,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use the configured target for managed Create and typed data source lookups. Reviews catch requests redirected to the provider subscription instead of the supplied parent, even when only the SDK changes. Preserve saved or imported scope through managed Read, Update and Delete. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state."
+    "body": "Use the configured target for managed Create and typed data source lookups. Reviews catch requests redirected to the provider subscription instead of the supplied parent, even when only the SDK changes. Preserve saved or imported scope through managed Read, Update and Delete. Parse Azure-returned IDs case-insensitively while preserving name casing and strict checks on Terraform inputs and canonical state. Lookup filters compare canonical ARM IDs and report malformed scopes instead of returning incomplete results."
   },
   {
     "section": "Bug Fixes",
@@ -122,7 +122,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use full words for new Terraform fields and flag new abbreviations in reviews without renaming shipped fields. Replace blanket keyword, path, and network restrictions with field-specific validation. Distinguish local files from remote names and network matches from access decisions. Check units and numeric limits against the target operation and preserve platform-specific validation and defaults in related resources, tests, and documentation."
+    "body": "Generate and review new Terraform fields with full words separated by underscores, including references to abbreviated resource types. Preserve shipped names. Replace blanket keyword, path, and network restrictions with field-specific validation. Distinguish local files from remote names and network matches from access decisions. Verify string formats, units and numeric limits instead of treating missing constraints as permission to accept any non-empty text or unbounded values. Examples show when to reuse validators, compose helpers or parse a value inline, and when to extract complex checks. Preserve platform-specific validation and defaults in related resources, tests, and documentation."
   },
   {
     "section": "Bug Fixes",
@@ -182,7 +182,7 @@
   {
     "section": "Features",
     "tag": "Review",
-    "body": "Local and committed reviews distinguish non-blocking Concerns from optional Observations and blocking Issues. Each Concern explains what to investigate and asks contributors to address the risk or explain the current behavior."
+    "body": "Local and committed reviews distinguish non-blocking Concerns from optional Observations and blocking Issues. Each Concern explains what to investigate and asks contributors to address the risk or explain the current behavior. Extra SDK enum values alone merit at most an Observation, with no request to expand or justify the supported subset."
   },
   {
     "section": "Enhancements",
@@ -202,7 +202,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Distinguish omitted Create inputs from explicit `false`, `0` and empty strings. Preserve planned zero values and empty collections on Update. Plan promised resets on removal rather than relying on unrelated changes. Preserve meaningful settings in disabled blocks and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
+    "body": "Distinguish omitted Create inputs from explicit `false`, `0` and empty strings. Preserve planned zero values and empty collections on Update. Plan promised resets on removal rather than relying on unrelated changes. Map `None` to omission only when equivalent. Preserve explicit choices, disabled block settings and computed results. Verify encryption and TLS defaults per resource rather than inferring them from SDK choices or SKU support."
   },
   {
     "section": "Bug Fixes",
@@ -382,7 +382,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Prefer lists for new fields unless set membership is necessary. When a set would also work, reviews explain the benefit of keeping the submitted list without requesting a switch."
+    "body": "Prefer lists for new fields unless set membership is necessary. When a set would also work, reviews explain the benefit of keeping the submitted list without requesting a switch. Generation and review check minimum and maximum item counts independently, distinguishing omitted inputs, empty lists and computed outputs."
   },
   {
     "section": "Bug Fixes",
@@ -443,5 +443,25 @@
     "section": "Features",
     "tag": "Implementation",
     "body": "Use `/aztf-migrate` to convert an untyped managed resource or move a flat typed resource into its own package. When approval is needed, the prompt explains which change applies. The command checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. The report separates regressions, outstanding checks and optional improvements. One verification footer lists the executor and specialists used. Ask to check eligibility only for a read-only result."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Code generation and review check new Azure fields separately from API version approval. Preview fields need explicit approval for their intended use, including computed outputs. Unknown status alone does not block review."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Expose the only setting of a new singleton block directly on its parent unless the service team confirms more fields are coming. Reviews check for the required schema comment and protect independent switches and shipped configuration paths."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Generate and review portal-required inputs for the configuration that needs them. Distinguish a working resource after API omission from a request that merely succeeds or sends a provider default."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Implementation",
+    "body": "Generate and review new SKU configuration by counting user inputs. Use a single sku argument for one input, a block for several and no input for a fixed SKU. Preserve existing configuration paths and respect verified technical exceptions."
   }
 ]
