@@ -116,24 +116,17 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - For [write-only arguments][tests-write-only], apply `TEST-PATTERN-017`. Compare the configured source and version on consecutive applies, including what the last helper actually restores. Check refresh and import separately.
 
-- For next-major transitions, compare the ordinary and compatibility configurations in both modes under `TEST-PATTERN-014`. Distinguish a renamed property from removal of the resource itself.
+- For [next-major transitions][tests-transitions], compare the ordinary and compatibility configurations in both modes under `TEST-PATTERN-014`. Distinguish a renamed property from removal of the resource itself.
 
 - Apply `TEST-PATTERN-016` when writing tests. Identify what Terraform tracks, what the runner verifies and who removes anything created outside state. Check why an explicit destroy step or verification opt-out is needed before copying it from a sibling.
 
 - Trace each configuration and setup helper to its externally supplied inputs. Under `TEST-WF-002A`, separate [global checks][security-environment] from [common and specialized receiver checks][tests-precheck]. Verify each missing optional input skips only the affected cases before dependent setup. Preserve working equivalents during unrelated maintenance.
 
-- New-resource list coverage:
-   - When a new resource includes a list resource, plan dedicated list query tests in the [parent resource's layout][impl-typed-resource].
-   - Use Terraform 1.14 query tests for the list resource and provision multiple resources so the list query path is meaningfully exercised.
-   - Only omit list-resource acceptance coverage when the resource is using a maintainer-reviewed upstream exception path such as `allow-without-list` or `list-not-supported`.
-
-- Ephemeral-resource coverage:
-   - Follow `EphemeralResources()` to the implementation and apply `TEST-WF-004` there for test placement, address, Terraform version, factories and output checks.
-
-- Action coverage:
-   - Follow the `Actions()` factory to the Action package. Use `TEST-EVID-001` to select an invocation pattern and version gate, such as the provider's [Terraform 1.14 Action tests][action-tests].
-
-- Provider-defined function coverage: use `TEST-WF-005` and `TEST-WF-006` for framework unit tests and the in-file rationale, not a managed-resource acceptance scenario.
+- For [specialized coverage][tests-specialized], follow registration to the tested operation:
+   - For a new List or retrofit, use the applicability decision from `IMPL-WF-002` or `IMPL-WF-002A`. Trace required scope and supported filters to the queries and result checks under `TEST-WF-003`.
+   - Follow `EphemeralResources()` to the implementation and check the result consumer under `TEST-WF-004`.
+   - Follow `Actions()` through the triggering configuration to invocation and its feature-specific gate under `IMPL-WF-004A`.
+   - Keep provider-defined functions on the framework unit-test path with the in-file rationale under `TEST-WF-005` and `TEST-WF-006`.
 
 - Trace required inputs for the [basic resource test][tests-basic] under `TEST-PATTERN-001`. Check which inputs reach [complete Create][tests-complete] under `TEST-PATTERN-003`, not just the final state after Update. Check the [existence helper][tests-existence] against the checkout's `types.TestResource` interface and the service's lookup method.
 
@@ -153,15 +146,9 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - Trace the validator and existing coverage under `TEST-PATTERN-005`. Distinguish [isolated provider decisions][tests-unit] from plan and lifecycle behavior. Apply `TEST-PATTERN-006` to `CustomizeDiff` scenarios.
 
-- Keep fmt.Sprintf-based config helpers concise:
-   - When a helper returns `fmt.Sprintf(...)`, pass one-use nested helper calls like `r.template(data)` or `r.basic(data)` directly into the format call instead of assigning a temporary local that is only forwarded once.
-   - Keep a local only when the value is reused, transformed, or materially improves readability.
+- Check the test package and [configuration builders][tests-fixtures] under `TEST-EVID-001`, `TEST-WF-001` and `TEST-PATTERN-007`. Inspect the resulting Terraform under `TEST-PATTERN-010`.
 
-- Keep embedded Terraform formatting valid:
-   - When editing Terraform heredocs in `*_test.go` files, use two spaces for configuration indentation and never tabs.
-   - When editing Terraform heredocs in `*_test.go` files, consult the `Embedded Terraform Formatting` examples in `.github/instructions/testing-guidelines.instructions.md` and match the recommended pattern.
-
-- For ordinary data source lookups, select setup under `TEST-PATTERN-009`. Under `TEST-PATTERN-015`, trace each [lookup assertion][tests-lookup] through the runner to the actual data address and flattened key. Contrast the expected result with a wrong value, missing member or unrelated error. Check what the helper would accept before adding or reusing coverage.
+- For ordinary data sources, select the lookup inputs under `TEST-WF-002` independently of setup under `TEST-PATTERN-009`. Under `TEST-PATTERN-015`, trace each [lookup assertion][tests-lookup] through the runner to the actual data address and flattened key. Contrast the expected result with a wrong value, missing member or unrelated error. Check what the helper would accept before adding or reusing coverage.
 
 - Resolve the canonical helper across test variants under `TEST-PATTERN-008`. For [generated Resource Identity tests][tests-identity], compare the directive's inference and flags with each runtime key under `TEST-PATTERN-019`. Verify the emitted helper, setup, comparisons, both import paths and any sequential registration before claiming coverage.
 
@@ -195,7 +182,6 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-typed-resource]: ../../instructions/implementation-guide.instructions.md#impl-typed-resource
 [security-environment]: ../../instructions/security-compliance.instructions.md#security-environment
 [tests-basic]: ../../instructions/testing-guidelines.instructions.md#tests-basic
 [tests-cleanup]: ../../instructions/testing-guidelines.instructions.md#tests-cleanup
@@ -203,6 +189,7 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 [tests-detach]: ../../instructions/testing-guidelines.instructions.md#tests-detach
 [tests-existence]: ../../instructions/testing-guidelines.instructions.md#tests-existence
 [tests-feature-flags]: ../../instructions/testing-guidelines.instructions.md#tests-feature-flags
+[tests-fixtures]: ../../instructions/testing-guidelines.instructions.md#tests-fixtures
 [tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
 [tests-in-place]: ../../instructions/testing-guidelines.instructions.md#tests-in-place
 [tests-lookup]: ../../instructions/testing-guidelines.instructions.md#tests-lookup
@@ -216,12 +203,10 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 [tests-runners]: ../../instructions/testing-guidelines.instructions.md#tests-runners
 [tests-scenarios]: ../../instructions/testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ../../instructions/testing-guidelines.instructions.md#tests-sequential
+[tests-specialized]: ../../instructions/testing-guidelines.instructions.md#tests-specialized
+[tests-transitions]: ../../instructions/testing-guidelines.instructions.md#tests-transitions
 [tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit
 [tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update
 [tests-write-only]: ../../instructions/testing-guidelines.instructions.md#tests-write-only
-
-<!-- External Sources and Examples -->
-
-[action-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action_test.go
 
 <!-- ACCEPTANCE-TESTING-SKILL-EOF -->

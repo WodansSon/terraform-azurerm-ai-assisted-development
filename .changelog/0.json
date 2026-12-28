@@ -107,7 +107,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Show how to test each supported state migration path separately. Exercise a renamed argument in both release modes and switch one compatibility configuration from the old name to the new one."
+    "body": "Test each state migration path with the historical state it needs. For import-only paths, preserve the imported state for the upgrader and guard the final address against replacement. Exercise a renamed argument in both release modes with one compatibility configuration."
   },
   {
     "section": "Bug Fixes",
@@ -137,7 +137,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Generate and review data source tests that catch incorrect lookup results, including wrong normalized values, missing collection members and unexpected errors. Check the data source itself rather than relying on setup, echoed inputs or import checks."
+    "body": "Test a new data source with the minimum lookup inputs even when setup populates optional values. Check the lookup itself for wrong normalized values, missing members and unexpected errors rather than relying on setup, echoed inputs or import checks."
   },
   {
     "section": "Bug Fixes",
@@ -252,7 +252,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Generate and review hand-built acceptance tests using the AzureRM framework runners, preserving parallelism, Terraform version checks and additional providers."
+    "body": "Generate and review hand-built acceptance tests using AzureRM runners, preserving scheduling, Terraform version checks and additional providers. Both reviews check List queries, ephemeral results, Action invocations and function outputs even when no tests changed."
   },
   {
     "section": "Bug Fixes",
@@ -463,5 +463,10 @@
     "section": "Enhancements",
     "tag": "Implementation",
     "body": "Generate and review new SKU configuration by counting user inputs. Use a single sku argument for one input, a block for several and no input for a fixed SKU. Preserve existing configuration paths and respect verified technical exceptions."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Testing",
+    "body": "Prefer low-cost test fixtures, use fixed synthetic passwords unless testing generation and keep handwritten helpers aligned with generated tests. Cover the base List query and supported filtering for new resources and retrofits."
   }
 ]

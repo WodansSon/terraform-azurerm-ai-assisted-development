@@ -112,6 +112,10 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 ### TEST-EVID-001: Do not invent acceptance patterns
 - Rule: Do not invent new acceptance-test structure when an existing provider test pattern already covers the scenario.
 - Rule: Use nearby same-service tests for naming, configuration helpers and assertion style. A sibling's inputs or omissions do not establish which scenarios apply to the target.
+- Rule: Put resource and data source acceptance tests in the host's external `_test` package. Use the suite host under `TEST-WF-008` when cases share a sequential suite.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Test Package` explains the import cycle. Compare the [host and fixture examples][tests-fixtures]. Checking sibling patterns without inferring applicability is a toolkit safeguard.
 
 ## Workflow
 
@@ -120,6 +124,10 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 ### TEST-WF-001: Prefer narrow, scenario-focused test updates
 - Rule: Add only the smallest set of acceptance-test scenarios needed to validate the changed behavior.
 - Rule: Do not add broad or redundant test coverage when existing `basic`, `requiresImport`, `update`, or import patterns already cover the behavior acceptably.
+- Rule: In new or changed [test configurations][tests-fixtures], put the resource under test last. Prefer the lowest or cheapest SKU that exercises the scenario unless a concrete reason such as provisioning time favors another. For password fixtures use a fixed synthetic value meeting the service rules unless the test exercises password generation. Never use real credentials.
+- **Provenance**: Published upstream standard.
+- **Evidence**:
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Considerations` distinguishes fixture choices from the behavior being tested. Narrow maintenance scope is a toolkit safeguard.
 
 <a name="test-wf-002"></a>
 
@@ -133,7 +141,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
   - Import verification: Apply `TEST-PATTERN-002` per step. Check what the importer and Read can reconstruct, not just whether an importer is registered.
 - Rule: Decide each scenario separately. **Applicable** and uncovered: author it or report the demonstrated gap in review. **Already covered**: credit equivalent steps without duplication. **Not applicable**: identify the concrete reason and omit only that scenario. **Undetermined**: identify the missing fact; ask the developer before authoring that scenario, or disclose uncertainty in review without presuming a defect or an exception.
 - Rule: A missing optional fixture affects execution, not applicability. Keep the scenario and apply `TEST-WF-002A`. A skip is not a pass.
-- Rule: A new data source needs a `basic` lookup test, with additional scenarios as warranted by its behavior. Do not apply the managed-resource matrix to data sources, list queries, ephemeral resources, Actions or provider-defined functions.
+- Rule: For a new data source, exercise the minimum valid [lookup inputs][tests-lookup] in `basic`, including any mandatory choice but no optional filters. Add other scenarios as warranted. Select managed setup independently under `TEST-PATTERN-009` and check results under `TEST-PATTERN-015`. Do not apply the managed-resource matrix to data sources, list queries, ephemeral resources, Actions or provider-defined functions.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`reference-acceptance-testing.md`][reference-acceptance-testing] defines the minimum matrix and illustrates both broad and focused changes under `Example - Resource - Update`. Compare [`guide-new-resource.md`][guide-new-resource] Steps 8 and 9 with the focused changes in [`guide-new-fields-to-resource.md`][guide-new-fields-to-resource]. The four decisions are toolkit safeguards.
@@ -156,21 +164,19 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 <a name="test-wf-003"></a>
 
-### TEST-WF-003: New resources with list resources should include list query coverage
-- Rule: When adding a new resource that includes a list resource, add list-resource acceptance coverage using Terraform 1.14 query tests.
-- Rule: The list-resource test should provision multiple resources, exercise the base list query, and cover at least one narrowed query path when the list configuration supports it.
-- Rule: Only omit list-resource acceptance coverage when the list resource itself is legitimately omitted under the maintainer-reviewed exception path.
+### TEST-WF-003: Exercise the supported List queries
+- Rule: Determine List applicability under `IMPL-WF-002` for new resources and `IMPL-WF-002A` for retrofits. Do not decide an exception independently or invent tests for an unsupported List.
+- Rule: For either addition, use [Terraform 1.14 query tests][tests-specialized] under `TEST-WF-007` (`TEST-WF-008` for a sequential suite). Provision multiple objects and check the base query with all required scope inputs. When the List supports further filtering, also check at least one narrowed query. A required parent is part of the base query, not an optional filter.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] under `Add Acceptance Tests for this List Resource`
-  - Upstream contributor guidance there shows Terraform 1.14 query-based tests as the expected validation path for list resources added alongside new resources
+  - [`guide-list-resource.md`][guide-list-resource] under `Add Acceptance Tests for this List Resource` specifies multiple objects and illustrates both queries. Requiring the narrowed path when supported is a toolkit safeguard: the base query can bypass the [filtered operation][list-operations].
 
 <a name="test-wf-004"></a>
 
 ### TEST-WF-004: Ephemeral resource tests should use the framework ephemeral test pattern
 - Rule: Place tests beside the ephemeral implementation identified by the service's `EphemeralResources()` factory, whether in the service directory or a resource subdirectory. Use `acceptance.BuildTestData(t, "ephemeral.azurerm_<name>", ...)`.
 - Rule: Gate ephemeral-resource acceptance tests on Terraform 1.10 support. Select the runner and any additional provider factories under `TEST-WF-007`.
-- Rule: When the test needs to assert the ephemeral result payload, prefer the `echo` provider pattern with config-state checks rather than inventing a custom assertion mechanism.
+- Rule: When the test needs to assert the ephemeral result payload, prefer the [`echo` provider pattern][tests-specialized] with config-state checks rather than inventing a custom assertion mechanism.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - The provider's [secret tests][secret-tests] and [certificate tests][certificate-tests] both use `ephemeral_test.go` in their respective resource directories.
@@ -179,7 +185,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 ### TEST-WF-005: Provider-defined functions should use focused framework unit tests
 - Rule: Provider-defined function tests should live under `internal/provider/function/*_test.go` and use `resource.UnitTest` with framework provider factories.
-- Rule: Provider-defined function tests should gate on Terraform 1.8 support and prove outputs from `provider::azurerm::<name>(...)` calls rather than inventing a resource-style lifecycle harness.
+- Rule: Provider-defined function tests should gate on Terraform 1.8 support and [prove outputs][tests-specialized] from `provider::azurerm::<name>(...)` calls rather than inventing a resource-style lifecycle harness.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Upstream provider implementation in `hashicorp/terraform-provider-azurerm/internal/provider/function/parse_resource_id_test.go`
@@ -324,59 +330,39 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Use targeted `ExpectError` acceptance scenarios for invalid CustomizeDiff paths, while relying on the broader `basic`, `update`, `complete`, and import scenarios for the corresponding success paths unless extra assertions are needed.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Existing guidance in `.github/instructions/testing-guidelines.instructions.md` under `CustomizeDiff Testing` says invalid field combinations should be covered with acceptance tests and notes that success scenarios are usually covered by the broader lifecycle test set
-  - Existing local testing guidance explains that CustomizeDiff prevents invalid Azure API calls and is therefore regression-prone if left unexercised
+  - A single-field validator cannot exercise a [cross-field plan decision][tests-diff]. A successful apply alone cannot distinguish an in-place change from replacement (`TEST-PATTERN-002`).
 
 <a name="test-pattern-007"></a>
 
 ### TEST-PATTERN-007: Inline one-use helper arguments in fmt.Sprintf-based config builders
-- Rule: In acceptance-test helper functions that return `fmt.Sprintf(...)` configuration strings, do not assign one-use helper results such as `template := r.template(data)` or `config := r.basic(data)` to a local variable only to pass them immediately into `fmt.Sprintf(...)`.
-- Rule: Pass those one-use helper calls directly as `fmt.Sprintf(...)` arguments instead, for example `r.template(data)` or `r.basic(data)` inline.
-- Rule: Only introduce a local variable for a nested helper result when it is reused, materially improves readability, or is needed for additional transformation before formatting.
-- **Provenance**: Inferred maintainer convention.
+- Rule: In acceptance configuration builders, pass a one-use helper call directly to `fmt.Sprintf` instead of assigning a local just to forward it. Keep a [local result][tests-fixtures] when it is reused, transformed or materially improves readability.
+- **Provenance**: Published upstream standard.
 - **Evidence**:
-  - Maintainer review guidance in upstream PR `#28834`: `We're pushing away from this pattern as it's unnecessary to assign the template to a var when it can be passed into the test directly.`
-  - That same review guidance explicitly asks contributors to update new tests to use the inline `fmt.Sprintf(..., r.template(data), ...)` form and avoid adding more single-use template locals
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] under `Example - Data Source - Basic` explicitly describes the one-use case. The exceptions distinguish meaningful locals from forwarding.
 
 <a name="test-pattern-008"></a>
 
 ### TEST-PATTERN-008: Acctest helper struct names must stay canonical across all test variants
-- Rule: In acceptance test files under `internal/services/**`, helper struct names for a given Terraform resource or data source must use the canonical generated pattern based on the Terraform name.
-- Rule: For each Terraform resource or data source surface, use one canonical helper type and keep it stable across all related acceptance test files.
-- Rule: If the surface already has an established canonical helper type, preserve and reuse that same type across all related acceptance tests and generated identity tests.
-- Rule: For new surfaces that do not yet have an established canonical helper type, prefer `ToCamel(x)Resource` for resources and `ToCamel(x)DataSource` for data sources.
-- Rule: That canonical helper type should stay the same across all acceptance test variants for the same Terraform surface, including the main resource test file, list-test files, identity-related tests, and any other acceptance test file that instantiates the helper.
-- Rule: Generated identity tests under `*_identity_gen_test.go` must use that same canonical helper type directly.
-- Rule: For new surfaces that use generated identity tests, the canonical helper type must match the helper name emitted by the resource-identity generator for that Terraform resource name unless the shared generator itself is intentionally being changed.
-- Rule: Before finalizing helper-type names for a new resource with Resource Identity support, run the narrow `go generate` command for that resource to verify the generated helper-name casing and prevent `*_resource_identity_gen_test.go` drift.
-- Rule: When a surface already has an established canonical helper type in hand-written acceptance tests, preserve that helper type across all related tests and ensure generated identity tests align with it. Do not introduce alternate helper names for branding or file-local convenience.
-- Rule: Do not preserve Azure product branding or alternate casing in acceptance-test helper names if that causes `go generate` to rewrite `*_resource_identity_gen_test.go`.
-- Rule: If there is a mismatch between hand-written acceptance tests and generated identity tests, resolve it by aligning the canonical helper type or by making an intentional shared generator change. Do not hand-edit the generated identity test.
-- Rule: Do not introduce variant-specific helper types such as `SomethingIdentityResource` or other alternate names merely because the test lives in a different file or generated identity file.
-- Rule: Do not rely on adapter methods, alias types, or wrapper structs to bridge helper-type drift to generated identity tests.
-- Rule: Keep helper-type naming stable across all acceptance tests and generated identity tests so `go generate` produces no diff and Generation Check stays green.
+- Rule: Reuse one [canonical helper][tests-helpers] per Terraform resource or data source across all acceptance variants, including List and generated identity tests. Preserve an established helper. For a new surface prefer `ToCamel(x)Resource` or `ToCamel(x)DataSource` from the Terraform slug.
+- Rule: For a new resource with identity, run narrow generation under `TEST-PATTERN-019` before finalizing the name. Match the emitted casing exactly, not product branding. In review compare the directive, generated output and handwritten uses in the selected snapshot without generating.
+- Rule: Resolve drift at the source so regeneration uses the same type directly and produces no further diff. Align handwritten uses with the generator unless intentionally changing the shared generator. Never hand-edit generated tests or bridge a mismatch with variant types, aliases, adapters or wrappers.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to keep all acceptance-test helper struct names aligned to one canonical type per Terraform surface, whether the surface is a resource or a data source, so different test variants and generated identity tests do not drift apart.
-  - Current upstream `internal/services/**` patterns are mixed on the exact suffix shape for older surfaces, so the durable invariant is preserving the established canonical helper type for a surface rather than forcing a suffix-only rename across existing tests.
-  - Upstream PR `#32194` showed the failure mode: canonical helper types for a Terraform surface diverged from the helper types used by generated identity tests, causing `go generate` to rewrite generated files and making Generation Check fail until the generated identity tests used the canonical helper types directly.
-  - Local failure analysis for `azurerm_cdn_frontdoor_batch_rule_set` showed the narrower casing drift problem: the generator emitted `CdnFrontdoor...` while the hand-written helper used `CdnFrontDoor...`, and the correct fix was to align the canonical helper type so hand-written and generated tests matched rather than hand-editing the generated test or broadening shared generator behavior for a one-off case.
+  - The [identity template][generated-checks] constructs the helper by name. A casing mismatch can break compilation or Generation Check (hashicorp/terraform-provider-azurerm#32194). Older helper suffixes vary; a suffix alone is not a mismatch.
 
 <a name="test-pattern-009"></a>
 
 ### TEST-PATTERN-009: Data source tests should prefer the associated resource complete config by default
 - Rule: When a data source test needs managed resources as setup, prefer the associated resource's `complete(data)` helper so optional values are available to check.
 - Rule: Use `basic(data)` or a scenario-specific helper when `complete(data)` is unavailable, the test is intentionally narrow, or the fuller setup introduces unrelated dependencies. Keep the fuller setup when the assertions depend on it.
-- **Provenance**: Inferred maintainer convention.
+- **Provenance**: Published upstream standard.
 - **Evidence**:
-  - [`reference-acceptance-testing.md`][reference-acceptance-testing] recommends `complete` under `Example - Data Source - Basic`. The [provider's lookup tests][lookup-tests] also demonstrate scenario-specific setup.
+  - [`reference-acceptance-testing.md`][reference-acceptance-testing] recommends `complete` under `Example - Data Source - Basic`. The [provider's lookup tests][lookup-tests] illustrate the narrower setup exception.
 
 <a name="test-pattern-010"></a>
 
 ### TEST-PATTERN-010: Embedded Terraform in acceptance tests must use repository-valid indentation
-- Rule: In embedded Terraform configuration blocks inside `*_test.go` files, indent configuration lines with two spaces and never tabs.
-- Rule: When editing Terraform heredocs in acceptance tests, preserve the surrounding file's Terraform formatting and treat tab-indented configuration lines as invalid, since they can fail the repository's acceptance-test formatting checks.
-- Rule: Do not rely on Go linting or Go test execution to detect formatting issues inside embedded Terraform configuration strings.
+- Rule: Preserve repository formatting in embedded Terraform configurations in `*_test.go` strings. Indent two spaces per nesting level, never tabs or mixed indentation. Inspect the Terraform itself; Go indentation, lint and test execution do not establish compliance.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Repository acceptance-test formatting checks can reject embedded Terraform heredocs in `*_test.go` files even when the Go code itself passes `golangci-lint`.
@@ -413,14 +399,16 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - Rule: Trace each supported path through the registered upgrader and the old state it consumes. Use a separate [pinned migration test][tests-migrations] for each distinct path, including fallbacks. Pin the last functional provider release that can produce that path's input, not the schema number or a rolling version. Verify the release and old behavior; if unknown, state what needs confirmation rather than inventing a pin.
 - Rule: Follow the checkout's layout and migration naming convention. Include the schema transition and previous provider version without dots in the test name. Explain in a comment what path the test covers and why that version was selected. Distinguish paths sharing a pin. Apply `TEST-WF-008` to constrained tests.
 - Rule: Under `TEST-PATTERN-018`, supply setup valid for the pin and check the distinguishing old state. Use a dedicated setup builder if the shared configuration no longer works on that release. Verify the same object's expected migrated state and Azure existence with the local build, without replacement. A rolling comparison, a fresh create or a manual check cannot substitute for this test.
+- Rule: For an [import-only historical path][tests-migrations], verify the released import persists the distinguishing state that reaches the upgrader. An ordinary `ImportStep` checks a separate state by default. Follow the final address through the runner's replacement guard and local assertions. Do not credit a result that only Read or another write produced.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`guide-state-migrations.md`][guide-state-migrations] under `Testing` shows naming, rationale, setup and result checks. The [split-package tests][migration-tests] use different releases and configurations for distinct paths through the same schema transition.
+  - The persistence check is a toolkit safeguard. Compare [import working directories][import-state-directory] with the [released setup and local guard][migration-runner]. The guard checks only `data.ResourceName`.
 
 <a name="test-pattern-014"></a>
 
 ### TEST-PATTERN-014: Keep coverage for the supported side of a next-major transition
-- Rule: For a rename that exposes the replacement now, use the new name in normal configurations in both modes. Retain one compatibility configuration that uses the old name in current-major mode and switches to the replacement in next-major mode. Prefer switching the configuration, not the test. A skipped scenario does not exercise the replacement.
+- Rule: For a rename that exposes the replacement now, use the new name in normal configurations in both modes. Retain one [compatibility configuration][tests-transitions] that uses the old name in current-major mode and switches to the replacement in next-major mode. Prefer switching the configuration, not the test. A skipped scenario does not exercise the replacement.
 - Rule: For a resource or data source scheduled for removal, retain applicable tests outside next-major mode while the Azure API still supports provisioning. If the API can no longer provision the test object, remove the obsolete tests rather than keeping permanently skipped coverage.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -430,7 +418,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 ### TEST-PATTERN-015: Prove the data source's own lookup result
 - Rule: For new ordinary lookup tests, pass `data.azurerm_{{DATA_SOURCE_SLUG}}` and the data block's label to `acceptance.BuildTestData`. Use `data.DataSourceTest` or its sequential counterpart under `TEST-WF-008`. Trace the effective assertion address through helpers. Check the data source, not just its managed setup. Do not use `ExistsInAzure`, `ImportStep` or `ImportStateVerify` for the lookup. For release comparisons apply `TEST-PATTERN-018` instead.
-- Rule: For a new data source, cover the returned values exercised by `basic` (`TEST-WF-002`, `TEST-PATTERN-009`). For maintenance, cover the affected behavior (`TEST-WF-001`). Identify which [explicit assertion][tests-lookup] would fail for a wrong result in each successful scenario. Credit equivalent checks across registered steps and helpers. Do not require a test per attribute or count an echoed selector as proof of a returned value.
+- Rule: For a new data source, check the results of the minimum lookup (`TEST-WF-002`), not just a filtered variant. For maintenance, cover the affected behavior (`TEST-WF-001`). Identify which [explicit assertion][tests-lookup] would fail for a wrong result in each successful scenario. Credit equivalent checks across registered steps and helpers. Do not require a test per attribute or count an echoed selector as proof of a returned value.
 - Rule: For a known result, use `check.That(data.ResourceName).Key(...)` with the expected value, including applicable normalization, or compare it to a known populated counterpart. Derive expectations from the setup and promised behavior, not just the current Read implementation. For generated values, check presence or the promised format when that is the behavior under test. Presence cannot prove a particular value or selected ID. Equality alone cannot prove population if both keys can be absent.
 - Rule: Verify the flattened key against the schema. Check an exact count for cardinality, the expected members for membership and both when both matter. Use positions only for predictable list order, never for set membership. For an expected empty collection, account for elided zero counts. If absence and empty have different meanings, use a check that distinguishes them.
 - Rule: For an expected lookup failure, exercise the failing condition and match its specific diagnostic with `ExpectError` instead of asserting successful state.
@@ -468,7 +456,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 ### TEST-PATTERN-018: Distinguish rolling regression checks from pinned migrations
 - Rule: For a [rolling resource regression][tests-rolling], pass `""` to `data.ResourceRegressionTest` to select `version/VERSION`. Reuse `complete(data)` or `basic(data)` if there is no complete configuration. Do not freeze a copy or drop new inputs to avoid a temporary skip. Use the corresponding data source runner and shared lookup configuration for a lookup comparison. Apply `TEST-WF-008` for sequential variants. This comparison is separate from the minimum scenarios in `TEST-WF-002`.
 - Rule: Verify the runner in the target revision. Current standard regression helpers accept one step repeated for the local build (without repeating `PreConfig`) or two explicit steps: released setup, then local verification. For multiple released resource setup steps, `ResourceRegressionAdditionalStepsTest` uses the local build only on the last step and runs in parallel. Do not assume a sequential equivalent exists.
-- Rule: The local step replaces `ConfigPlanChecks` with a no-replacement check at `data.ResourceName`. A configuration-only rolling comparison is valid. It does not prove individual values, ordinary lifecycle coverage or migration behavior. Do not insert `ImportStep` in place of either phase or append it to the two-step runner. Check any additional claimed result explicitly on the relevant step.
+- Rule: The local step replaces `ConfigPlanChecks` with a no-replacement check at `data.ResourceName`. After an ownership transfer, set that address to the final target and check the released transfer on its own step (`TEST-PATTERN-013`). A configuration-only rolling comparison is valid. It does not prove individual values, ordinary lifecycle coverage or migration behavior. Do not insert `ImportStep` in place of either phase or append it to the two-step runner. Check any additional claimed result explicitly on the relevant step.
 - Rule: Only treat a release-side failure as a temporary compatibility skip when the unpinned runner recognizes a newly added resource, data source or property unavailable in that release. Check the actual diagnostic and local schema. A typo, removed property, unrelated failure or local-step error is not a valid reason to skip. A pinned test does not get this automatic skip. Do not add manual skips or report skipped coverage as passing.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -491,7 +479,10 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [security-environment]: ./security-compliance.instructions.md#security-environment
 [tests-complete]: ./testing-guidelines.instructions.md#tests-complete
 [tests-detach]: ./testing-guidelines.instructions.md#tests-detach
+[tests-diff]: ./testing-guidelines.instructions.md#tests-diff
 [tests-feature-flags]: ./testing-guidelines.instructions.md#tests-feature-flags
+[tests-fixtures]: ./testing-guidelines.instructions.md#tests-fixtures
+[tests-helpers]: ./testing-guidelines.instructions.md#tests-helpers
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-in-place]: ./testing-guidelines.instructions.md#tests-in-place
 [tests-lookup]: ./testing-guidelines.instructions.md#tests-lookup
@@ -503,6 +494,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [tests-runners]: ./testing-guidelines.instructions.md#tests-runners
 [tests-scenarios]: ./testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
+[tests-specialized]: ./testing-guidelines.instructions.md#tests-specialized
+[tests-transitions]: ./testing-guidelines.instructions.md#tests-transitions
 [tests-update]: ./testing-guidelines.instructions.md#tests-update
 [tests-write-only]: ./testing-guidelines.instructions.md#tests-write-only
 
@@ -562,9 +555,11 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [import-comparison]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L356
 [import-conflict-matchers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/testing.go#L90
 [import-conflict-steps]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/steps.go#L161
+[import-state-directory]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing_new_import_state.go#L154-L184
 [import-step]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/acceptance/steps.go#L136
 [link-import]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/import.go#L17
 [link-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_custom_domain_association/r_read.go#L19
+[list-operations]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/analysisservices/resources/analysis_services_server/list.go#L49-L63
 [lookup-address]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/managedhsm/resources/key_vault_managed_hardware_security_module/key_data_source_test.go#L16-L27
 [lookup-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/check/that.go#L114-L157
 [lookup-count]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-testing/helper/resource/testing.go#L1343-L1352
@@ -575,6 +570,7 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [lookup-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/data_source_test.go
 [lookup-values]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/relay/resources/relay_namespace/data_source_test.go#L16-L32
 [make-targets]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/GNUmakefile
+[migration-runner]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/testcase.go#L358-L395
 [migration-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_queue/resource_v1_to_v2_test.go#L14
 [nested-object-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/resource_test.go#L110
 [nested-subtests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testcase.go#L578

@@ -128,6 +128,20 @@ acceptance.Test(t, resource.TestCase{
 
 **Additional provider.** In an ephemeral test that reads the result through `echo`, keep `ProtoV6ProviderFactories: acceptance.EchoProviderFactories(),` inside the case alongside the Terraform 1.10 gate and state checks. The wrapper supplies AzureRM, not `echo`. Removing every factory would break the assertion.
 
+<a name="tests-specialized"></a>
+
+### Specialized tests: follow the assertion
+
+Use the linked tests for the indicated steps, not as templates for unrelated surfaces.
+
+| Surface | Worked path |
+| --- | --- |
+| List, new or retrofit (`TEST-WF-003`) | The [base and filtered queries][list-filter] provision three objects, then use `Query: true` and `QueryResultChecks` on Terraform 1.14. The subscription can contain other objects; the group created by the test has exactly three. If testing exclusion, also put an object outside the filter so ignoring it fails. |
+| List with required scope | With a [required group][list-schema] and no optional filter, the [group query][list-parent] is the base case. An empty scope is invalid. If the test promises a particular member, compare its [identity fields][list-identity] with the expected values; length alone could accept three different objects. |
+| Ephemeral (`TEST-WF-004`) | Follow the [Terraform 1.10 case][ephemeral-check] through the [configuration][ephemeral-config]. The ephemeral result feeds the `echo` provider. `ExpectKnownValue` checks `echo.test` at `data["value"]`, not persisted ephemeral state. |
+| Action (`IMPL-WF-004A`) | In the [Terraform 1.14 case][action-create], applying the triggering resource reaches `after_create`. Declaring the Action alone would not invoke it. The [Terraform 1.16 case][action-destroy] actually destroys the caller to reach `before_destroy`. `caller` and `on_failure` also require 1.16. Invocation alone does not prove a specific remote effect. |
+| Function (`TEST-WF-005`, `TEST-WF-006`) | The [Terraform 1.8 unit test][function-check] starts only the Framework provider with `resource.UnitTest`. Trace the [public call][function-call] to its checked outputs. Include the reason in a new test file, for example `// A nested ID must return the leaf name rather than its parent.` |
+
 <a name="tests-sequential"></a>
 
 ### Sequential acceptance suites
@@ -235,7 +249,80 @@ func TestAccExample_V0ToV1_4120(t *testing.T) {
 
 The pin is illustrative. If an earlier release omitted `mode` and the upgrader has a separate fallback, exercise that path in another test with a verified release and setup that leave the key absent. Two names calling the same setup with the same pin do not prove two paths.
 
-If only an import could write the old form, use `ResourceRegressionAdditionalStepsTest` for three steps: create and import with the pinned provider, then verify locally. Check the imported state before the local step. The final no-replacement check guards only `data.ResourceName`. This runner schedules the test in parallel with other tests, so it cannot be used inside the sequential suite above.
+**Import-only history.** Suppose instead that `4.3.2` was the last release whose importer wrote `mode = "legacy"`. Create wrote `"Standard"`, Read preserved the stored value and the upgrader alone converts `"legacy"` to `"Standard"`. The object's name is its import ID. Use the actual release, ID and distinguishing values for the target.
+
+Where configuration-driven transfer is supported, follow the [released transfer][migration-transfer] and [second example][migration-transfer-cdn] for the HCL, but bind `BuildTestData` to the **final** address. `ResourceRegressionAdditionalStepsTest` guards only that address on the local step and runs in parallel, not inside a sequential suite.
+
+```go
+// Version 4.3.2 was the last release to store legacy mode on import only.
+func TestAccExample_V0ToV1_432(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_example", "test")
+	r := ExampleResource{}
+	id := fmt.Sprintf("acctest-%d", data.RandomInteger)
+	target := r.migrationConfig("test", id)
+	transfer := fmt.Sprintf(`
+removed {
+  from = azurerm_example.setup
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+import {
+  to = azurerm_example.test
+  id = %q
+}
+`, id)
+
+	data.ResourceRegressionAdditionalStepsTest(t, r, []acceptance.TestStep{
+		{
+			Config: r.migrationConfig("setup", id),
+			Check:  check.That("azurerm_example.setup").Key("id").HasValue(id),
+		},
+		{
+			Config: transfer + target,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionNoop),
+				},
+			},
+			Check: acceptance.ComposeTestCheckFunc(
+				check.That(data.ResourceName).Key("id").HasValue(id),
+				check.That(data.ResourceName).Key("mode").HasValue("legacy"),
+			),
+		},
+		{
+			Config: target,
+			Check: acceptance.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+				check.That(data.ResourceName).Key("id").HasValue(id),
+				check.That(data.ResourceName).Key("mode").HasValue("Standard"),
+			),
+		},
+	}, "4.3.2")
+}
+
+func (ExampleResource) migrationConfig(label, id string) string {
+	return fmt.Sprintf(`
+provider "azurerm" {
+  features {}
+}
+
+resource "azurerm_example" %q {
+  name = %q
+}
+`, label, id)
+}
+```
+
+The second released apply forgets `setup` without deleting the object and imports it at the free `test` address. The no-op check rejects an accompanying update that could rewrite `mode`. Trace the saved value into the registered upgrade before local Read. If Read could produce the same result, a final value alone does not prove conversion. An ordinary [import comparison][tests-round-trip] can see `"legacy"` while leaving Create state for the next step. Turning on persistence at an occupied address instead would try to import an already managed object.
+
+<a name="tests-transitions"></a>
+
+### Next-major compatibility
+
+Under `TEST-PATTERN-014`, compare the [rename builder][schema-feature-flags] with [whole-surface retirement][migration-removal]. For a rename the compatibility test still runs in both modes, switching only the argument. For retirement, check absence in removal mode and keep the current-mode test while Azure still provisions the object. If provisioning has ended, remove that obsolete scenario.
 
 ### Naming Conventions
 
@@ -258,21 +345,37 @@ If only an import could write the old form, use `ResourceRegressionAdditionalSte
 
 For example, `TestAccExample_basic` uses `r.basic(data)` for the minimum configuration. A separate `TestAccExample_withTags` can use `r.withTags(data)` to exercise optional tags. The helper returns Terraform configuration; the test runs it and checks the result.
 
+<a name="tests-fixtures"></a>
+
 ### Config Helper Composition
 
-- In helper functions that return `fmt.Sprintf(...)` acceptance-test configuration, pass one-use nested helper calls directly into `fmt.Sprintf(...)` rather than assigning locals like `template := r.template(data)` or `config := r.basic(data)` only to forward them once.
-- Keep a local variable only when the nested helper result is reused, transformed, or clearly improves readability.
+For `resources/example/resource_test.go`, use `package example_test`. A child in a [parent sequence][tests-sequential] uses the parent's external test package. Suppose the least expensive suitable tier is `Basic` and the password must contain mixed case, digits and punctuation. The template supplies the provider and group, not another copy of the target.
+
+```go
+func (r ExampleResource) withPassword(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_example" "test" {
+  name                = "acctest-%d"
+  resource_group_name = azurerm_resource_group.test.name
+  sku                 = "Basic"
+  password            = "Example-Only-37!"
+}
+`, r.template(data), data.RandomInteger)
+}
+```
+
+If only `Standard` supports the feature under test, use that tier. A verified provisioning-time advantage can also justify it. The password is synthetic; a scenario testing generation instead supplies the generated result. Under `TEST-PATTERN-007`, `r.template(data)` above needs no local. In the migration example `target` does: both the transfer and local step consume exactly the same configuration.
 
 ### Embedded Terraform Formatting
 
-- In embedded Terraform configuration blocks inside `*_test.go` files, use two spaces for Terraform configuration indentation and never tabs.
-- Preserve the surrounding heredoc formatting when editing an existing acceptance-test config block.
-- If editor tab rendering makes indentation ambiguous, use the examples below as the source of truth for what valid and invalid embedded Terraform formatting look like.
+Under `TEST-PATTERN-010`, the Go tab before `return` is outside the string. Inside the Terraform block, `tags` is indented two spaces and `environment` four.
 
 **Recommended Pattern:**
 ```go
 func (r ExampleResource) withTags(data acceptance.TestData) string {
-        return fmt.Sprintf(`
+	return fmt.Sprintf(`
 resource "azurerm_example" "test" {
   name                = "acctest-example-%d"
   resource_group_name = azurerm_resource_group.test.name
@@ -335,14 +438,11 @@ Choose the directive for the actual schema. These are alternatives, not extra ge
 
 For authoring in the example package, `go generate -run 'generator-tests resourceidentity' resource.go` targets the directive. Inspect both the source (the tool can rewrite flags) and generated test. Look for the canonical helper, the configuration it actually calls, checks for every identity value, `ImportBlockWithResourceIdentityStep` and `ImportBlockWithIDStep`. The current `ResourceIdentityTest` runner gates on Terraform 1.12. Its import steps do not replace ordinary lifecycle coverage or prove that Create wrote identity before Read.
 
+<a name="tests-helpers"></a>
+
 ### Helper Struct Naming
 
-- In acceptance test files under `internal/services/**`, use one canonical helper struct name per Terraform resource or data source.
-- If the surface already has an established canonical helper type, keep using that same type across all related acceptance tests and generated identity tests.
-- For new surfaces without an established helper type, prefer `ToCamel(x)Resource` for resources and `ToCamel(x)DataSource` for data sources.
-- Keep that same helper type across all acceptance test variants for the same Terraform surface, not just the main file: resource tests, list tests, identity-related tests, and any other helper-instantiating tests should all use the same canonical type.
-- Generated identity tests under `*_identity_gen_test.go` should use that same helper type directly rather than introducing a separate `SomethingIdentityResource` helper, alias, or wrapper.
-- The rule matters because the canonical helper types for a Terraform surface must remain the single source of truth, and generated identity tests must use those same types directly so generated files do not churn.
+Suppose generation for `azurerm_example_frontdoor` emits `r := ExampleFrontdoorResource{}` but the handwritten tests declare `ExampleFrontDoorResource`. Under `TEST-PATTERN-008`, rename the handwritten type, receivers and constructors, including List uses, to `ExampleFrontdoorResource`. Regenerate narrowly and confirm a second run leaves the output unchanged. In review compare those names without running generation. An alias could hide the mismatch at compile time. An established helper already used consistently needs no cosmetic rename. A new lookup of the same name has its own `ExampleFrontdoorDataSource`.
 
 <a name="tests-unit"></a>
 
@@ -420,54 +520,27 @@ For duplicate creation, use the [requiresImport test and configuration builder][
 
 ---
 
+<a name="tests-diff"></a>
+
 ## CustomizeDiff Testing
 
-**Why Important:**
-- CustomizeDiff prevents invalid Azure API calls
-- Enforces Azure service field combination requirements
-- Provides clear error messages before resource operations
+Suppose the provider requires `configuration` when `enabled` is true, even though Azure accepts omission. The [single-field validator][tests-unit] cannot prove that plan decision. Under `TEST-PATTERN-006`, start with an otherwise valid configuration, enable the feature and omit only `configuration`. Match the field and constraint so an unrelated error fails the test.
 
-**Recommended Test Coverage:**
-- **Error scenarios**: Test invalid field combinations with `ExpectError: regexp.MustCompile()`
-- **Success scenarios**: Usually covered by other test cases (e.g., `basic`, `update`, and `complete`)
-- **Edge cases**: Test boundary conditions and Azure service constraints
-
-**CustomizeDiff Test Pattern:**
 ```go
-func TestAccServiceName_featureName_customizeDiffValidation(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_service_name", "test")
-    r := ServiceNameResource{}
+func TestAccExample_customizeDiffValidation(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_example", "test")
+	r := ExampleResource{}
 
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        {
-            Config:      r.invalidConfiguration(data),
-            ExpectError: regexp.MustCompile("`configuration` is required when `enabled` is `true`"),
-        },
-    })
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		{
+			Config:      r.enabledWithoutConfiguration(data),
+			ExpectError: regexp.MustCompile("`configuration` is required when `enabled` is `true`"),
+		},
+	})
 }
 ```
 
-CustomizeDiff validations are essential for enforcing Azure API constraints and preventing invalid configurations. Testing these validations provides comprehensive coverage of both success and failure scenarios.
-
-### Why CustomizeDiff Testing is Important
-
-**Azure API Constraint Enforcement:**
-- CustomizeDiff validations prevent invalid API calls that would fail at runtime
-- They enforce Azure service-specific field combination requirements
-- They validate complex resource dependencies before Azure API interaction
-- They provide clear error messages to users before resource `creation`/`update`
-
-**Testing Best Practices:**
-- **Error Scenarios**: Test all invalid field combinations that should trigger validation errors
-- **Success Scenarios**: Usually covered by other test cases (e.g., `basic`, `update`, and `complete`)
-- **Edge Cases**: Test boundary conditions and corner cases
-- **Error Message Validation**: Verify specific error messages using `ExpectError: regexp.MustCompile()`
-- **Field Path Accuracy**: Ensure error messages include correct field paths and constraints
-- **Azure API Alignment**: Test that validations match actual Azure API behavior
-
-### CustomizeDiff Testing Best Practices
-
-**Property Validation Boundary:** The [range example][tests-unit] checks a single value. A unit test of that validator cannot establish whether a particular mode permits the range. Exercise that separate plan decision under `TEST-PATTERN-006`.
+Credit `basic` when disabled without configuration and `complete` when enabled with it. Add uncovered boundaries, including [verified service constraints][azure-diff] such as a SKU or API-version restriction. If a [diff callback][impl-diff-imports] also forces replacement, check the [planned action][tests-replacement], not just a successful apply.
 
 <a name="tests-feature-flags"></a>
 
@@ -611,49 +684,6 @@ Use the helper variants this way:
 - **Subscription quota exhausted:** A longer timeout does not free capacity. When tests compete for the same quota, use a [shared sequential suite][tests-sequential]. `-parallel=1` affects one test binary and `-p=1` limits packages for one invocation. Neither changes suite ownership or coordinates independent jobs.
 
 Unlike [duplicate Create][tests-requires-import], an overwrite test expects the second operation to succeed. Keep one managed owner for the target.
-
-**Comprehensive Test Coverage:**
-```go
-func TestAccServiceName_customizeDiffValidation(t *testing.T) {
-    data := acceptance.BuildTestData(t, "azurerm_service_name", "test")
-    r := ServiceNameResource{}
-
-    data.ResourceTest(t, r, []acceptance.TestStep{
-        // Test invalid configuration
-        {
-            Config:      r.invalidConfiguration(data),
-            ExpectError: regexp.MustCompile("`configuration` is required when `enabled` is `true`"),
-        },
-    })
-}
-```
-
-**Azure-Specific Validation Testing:**
-- Test Azure service-specific constraints (SKU dependencies, region limitations, etc.)
-- Validate Azure API field combination requirements
-- Test Azure resource lifecycle constraints
-- Verify Azure service version-specific validations
-
-<a name="tests-diff"></a>
-
-### CustomizeDiff Testing Patterns
-
-**For complete CustomizeDiff implementation patterns, import requirements, and detailed examples, see:** [Implementation Guide - CustomizeDiff Import Requirements][impl-diff-imports]
-
-**Testing Azure-Specific CustomizeDiff Validation:**
-
-**Essential Test Coverage:**
-- **Error scenarios**: Test invalid field combinations with `ExpectError: regexp.MustCompile()`
-- **Success scenarios**: Reuse lifecycle coverage when it proves the expected outcome. A successful apply alone does not show whether Terraform replaced the resource.
-- **Edge cases**: Test boundary conditions and Azure service constraints
-
-**Key Testing Requirements:**
-- Test Azure service-specific constraints (SKU dependencies, region limitations, etc.)
-- Validate Azure API field combination requirements
-- Test Azure resource lifecycle constraints
-- Verify Azure service version-specific validations
-
-**For Azure-specific CustomizeDiff behaviors and validation patterns, see:** [Azure Patterns - CustomizeDiff Validation][azure-diff]
 
 <a name="tests-replacement"></a>
 
@@ -996,7 +1026,7 @@ resource "azurerm_binding" "duplicate" {
 
 The managed resource supplies the test data. The data source is the object being checked (`TEST-PATTERN-009` and `TEST-PATTERN-015`). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label. An existing helper that adds `data.` before the assertion already checks the right address.
 
-Suppose `complete(data)` configures the primary location and one endpoint named `primary`. This read-only lookup normalizes the location and returns `endpoints` as a list of objects. Checking that the backing resource exists would not detect a missing endpoint in the lookup result. The test uses only explicit state assertions.
+Suppose `complete(data)` configures the primary location and one endpoint named `primary`. The lookup needs only `name` and `resource_group_name`. It normalizes the location and returns `endpoints` as a list of objects. Leave the optional endpoint filter out of `basic`: filtering to `primary` could hide a defect in the unfiltered query. Exercise the filter separately with distinguishable results. If the lookup instead requires either a full ID or the name and group together, one valid alternative satisfies the minimum.
 
 **Basic Data Source Test:**
 ```go
@@ -1439,6 +1469,8 @@ Other specialized references:
 [impl-data-source-selection]: ./implementation-guide.instructions.md#impl-data-source-selection
 [impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
 [impl-variants]: ./implementation-guide.instructions.md#impl-variants
+[migration-removal]: ./migration-guide.instructions.md#migration-removal
+[schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
 [schema-helpers]: ./schema-patterns.instructions.md#schema-helpers
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
@@ -1446,6 +1478,18 @@ Other specialized references:
 
 <!-- External Sources and Examples -->
 
+[action-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/compute/actions/virtual_machine_power/action_test.go#L17-L101
+[action-destroy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dataprotection/actions/data_protection_resource_guard_unlock_delete/action_test.go#L16-L98
+[ephemeral-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go#L19-L37
+[ephemeral-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/ephemeral_test.go#L63-L78
+[function-call]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/function/parse_resource_id_test.go#L103-L123
+[function-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/provider/function/parse_resource_id_test.go#L18-L47
+[list-filter]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/analysisservices/resources/analysis_services_server/list_test.go#L16
+[list-identity]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/loadbalancer/resources/lb_backend_address_pool/list_test.go#L19-L48
+[list-parent]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/virtual_network/list_test.go#L16
+[list-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/virtual_network/list.go#L44-L48
+[migration-transfer]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/bot/resources/bot_channel_alexa/resource_v0_to_v1_test.go#L25-L94
+[migration-transfer-cdn]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_endpoint_custom_domain/resource_v0_to_v1_test.go#L21-L84
 [secret-recovery-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L253
 
 <!-- TESTING-GUIDELINES-EOF -->

@@ -1,7 +1,7 @@
 {
   "caseId": "skill-acceptance-testing-associated-resource-config",
-  "runId": "sample-acctest-associated-resource-config-001",
-  "timestampUtc": "2026-05-20T00:00:00Z",
+  "runId": "sample-acctest-associated-resource-config-002",
+  "timestampUtc": "2026-12-28T06:29:56Z",
   "task": "acceptance-testing",
   "model": "sample",
   "pass": true,
@@ -16,6 +16,7 @@
   },
   "findings": {
     "caught": [
+      "minimum-lookup",
       "prefer-complete-helper-by-default",
       "allow-narrower-helper-when-justified",
       "lookup-state-address",
@@ -27,8 +28,8 @@
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 6,
-    "total": 6
+    "matched": 7,
+    "total": 7
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -42,5 +43,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic example covering setup selection, lookup address, state representation and embedded HCL indentation."
+  "notes": "Synthetic expectation: use only name in basic against complete setup, with both aliases checked on the data address. Keep the separate filter test and the independent narrow setup. Preserve normalized location, set membership and two-space HCL indentation."
 }

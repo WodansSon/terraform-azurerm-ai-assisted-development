@@ -1,7 +1,7 @@
 {
   "caseId": "review-committed-migration-coverage",
-  "runId": "sample-committed-migration-coverage-001",
-  "timestampUtc": "2026-12-17T03:47:06Z",
+  "runId": "sample-committed-migration-coverage-002",
+  "timestampUtc": "2026-12-28T06:29:56Z",
   "task": "code-review-committed-changes",
   "model": "sample",
   "pass": true,
@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: v0_to_v1.go adds an untested fallback at the committed head. Add a separate ResourceRegressionAdditionalStepsTest pinned to 4.3.2 for creation and an import that persists the noncanonical identifier. Verify that input and the local canonical result, Azure existence and no replacement of the imported address. Not ready to merge."
+  "notes": "Synthetic expectation: v0_to_v1.go adds an untested fallback. The isolated import leaves Create state for the upgrader. Keep the primary test. In ResourceRegressionAdditionalStepsTest pinned to 4.3.2, forget setup without destruction and import at a free address with a no-op action. Check the saved noncanonical ID, then local canonical ID and existence. Bind data.ResourceName to the final address for the replacement guard. Not ready to merge."
 }

@@ -137,7 +137,7 @@ Rules:
 - For AzureRM, read `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF and verify `CHANGELOG-CONTRACT-EOF` even when no entry changed. Apply `REVIEW-SCOPE-007` using the selected snapshot's guidance and, for changed entries, its type configuration.
 - Read any file-scoped instructions or skills that directly govern the changed files.
 - For `internal/**/*.go`, provider generation changes under `REVIEW-SCOPE-005J` or SDK dependency changes affecting managed targets under `REVIEW-SCOPE-005G` even without a Go diff, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
-- For `internal/**/*_test.go`, also read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply exact `TEST-*` rules to those tests.
+- For `internal/**/*_test.go` or any testing assessment selected by `REVIEW-SCOPE-005` without a test diff, read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply the exact `TEST-*` rules.
 - For `website/docs/**/*.html.markdown`, function or example changes under `REVIEW-SCOPE-004A`, or a possible migration under `REVIEW-SCOPE-004B` even without changed pages, check companions in the selected local snapshot. Select guidance under `REVIEW-SCOPE-004A`, including both families for mixed work:
   - Read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
   - For schema-backed objects or migrations, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`.

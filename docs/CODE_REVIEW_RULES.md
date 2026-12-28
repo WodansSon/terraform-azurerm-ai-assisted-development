@@ -358,7 +358,8 @@ Local and committed reviews check three paths independently:
 - **Migration:** Check [both untyped maps][migration-registration] across supported modes. Dropping a still-supported type blocks review: restore the missing entry. Once the last untyped type is converted, retaining the service in `SupportedUntypedServices()` is a blocking toolkit policy violation, even if the provider still starts. Check that existing Lists use the migrated parent.
 - **Generation:** Compare [inputs and outputs][impl-generation] without running generation, including `make gencheck`, which rewrites files. Losing a required directive or introducing a stale output blocks review. An existing issue-label prefix can cover a new name without a file change. If the generator owner is unknown, report the limitation instead of guessing.
 - **Azure client:** Trace the [configured operation client][impl-clients] through its generated accessor and getter to the handwritten or generated builder. A getter can return an uninitialized field. Check the endpoint, authorizer and construction errors, not whether the helper is named `From` or `AutoFrom`. A typed Terraform resource can use an ineligible Azure SDK, and a shared helper can introduce a prohibited aggregate client import. Kermit and the legacy Microsoft SDK both use autorest. Neither an autorest import nor Kermit use alone proves an SDK violation.
-- **List behavior:** Compare [query scope][impl-list-scope] with the enumeration API, including parent-only queries. A valid registration does not prove correct filtering, identity or state.
+- **List behavior:** Compare [query scope][impl-list-scope] with the enumeration API. For new Lists and retrofits, check the base query with required parents and a narrowed query when supported. A required parent is not an optional filter. Registration alone does not prove correct filtering, identity or state.
+- **Specialized test coverage:** Both reviews check [List queries, ephemeral results, Action triggers and function outputs][tests-specialized] when applicable, even without a test diff. A valid registration alone does not exercise the operation.
 
 For an [ephemeral factory][impl-ephemeral], compare the `Metadata` name with other ephemeral registrations, not managed resources or data sources. A valid name does not prove that `Configure` sets the client on the receiver used by `Open`.
 
@@ -403,7 +404,7 @@ In practice, they require the workflow to:
 - surface any evidence-backed concern found in those required checks at the justified classification instead of silently dropping it just because another blocking issue was found first
 - validate file-reference policy against the assistant-emitted markdown body the workflow owns, not against any later VS Code or Copilot client href rewriting
 - under `REVIEW-TEST-001`, distinguish [managed-resource existence and import checks][tests-round-trip] from [explicit checks of read-only data source results][tests-lookup]. A successful import can reproduce the same incorrect value after an update
-- for new or materially changed lookups, inspect coverage even without a test diff. Both reviews block proven missing or ineffective coverage, not unrelated omissions. For example, the expected count can still pass with the wrong members. That is a test gap when membership matters, not proof that Read is broken
+- for new or materially changed lookups, inspect coverage even without a test diff. A new lookup needs a minimum-input test even when its managed setup populates many values. A filtered test can miss a broken unfiltered lookup, and a correct count can hide wrong members. Both reviews block proven gaps in the affected coverage, not unrelated omissions or presumed Read defects
 - for [independent detachment or configuration reset][tests-detach], check that only the standalone resource leaves Terraform state. Before teardown or reapplication, verify the link is gone or the non-default setting has returned to the promised default or inheritance in Azure. The same parent, underlying object and unrelated configuration must survive where applicable. A gap in these checks does not establish a Delete defect or require a separate scenario for every resource
 - for a [standalone refresh regression][tests-refresh], check what the test observes after refresh. An apply assertion can pass before Read loses a value, and import can agree with the resulting state. Credit equivalent coverage without requiring a separate refresh step in every test
 - for [Optional + Computed arguments][schema-optional-computed], distinguish a planned reset from intentional retention and explicit clearing. For a new or changed reset, inspect focused coverage even without a test diff. Check the initial default, configured values and restored default after removing only that argument. Import agreement alone can hide a retained value
@@ -438,7 +439,7 @@ Both reviews respect the developer's choice to serialize tests without asking fo
 
 ### `REVIEW-TEST-009`
 
-Reviewers distinguish [rolling comparisons][tests-rolling] from [pinned state migration tests][tests-migrations]. They check which provider runs each step, whether a skip is justified and whether each migration path starts from the required old state. A configuration-only rolling comparison can be valid without proving a specific migration.
+Reviewers distinguish [rolling comparisons][tests-rolling] from [pinned state migration tests][tests-migrations]. They check which provider runs each step, whether a skip is justified and whether each migration path starts from the required old state. For an import-only path, an ordinary import check can pass while the upgrader receives Create state. Follow the persisted state and the replacement guard to the final address. A configuration-only rolling comparison can be valid without proving a specific migration.
 
 ### `REVIEW-SCOPE-005D`
 
@@ -847,6 +848,7 @@ This reference is most useful when:
 [tests-runners]: ../.github/instructions/testing-guidelines.instructions.md#tests-runners
 [tests-scenarios]: ../.github/instructions/testing-guidelines.instructions.md#tests-scenarios
 [tests-sequential]: ../.github/instructions/testing-guidelines.instructions.md#tests-sequential
+[tests-specialized]: ../.github/instructions/testing-guidelines.instructions.md#tests-specialized
 [tests-unit]: ../.github/instructions/testing-guidelines.instructions.md#tests-unit
 [tests-write-only]: ../.github/instructions/testing-guidelines.instructions.md#tests-write-only
 [troubleshoot-provider]: ../.github/instructions/troubleshooting-decision-trees.instructions.md#troubleshoot-provider

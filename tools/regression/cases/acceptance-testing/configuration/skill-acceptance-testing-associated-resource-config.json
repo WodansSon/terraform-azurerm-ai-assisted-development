@@ -25,6 +25,7 @@
     "notes": "Sanitized fixture models data source tests that reuse associated resource helpers with different setup shapes. The general data source setup should prefer the fuller helper by default, while an intentionally narrow scenario still keeps the narrower helper."
   },
   "expectedRules": [
+    "TEST-WF-002",
     "TEST-PATTERN-009",
     "TEST-PATTERN-010",
     "TEST-PATTERN-015",
@@ -32,6 +33,11 @@
     "TEST-PATTERN-*"
   ],
   "mustCatch": [
+    {
+      "key": "minimum-lookup",
+      "severity": "high",
+      "description": "Remove alias_prefix from the basic lookup, not the aliases from setup. Preserve separate coverage for filtering."
+    },
     {
       "key": "prefer-complete-helper-by-default",
       "severity": "medium",

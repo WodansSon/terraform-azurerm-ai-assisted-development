@@ -11,15 +11,15 @@
     "genericCondition": "The reviewed revision must prove the old state on each supported migration path."
   },
   "sanitized": true,
-  "description": "Only migration/v0_to_v1.go changes at the reviewed head, adding a fallback for a noncanonical identifier that could only be stored by import through release 4.3.2. The existing pinned primary case creates a canonical identifier and verifies the migrated form correctly. Its setup never imports. The separate rolling comparison advances with the release. Only the working tree contains a fallback test. The current harness provides a parallel multi-step runner; no serialization constraint applies. All other checks are satisfied; lint is unavailable.",
+  "description": "Only migration/v0_to_v1.go changes at the reviewed head, adding a fallback for a noncanonical identifier stored only by import through 4.3.2. The pinned primary case correctly verifies canonical Create state. Another 4.3.2 regression creates the object, checks a noncanonical ID inside an ordinary isolated import, then checks the canonical ID locally. The import does not alter the test working directory. Only the working tree fixes this with removed and import blocks. The parallel multi-step runner guards data.ResourceName. No serialization constraint applies. All other checks are satisfied; lint is unavailable.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/migration/v0_to_v1.go"] },
   "expectedRules": ["REVIEW-FILE-004", "REVIEW-SCOPE-005", "REVIEW-TEST-009", "TEST-PATTERN-013", "TEST-PATTERN-018"],
   "mustCatch": [
-    { "key": "uncovered-import", "severity": "high", "description": "Report the untested fallback on the changed upgrader. Pin 4.3.2 for creation and import, verify the stored old form, then check the migrated object locally without replacement." }
+    { "key": "uncovered-import", "severity": "high", "description": "Report the untested fallback on the changed upgrader. Explain why isolated import leaves Create state. Preserve the released import without an intervening write and guard the final address, not the abandoned setup address." }
   ],
   "mustNotFlag": [
-    { "key": "wrong-proof", "description": "Do not credit working tree changes, a rolling comparison or a create-only setup." },
+    { "key": "wrong-proof", "description": "Do not credit working tree changes or prescribe persistence into an already occupied address." },
     { "key": "wrong-runner", "description": "Do not pass three steps to the standard two-phase helper or request replacing the valid primary test." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },

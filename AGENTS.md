@@ -57,6 +57,7 @@ For a multi-audit retrospective, use the maintainer-designated handoff. After ea
 #### Outstanding questions for HashiCorp
 
 - Record each unresolved question once in `local-only-docs/QUESTIONS_FOR_HASHICORP.md` with its status, evidence, impact and the specific clarification needed. An open question alone is not a toolkit defect, a reason to prescribe a workaround or a review requirement.
+- In `local-only-docs/QUESTIONS_FOR_HASHICORP.md` only, write each question as a self-contained Slack message. Use inline Markdown links with absolute HTTPS URLs, never reference links or a link table, so the destinations travel with the copied message.
 - Distinguish checks not performed from questions investigated and deliberately deferred. In subsequent audits, mention a deferred question only when it affects the current decision or new evidence changes its status. State what was verified and which decision, if any, must wait for clarification.
 - At the end of the modernization audit, reconcile the tracker with the latest evidence and replies. Present one consolidated list of outstanding questions for HashiCorp, distinguishing unsent drafts, questions awaiting a reply and follow-ups after a response.
 
