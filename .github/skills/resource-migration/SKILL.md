@@ -47,6 +47,8 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 - Supply the final technical results under [MIG-PRESENT-003], capability states under [MIG-PRESENT-004] and evidence-backed cards under [MIG-PRESENT-005]. Distinguish possible compatibility risks from confirmed regressions. Include the migrated and suggested code together when a specific correction is supported.
 - Freeze recommendations, outcome, outstanding actions and conclusion under [MIG-PRESENT-006]. Validate the complete handoff and return it to the entry point. Do not invoke a review, render a report or add a footer.
 
+<!-- Contract Rule References -->
+
 [IMPL-SCHEMA-006B]: ../../instructions/implementation-compliance-contract.instructions.md#impl-schema-006b
 [IMPL-TEST-002]: ../../instructions/implementation-compliance-contract.instructions.md#impl-test-002
 [IMPL-WF-001B]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001b

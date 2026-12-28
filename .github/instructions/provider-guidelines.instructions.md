@@ -120,7 +120,11 @@ Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset][schema-enu
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-SCHEMA-011]: ./implementation-compliance-contract.instructions.md#impl-schema-011
+
+<!-- Cross-Document Section Anchors -->
 
 [azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans
 [azure-flatten]: ./azure-patterns.instructions.md#azure-flatten

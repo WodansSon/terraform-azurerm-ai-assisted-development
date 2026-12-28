@@ -245,6 +245,8 @@ Output rules (keep compact; no snippets):
 - In a separate internal validation pass, verify the schema, evidence, rule mappings, priority against each stated impact, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
 - Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return its complete review verbatim through the last line of the selected `DOCS-PRESENT-004` ending.
 
+<!-- Cross-Document Section Anchors -->
+
 [docs-behavior]: ../../instructions/documentation-guidelines.instructions.md#docs-behavior
 [docs-functions]: ../../instructions/function-documentation-guidelines.instructions.md#docs-functions
 [docs-import]: ../../instructions/documentation-guidelines.instructions.md#docs-import

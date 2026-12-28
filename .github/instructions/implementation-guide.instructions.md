@@ -179,6 +179,63 @@ The Framework calls the factory to discover the name and stores the factory, not
 
 For an open request, the Framework calls `Configure` before `Open` and stops on configuration errors. Here `Open` uses `serviceclient.From(e.Client).ItemsClient`. A value receiver on `Configure` would set the client on a copy and leave `Open` without it. Absent provider data during validation is normal.
 
+**Optional lifecycle:** Reading an existing value ends with `Open`. For an illustrative renewable lease, `Open` instead returns the result and schedules `Renew`. Add `Close` only if the provider owns something it must release. A temporary object requiring cleanup but no renewal needs the private ID and `Close`, not a timer.
+
+Suppose this service returns a positive, non-secret numeric lease ID and a verified next renewal time before expiry. At the end of `Open`, store the ID as JSON in Framework private data, not on the receiver:
+
+```go
+resp.Diagnostics.Append(resp.Private.SetKey(ctx, "lease_id", []byte(strconv.FormatInt(lease.ID, 10)))...)
+if resp.Diagnostics.HasError() {
+	return
+}
+resp.RenewAt = lease.RenewAt
+```
+
+Here both hooks apply. The configured service helpers renew the same lease or release only that lease. `renew` returns the next service-supplied renewal time without changing the result data: `Renew` cannot replace the value returned by `Open`. The Framework carries private data forward when the ID is unchanged.
+
+```go
+var _ sdk.EphemeralResourceWithRenew = &LeaseResource{}
+var _ sdk.EphemeralResourceWithClose = &LeaseResource{}
+
+func leaseID(raw []byte, diags diag.Diagnostics) (int64, diag.Diagnostics) {
+	if diags.HasError() {
+		return 0, diags
+	}
+	id, err := strconv.ParseInt(string(raw), 10, 64)
+	if err != nil || id <= 0 {
+		diags.AddError("Invalid lease ID", "missing or invalid private lease ID")
+	}
+	return id, diags
+}
+
+func (e *LeaseResource) Renew(ctx context.Context, req ephemeral.RenewRequest, resp *ephemeral.RenewResponse) {
+	id, diags := leaseID(req.Private.GetKey(ctx, "lease_id"))
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	next, err := e.renew(ctx, id)
+	if err != nil {
+		resp.Diagnostics.AddError("Renewing lease", "could not renew the lease")
+		return
+	}
+	resp.RenewAt = next
+}
+
+func (e *LeaseResource) Close(ctx context.Context, req ephemeral.CloseRequest, resp *ephemeral.CloseResponse) {
+	id, diags := leaseID(req.Private.GetKey(ctx, "lease_id"))
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if err := e.release(ctx, id); err != nil {
+		resp.Diagnostics.AddError("Releasing lease", "could not release the lease")
+	}
+}
+```
+
+Use Framework `diag` here. If opening fails after acquiring an owned object, handle cleanup on that failure path rather than assuming Terraform will call `Close`.
+
 <a name="impl-actions"></a>
 
 ##### Action registration
@@ -1718,10 +1775,10 @@ To demonstrate preservation in the collection example, attach `red` and `blue`, 
 
 ### Untyped Resource Structure Pattern
 
-This maintenance example includes Resource Identity. The importer and schema use the same ID as Create and Read (`IMPL-WF-002D`).
+In the existing service's `SupportedResources()` map, keep `"azurerm_service_name": service_name.RegisterResource(),`. In `resources/service_name/resource.go`, export the factory, not the callbacks. The same package's [untyped List binding][impl-list-binding] returns `RegisterResource()` from `ResourceFunc()` and reports `azurerm_service_name` in `Metadata`. A same-name lookup has its own registration. The importer and schema use the same ID as Create and Read (`IMPL-WF-002D`).
 
 ```go
-func resourceServiceName() *pluginsdk.Resource {
+func RegisterResource() *pluginsdk.Resource {
     return &pluginsdk.Resource{
         Create: resourceServiceNameCreate,
         Read:   resourceServiceNameRead,
@@ -2789,19 +2846,8 @@ A typed resource returns an `sdk.ResourceFunc` from its `CustomizeDiff()` method
 See the [typed Read error example][errors-typed] for a missing object or failed lookup and the [typed Create example][impl-typed-crud] for model decoding and the overwrite-aware import check.
 
 #### UnTyped Error Patterns
-```go
-// Use consistent error formatting with context
-if err != nil {
-    return fmt.Errorf("creating Resource `%s`: %+v", name, err)
-}
 
-// Include resource information in error messages
-if response.WasNotFound(resp.HttpResponse) {
-    log.Printf("[DEBUG] Resource `%s` was not found - removing from state", id.ResourceName)
-    d.SetId("")
-    return nil
-}
-```
+The [untyped Read example][errors-untyped] handles a missing target before returning other lookup failures. It emits the removal diagnostic itself, unlike the typed helper.
 
 #### Common Error Standards (Both Approaches)
 
@@ -2836,6 +2882,8 @@ For example, if the checkout's `header.license.content` specifies 2026, the head
 
 In that same checkout, an existing header ending its copyright line with `2025` needs no change if the whole header matches `header.license.pattern`.
 
+If `header.paths-ignore` includes `**/*_gen.go`, a missing header in `item_gen.go` is outside this check even when `item.go` beside it is covered. On a revision with only `.copywrite.hcl`, inspect that revision's checks and configuration. The 2026 template above is not evidence of a required year there.
+
 ### Code Formatting (gofmt/gofumpt Enforced)
 - **gofmt**: All Go code must be formatted with `gofmt` (automatically handled by most editors)
 - **gofumpt**: Use `gofumpt` for stricter formatting that enforces additional style rules beyond gofmt
@@ -2857,14 +2905,12 @@ In that same checkout, an existing header ending its copyright line with `2025` 
 
 **PREFERRED - Direct Assignment:**
 ```go
-// Simple, clear assignment
 name := d.Get("name").(string)
 enabled := d.Get("enabled").(bool)
 ```
 
 **FORBIDDEN - Unnecessary Variable Assignment:**
 ```go
-// Don't create intermediate variables for simple operations
 nameFromConfig := d.Get("name").(string)
 name := nameFromConfig
 ```
@@ -2873,7 +2919,7 @@ name := nameFromConfig
 
 #### Minimal Comment Standards
 
-Apply `IMPL-CODE-001` before removing a comment. Preserve required explanations such as why PUT cannot work (`IMPL-PATCH-002`) or why a new unit test is needed (`TEST-WF-006`). Use the [comment heuristics][clarity-comments] for discretionary comments, not as a requirement to justify each comment in review.
+Use the [worked comment checks][clarity-comments] under `IMPL-CODE-001` to distinguish required explanations from discretionary context and routine narration.
 
 ---
 
@@ -3533,7 +3579,7 @@ CustomizeDiff: func(_ context.Context, diff *pluginsdk.ResourceDiff, _ interface
 },
 ```
 
-For checks inside blocks, see the [nested raw-value example][azure-unknown-values].
+Use the same callback wiring for the [tier and mode check][schema-capabilities] or the [conditionally required count][schema-portal]. The latter rejects omission in one mode, unlike `validateExampleConfig`. For nested traversal and a direct lookup with diagnostics, see [raw values][azure-unknown-values].
 
 <a name="impl-replacement"></a>
 
@@ -3585,6 +3631,8 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-CODE-003]: ./implementation-compliance-contract.instructions.md#impl-code-003
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
@@ -3614,17 +3662,8 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-WF-007C]: ./implementation-compliance-contract.instructions.md#impl-wf-007c
 [IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 
-[azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans
-[azure-patch]: ./azure-patterns.instructions.md#azure-patch
-[azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
-[azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
-[azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
-[clarity-comments]: ./code-clarity-enforcement.instructions.md#clarity-comments
-[docs-functions]: ./function-documentation-guidelines.instructions.md#docs-functions
-[docs-variants]: ./documentation-guidelines.instructions.md#docs-variants
-[errors-parsing]: ./error-patterns.instructions.md#errors-parsing
-[errors-typed]: ./error-patterns.instructions.md#errors-typed
-[errors-wrapping]: ./error-patterns.instructions.md#errors-wrapping
+<!-- Internal Section Anchors -->
+
 [impl-actions]: #impl-actions
 [impl-associations]: #impl-associations
 [impl-callback-identity]: #impl-callback-identity
@@ -3681,14 +3720,31 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [impl-update-inputs]: #impl-update-inputs
 [impl-update-payload]: #impl-update-payload
 [impl-update-timeout]: #impl-update-timeout
+
+<!-- Cross-Document Section Anchors -->
+
+[azure-diff-booleans]: ./azure-patterns.instructions.md#azure-diff-booleans
+[azure-patch]: ./azure-patterns.instructions.md#azure-patch
+[azure-raw-config]: ./azure-patterns.instructions.md#azure-raw-config
+[azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
+[azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
+[clarity-comments]: ./code-clarity-enforcement.instructions.md#clarity-comments
+[docs-functions]: ./function-documentation-guidelines.instructions.md#docs-functions
+[docs-variants]: ./documentation-guidelines.instructions.md#docs-variants
+[errors-parsing]: ./error-patterns.instructions.md#errors-parsing
+[errors-typed]: ./error-patterns.instructions.md#errors-typed
+[errors-untyped]: ./error-patterns.instructions.md#errors-untyped
+[errors-wrapping]: ./error-patterns.instructions.md#errors-wrapping
 [migration-matrix]: ./migration-guide.instructions.md#migration-matrix
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-registration]: ./migration-guide.instructions.md#migration-registration
 [migration-target]: ./migration-guide.instructions.md#migration-target
+[schema-capabilities]: ./schema-patterns.instructions.md#schema-capabilities
 [schema-collections]: ./schema-patterns.instructions.md#schema-collections
 [schema-enums]: ./schema-patterns.instructions.md#schema-enums
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
 [schema-order]: ./schema-patterns.instructions.md#schema-order
+[schema-portal]: ./schema-patterns.instructions.md#schema-portal
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
 [schema-validation]: ./schema-patterns.instructions.md#schema-validation
 [schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
@@ -3698,6 +3754,8 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [tests-import-step]: ./testing-guidelines.instructions.md#tests-import-step
 [tests-lookup]: ./testing-guidelines.instructions.md#tests-lookup
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
+
+<!-- External Sources and Examples -->
 
 [connector-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_models.go#L6
 [connector-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_read.go#L57

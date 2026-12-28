@@ -46,7 +46,29 @@ return fmt.Errorf("error updating resource: %s", err.Error())
 
 ### Verbose Error Formatting
 
-Use `%+v` for the underlying error in a final diagnostic under `IMPL-ERR-001`. This requests verbose formatting where supported; it does not preserve a Go error chain. For example, replacing `%w` with `%+v` in a helper can break a caller's `errors.Is` check. Trace that caller before changing the format.
+Use `%+v` for the underlying error in a final diagnostic under `IMPL-ERR-001`. This requests verbose formatting where supported; it does not preserve a Go error chain.
+
+**Intermediate helper.** Here `wait` returns only safe errors. The caller must recognize cancellation before formatting other failures. With `%+v` in the helper, the text would look the same but `errors.Is` would no longer match.
+
+```go
+func waitForUpdate(ctx context.Context, wait func(context.Context) error) error {
+    if err := wait(ctx); err != nil {
+        return fmt.Errorf("waiting for update: %w", err)
+    }
+    return nil
+}
+```
+
+```go
+if err := waitForUpdate(ctx, wait); err != nil {
+    if errors.Is(err, context.Canceled) {
+        return err
+    }
+    return fmt.Errorf("updating %s: %+v", id, err)
+}
+```
+
+**Final diagnostics.** When no caller still needs the cause:
 
 ```go
 // GOOD - Verbose error formatting provides full context
@@ -162,6 +184,8 @@ if err != nil {
 [`MarkAsGone`][mark-as-gone] logs the removal and clears the Terraform ID. Return immediately without logging it again. Only a successful lookup of the existing target continues to state mapping and `metadata.Encode`. A [create-time import conflict][errors-import] is a separate outcome, not a Read diagnostic.
 
 ---
+
+<a name="errors-untyped"></a>
 
 ## Error Patterns for UnTyped Resources
 
@@ -429,6 +453,8 @@ properties.FeatureEnabled = enabled
 - **Polling an accepted operation** checks its status or reads the object; it does not resubmit the write. Use the operation context and the service's completion criteria. For example, a not-found response during a documented post-create replication delay may mean “not visible yet”; the same response during a normal managed resource Read has a different meaning.
 - **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`custom-poller-migration`](../skills/custom-poller-migration/SKILL.md) under `IMPL-WF-001A`.
 
+**Service cancellation:** In the [SDK status mapping][sdk-poll-status], `Canceled` and `Cancelled` return `nil, pollers.PollingCancelledError{HttpResponse: resp}`. `Failed` returns `PollingFailedError`, not a bare terminal status. Neither is caller cancellation (`ctx.Err()`). Return success only on verified completion; keep polling for this operation's known pending states. Do not copy the SDK's fallback for missing or unfamiliar states into a custom poller.
+
 ## Related Implementation Guidance (On-Demand)
 
 ### **Core Implementation**
@@ -445,6 +471,8 @@ properties.FeatureEnabled = enabled
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-ERR-001]: ./implementation-compliance-contract.instructions.md#impl-err-001
 [IMPL-EVID-002]: ./implementation-compliance-contract.instructions.md#impl-evid-002
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
@@ -452,19 +480,26 @@ properties.FeatureEnabled = enabled
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-WF-002G]: ./implementation-compliance-contract.instructions.md#impl-wf-002g
 
-[azure-patch]: ./azure-patterns.instructions.md#azure-patch
-[azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
-[azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
+<!-- Internal Section Anchors -->
+
 [errors-context]: #errors-context
 [errors-import]: #errors-import
 [errors-retries]: #errors-retries
 [errors-throttling]: #errors-throttling
+
+<!-- Cross-Document Section Anchors -->
+
+[azure-patch]: ./azure-patterns.instructions.md#azure-patch
+[azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
+[azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [impl-data-source-lookup]: ./implementation-guide.instructions.md#impl-data-source-lookup
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-read-absence]: ./implementation-guide.instructions.md#impl-read-absence
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
 [impl-untyped-resource]: ./implementation-guide.instructions.md#impl-untyped-resource
 [perf-memory]: ./performance-optimization.instructions.md#perf-memory
+
+<!-- External Sources and Examples -->
 
 [mark-as-gone]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/resource.go#L220
 [private-link-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_management_private_link_association/r_create.go#L67
@@ -475,6 +510,7 @@ properties.FeatureEnabled = enabled
 [resource-group-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_read.go#L27
 [resource-quota]: https://learn.microsoft.com/en-us/azure/azure-resource-manager/troubleshooting/error-resource-quota
 [sdk-odata-errors]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/odata/errors.go
+[sdk-poll-status]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/resourcemanager/poller_provisioning_state.go#L138-L155
 [sdk-transport]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/sdk/client/client.go
 [service-upgrade]: https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/move-resources-operation-not-allowed-system-upgrade
 

@@ -65,4 +65,6 @@ For adjudicated review-style cases, prefer keeping three artifacts together:
 - The sample review Markdown output
 - The sample scored result JSON
 
+<!-- Cross-Document Section Anchors -->
+
 [find-a-regression]: ../README.md#find-a-regression

@@ -363,6 +363,8 @@ For comprehensive implementation details, see specialized instruction files:
 
 **This streamlined guide focuses on essential behaviors. Use the detailed instruction files above for comprehensive implementation guidance.**
 
+<!-- Contract Rule References -->
+
 [DOCS-ARG-002]: ./instructions/documentation-compliance-contract.instructions.md#docs-arg-002
 [DOCS-ARG-010]: ./instructions/documentation-compliance-contract.instructions.md#docs-arg-010
 [IMPL-CODE-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-code-001
@@ -384,10 +386,8 @@ For comprehensive implementation details, see specialized instruction files:
 [TEST-WF-002]: ./instructions/testing-compliance-contract.instructions.md#test-wf-002
 [TEST-WF-006]: ./instructions/testing-compliance-contract.instructions.md#test-wf-006
 
-[azure-patch]: ./instructions/azure-patterns.instructions.md#azure-patch
-[impl-data-sources]: ./instructions/implementation-guide.instructions.md#impl-data-sources
-[impl-model]: ./instructions/implementation-guide.instructions.md#impl-model
-[impl-resource-package]: ./instructions/implementation-guide.instructions.md#impl-resource-package
+<!-- Internal Section Anchors -->
+
 [partnership-api]: #partnership-api
 [partnership-code]: #partnership-code
 [partnership-docs]: #partnership-docs
@@ -395,6 +395,13 @@ For comprehensive implementation details, see specialized instruction files:
 [partnership-gotchas]: #partnership-gotchas
 [partnership-standards]: #partnership-standards
 [partnership-tests]: #partnership-tests
+
+<!-- Cross-Document Section Anchors -->
+
+[azure-patch]: ./instructions/azure-patterns.instructions.md#azure-patch
+[impl-data-sources]: ./instructions/implementation-guide.instructions.md#impl-data-sources
+[impl-model]: ./instructions/implementation-guide.instructions.md#impl-model
+[impl-resource-package]: ./instructions/implementation-guide.instructions.md#impl-resource-package
 [schema-sensitive]: ./instructions/schema-patterns.instructions.md#schema-sensitive
 [tests-lookup]: ./instructions/testing-guidelines.instructions.md#tests-lookup
 [tests-round-trip]: ./instructions/testing-guidelines.instructions.md#tests-round-trip

@@ -498,6 +498,8 @@ Relevant precedents include [Copilot CLI Chat's SDK sessions][cli-sdk-sessions],
 - **Verify compatibility.** [Command execution][vscode-commands] is a public API. The [chat command options][vscode-chat-options] are build-specific, not a dedicated public skill invocation API. Recheck skill activation and selection fidelity on supported versions. Command completion alone proves neither.
 - **Test review quality separately.** The experiments verified routing and context, not AzureRM findings. Before shipping, test the actual menu with compliant code, a violation and a similar but exempt case. Keep findings scoped to the selection, not the entire PR.
 
+<!-- External Sources and Examples -->
+
 [agent-skills]: https://code.visualstudio.com/docs/agents/reference/agent-skills-reference
 [background-review]: https://github.com/jakubkozera/vsc-copilot-code-review/blob/31fc822afb2cfbb4d37d598e670121aeb33323d3/src/vscode/reviewChangesCommand.ts#L39
 [cli-sdk-sessions]: https://github.com/darthmolen/vscode-extension-copilot-cli/blob/4f692dda37307cd81156f2120e7bc5ffbe6c5fdd/src/sdkSessionManager.ts#L2777

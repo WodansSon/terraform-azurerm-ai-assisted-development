@@ -215,6 +215,14 @@ The message describes one callback invocation, not the final plan. An unchanged 
 
 If the parser already describes the failure safely, [return its error directly][errors-parsing] (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation][errors-operation] under `IMPL-ERR-001`.
 
+<!-- Internal Section Anchors -->
+
+[troubleshoot-api]: #troubleshoot-api
+[troubleshoot-provider]: #troubleshoot-provider
+[troubleshoot-throttling]: #troubleshoot-throttling
+
+<!-- Cross-Document Section Anchors -->
+
 [acceptance-execution]: ../skills/acceptance-testing/SKILL.md#acceptance-execution
 [acceptance-troubleshooting]: ../skills/acceptance-testing/SKILL.md#acceptance-troubleshooting
 [errors-operation]: ./error-patterns.instructions.md#errors-operation
@@ -229,9 +237,8 @@ If the parser already describes the failure safely, [return its error directly][
 [poller-integration]: ../skills/custom-poller-migration/SKILL.md#poller-integration
 [security-encryption]: ./security-compliance.instructions.md#security-encryption
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
-[troubleshoot-api]: #troubleshoot-api
-[troubleshoot-provider]: #troubleshoot-provider
-[troubleshoot-throttling]: #troubleshoot-throttling
+
+<!-- External Sources and Examples -->
 
 [azure-throttling]: https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/request-limits-and-throttling#error-code
 [cli-config-locations]: https://developer.hashicorp.com/terraform/cli/config/config-file#locations

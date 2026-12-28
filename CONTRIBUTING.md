@@ -159,6 +159,11 @@ If you update bootstrap behavior or messaging, keep it consistent across PowerSh
 
 Be respectful, constructive, and helpful. We're all here to improve Terraform development.
 
-[changelog-validation]: .github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
+<!-- Internal Section Anchors -->
+
 [changelog-workflow]: #changelog-workflow
+
+<!-- Cross-Document Section Anchors -->
+
+[changelog-validation]: .github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
 [checklist-validation]: docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation

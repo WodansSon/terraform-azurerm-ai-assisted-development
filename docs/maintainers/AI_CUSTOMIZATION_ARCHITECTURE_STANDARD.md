@@ -180,7 +180,16 @@ Keep the raw Markdown easy to read. In `the [vendored SDK transport][sdk-transpo
 - Use [stable section links][section-links] for local Markdown headings, including navigation within the same file. Keep short file paths without fragments and short one-off external URLs inline.
 - Keep examples and [Markdown copied outside its source file][copied-links] self-contained. A reference definition at the bottom of a guide does not travel with a copied excerpt.
 
-Use descriptive lowercase labels with hyphens for external links. For contributor topics, use the filename without `.md` as the label. At the end of each file, put uppercase rule definitions first, local section definitions second, and external definitions last. Sort each group alphabetically by label, separate groups with a blank line, and keep the EOF marker last. Preserve visible text, the intended section, and all external destinations including commit pins and fragments.
+Use descriptive lowercase labels with hyphens for external links. For contributor topics, use the filename without `.md` as the label. At the end of each file, sort definitions alphabetically by label within the following groups, in order. Preserve visible text, the intended section, and all external destinations including commit pins and fragments.
+
+| Group | What the links identify | Source comment |
+| --- | --- | --- |
+| Rule IDs | The contract that owns an enforceable rule | `<!-- Contract Rule References -->` |
+| Internal sections | An anchor in the same document (`#section`) | `<!-- Internal Section Anchors -->` |
+| Cross-document sections | An anchor in another local Markdown document (`guide.md#section`) | `<!-- Cross-Document Section Anchors -->` |
+| External sources | Upstream requirements, provider and SDK implementations, and other evidence | `<!-- External Sources and Examples -->` |
+
+In all maintained Markdown, including instructions, skills and ordinary documentation, put the exact comment on its own line before each populated group, even for a single definition. Leave a blank line above and below the comment. Omit empty groups and keep the EOF marker last where required. Rule IDs stay in the first group regardless of their destination. Markdown hides reference definitions in previews, so use comments rather than visible headings that would appear empty.
 
 The [contract validator](../../tools/validate-contracts.ps1) checks these groups in source order. It reports missing or duplicate anchors, incorrect section targets, and misplaced, duplicate, or unused definitions without rewriting the file. Examples in code blocks and inline code do not define or use references.
 
@@ -661,9 +670,14 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 - Update repo-only architecture and rule-reference docs whenever the contract-first model or payload boundaries materially change.
 - Keep the regression harness and one-shot validator in the loop for any customization-layer change that affects skills, routing, contracts, or maintainer workflow.
 
+<!-- Internal Section Anchors -->
+
+[rule-links]: #rule-links
+[section-links]: #section-links
+
+<!-- Cross-Document Section Anchors -->
+
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [copied-links]: ../../CONTRIBUTING.md#copied-links
 [how-review-coverage-works]: ../CODE_REVIEW_RULES.md#how-review-coverage-works
-[rule-links]: #rule-links
-[section-links]: #section-links
 [toolkit-baseline]: ../../AGENTS.md#toolkit-baseline

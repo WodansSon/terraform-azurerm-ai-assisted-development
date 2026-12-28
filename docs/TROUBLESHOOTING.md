@@ -880,6 +880,8 @@ find ~/.vscode/copilot/instructions -type f
 
 **Need more help? Open an issue or start a discussion!** 🚀
 
+<!-- Internal Section Anchors -->
+
 [troubleshoot-generation]: #troubleshoot-generation
 [troubleshoot-installation]: #troubleshoot-installation
 [troubleshoot-instructions]: #troubleshoot-instructions

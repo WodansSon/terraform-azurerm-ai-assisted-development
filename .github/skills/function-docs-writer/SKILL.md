@@ -45,6 +45,8 @@ Follow [documentation verification][docs-verification]. For this writer alone, e
 Preflight complete: yes
 Skill used: function-docs-writer
 
+<!-- Cross-Document Section Anchors -->
+
 [docs-functions]: ../../instructions/function-documentation-guidelines.instructions.md#docs-functions
 [docs-verification]: ../../instructions/ai-skill-routing-docs.instructions.md#docs-verification
 

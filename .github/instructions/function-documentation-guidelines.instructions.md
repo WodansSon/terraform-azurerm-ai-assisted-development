@@ -83,6 +83,8 @@ An output can read `local.parsed.name` from this object. The same expression wou
 
 For a checkout predating the format change, use `page_title: "Azure Resource Manager: example_resource_label"`, a short description, and the checkout's subcategory convention (`DOCS-FUNC-002`). Keep the runtime note before the summary (`DOCS-FUNC-003`). Both formats are edited manually and use the same configuration fence (`DOCS-EX-001`).
 
+<!-- Cross-Document Section Anchors -->
+
 [impl-functions]: ./implementation-guide.instructions.md#impl-functions
 
 <!-- FUNCTION-DOCUMENTATION-GUIDELINES-EOF -->

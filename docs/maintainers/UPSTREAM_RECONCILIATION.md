@@ -71,6 +71,8 @@ Do not refresh a baseline just to clear a warning. Approval to edit guidance is 
 
 For a partial refresh, set the source's `baseline` to the full AzureRM `revision`, `reviewedAt` and `recordedAt` in UTC, and update its content hash together. Advance `catalog.baseline` only after reviewing catalog changes and every source inheriting it, or preserve the old baseline explicitly on each outstanding source. Remove redundant overrides when they match the catalog.
 
+<!-- Cross-Document Section Anchors -->
+
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [checklist-validation]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation
 [toolkit-baseline]: ../../AGENTS.md#toolkit-baseline

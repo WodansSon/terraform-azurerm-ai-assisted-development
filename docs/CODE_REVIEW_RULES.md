@@ -713,6 +713,8 @@ This reference is most useful when:
 - The area code tells you what kind of rule is being cited.
 - The IDs are there to make reviews traceable, not cryptic.
 
+<!-- Contract Rule References -->
+
 [DOCS-DEPR-004]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-depr-004
 [DOCS-FUNC-001]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-001
 [DOCS-FUNC-004]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-004
@@ -733,6 +735,8 @@ This reference is most useful when:
 [IMPL-WF-007C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007c
 [REVIEW-CLASS-002C]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c
 [REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc
+
+<!-- Cross-Document Section Anchors -->
 
 [azure-flatten-example]: ../.github/instructions/azure-patterns.instructions.md#azure-flatten-example
 [azure-update-method]: ../.github/instructions/azure-patterns.instructions.md#azure-update-method

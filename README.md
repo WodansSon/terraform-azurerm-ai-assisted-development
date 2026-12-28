@@ -634,6 +634,8 @@ This tool is designed to assist developers working with the [official Terraform 
 
 **Made with ❤️ by the Terraform community**
 
+<!-- Cross-Document Section Anchors -->
+
 [changelog-workflow]: CONTRIBUTING.md#changelog-workflow
 [how-review-coverage-works]: docs/CODE_REVIEW_RULES.md#how-review-coverage-works
 [model-baseline]: docs/maintainers/AI_REGRESSION_HARNESS.md#model-baseline

@@ -575,6 +575,8 @@ Conflict resolution:
 - **Evidence**:
   - Validation prevents a malformed handoff from being presented to the contributor
 
+<!-- External Sources and Examples -->
+
 [ai-usage]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/ai-usage.md
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md
 [guide-new-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource.md

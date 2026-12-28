@@ -38,7 +38,10 @@ The **toolkit baseline** is the toolkit release or commit the maintainer explici
 - **Check the precedent.** A merged implementation can contain a defect or reflect a legacy convention. Check comparable constraints and recent additions, not just how often a pattern appears. For a toolkit safeguard, explain the technical reason and cite verified provider precedent where available. State when none was found. Do not present the safeguard as a HashiCorp requirement. Use the [upstream reconciliation procedure](docs/maintainers/UPSTREAM_RECONCILIATION.md) when auditing a decision.
 - **Respect developer ownership.** Validate the submitted implementation against its intended scope and applicable requirements. Do not infer missing functionality from a broader SDK or a different implementation. A difference alone does not warrant an investigation or a blocking finding. Conversely, working code does not excuse a proven violation of a mandatory rule.
 - **Give each decision one owner.** Keep each enforceable rule and its stable ID in one contract. Show each prescribed path with a companion example or a link to one. Routers select guidance and skills apply it. Review skills share evidence without taking over one another's decisions. Remove competing instructions from consumers rather than adding another rule to resolve the conflict.
-- **Keep the scope bounded.** Reopen a settled decision only when new evidence challenges it or the maintainer changes direction. Discuss material behavior changes one decision at a time and obtain maintainer approval before implementing them. Do not expand the agreed scope or introduce an architectural layer without demonstrating the need and obtaining approval. Defer unrelated improvements.
+- **Keep the scope bounded.** Treat the agreed direction as a constraint. Check alignment before proposing a change, before editing, before declaring completion and whenever work resumes after a handoff or context compaction.
+  - Recover the current goal, approved scope, settled decisions and deferred work from the maintainer's instructions and designated decision record. Do not ask the maintainer to repeat a recorded decision or treat a pending proposal as approval.
+  - Compare the proposal or actual result with the agreed architecture and toolkit baseline. Check that the same evidence leads to the same decision, each change serves the approved goal and existing guidance is reused without adding assumptions, unnecessary reading or weaker safeguards. Verify the result against that goal before claiming success.
+  - If the work drifts, stop and explain the mismatch. Correct course within the approved scope and defer unrelated improvements. Reopen a settled decision only when new evidence challenges it or the maintainer changes direction. Treat a departure as a design change, not an implementation detail. Demonstrate the need and obtain approval one decision at a time before changing behavior, expanding scope or adding an architectural layer.
 - **Verify behavior, not just mechanics.** Compare what the toolkit generates with what local and committed reviews report for the same inputs. Include a compliant case, a violation and a case that could trigger a false positive. Distinguish observed workflow results from stored expectations and isolated experiments. Passing mechanical checks alone does not establish correct behavior.
 
 <a name="mandatory-completion-gate"></a>
@@ -46,6 +49,16 @@ The **toolkit baseline** is the toolkit release or commit the maintainer explici
 ### Mandatory Completion Gate
 
 Before marking a decision complete, apply the [companion coverage checks][checklist-companion-coverage] to each distinct path, including exceptions. Identify the worked example and what you verified. If a required path is missing, unreachable or demonstrates different behavior, report the gap and leave the decision open. Record ownership progress separately from verified coverage.
+
+For a multi-audit retrospective, use the maintainer-designated handoff. After each audit and before pausing, update its coverage table and next step. Keep unverified paths separate from confirmed gaps. Give each confirmed gap a stable ID in the remediation backlog and record the owning rule, affected companion, evidence, proposed correction, approval status and verification needed to close it. If the handoff is unavailable or edits are not authorized, report the update in chat instead.
+
+**Assessed does not mean complete.** Finish the assessment before consolidating shared fixes for maintainer approval. Recording a finding does not authorize a fix. Close it only after verifying the approved correction against the affected paths and recording the results.
+
+#### Outstanding questions for HashiCorp
+
+- Record each unresolved question once in `local-only-docs/QUESTIONS_FOR_HASHICORP.md` with its status, evidence, impact and the specific clarification needed. An open question alone is not a toolkit defect, a reason to prescribe a workaround or a review requirement.
+- Distinguish checks not performed from questions investigated and deliberately deferred. In subsequent audits, mention a deferred question only when it affects the current decision or new evidence changes its status. State what was verified and which decision, if any, must wait for clarification.
+- At the end of the modernization audit, reconcile the tracker with the latest evidence and replies. Present one consolidated list of outstanding questions for HashiCorp, distinguishing unsent drafts, questions awaiting a reply and follow-ups after a response.
 
 ### Toolkit Design and Routing
 
@@ -123,6 +136,8 @@ Before editing AI-toolkit files for a surfaced issue, identify all of the follow
 - which other files should only consume that behavior rather than redefine it
 
 If those answers are not clear yet, continue diagnosis and do not patch.
+
+<!-- Cross-Document Section Anchors -->
 
 [checklist-companion-coverage]: docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-companion-coverage
 [preferred-model]: CONTRIBUTING.md#preferred-model

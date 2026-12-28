@@ -406,7 +406,7 @@ When maintaining AI-toolkit support docs and checklists in this repository:
 Standard authoring pattern for AI-toolkit files:
 
 - Follow the [plain-text guidance standard][toolkit-direction]. Check links to renamed headings and preserve exact review and migration output and pirate messages.
-- Follow the [Markdown link style][markdown-links], including evidence bullets. Keep [section anchors][section-links] stable when editing headings. Run [contract validation](../../tools/validate-contracts.ps1) to check targets, reference labels, alphabetical order within each group, separation, and placement. Compare rendered destinations and verify that the [drift report](../../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
+- Follow the [Markdown link style][markdown-links], including evidence bullets. In all maintained Markdown, separate internal and cross-document anchors and check that each populated reference group has its source comment and empty groups have none. Keep [section anchors][section-links] stable when editing headings. Run [contract validation](../../tools/validate-contracts.ps1) to check targets, reference labels, alphabetical order within each group, separation, and placement. Compare rendered destinations and verify that the [drift report](../../tools/check-upstream-contributor-drift.ps1) still maps each source to the same rules. Keep copied examples self-contained.
 - Use titled subsections to express the major stages or categories
 - Use flat or nested bullets under each title to express the concrete guidance
 - Let heading order and bullet indentation convey sequence instead of explicit numbering
@@ -446,8 +446,13 @@ When asked whether the AI toolkit is up to date, check these in order:
 
 Report mechanical validation, upstream alignment and observed workflow behavior separately. Identify any unresolved drift, missing evidence or differences from the agreed design. Do not claim full alignment from a passing validator alone.
 
-[changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow
+<!-- Internal Section Anchors -->
+
 [checklist-validation]: #checklist-validation
+
+<!-- Cross-Document Section Anchors -->
+
+[changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
 [impl-ids]: ../../.github/instructions/implementation-guide.instructions.md#impl-ids
 [mandatory-completion-gate]: ../../AGENTS.md#mandatory-completion-gate
@@ -459,5 +464,7 @@ Report mechanical validation, upstream alignment and observed workflow behavior 
 [toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction
 [upstream-authority]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority
 [workflow-scope]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#workflow-scope
+
+<!-- External Sources and Examples -->
 
 [changelog-types]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl

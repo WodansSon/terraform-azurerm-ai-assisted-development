@@ -882,6 +882,8 @@ Example (rewrite long bullet to bullet + note):
 - **Evidence**:
   - [`guide-breaking-changes.md`][guide-breaking-changes] specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
 
+<!-- External Sources and Examples -->
+
 [best-practices]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/best-practices.md
 [guide-breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md

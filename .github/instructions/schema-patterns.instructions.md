@@ -170,7 +170,55 @@ Under [IMPL-SCHEMA-012], suppose the portal marks two new Create inputs with `*`
 
 Omitting `retry_limit` from HCL now supplies `3`. A request sending `3` does not test API omission. Neither does sending a pointer to `0`.
 
-If only `Manual` mode requires `worker_count` and `Automatic` accepts omission and runs normally, use `Optional` without a default and a [plan check][impl-diff]. Reject a known null count for `Manual`, not for `Automatic`. Defer an unresolved choice or count under [IMPL-SCHEMA-013]. A lookup reporting the count uses `Computed`.
+**Conditional alternative:** Suppose only `mode = "Manual"` needs workers. `Automatic` runs normally without them. Replace the `worker_count` declaration above and call `validateWorkers` from either [CustomizeDiff callback][impl-diff]. The lookup result stays `Computed`.
+
+```hcl
+mode         = "Manual"
+worker_count = 2
+```
+
+```go
+"worker_count": {
+    Type:         pluginsdk.TypeInt,
+    Optional:     true,
+    ValidateFunc: validation.IntBetween(1, 10),
+},
+```
+
+```go
+func validateWorkers(diff *pluginsdk.ResourceDiff) error {
+	raw := diff.GetRawConfig()
+	if !raw.IsKnown() || raw.IsNull() {
+		return nil
+	}
+	mode, count := raw.GetAttr("mode"), raw.GetAttr("worker_count")
+	if !mode.IsKnown() || mode.IsNull() || !count.IsKnown() {
+		return nil
+	}
+	return checkWorkers(mode.AsString(), !count.IsNull())
+}
+
+func checkWorkers(mode string, supplied bool) error {
+	if mode == "Manual" && !supplied {
+		return errors.New("`worker_count` is required when `mode` is `Manual`")
+	}
+	return nil
+}
+```
+
+Changing only `mode` to `Manual` must catch an omitted count. Under [IMPL-SCHEMA-013], unknown is not omitted. Recheck resolved inputs before either write. Here zero means absent **only** because the schema rejects explicit zero and supplies no default. This example assumes a fresh request where omission selects automatic allocation.
+
+```go
+func expandWorkerCount(mode string, count int) (*int64, error) {
+	if err := checkWorkers(mode, count != 0); err != nil {
+		return nil, err
+	}
+	if count == 0 {
+		return nil, nil
+	}
+	return pointer.To(int64(count)), nil
+}
+```
 
 <a name="schema-string-validation"></a>
 
@@ -449,6 +497,31 @@ For this mapping, `false` with a configured mode keeps both values. `true` with 
 
 If the schema instead defaults the argument to `false`, the effective Create value is already false. If the API returns only an effective boolean, that alone cannot distinguish inheritance from an explicit setting on import. Establish the mapping before promising a round trip. See [configuration presence][azure-raw-config] and [update method selection][azure-update-method].
 
+<a name="schema-profile"></a>
+
+### A switch that controls a collection
+
+In this [existing schema][profile-schema], the optional parent has no default. Its child switches default to `false` only inside a present block. For a premium workspace, this enables a profile without selecting any standards:
+
+```hcl
+enhanced_security_compliance {
+  automatic_cluster_update_enabled     = true
+  enhanced_security_monitoring_enabled = true
+  compliance_security_profile_enabled  = true
+}
+```
+
+The [plan checks][profile-checks] require both prerequisites when enabled and reject selections when disabled. Trace the same [expander][profile-expand] on Create and Update and [flattener][profile-flatten] on managed and lookup Read:
+
+| Configuration | Profile request | Refreshed selection |
+| --- | --- | --- |
+| No parent | No profile | No block |
+| Disabled, no selection | Disabled, `[]` | Empty |
+| Enabled as above | Enabled, `["NONE"]` | Empty, still enabled |
+| Also set `compliance_security_profile_standards = ["HIPAA"]` | Enabled, `["HIPAA"]` | `["HIPAA"]` |
+
+`NONE` is not a configurable standard. Neither that wire value nor the existing set type is a default for other APIs.
+
 ### Advanced "Enabled" Property Handling Patterns
 
 ### Avoid "Enabled/Disabled" string enums (schema standards)
@@ -501,13 +574,94 @@ Apply [IMPL-SCHEMA-010] at each level. Here `advanced_security` is optional and 
 },
 ```
 
-**Capability checks:** Suppose only detection requires tier support. Under `IMPL-SCHEMA-001`, check the planned tier and `detection_enabled` together. Reject `true` on a known unsupported tier, including a tier downgrade while detection stays on. Do not disable assessment or reject `false` merely because enabling detection is unsupported. If the operation prohibits sending the property at all, check that different constraint instead. Use the target operation's evidence, not a list of tier names copied from another resource.
+**Capability checks:** Suppose required `tier` is `Basic` or `Premium`. Only `Premium` supports detection and the conditional `Managed` choice from the [enum example][schema-enums]. In this variant use `validation.StringInSlice(serviceapi.PossibleValuesForMode(), false)` for required `target_mode` because all three values are writable. Assessment and explicit `false` are valid on either tier.
 
-For an unresolved tier or switch, follow the [plan-time checks][azure-unknown-values]. Defer only the dependent decision and recheck it before writing. An expander that silently returns an all-disabled object hides the requested change.
+```hcl
+tier        = "Basic"
+target_mode = "Manual"
+advanced_security {
+  assessment_enabled = true
+  detection_enabled  = false
+}
+```
+
+Use `validateCapabilities` in place of `validateExampleConfig` in either [callback][impl-diff]. Check the resulting combination even on a tier-only change. Here only `true` matters, so a missing or unresolved switch cannot prove a violation. Do not defer a known invalid mode because the switch is unknown, or vice versa.
+
+```go
+func validateCapabilities(diff *pluginsdk.ResourceDiff) error {
+	if !diff.NewValueKnown("tier") {
+		return nil
+	}
+	const key = "advanced_security.0.detection_enabled"
+	detection := diff.NewValueKnown(key) && diff.Get(key) == true
+	managed := diff.NewValueKnown("target_mode") && diff.Get("target_mode") == "Managed"
+	return checkTier(diff.Get("tier").(string), detection, managed)
+}
+
+func checkTier(tier string, detection, managed bool) error {
+	if tier != "Premium" {
+		if detection {
+			return errors.New("`advanced_security.0.detection_enabled` requires `Premium` when true")
+		}
+		if managed {
+			return errors.New("`target_mode` cannot be `Managed` outside `Premium`")
+		}
+	}
+	return nil
+}
+```
+
+Recheck resolved values before either write. For an illustrative request with a nullable security object, pass the decoded singleton slice and propagate the error before submission:
+
+```go
+func expandSecurity(tier, mode string, blocks []SecurityModel) (*Security, error) {
+	if err := checkTier(tier, len(blocks) != 0 && blocks[0].DetectionEnabled, mode == "Managed"); err != nil {
+		return nil, err
+	}
+	if len(blocks) == 0 {
+		return nil, nil
+	}
+	return &Security{
+		Assessment: pointer.To(blocks[0].AssessmentEnabled),
+		Detection:  pointer.To(blocks[0].DetectionEnabled),
+	}, nil
+}
+```
+
+Disabling detection while downgrading is valid. Never silently turn it off. If the API forbids sending the property even as `false`, that is a different constraint.
+
+<a name="schema-grouping"></a>
+
+#### Grouping related settings
+
+Suppose the Portal shows diagnostic logs, metrics and audit logging on one tab. On a large new resource, alphabetical ordering would scatter the diagnostic switches. Under [IMPL-SCHEMA-015], group logs and metrics under `monitoring` because one switch controls both. Keep `audit_logging_enabled` at the top level: it records changes to the resource even when monitoring is absent. Here audit logging defaults to off.
+
+```hcl
+audit_logging_enabled = true
+
+monitoring {
+  enabled = true
+
+  logs {
+    read_enabled = true
+  }
+
+  metrics {
+    latency_enabled = true
+  }
+}
+```
+
+Removing the entire `monitoring` block leaves a valid audit-only configuration. Nesting the audit switch would force users to configure unrelated monitoring settings. Conversely, if `latency_metrics_enabled` already shipped at the top level, keep that path rather than moving it into `monitoring.metrics` for consistency.
 
 **Nested singletons:** Here `monitoring.enabled` is required when `monitoring` is present. The optional `logs` and `metrics` blocks each need their own group. Each `.0` crosses a `TypeList` with `MaxItems: 1`. These paths do not work through sets or repeated blocks.
 
 ```go
+"audit_logging_enabled": {
+    Type:     pluginsdk.TypeBool,
+    Optional: true,
+    Default:  false,
+},
 "monitoring": {
     Type:     pluginsdk.TypeList,
     Optional: true,
@@ -575,6 +729,8 @@ For an unresolved tier or switch, follow the [plan-time checks][azure-unknown-va
 | Disable the parent with configured children | If the API retains their settings, preserve those selections through expansion and Read. If it forbids them, validate the combination instead of dropping them. |
 | Remove only `logs` | Apply the verified reset to `logs` without resetting `metrics`. Preserve unrelated settings on the retrieved object. |
 | Remove the parent | Verify how the request clears prior settings and how Read represents the result. Compare the serialized request, refreshed state, and next plan under `IMPL-PATCH-001/002`. |
+
+#### Exclusive and repeated blocks
 
 **Exclusive singleton:** Suppose an optional `limit` takes either a non-negative count or a percentage from 0 to 100. Omission is valid, `limit { count = 0 }` is valid, and supplying neither or both inside the block is invalid.
 
@@ -773,6 +929,84 @@ Under [IMPL-SCHEMA-009], suppose the service accepts an omitted `names` argument
 
 For optional repeated blocks with `MinItems: 2`, omission is valid. One known block fails provider validation even though Terraform Core sees a minimum of zero. An unknown count is not evidence of a violation.
 
+<a name="schema-fixed-settings"></a>
+
+### Fixed settings in an API list
+
+Under [IMPL-SCHEMA-016], establish what identifies one setting before choosing the Terraform shape. An SDK slice alone establishes neither uniqueness nor precedence. If the evidence is insufficient, identify what is unknown under [IMPL-EVID-002] rather than assuming the first or last entry wins.
+
+Suppose a new resource requires exactly one positive retention period in days for each of two states. The API accepts and returns the pair in either order. Repeated blocks could assign both 30 and 5 days to `Completed`. Instead, give each state one field:
+
+```hcl
+retention_policy {
+  completed_retention_period_in_days   = 30
+  in_progress_retention_period_in_days = 7
+}
+```
+
+```go
+"retention_policy": {
+    Type:     pluginsdk.TypeList,
+    Required: true,
+    MinItems: 1,
+    MaxItems: 1,
+    Elem: &pluginsdk.Resource{
+        Schema: map[string]*pluginsdk.Schema{
+            "completed_retention_period_in_days": {
+                Type:         pluginsdk.TypeInt,
+                Required:     true,
+                ValidateFunc: validation.IntAtLeast(1),
+            },
+            "in_progress_retention_period_in_days": {
+                Type:         pluginsdk.TypeInt,
+                Required:     true,
+                ValidateFunc: validation.IntAtLeast(1),
+            },
+        },
+    },
+},
+```
+
+The typed resource model holds `RetentionPolicy []RetentionPolicyModel` tagged `tfschema:"retention_policy"`. Here `RetentionPeriod` represents the API element. Create and Update send both settings. Read reconstructs the block by state, not position. Propagate mapping errors before sending the request or writing state.
+
+```go
+type RetentionPolicyModel struct {
+    CompletedDays  int64 `tfschema:"completed_retention_period_in_days"`
+    InProgressDays int64 `tfschema:"in_progress_retention_period_in_days"`
+}
+
+type RetentionPeriod struct {
+    State string
+    Days  int64
+}
+
+func expandRetentionPolicy(input []RetentionPolicyModel) ([]RetentionPeriod, error) {
+    if len(input) != 1 {
+        return nil, fmt.Errorf("expected one `retention_policy` block, got %d", len(input))
+    }
+    return []RetentionPeriod{
+        {State: "Completed", Days: input[0].CompletedDays},
+        {State: "InProgress", Days: input[0].InProgressDays},
+    }, nil
+}
+
+func flattenRetentionPolicy(input []RetentionPeriod) ([]RetentionPolicyModel, error) {
+    days := make(map[string]int64, len(input))
+    for _, period := range input {
+        if _, exists := days[period.State]; exists {
+            return nil, fmt.Errorf("reading `retention_policy`: duplicate state `%s`", period.State)
+        }
+        days[period.State] = period.Days
+    }
+    if len(days) != 2 || days["Completed"] < 1 || days["InProgress"] < 1 {
+        return nil, fmt.Errorf("reading `retention_policy`: expected positive periods for `Completed` and `InProgress` only")
+    }
+    return []RetentionPolicyModel{{CompletedDays: days["Completed"], InProgressDays: days["InProgress"]}}, nil
+}
+```
+
+**Repeatable objects:** If users define ordered rules with distinct names, keep the repeated blocks. See [duplicate validation][schema-collections] and the [provider check for unique names and order values][rule-uniqueness]. Do not apply the two-state example to a shipped collection or infer that every repeated value is invalid.
+
 <a name="schema-collections"></a>
 
 ### Choosing a list or set
@@ -903,7 +1137,7 @@ The references put the association after both endpoints on creation and before t
 
 Under [IMPL-SCHEMA-017], first check a configuration with neither value. These Terraform 1.11+ excerpts show the relationships only. Keep the applicable password validation.
 
-**Omission allowed.** For a resource that can generate a password, neither input is necessary. If only a restore mode permits omission, use these same conflicts and check the minimum separately in the modes that require a password.
+**Omission allowed.** For a resource that can generate a password, neither input is necessary.
 
 ```go
 "password": {
@@ -947,7 +1181,58 @@ Under [IMPL-SCHEMA-017], first check a configuration with neither value. These T
 },
 ```
 
-Both schemas accept `password` alone or `password_wo` with version `1`. Both reject two values, either half of the write-only pair alone and a configured version of `0`. If only a write-only input is supported and it is mandatory, both it and its version are `Required: true` instead. There is no choice group.
+Both schemas accept `password` alone or `password_wo` with version `1`. Both reject two values, either half of the write-only pair alone and a configured version of `0`. See [Create retrieval][impl-create-inputs] for the request mapping.
+
+| Different source requirement | Worked example |
+| --- | --- |
+| Only default creation needs a password | Keep the optional conflicts and pairing above. The [mode check][wo-mode] rejects default creation if both sources are absent. A restore that permits omission needs no dummy password. |
+| Only the write-only pair is supported and mandatory | The [required pair][wo-required] declares both fields `Required: true` without a choice group. Omitting either fails. |
+| An optional pair has a similarly named computed output | The [association schema][wo-computed] accepts the pair or neither. The returned ID is not a configurable alternative and does not satisfy the pair. |
+
+**Nested sources.** For a [singleton list][schema-capabilities] named `rule`, prefix every relationship path above with `rule.0.`. For a repeated configurable `rule` list, each element has a required `name` and the three optional fields above. Keep the field validators but omit the relationship flags. Here each rule requires one source:
+
+```hcl
+rule {
+  name     = "east"
+  password = var.east_password
+}
+rule {
+  name                = "west"
+  password_wo         = var.west_password
+  password_wo_version = 1
+}
+```
+
+In the [repeated-block loop][schema-capabilities] in `CustomizeDiff`, replace the `enabled` and `priority` checks with the following. Set `requirePassword` to `true` for this example or `false` when omission is allowed. If the mode is unknown, defer the minimum until resolved, not the pairing or exclusivity checks.
+
+```go
+password := rule.GetAttr("password")
+wo := rule.GetAttr("password_wo")
+version := rule.GetAttr("password_wo_version")
+if wo.IsKnown() && version.IsKnown() && wo.IsNull() != version.IsNull() {
+    return fmt.Errorf("`password_wo` and `password_wo_version` must be set together in `rule.%d`", i)
+}
+if !password.IsKnown() {
+    continue
+}
+var pairPresent bool
+switch {
+case wo.IsKnown():
+    pairPresent = !wo.IsNull()
+case version.IsKnown():
+    pairPresent = !version.IsNull()
+default:
+    continue
+}
+if !password.IsNull() && pairPresent {
+    return fmt.Errorf("`password` cannot be set with the write-only pair in `rule.%d`", i)
+}
+if requirePassword && password.IsNull() && !pairPresent {
+    return fmt.Errorf("`password` or `password_wo` must be set in `rule.%d`", i)
+}
+```
+
+If `password_wo` is unknown, its known version constrains which combinations can still be valid. It does not supply a password. Removing only the version from `west` fails at `rule.1` even if both fields are present in `east`. A no-op apply need not rerun validation. Do not force a write to recheck an unknown.
 
 **Switching sources and rotating.** For the required choice above, neither source accepts an empty password. These Update excerpts use `d` for the Plugin SDK resource data and `model` for the decoded plan. The request starts without a password. Switching to the write-only source removes the ordinary value. Switching back removes the version, so both change checks can run, but the null write-only value leaves the selected ordinary password intact.
 
@@ -967,6 +1252,17 @@ if d.HasChange("password_wo_version") {
 ```
 
 Increment the version when rotating. Both `1` to `2` and `2` to `1` are changes. With the version fixed, changing only the write-only value does not schedule Update. A simultaneous tags edit can run Update with the new value available in raw configuration, but neither branch above sends it.
+
+**Successful Read.** Follow the [typed version mapping][wo-read]. For the two alternatives above, suppose GET cannot return the password. After mapping the remote fields into a fresh state model, retain only the ordinary input and trigger from Terraform. The model has no `password_wo` field.
+
+```go
+d := metadata.ResourceData
+state.PasswordWOVersion = int64(d.Get("password_wo_version").(int))
+state.Password = d.Get("password").(string)
+return metadata.Encode(&state)
+```
+
+Switching to the pair clears `password`; switching back stores the ordinary input and clears the trigger. Import without prior values supplies neither secret nor a positive version. Do not infer the selected source from a zero trigger: the SDK can return zero for omission and a [shipped schema][wo-legacy] can also accept explicit zero.
 
 **Removing a singleton.** Here `settings` is optional with `MaxItems: 1`. When present it requires `token_wo` and its version. This endpoint removes settings with an explicit flag and preserves an omitted token. The label can change independently. Removing the block can change the version even though `settings.0.token_wo` no longer exists:
 
@@ -1083,6 +1379,8 @@ Use [IMPL-SCHEMA-014] for the name and `IMPL-SCHEMA-003` for the validator. The 
 
 `PT2H` already carries its unit. The interval needs a unit in its name, but `IntBetween(5, 30)` would incorrectly accept `10`. If an existing resource exposes `response_timeout_seconds`, preserve that public key during maintenance. Check its own limits and trace the units through writes and refreshed state. A resource property is not the provider's CRUD deadline.
 
+**Different wire units:** For this [existing `size_in_tb` argument][pool-schema], `2` is within 1-2048. [Create][pool-create] and [Update][pool-update] widen to `int64` before multiplying by 1024 four times: `2199023255552` bytes. [Read][pool-read] reverses the conversion so Terraform sees `2`, not a perpetual change. Check the operation's units and range before reusing that factor.
+
 <a name="schema-order"></a>
 
 ### Field Ordering Standards
@@ -1154,14 +1452,31 @@ Apply [IMPL-SCHEMA-014] to each public path. The same ID can have different spel
 | New reference to a Load Balancer Backend Address Pool | `load_balancer_backend_address_pool_id`, not `backend_address_pool_id`. |
 | A new block replaces `vm_sizes` in an approved transition | `virtual_machine_size`, not `vm_size` or `virtualmachine_size`. Keep the old path for its compatibility period. |
 | New `ResilientVMCreationEnabled` setting beside a shipped `vm` key | `resilient_virtual_machine_creation_enabled`. Leave the SDK member unchanged. |
+| Users configure retention rules in the Portal; the API calls the criteria `taggingCriteria` | Name the new block `retention_rule`. Map it to the API criteria; it does not configure Azure tags. |
+| Suppose the CLI is the primary interface and calls `maxParallel` `--worker-count` | Use `worker_count` for a new argument. Keep `max_parallel` if already shipped. Both map to the unchanged API member. |
 
 Carry each spelling through its schema, model tag, mappings, tests and documentation. Use `resource_group_name` rather than `rg_name`, but keep established terms such as `mtls_required` and `data_storage_size_in_gb`. See [units of measure][schema-consistency].
 
-- Use singular names for blocks that represent one configured object at a time, even when the implementation uses `TypeList` or a similar container.
-- Use plural names for lists of primitive values and for computed-only collections that return multiple values.
 - Use `_enabled` for booleans by default, but prefer more accurate stateful names such as `mtls_required` or `terms_of_service_accepted` when `_enabled` would be awkward or misleading.
 - Flip negative API booleans into affirmative provider names and avoid `is_` or `no_` prefixes in public schema.
 - Other suffixes can identify an encoding (`_base64`), time reference (`_in_utc`), or percentage (`_percentage`).
+
+<a name="schema-collection-names"></a>
+
+### Collection names
+
+Compare the [three upstream Go schemas][collection-names] under [IMPL-SCHEMA-016]. All use `TypeList`. In this rule set, each `rule` block configures one object, while `allowed_ip_ranges` supplies several strings in one argument:
+
+```hcl
+allowed_ip_ranges = ["192.0.2.0/24", "198.51.100.0/24"]
+
+rule { name = "east" }
+rule { name = "west" }
+```
+
+The lookup returns both objects in computed-only `rules`. For the order shown, `data.azurerm_example_rule_set.example.rules[*].name` returns `["east", "west"]`.
+
+An `Optional` + `Computed` block that users configure is still `rule`. A computed singleton wrapped in a list does not return multiple objects. If the configured block already shipped as `rules`, keep that spelling under [IMPL-SCHEMA-014].
 
 <a name="schema-sku"></a>
 
@@ -1290,22 +1605,20 @@ Removing `capacity` from this configuration still leaves a valid string argument
 
 ### Upstream Schema Shape Heuristics
 
-- Group semantically related arguments into a block or equivalent grouped shape when the Azure Portal or CLI presents them as one conceptual settings area and a flat schema would scatter that configuration.
-- Avoid ambiguous collection-shaped schemas where multiple list entries can target the same conceptual slot and leave Terraform users guessing which value wins.
-- When the Azure API exposes a repeated collection shape but the user intent is really one object with distinct semantic fields, reshape the Terraform schema to make those distinct semantics explicit.
+- Use Portal or CLI sections to identify [related settings][schema-grouping], not as a template for every block.
+- Distinguish [fixed settings from repeatable objects][schema-fixed-settings] before mirroring an API list.
 
 Official upstream references:
 
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-resource-vs-inline.md`
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md`
 - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-new-write-only-attribute.md`
-- `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/reference-naming.md`
 
 ## Testing Schema Patterns
 
 ### Advanced Configuration Testing
 
-Suppose the service preserves the [nested monitoring settings][schema-capabilities] while monitoring is disabled. Both helpers configure log reads and latency metrics. Only `monitoring.enabled` changes. Check the child selections after disabling the parent; the parent flag alone cannot prove retention.
+Suppose the service preserves the [nested monitoring settings][schema-grouping] while monitoring is disabled. Both helpers configure log reads and latency metrics. Only `monitoring.enabled` changes. Check the child selections after disabling the parent; the parent flag alone cannot prove retention.
 
 ```go
 func TestAccResource_advancedConfiguration(t *testing.T) {
@@ -1513,6 +1826,9 @@ resource "azurerm_resource" "test" {
 - **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
 - **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
 
+<!-- Contract Rule References -->
+
+[IMPL-EVID-002]: ./implementation-compliance-contract.instructions.md#impl-evid-002
 [IMPL-SCHEMA-003]: ./implementation-compliance-contract.instructions.md#impl-schema-003
 [IMPL-SCHEMA-005]: ./implementation-compliance-contract.instructions.md#impl-schema-005
 [IMPL-SCHEMA-007]: ./implementation-compliance-contract.instructions.md#impl-schema-007
@@ -1523,10 +1839,31 @@ resource "azurerm_resource" "test" {
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-SCHEMA-014]: ./implementation-compliance-contract.instructions.md#impl-schema-014
 [IMPL-SCHEMA-015]: ./implementation-compliance-contract.instructions.md#impl-schema-015
+[IMPL-SCHEMA-016]: ./implementation-compliance-contract.instructions.md#impl-schema-016
 [IMPL-SCHEMA-017]: ./implementation-compliance-contract.instructions.md#impl-schema-017
 [IMPL-WF-009]: ./implementation-compliance-contract.instructions.md#impl-wf-009
 [TEST-PATTERN-002]: ./testing-compliance-contract.instructions.md#test-pattern-002
 [TEST-PATTERN-014]: ./testing-compliance-contract.instructions.md#test-pattern-014
+
+<!-- Internal Section Anchors -->
+
+[schema-capabilities]: #schema-capabilities
+[schema-collections]: #schema-collections
+[schema-consistency]: #schema-consistency
+[schema-enums]: #schema-enums
+[schema-fields]: #schema-fields
+[schema-fixed-settings]: #schema-fixed-settings
+[schema-grouping]: #schema-grouping
+[schema-helpers]: #schema-helpers
+[schema-none]: #schema-none
+[schema-none-conversion]: #schema-none-conversion
+[schema-optional-computed]: #schema-optional-computed
+[schema-removal]: #schema-removal
+[schema-sensitive]: #schema-sensitive
+[schema-sku]: #schema-sku
+[schema-write-only]: #schema-write-only
+
+<!-- Cross-Document Section Anchors -->
 
 [api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
 [api-rename-notice]: ./api-evolution-patterns.instructions.md#api-rename-notice
@@ -1538,31 +1875,37 @@ resource "azurerm_resource" "test" {
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [impl-associations]: ./implementation-guide.instructions.md#impl-associations
+[impl-create-inputs]: ./implementation-guide.instructions.md#impl-create-inputs
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-flatten]: ./implementation-guide.instructions.md#impl-flatten
 [impl-typed-resource]: ./implementation-guide.instructions.md#impl-typed-resource
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-state]: ./migration-guide.instructions.md#migration-state
-[schema-capabilities]: #schema-capabilities
-[schema-collections]: #schema-collections
-[schema-consistency]: #schema-consistency
-[schema-fields]: #schema-fields
-[schema-helpers]: #schema-helpers
-[schema-none]: #schema-none
-[schema-none-conversion]: #schema-none-conversion
-[schema-optional-computed]: #schema-optional-computed
-[schema-removal]: #schema-removal
-[schema-sensitive]: #schema-sensitive
-[schema-sku]: #schema-sku
-[schema-write-only]: #schema-write-only
 [security-sensitive-data]: ./security-compliance.instructions.md#security-sensitive-data
 [tests-replacement]: ./testing-guidelines.instructions.md#tests-replacement
 [tests-update]: ./testing-guidelines.instructions.md#tests-update
 [tests-write-only]: ./testing-guidelines.instructions.md#tests-write-only
 
+<!-- External Sources and Examples -->
+
+[collection-names]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/contributing/topics/reference-naming.md#singular-and-plural-block-property-naming-conventions
 [explicitly-null-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/explicitly_null_config.go
 [major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/features/six_point_oh.go
+[pool-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_pool/r_create.go#L42-L53
+[pool-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_pool/r_read.go#L52-L55
+[pool-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_pool/r_schema.go#L49-L54
+[pool-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_pool/r_update.go#L31-L37
+[profile-checks]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/databricks/resources/databricks_workspace/resource.go#L99-L121
+[profile-expand]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/databricks/resources/databricks_workspace/r_expand.go#L179-L224
+[profile-flatten]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/databricks/resources/databricks_workspace/r_flatten.go#L114-L144
+[profile-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/databricks/resources/databricks_workspace/r_schema.go#L321-L357
 [resource-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L64
+[rule-uniqueness]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_batch_rule_set/definition.go#L997-L1025
 [sensitive-flag]: https://developer.hashicorp.com/terraform/plugin/best-practices/sensitive-state#using-sensitive-flag-functionality
+[wo-computed]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/subnet/r_schema.go#L232-L252
+[wo-legacy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/mysql/resources/mysql_flexible_server/r_schema.go#L325-L333
+[wo-mode]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L52-L83
+[wo-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/search/resources/search_service_datasource_blob/r_read.go#L59-L61
+[wo-required]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/search/resources/search_service_datasource_blob/r_schema.go#L44-L57
 
 <!-- SCHEMA-PATTERNS-EOF -->

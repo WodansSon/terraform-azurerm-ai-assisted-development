@@ -159,6 +159,8 @@ Rules:
 - Do NOT write this marker into any repository file.
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
 
+<!-- Cross-Document Section Anchors -->
+
 [changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
 [checklist-contracts]: ../../../docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [checklist-validation]: ../../../docs/maintainers/AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-validation

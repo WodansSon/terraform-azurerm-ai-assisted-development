@@ -122,6 +122,8 @@ Contrast blocked deletion with `!> **Note:** Deleting the policy permanently del
 !> **Note:** The argument `irreversible_argument_enabled` cannot be disabled after being enabled.
 ```
 
+<!-- Contract Rule References -->
+
 [DOCS-PRIORITY-001]: ./documentation-shared-compliance-contract.instructions.md#docs-priority-001
 
 <!-- DOCUMENTATION-SHARED-GUIDELINES-EOF -->

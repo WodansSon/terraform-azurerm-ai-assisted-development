@@ -127,6 +127,10 @@ These are the lowest-risk runtime modernization targets after the current archit
 
 These should wait until at least one runtime extraction has been completed without regressions.
 
+<!-- Cross-Document Section Anchors -->
+
 [migration-package-move]: ../../.github/instructions/migration-guide.instructions.md#migration-package-move
+
+<!-- External Sources and Examples -->
 
 [flat-provider-baseline]: https://github.com/hashicorp/terraform-provider-azurerm/commit/2d17425cbcff095afc6e9151b1f69e751c78cb8e

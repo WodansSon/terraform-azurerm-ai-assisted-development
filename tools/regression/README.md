@@ -168,4 +168,6 @@ Use one action per invocation. `Get-Help` lists parameter combinations and examp
 | `results/latest/` | Current reports consumed by CI |
 | `runs/<execution-id>/` | Captured inputs, metadata and output for a separate evaluation |
 
+<!-- Cross-Document Section Anchors -->
+
 [regression-provider-lint]: ../../docs/maintainers/AI_REGRESSION_HARNESS.md#regression-provider-lint

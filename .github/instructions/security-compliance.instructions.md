@@ -141,18 +141,26 @@ Under `IMPL-SCHEMA-001`, identify what the operation configures or reports. Thes
 | Verified behavior | What to check |
 | --- | --- |
 | A deletion retention block is optional unless a dependent feature requires it | With no dependent feature, omission is valid. If the block is present, validate the retention period against the supported range. A default for `days` inside the block does not enable retention when the block is absent. |
-| A security profile accepts a set of standards only when enabled | Reject a selection with the profile disabled. With the profile enabled, check its prerequisites and preserve the selected standards on write and Read. If an empty selection maps to `NONE` in the request, map it back to an empty selection rather than exposing the sentinel as a choice (`IMPL-SCHEMA-008`). |
+| A security profile accepts a set of standards only when enabled | Check prerequisites and follow the [profile round trip][schema-profile] from an absent block through disabled, enabled with no selection and enabled with selected standards (`IMPL-SCHEMA-008`). |
 | A data source reports `compliance_status` for one assignment | Preserve `Compliant`, `NonCompliant`, or `Pending` as returned for that assignment. Neither a pending assessment nor a missing result is a pass. |
 
 For example, reporting that a profile includes `HIPAA` describes a configured setting. It does not certify the workload. Likewise, an omitted optional retention block alone does not establish a GDPR violation.
 
 ---
 
+<!-- Internal Section Anchors -->
+
+[security-sensitive-data]: #security-sensitive-data
+
+<!-- Cross-Document Section Anchors -->
+
 [acceptance-execution]: ../skills/acceptance-testing/SKILL.md#acceptance-execution
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
+[schema-profile]: ./schema-patterns.instructions.md#schema-profile
 [schema-sensitive]: ./schema-patterns.instructions.md#schema-sensitive
 [schema-validation]: ./schema-patterns.instructions.md#schema-validation
-[security-sensitive-data]: #security-sensitive-data
+
+<!-- External Sources and Examples -->
 
 [global-precheck]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/testing.go#L22
 [location-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/location/validation.go#L18

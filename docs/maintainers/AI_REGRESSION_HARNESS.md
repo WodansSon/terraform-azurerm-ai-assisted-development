@@ -359,7 +359,11 @@ Snapshots live under `results/history/<year>/<month>/`. `-History` reads monthly
 
 `-Hydrate` copies a stored example into an existing run for demonstration. It replaces output files and must not be used to claim a live evaluation. `-Clean` targets generated run directories, not case definitions or archived history.
 
+<!-- Contract Rule References -->
+
 [REVIEW-LINT-003]: ../../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003
+
+<!-- Cross-Document Section Anchors -->
 
 [find-a-regression]: ../../tools/regression/README.md#find-a-regression
 [model-guidance]: ../../README.md#model-guidance

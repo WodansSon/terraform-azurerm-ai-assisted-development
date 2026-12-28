@@ -89,11 +89,15 @@ The [configured operation client][impl-clients] determines the Azure SDK decisio
 | A Storage data plane operation uses Giovanni alongside an ARM management call. | Keep the supported data plane client. Evaluate the ARM call separately. |
 | The only replacement requires a newer API version, or a helper hides which client actually sends the request. | Stop before editing. Identify the separate upgrade decision or trace the helper to its configured client before choosing a replacement. |
 
+<!-- Contract Rule References -->
+
 [MIG-WF-001]: ./resource-migration-compliance-contract.instructions.md#mig-wf-001
 [MIG-WF-002]: ./resource-migration-compliance-contract.instructions.md#mig-wf-002
 [MIG-WF-003]: ./resource-migration-compliance-contract.instructions.md#mig-wf-003
 [MIG-WF-004]: ./resource-migration-compliance-contract.instructions.md#mig-wf-004
 [MIG-WF-005]: ./resource-migration-compliance-contract.instructions.md#mig-wf-005
+
+<!-- Cross-Document Section Anchors -->
 
 [impl-clients]: ./implementation-guide.instructions.md#impl-clients
 [impl-create-handoff]: ./implementation-guide.instructions.md#impl-create-handoff

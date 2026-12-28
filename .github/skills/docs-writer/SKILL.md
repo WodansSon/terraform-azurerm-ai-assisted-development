@@ -198,6 +198,8 @@ Skill used: docs-writer
 Validation reporting (no false claims):
 - Never claim a command "passes" unless you actually ran it and saw a successful exit.
 
+<!-- Cross-Document Section Anchors -->
+
 [docs-behavior]: ../../instructions/documentation-guidelines.instructions.md#docs-behavior
 [docs-field-order]: ../../instructions/documentation-guidelines.instructions.md#docs-field-order
 [docs-functions]: ../../instructions/function-documentation-guidelines.instructions.md#docs-functions

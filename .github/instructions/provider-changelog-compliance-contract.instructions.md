@@ -70,6 +70,8 @@ Read each selected companion to EOF and verify its final marker before use. A fi
   - [Maintainer merging guide][maintainer-merging]
   - [Provider changelog configuration][changelog-types]
 
+<!-- External Sources and Examples -->
+
 [changelog-types]: https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.changeloggy.hcl
 [guide-opening-a-pr]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md
 [maintainer-merging]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md

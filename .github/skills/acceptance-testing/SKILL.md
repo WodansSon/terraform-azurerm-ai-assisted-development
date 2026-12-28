@@ -193,6 +193,8 @@ When a test fails:
 
 Produce focused tests for the requested surface under `TEST-WF-*`. For a new managed resource, account for each applicable lifecycle scenario and explain any omission. Do not add managed-resource import or update steps to a lookup, query, ephemeral operation, Action or function.
 
+<!-- Cross-Document Section Anchors -->
+
 [impl-typed-resource]: ../../instructions/implementation-guide.instructions.md#impl-typed-resource
 [security-environment]: ../../instructions/security-compliance.instructions.md#security-environment
 [tests-basic]: ../../instructions/testing-guidelines.instructions.md#tests-basic
@@ -217,6 +219,8 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 [tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit
 [tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update
 [tests-write-only]: ../../instructions/testing-guidelines.instructions.md#tests-write-only
+
+<!-- External Sources and Examples -->
 
 [action-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/actions/virtual_machine_power/action_test.go
 

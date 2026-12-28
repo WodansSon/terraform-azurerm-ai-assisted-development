@@ -287,7 +287,11 @@ Use the page or example itself for observable defects. For behavioral claims, us
 ### DOCS-LINK-001: Locale-neutral Microsoft Learn links
 - **Rule**: Avoid locale segments like `/en-us/` in documentation URLs unless required.
 
+<!-- Cross-Document Section Anchors -->
+
 [docs-priority]: ./documentation-shared-guidelines.instructions.md#docs-priority
+
+<!-- External Sources and Examples -->
 
 [function-scalar-page]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/website/docs/functions/normalise_resource_id.html.markdown
 [guide-list-resource]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-list-resource.md

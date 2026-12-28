@@ -40,6 +40,12 @@ $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) 
 
 $ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
 $sectionUrlPattern = '^(?:[^:#?]*\.md)?#'
+$referenceGroupComments = [ordered]@{
+    rule = '<!-- Contract Rule References -->'
+    internal = '<!-- Internal Section Anchors -->'
+    crossDocument = '<!-- Cross-Document Section Anchors -->'
+    external = '<!-- External Sources and Examples -->'
+}
 $consumerRuleReferenceRequirements = @{
     '.github/instructions/migration-presentation-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
@@ -565,17 +571,20 @@ function Test-ContractReference {
 }
 
 function Get-ReferenceTableErrors {
-    param([string]$Path, [string]$Content, [object[]]$Definitions, [hashtable]$Used, [string]$EofMarker)
+    param([string]$Path, [string]$Content, [object[]]$Definitions, [hashtable]$Used, [string]$EofMarker,
+          [hashtable]$GroupComments)
 
     $seen = @{}
     $urls = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
-    $order = @{ rule = 0; section = 1; external = 2 }
+    $order = @($referenceGroupComments.Keys)
     $previous = $null
+    $lines = $Content.Split("`n")
     foreach ($node in $Definitions | Sort-Object { $_.Span.Start }) {
         $label = $node.Label
         $location = "${Path}:$($node.Line + 1)"
         $kind = if ($label -match "^$ruleIdPattern$") { 'rule' }
-                elseif ($node.Url -match $sectionUrlPattern) { 'section' }
+                elseif ($node.Url.StartsWith('#')) { 'internal' }
+                elseif ($node.Url -match $sectionUrlPattern) { 'crossDocument' }
                 else { 'external' }
         if ($seen.ContainsKey($label)) {
             "${location}: Duplicate $kind definition [$label]; first defined on line $($seen[$label])"
@@ -587,7 +596,7 @@ function Get-ReferenceTableErrors {
             "${location}: Unused $kind definition [$label]"
         }
         if ($kind -ne 'rule') {
-            if ($kind -eq 'section') {
+            if ($kind -ne 'external') {
                 $fragment = ($node.Url -split '#', 2)[1]
                 if ($fragment -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or $label.Replace(' ', '-') -cne $fragment) {
                     "${location}: Section label [$label] must match its lowercase kebab-case anchor #$fragment"
@@ -602,10 +611,24 @@ function Get-ReferenceTableErrors {
             $urls[$node.Url] = $label
         }
 
+        $heading = ''
+        if (!$previous -or $kind -ne $previousKind) {
+            $heading = $referenceGroupComments[$kind]
+            $line = $node.Line - 2
+            if ($GroupComments[$line] -cne $heading) {
+                "${location}: Place $heading and a blank line before the first $kind definition [$label]"
+            }
+            else {
+                $GroupComments.Remove($line)
+                if (($line -gt 0 -and $lines[$line - 1].Trim()) -or $lines[$line + 1].Trim()) {
+                    "${location}: Leave a blank line above and below $heading"
+                }
+            }
+        }
         if ($previous) {
             $start = $previous.Span.End + 1
             $gap = $Content.Substring($start, $node.Span.Start - $start)
-            if ($gap.Trim()) {
+            if ($gap.Trim() -and $gap.Trim() -cne $heading) {
                 "${location}: Keep [$($previous.Label)] and [$label] together at the end of the file"
             }
             if ($kind -eq $previousKind) {
@@ -613,15 +636,15 @@ function Get-ReferenceTableErrors {
                     "${location}: Sort $kind definitions alphabetically; [$label] belongs before [$($previous.Label)]"
                 }
             }
-            elseif ($order[$kind] -lt $order[$previousKind]) {
+            elseif ($order.IndexOf($kind) -lt $order.IndexOf($previousKind)) {
                 "${location}: Place $kind [$label] before $previousKind definitions, including [$($previous.Label)]"
-            }
-            elseif ($gap -notmatch '\n[ \t]*\r?\n') {
-                "${location}: Insert a blank line between $previousKind [$($previous.Label)] and $kind [$label]"
             }
         }
         $previous = $node
         $previousKind = $kind
+    }
+    foreach ($line in $GroupComments.Keys | Sort-Object) {
+        "${Path}:$($line + 1): Unexpected reference group comment $($GroupComments[$line])"
     }
     if ($previous) {
         $tail = $Content.Substring($previous.Span.End + 1).Trim()
@@ -664,12 +687,19 @@ function Get-ReferenceLinkErrors {
     $path = Get-NormalizedRelativePath $RepoRoot $File.FullName
     $definitions = [Collections.Generic.List[object]]::new()
     $used = @{}
+    $groupComments = @{}
     $eofMarker = ''
     $expectedMarker = "<!-- $(Get-EofMarkerId $File) -->"
     foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
         $location = "${path}:$($node.Line + 1)"
-        if ($node -is [Markdig.Syntax.HtmlBlock] -and $node.Lines.ToString().Trim() -ceq $expectedMarker) {
-            $eofMarker = $expectedMarker
+        if ($node -is [Markdig.Syntax.HtmlBlock]) {
+            $comment = $node.Lines.ToString().Trim()
+            if ($comment -ceq $expectedMarker) {
+                $eofMarker = $expectedMarker
+            }
+            elseif ($referenceGroupComments.Values -ccontains $comment) {
+                $groupComments[$node.Line] = $comment
+            }
         }
         elseif ($node -is [Markdig.Syntax.LinkReferenceDefinition] -and $node.Label) {
             $id = $node.Label
@@ -733,8 +763,8 @@ function Get-ReferenceLinkErrors {
             }
         }
     }
-    if ($definitions.Count) {
-        Get-ReferenceTableErrors -Path $path -Content $content -Definitions $definitions -Used $used -EofMarker $eofMarker
+    if ($definitions.Count -or $groupComments) {
+        Get-ReferenceTableErrors -Path $path -Content $content -Definitions $definitions -Used $used -EofMarker $eofMarker -GroupComments $groupComments
     }
 }
 
@@ -1363,7 +1393,7 @@ $guidanceErrors = @(
     $documents = @{}
     foreach ($file in $linkFiles) {
         $content = Get-Content -LiteralPath $file.FullName -Raw
-        if (!$content -or !$content.Contains('[') -and !$content.Contains('<a ')) { continue }
+        if (!$content -or !$content.Contains('[') -and !$content.Contains('<a ') -and !$content.Contains('<!--')) { continue }
         $document = (ConvertFrom-Markdown -InputObject $content).Tokens
         $documents[$file.FullName] = @{ Content = $content; Document = $document }
         if ($content.Contains('<a ')) {

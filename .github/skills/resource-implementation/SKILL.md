@@ -153,14 +153,13 @@ Rules:
    - For [quantities and durations][schema-consistency], verify the units, accepted values, and any conversion on write and refresh under `IMPL-SCHEMA-003`. Preserve shipped inputs.
    - Apply `IMPL-SCHEMA-011` to [new singleton wrappers][azure-flatten-example] before grouping related settings under `IMPL-SCHEMA-015`. Verify independent inputs and document service-confirmed expansion at the schema site.
    - For [SKU configuration][schema-sku], trace each user choice to the request and apply `IMPL-SCHEMA-015` against the prior schema.
-   - Avoid ambiguous collection-shaped schemas where multiple entries can describe the same conceptual slot.
-   - Use singular names for configured object blocks and plural names for primitive or computed multi-value collections.
+   - Apply `IMPL-SCHEMA-016` to [fixed settings and repeatable objects][schema-fixed-settings] and [collection names][schema-collection-names]. Trace each setting through the request and refreshed state.
    - Use consistent validation and error message formats.
    - For [path inputs][security-paths] and [network inputs][security-network], identify the consumer and supported forms under `IMPL-SCHEMA-001` first. Apply `IMPL-SCHEMA-005` to find a matching validator or inline composition before choosing a short local check or a complex service-local validator.
    - For [optional blocks][schema-capabilities], apply `IMPL-SCHEMA-010` at each level. Check resulting combinations under `IMPL-SCHEMA-001` even when only a parent or tier changes.
-   - For [next-major property renames][schema-feature-flags], trace each supported name through schema, writes, and refreshed state in both modes under `IMPL-SCHEMA-019`. Select compatibility coverage under `TEST-PATTERN-014`.
+   - Under `IMPL-SCHEMA-019`, trace [renamed arguments][schema-feature-flags] through schema, writes and refreshed state or [whole-surface removals][migration-removal] through warning and registration. Select coverage in both modes under `TEST-PATTERN-014`, including registration-only changes.
    - For [sensitive fields][schema-sensitive], apply `IMPL-SCHEMA-017` to inputs and returned values separately. Check what is displayed, what persists, and whether a write-only alternative is applicable.
-   - For [write-only inputs][schema-write-only], check whether each mode permits omission. Trace the selected source and version through Create, rotation, each supported switch and Read. Compare a fixed-version sibling edit with removal of the containing block. Verify why any request needs the value without a rotation and what the API does with it. Plan the applicable acceptance coverage under `TEST-PATTERN-017`.
+   - For [write-only inputs][schema-write-only], check omission by mode and source pairing in each applicable element under `IMPL-SCHEMA-017`. Trace the selected source and version through Create, rotation, each supported switch and Read. Compare a fixed-version sibling edit with removal of the containing block. Verify why any request needs the value without a rotation and what the API does with it. Plan the applicable acceptance coverage under `TEST-PATTERN-017`.
    - Compare [SDK values and configurable choices][schema-enums] under `IMPL-SCHEMA-004`, even without a default. Apply `IMPL-SCHEMA-008` to [default mappings][schema-none]. Trace omission, explicit choices and removal through requests and refreshed state. Preserve existing inputs during maintenance and migration.
    - Before choosing validation, `ForceNew` or Update, apply `IMPL-SCHEMA-020` to each affected managed argument. Compare Create with [both transition directions][impl-replacement] and select a callback that can inspect the required inputs.
    - Check [Update support][impl-update-support] across the resource when adding the first or removing the last in-place transition. For new typed implementations, match the interface assertion under `IMPL-WF-001A` to the concrete value or pointer returned by `Resources()`.
@@ -209,17 +208,13 @@ Rules:
    - Trace each failure through its callers. Apply `IMPL-ERR-001` to request, wait and internal diagnostics, including [sensitive content][security-sensitive-data]. Check any caller that still needs the underlying error.
    - Verify the [actual parser and message][errors-parsing] under `IMPL-ERR-002` before adding context.
 
-- Logging discipline:
-   - Do not add generic lifecycle/provider logging such as `Import check`, `Creating`, `Reading`, `Updating`, or `Deleting` when it only duplicates Terraform core or provider-native logging.
-   - Keep provider-side logging only when it adds unique diagnostic value beyond the existing log stream.
-   - If a broad lifecycle logging pattern is desired, assume it belongs in the shared SDK/framework layer rather than as ad hoc per-resource log lines.
-   - The narrow exception is established not-found/removing-from-state diagnostics when they provide distinct debugging value.
+- Logging: Check what the caller and helpers already emit under `IMPL-CODE-002`. Compare the [typed and untyped removal paths][errors-typed].
 
 - Polling:
    - Apply `IMPL-WF-007` to the actual client and operation context. For legacy retry or state-change migrations, use `custom-poller-migration` under `IMPL-WF-001A`.
 
 - Tests:
-   - For a state upgrader, identify the release and setup for each old state under `TEST-PATTERN-013`. Distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from migration coverage.
+   - Check the [registered upgrade chain][migration-state] under `IMPL-SCHEMA-018` and identify the release and setup for each old state under `TEST-PATTERN-013`. Distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from migration coverage.
    - For an existing or requested sequence or a verified shared Azure limit, locate the [suite owner][tests-sequential] under `TEST-WF-008` before placing tests or generating identity coverage.
    - Trace changed behavior and existing coverage under `IMPL-TEST-001`. Apply `TEST-WF-006` and `TEST-PATTERN-005` before proposing [unit coverage][tests-unit]. Include the rationale in the test file. For provider-defined functions use `TEST-WF-005`.
    - For a new data source or materially changed lookup, follow `IMPL-TEST-002` and `TEST-PATTERN-015` from the affected selector, output, ID or diagnostic to the [lookup assertions][tests-lookup]. Identify which check would catch the wrong result. Route gaps to `acceptance-testing` and verify the resulting coverage.
@@ -324,6 +319,12 @@ When asked to implement something, provide:
 - The minimal set of code changes needed
 - How you validated, including affected generated files, outstanding checks, builds and tests
 
+<!-- Internal Section Anchors -->
+
+[implementation-targets]: #implementation-targets
+
+<!-- Cross-Document Section Anchors -->
+
 [api-versions]: ../../instructions/api-evolution-patterns.instructions.md#api-versions
 [azure-flatten-example]: ../../instructions/azure-patterns.instructions.md#azure-flatten-example
 [azure-patch]: ../../instructions/azure-patterns.instructions.md#azure-patch
@@ -332,6 +333,7 @@ When asked to implement something, provide:
 [docs-verification]: ../../instructions/ai-skill-routing-docs.instructions.md#docs-verification
 [errors-operation]: ../../instructions/error-patterns.instructions.md#errors-operation
 [errors-parsing]: ../../instructions/error-patterns.instructions.md#errors-parsing
+[errors-typed]: ../../instructions/error-patterns.instructions.md#errors-typed
 [impl-actions]: ../../instructions/implementation-guide.instructions.md#impl-actions
 [impl-associations]: ../../instructions/implementation-guide.instructions.md#impl-associations
 [impl-callback-identity]: ../../instructions/implementation-guide.instructions.md#impl-callback-identity
@@ -395,10 +397,11 @@ When asked to implement something, provide:
 [impl-update-timeout]: ../../instructions/implementation-guide.instructions.md#impl-update-timeout
 [impl-update-values]: ../../instructions/implementation-guide.instructions.md#impl-update-values
 [impl-variants]: ../../instructions/implementation-guide.instructions.md#impl-variants
-[implementation-targets]: #implementation-targets
 [migration-matrix]: ../../instructions/migration-guide.instructions.md#migration-matrix
 [migration-plan]: ../../instructions/migration-guide.instructions.md#migration-plan
 [migration-registration]: ../../instructions/migration-guide.instructions.md#migration-registration
+[migration-removal]: ../../instructions/migration-guide.instructions.md#migration-removal
+[migration-state]: ../../instructions/migration-guide.instructions.md#migration-state
 [migration-target]: ../../instructions/migration-guide.instructions.md#migration-target
 [perf-caching]: ../../instructions/performance-optimization.instructions.md#perf-caching
 [perf-dependencies]: ../../instructions/performance-optimization.instructions.md#perf-dependencies
@@ -407,10 +410,12 @@ When asked to implement something, provide:
 [schema-boundary]: ../../instructions/schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ../../instructions/schema-patterns.instructions.md#schema-capabilities
 [schema-cardinality]: ../../instructions/schema-patterns.instructions.md#schema-cardinality
+[schema-collection-names]: ../../instructions/schema-patterns.instructions.md#schema-collection-names
 [schema-collections]: ../../instructions/schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ../../instructions/schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ../../instructions/schema-patterns.instructions.md#schema-enums
 [schema-feature-flags]: ../../instructions/schema-patterns.instructions.md#schema-feature-flags
+[schema-fixed-settings]: ../../instructions/schema-patterns.instructions.md#schema-fixed-settings
 [schema-names]: ../../instructions/schema-patterns.instructions.md#schema-names
 [schema-none]: ../../instructions/schema-patterns.instructions.md#schema-none
 [schema-optional-computed]: ../../instructions/schema-patterns.instructions.md#schema-optional-computed

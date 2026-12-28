@@ -27,94 +27,18 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 ## Comment Discipline Heuristics
 
-For the authoritative comment policy, see [IMPL-CODE-001]. The [PATCH justification][IMPL-PATCH-002] is a required explanation of an API constraint, not redundant narration of the call.
+Apply [IMPL-CODE-001] before removing a comment. Preserve required explanations: the [PATCH justification][IMPL-PATCH-002] above the request, the [unit-test rationale][tests-unit] and the `// NOTE: O+C` explanation between `Optional` and `Computed` in the [rename example][api-boolean-rename].
 
-Check for required explanations first. The [unit-test example][tests-unit] explains why the provider needs a boundary test (`TEST-WF-006`). Renaming the test does not replace that rationale.
+For discretionary comments, first try a clearer name or extract the operation. Compare `// Set the default` with the reasons below. Keep a reason only when the implementation needs it and the evidence supports it.
 
-The following heuristics apply to discretionary comments only.
+| Case | Context the code alone does not convey |
+| --- | --- |
+| Azure behavior | `// The target can briefly reappear after the first 404.` |
+| SDK limitation | `// GetOk also reports false for a configured zero.` |
+| Business rule | `// A tie goes to the earlier reservation, not the first entry returned.` |
+| State handling | `// Read populates both aliases, so state cannot identify the configured name.` |
 
-**Default posture:** write code without comments.
-
-**Comments are usually only worth keeping in these cases:**
-- Azure API-specific quirks not obvious from code
-- Complex business logic that cannot be simplified
-- Azure SDK workarounds for limitations/bugs
-- Non-obvious state patterns (PATCH operations, residual state)
-
-**Common comment red flags:**
-- Variable assignments or struct initialization
-- Standard Terraform/Go patterns
-- Self-explanatory function calls
-- Field mappings or obvious logic
-- Error handling or nil checks
-
-**Quick review check before keeping a comment:**
-1. Can I refactor instead? -> **YES: Refactor, don't comment**
-2. Is this an Azure API quirk? -> **MAYBE: Comment acceptable**
-3. Is this self-explanatory? -> **YES: NO COMMENT**
-
-**Useful review prompts:**
-When a comment seems necessary, the reviewer should still be able to explain:
-- Which of the 4 exception cases applies?
-- Why code cannot be self-explanatory?
-- What specific Azure behavior needs documentation?
-
-**FINAL CHECK:** "Can I eliminate this comment through better code?"
-
-### Common Comment Red Flags
-
-These are the first comment categories to challenge during review:
-- Variable assignments, struct initialization, basic operations
-- Standard Terraform patterns (CRUD operations, schema definitions)
-- Self-explanatory function calls or routine Azure API calls
-- Field mappings between Terraform and Azure API models
-- Obvious conditional logic or loops
-- Standard Go patterns (error handling, nil checks, etc.)
-
-### Comment Review Process
-
-If a comment remains, the author should be able to explain:
-- Which exception case this comment falls under
-- Why the code cannot be self-explanatory through better naming/structure
-- What specific Azure API behavior requires documentation (if applicable)
-
-**SUGGESTED ACTION**: When flagging unnecessary comments, suggest how to make code self-explanatory instead:
-- Better variable naming
-- Function extraction
-- Structure reorganization
-- Pattern clarification
-
-### Comment Validation Questions
-
-Before adding a discretionary comment, ask:
-1. "Is this code unclear without a comment?" -> Refactor the code instead
-2. "Would a developer be confused by this logic?" -> Only then consider a comment
-3. "Is this documenting an Azure API quirk?" -> Comment may be acceptable
-
----
-
-## Strategic Decision-Making Guidance
-
-**Implementation Context Awareness**: When making coding decisions during pair programming, always consider:
-
-**1. Comment Policy Review Priority**
-- Preserve required explanations under `IMPL-CODE-001`. For other comments, ask whether code structure, naming or extraction can eliminate the need.
-- Treat comments as a last resort for Azure quirks, complex business logic, SDK workarounds, or non-obvious state management patterns.
-
-**2. Implementation Pattern Context**
-- **Typed vs Untyped resources**: Apply same comment standards regardless of implementation approach
-- **Azure service constraints**: Comments acceptable for Azure-specific behaviors that cannot be expressed through code structure
-- **CustomizeDiff patterns**: Complex validation logic may require explanation of Azure API constraints
-
-**3. Performance-Critical Decisions**
-- **Code clarity over comments**: Prefer refactoring to discretionary comments
-- **Cross-pattern consistency**: Ensure comment policies apply uniformly across resource variants (Linux/Windows VMSS, etc.)
-- **Maintainability impact**: Favor self-documenting code patterns that reduce long-term maintenance burden
-
-**4. Quality Gate Integration**
-- **Pre-submission validation**: Comments should be explainable in review without relying on vague "for clarity" reasoning
-- **Cross-file consistency**: Validate related implementations maintain identical comment policies
-- **Azure API alignment**: Comments must reflect actual Azure service behavior, not implementation assumptions
+The last two examples do not require an Azure API quirk. In either typed or untyped code, a comment that merely repeats an assignment, nil check or call adds no such context.
 
 ---
 
@@ -132,7 +56,7 @@ Before adding a discretionary comment, ask:
 
 **Lifecycle**: Check the operations supported by the [registered surface][impl-model].
 
-**Lifecycle Logging**: Do not add generic `Creating` / `Reading` / `Updating` / `Deleting` / `Import check` logs when they only repeat Terraform core or provider-native logging. Keep provider-side logging only when it adds unique diagnostic value, and prefer SDK/framework-level solutions if consistent lifecycle logging is wanted across resources.
+**Lifecycle logging**: Under [IMPL-CODE-002], omit `Creating %s` when Terraform already reports it. The [typed Read][errors-typed] would log the same removal twice if it logged before `MarkAsGone`. The [untyped Read][errors-untyped] logs once because `SetId("")` does not report the removal.
 
 **Schema Validation**: Verify all required fields, validation functions, and type definitions
 
@@ -214,7 +138,7 @@ Before adding a discretionary comment, ask:
 
 ### Comment examples
 
-Compare `// Update the policy` with the comment in the [PATCH example][azure-patch]. The first repeats the operation. The second explains why PUT cannot work and why omitting the policy would leave it enabled. The method name cannot convey either constraint. For other comments, use the [four cases above][clarity-comments].
+Apply the [comment checks][clarity-comments] to `// Update the policy` and the [PATCH justification][azure-update-method]. The first repeats the operation. The second identifies the field PUT ignores. The [policy removal example][azure-patch] shows why omission can leave a feature enabled.
 
 ### Cross-pattern consistency
 
@@ -281,13 +205,24 @@ For a single argument, first check whether the schema can express the constraint
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-CODE-001]: ./implementation-compliance-contract.instructions.md#impl-code-001
+[IMPL-CODE-002]: ./implementation-compliance-contract.instructions.md#impl-code-002
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 
+<!-- Internal Section Anchors -->
+
+[clarity-comments]: #clarity-comments
+
+<!-- Cross-Document Section Anchors -->
+
+[api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
 [azure-patch]: ./azure-patterns.instructions.md#azure-patch
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [azure-validation]: ./azure-patterns.instructions.md#azure-validation
-[clarity-comments]: #clarity-comments
+[errors-typed]: ./error-patterns.instructions.md#errors-typed
+[errors-untyped]: ./error-patterns.instructions.md#errors-untyped
 [impl-decisions]: ./implementation-guide.instructions.md#impl-decisions
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports

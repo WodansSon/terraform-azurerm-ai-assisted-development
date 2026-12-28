@@ -484,6 +484,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 - **Evidence**:
   - [`guide-resource-identity.md`][guide-resource-identity] under `Resource Identity Tests` covers directives, inference and exceptions. Compare the [file parser][file-parser], [mapping fallback][identity-fallback], [generated checks][generated-checks] and [runner][identity-runner] for this revision.
 
+<!-- Cross-Document Section Anchors -->
+
 [schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
 [schema-removal]: ./schema-patterns.instructions.md#schema-removal
 [security-environment]: ./security-compliance.instructions.md#security-environment
@@ -503,6 +505,8 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
 [tests-update]: ./testing-guidelines.instructions.md#tests-update
 [tests-write-only]: ./testing-guidelines.instructions.md#tests-write-only
+
+<!-- External Sources and Examples -->
 
 [acceptance-runners]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/acceptance/testcase.go#L77-L165
 [account-inputs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/dynatrace/resources/dynatrace_monitor/resource_test.go#L36

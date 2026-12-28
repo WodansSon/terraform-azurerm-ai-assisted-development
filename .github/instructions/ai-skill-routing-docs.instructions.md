@@ -20,5 +20,7 @@ During `/aztf-migrate`, return results or preflight failure to `resource-migrati
 
 After successful preflight, end the final response with one consolidated footer. Include one `Skill used: <name>` line per skill actually used, in first-use order. Insert `Preflight complete: yes` once immediately before the first writer line. Preserve earlier implementation markers. Do not count preflight reads, repeat a writer for multiple files, or add writer markers to reviews. Never put the footer in files or progress messages.
 
+<!-- Cross-Document Section Anchors -->
+
 [docs-writer preflight]: ../skills/docs-writer/SKILL.md#docs-writer-preflight
 [function-docs-writer preflight]: ../skills/function-docs-writer/SKILL.md#function-docs-writer-preflight

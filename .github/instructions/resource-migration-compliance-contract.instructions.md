@@ -120,6 +120,8 @@ Read each selected companion to EOF and verify its final marker before use.
 - **Evidence**:
   - No provider convention prescribes an AI migration report. Separating implementation from verification prevents a moved test or unexecuted comparison from being reported as a pass.
 
+<!-- Contract Rule References -->
+
 [IMPL-SCHEMA-006B]: ./implementation-compliance-contract.instructions.md#impl-schema-006b
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-SCHEMA-018]: ./implementation-compliance-contract.instructions.md#impl-schema-018
@@ -140,6 +142,8 @@ Read each selected companion to EOF and verify its final marker before use.
 [IMPL-WF-007A]: ./implementation-compliance-contract.instructions.md#impl-wf-007a
 [IMPL-WF-007B]: ./implementation-compliance-contract.instructions.md#impl-wf-007b
 [TEST-RUN-001]: ./testing-compliance-contract.instructions.md#test-run-001
+
+<!-- External Sources and Examples -->
 
 [client-cleanup]: https://github.com/hashicorp/terraform-provider-azurerm/commit/21db8b3e82ba22636ecebe0a5ed86f20c858f000
 [create-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L57-L66

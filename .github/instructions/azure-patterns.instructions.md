@@ -25,8 +25,33 @@ Apply [IMPL-PATCH-002] to the operation and properties in the target API version
 | Illustrative API behavior | Update decision |
 | --- | --- |
 | PUT and PATCH both support the changed fields | Use PUT. The existence of `UpdateThenPoll` does not make PUT a review concern. |
-| PUT updates tags but ignores `mode`; only PATCH can set and reset `mode` | Apply changed tags by PUT and a changed `mode` by a separate PATCH. Explain the limitation above that request. Check a plan changing both fields. |
+| PUT updates tags but ignores `mode`; only PATCH can set and reset `mode` | Use the independent writes below. |
 | Only PATCH is available, but removing an optional value needs JSON `null` and the client omits it | A comment cannot fix the missing clear operation. Establish a supported way to send the reset before claiming removal works. |
+
+**Property-specific PATCH.** In the second case, prepare the [checked writable PUT model][impl-update-payload] `payload` only for a tags change. It has no `mode` field. This example assumes the API accepts `{}` to clear tags and `""` to reset `mode` when removed from configuration. The PATCH model uses `*string` with `omitempty`.
+
+```go
+d := metadata.ResourceData
+if d.HasChange("tags") {
+    tags := model.Tags
+    if tags == nil {
+        tags = map[string]string{}
+    }
+    payload.Tags = &tags
+    if err := client.CreateOrUpdateThenPoll(ctx, *id, payload); err != nil {
+        return fmt.Errorf("updating tags for %s: %+v", id, err)
+    }
+}
+if d.HasChange("mode") {
+    patch := serviceapi.ItemPatch{Mode: pointer.To(model.Mode)}
+    // PUT ignores mode, including its reset.
+    if err := client.UpdateThenPoll(ctx, *id, patch); err != nil {
+        return fmt.Errorf("updating `mode` for %s: %+v", id, err)
+    }
+}
+```
+
+Changing tags and removing `mode` sends the PUT first, then `{"mode":""}` only after success. A tags-only edit sends no PATCH. A mode-only edit sends no PUT.
 
 <a name="azure-patch"></a>
 
@@ -121,7 +146,22 @@ return nil
 
 Here the length of `match_values` can be known even if a string inside it is unknown. `matches.IsWhollyKnown()` would unnecessarily defer that length check. To compare the strings, check each one before `AsString()`; even a wholly known list can contain nulls.
 
-**Choosing a lookup.** For a declared top-level boolean, `diff.GetRawConfigAt(cty.GetAttrPath("enabled"))` can return an unknown boolean without an error. Handle the diagnostics first, then check the boolean before `True()`. In contrast, a lookup of `conditions[0].match_values` can report an invalid path when `conditions` is unknown or empty, just as it can for a misspelled attribute. The stepwise example distinguishes these cases without suppressing diagnostics. A list index is not a set position; a map key uses an index step, not an object attribute.
+**Choosing a lookup.** For the declared top-level boolean in the [callback example][impl-diff], this alternative runs after establishing that `mode` is `active`. Use `github.com/hashicorp/go-cty/cty` with the direct Plugin SDK diff:
+
+```go
+func validateActive(diff *pluginsdk.ResourceDiff) error {
+	enabled, diags := diff.GetRawConfigAt(cty.GetAttrPath("enabled"))
+	if diags.HasError() {
+		return errors.New("reading `enabled` from the resource configuration failed")
+	}
+	if enabled.IsKnown() && !enabled.IsNull() && !enabled.True() {
+		return errors.New("`enabled` cannot be `false` when `mode` is `active`")
+	}
+	return nil
+}
+```
+
+An unknown boolean can arrive without an error. In contrast, `conditions[0].match_values` can report an invalid path when `conditions` is unknown or empty, just as for a misspelled attribute. Use the stepwise example above to distinguish those cases without suppressing diagnostics. A list index is not a set position; a map key uses an index step, not an object attribute.
 
 ### Zero Value Validation Pattern
 
@@ -148,6 +188,20 @@ Under `IMPL-SCHEMA-020`, compare the [one-way feature][impl-replacement] with an
     Default:  false,
 },
 ```
+
+For `compression_enabled = false`, send an explicit disable on Update, not an omitted property that leaves compression enabled. The illustrative API represents a disabled setting as either a missing object or a false flag on Read:
+
+```go
+func expandCompression(enabled bool) *Compression {
+	return &Compression{Enabled: pointer.To(enabled)}
+}
+
+func flattenCompression(input *Compression) bool {
+	return input != nil && pointer.From(input.Enabled)
+}
+```
+
+Set `request.Compression = expandCompression(model.CompressionEnabled)` on Create and on a changed flag. Assign `model.CompressionEnabled = flattenCompression(response.Compression)` even when the response omits the object.
 
 **Confirmed expansion:** If the service team has confirmed a second setting, use this shape instead. The comment records what was confirmed, not a guess about future API versions.
 
@@ -204,7 +258,7 @@ resource "azurerm_example" "example" {
 }
 ```
 
-**Independent settings:** If users can set `enabled = false` while retaining both rules, the first shape represents a choice the second cannot. Keep the switch and rules together. Deriving `enabled` from the rule count would turn the policy back on.
+**Independent settings:** Change only `enabled` to `false` in the first configuration. Both rules must survive. In this [existing block][independent-schema], the [expander][independent-expand] writes disabled state and still maps every rule. The [flattener][independent-flatten] returns no block for a missing parent, but restores the switch and rules independently for [Read][independent-read]. Deriving the switch from the rule count would turn the policy back on.
 
 <a name="azure-flatten"></a>
 
@@ -451,59 +505,37 @@ if !settings.IsNull() && settings.LengthInt() > 0 {
 
 ---
 
-## Progressive Code Simplification
+## Replacing a complete policy
 
-### When Complex Logic Needs Simplification
+Unlike the [single-feature PATCH][azure-patch], this API requires both features in every changed policy. The provider owns both. Here `feature_a` is a singleton whose presence enables it, `feature_b_enabled` is a separate boolean and the API requires `RequiredField` even when A is disabled. Only a policy change calls this helper.
 
-When implementing Azure resource expand/flatten functions, especially for PATCH operations, complex conditional logic can often be simplified through strategic refactoring.
-
-**Example: build a replacement policy after a policy change**
-
-Here the provider owns both features, the API requires both in a changed policy, and a removed feature needs an explicit disable. As in the [PATCH example][azure-patch], an unrelated update does not call this helper.
 ```go
-func ExpandPolicy(input []interface{}) *azuretype.Policy {
-    // Define complete result with all features disabled by default
-    result := &azuretype.Policy{
-        FeatureA: &azuretype.FeatureA{
-            Enabled: pointer.To(false),                        // Disabled by default
-            RequiredField: pointer.To(azuretype.DefaultValue), // Required even when disabled
-        },
-        FeatureB: &azuretype.FeatureB{
-            Enabled: pointer.To(false), // Disabled by default
-        },
-    }
-
-    // If no input, return everything disabled
-    if len(input) == 0 || input[0] == nil {
-        return result
-    }
-
-    raw := input[0].(map[string]interface{})
-
-    // Simple field flipping logic - enable only what's configured
-    if featureARaw, exists := raw["feature_a"]; exists {
-        featureAList := featureARaw.([]interface{})
-        if len(featureAList) > 0 && featureAList[0] != nil {
-            // Enable the feature and apply user configuration
-            result.FeatureA.Enabled = pointer.To(true)
-            // Apply other configuration...
+func expandPolicy(input []any) *azuretype.Policy {
+    var enableA, enableB bool
+    if len(input) > 0 && input[0] != nil {
+        raw := input[0].(map[string]any)
+        if value := raw["feature_a"]; value != nil {
+            blocks := value.([]any)
+            enableA = len(blocks) > 0 && blocks[0] != nil
+        }
+        if value := raw["feature_b_enabled"]; value != nil {
+            enableB = value.(bool)
         }
     }
 
-    if featureBEnabled, exists := raw["feature_b_enabled"]; exists {
-        result.FeatureB.Enabled = pointer.To(featureBEnabled.(bool))
+    return &azuretype.Policy{
+        FeatureA: &azuretype.FeatureA{
+            Enabled:       pointer.To(enableA),
+            RequiredField: pointer.To(azuretype.DefaultValue),
+        },
+        FeatureB: &azuretype.FeatureB{
+            Enabled: pointer.To(enableB),
+        },
     }
-
-    return result
 }
 ```
 
-**Key Simplification Principles:**
-1. **Define end state first** - Create complete structure with desired defaults
-2. **Use simple field flipping** - Change only what needs to change based on input
-3. **Eliminate conditional returns** - Single return path reduces complexity
-4. **Extract common patterns** - Use variables for repeated structures
-5. **Start with working code** - Simplify incrementally, don't rewrite from scratch
+Removing A with B still enabled sends `false, true`. Removing the entire policy sends `false, false`, not an omitted policy.
 
 ## Related Specialized Guidance (On-Demand)
 
@@ -516,6 +548,8 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-PATCH-001]: ./implementation-compliance-contract.instructions.md#impl-patch-001
 [IMPL-PATCH-002]: ./implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-001]: ./implementation-compliance-contract.instructions.md#impl-schema-001
@@ -525,14 +559,20 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-SCHEMA-015]: ./implementation-compliance-contract.instructions.md#impl-schema-015
 
+<!-- Internal Section Anchors -->
+
 [azure-patch]: #azure-patch
 [azure-update-method]: #azure-update-method
+
+<!-- Cross-Document Section Anchors -->
+
 [impl-create-presence]: ./implementation-guide.instructions.md#impl-create-presence
 [impl-diff]: ./implementation-guide.instructions.md#impl-diff
 [impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
 [impl-replacement]: ./implementation-guide.instructions.md#impl-replacement
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
 [impl-untyped-resource]: ./implementation-guide.instructions.md#impl-untyped-resource
+[impl-update-payload]: ./implementation-guide.instructions.md#impl-update-payload
 [migration-matrix]: ./migration-guide.instructions.md#migration-matrix
 [schema-none]: ./schema-patterns.instructions.md#schema-none
 [schema-none-conversion]: ./schema-patterns.instructions.md#schema-none-conversion
@@ -540,6 +580,12 @@ func ExpandPolicy(input []interface{}) *azuretype.Policy {
 [schema-sku]: ./schema-patterns.instructions.md#schema-sku
 [security-environment]: ./security-compliance.instructions.md#security-environment
 
+<!-- External Sources and Examples -->
+
+[independent-expand]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_expand.go#L249-L321
+[independent-flatten]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_flatten.go#L161-L191
+[independent-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_read.go#L78-L80
+[independent-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_schema.go#L410-L459
 [log-scrubbing-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_create.go
 [log-scrubbing-flattener]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_read.go
 [log-scrubbing-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_schema.go

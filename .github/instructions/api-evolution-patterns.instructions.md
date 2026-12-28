@@ -108,14 +108,20 @@ If the stored representation needs transforming, follow the [state upgrader regi
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-SCHEMA-019]: ./implementation-compliance-contract.instructions.md#impl-schema-019
 [IMPL-WF-006]: ./implementation-compliance-contract.instructions.md#impl-wf-006
+
+<!-- Cross-Document Section Anchors -->
 
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
 [migration-communication]: ./migration-guide.instructions.md#migration-communication
 [migration-matrix]: ./migration-guide.instructions.md#migration-matrix
 [migration-state]: ./migration-guide.instructions.md#migration-state
 [schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
+
+<!-- External Sources and Examples -->
 
 [breaking-schema-changes]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/guide-breaking-changes.md#breaking-schema-changes-and-deprecations
 [major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/features/six_point_oh.go

@@ -209,6 +209,26 @@ Under `IMPL-WF-010`, trace where the results accumulate. Suppose the first page 
 | A `Complete` helper returns an iterator positioned on the first item | After checking the initial error, read `Value()` while `NotDone()` is true. Check `NextWithContext(ctx)` after each item. Let the iterator handle continuation links. A data source that encodes all items still retains the mapped collection. |
 | `io.Reader.Read` returns `n > 0` with `io.EOF` | Consume `buf[:n]` before handling the error. Preserve non-EOF failures too. A custom batch reader may have different rules; check its contract. |
 
+For a byte stream, accumulate into a local result and publish it only after `readChunks` succeeds. Here `consume` processes each slice synchronously without retaining the reused buffer.
+
+```go
+func readChunks(r io.Reader, consume func([]byte)) error {
+	buf := make([]byte, 32*1024)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			consume(buf[:n])
+		}
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+```
+
 For a Terraform List, distinguish a request made before `List` returns from one made later by `stream.Results`. If the wrapper defers `cancel()` in `List`, capture the deadline there, before assigning the iterator:
 
 ```go
@@ -232,11 +252,16 @@ Compare heap profiles at the same query scope and result size before changing bu
 
 ---
 
+<!-- Internal Section Anchors -->
+
+[perf-clients]: #perf-clients
+[perf-dependencies]: #perf-dependencies
+
+<!-- Cross-Document Section Anchors -->
+
 [errors-throttling]: ./error-patterns.instructions.md#errors-throttling
 [impl-clients]: ./implementation-guide.instructions.md#impl-clients
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
-[perf-clients]: #perf-clients
-[perf-dependencies]: #perf-dependencies
 [tests-sequential]: ./testing-guidelines.instructions.md#tests-sequential
 
 <!-- PERFORMANCE-OPTIMIZATION-EOF -->

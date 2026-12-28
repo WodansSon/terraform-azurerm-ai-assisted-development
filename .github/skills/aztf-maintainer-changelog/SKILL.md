@@ -59,6 +59,8 @@ When this skill is used, end the response with the following line. Never add it 
 
 Skill used: aztf-maintainer-changelog
 
+<!-- Cross-Document Section Anchors -->
+
 [changelog-layout]: ../../../CONTRIBUTING.md#changelog-layout
 [changelog-workflow]: ../../../CONTRIBUTING.md#changelog-workflow
 

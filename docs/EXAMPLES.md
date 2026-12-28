@@ -506,6 +506,8 @@ Ask follow-up questions to refine the generated code.
 
 **Happy Coding! 🚀**
 
+<!-- Internal Section Anchors -->
+
 [examples-advanced]: #examples-advanced
 [examples-docs]: #examples-docs
 [examples-resources]: #examples-resources

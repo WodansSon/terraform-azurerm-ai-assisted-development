@@ -191,6 +191,43 @@ These prompts are for a behavior-preserving conversion, not a release checklist 
 
 ## Breaking Change Patterns
 
+<a name="migration-removal"></a>
+
+### Removing a resource or data source
+
+Under `IMPL-SCHEMA-019`, suppose `legacy_item` retires in 6.0 but `item` stays available. In the service registration, gate only the retiring type. For example, a typed resource without a successor:
+
+```go
+func (Registration) Resources() []sdk.Resource {
+    resources := []sdk.Resource{item.Resource{}}
+    if !features.SixPointOh() {
+        resources = append(resources, legacy_item.Resource{})
+    }
+    return resources
+}
+```
+
+Choose the warning on the implementation that the service registers. These are alternative declarations in the retiring package, not methods to combine:
+
+| Registered type | Warning example |
+| --- | --- |
+| [Typed resource][resource-warning], no successor | `func (Resource) DeprecationMessage() string { return "The azurerm_legacy_item resource is deprecated and will be removed in v6.0." }` |
+| Typed resource with a verified replacement | `func (Resource) DeprecatedInFavourOfResource() string { return "azurerm_item" }` |
+| [Typed data source][lookup-warning] with a verified replacement | `func (DataSource) DeprecatedInFavourOfDataSource() string { return "azurerm_item" }` on the type gated in `DataSources()` |
+| Existing untyped implementation | Set `DeprecationMessage` on the `*pluginsdk.Resource` returned by its factory, as in this [data source][untyped-warning]. |
+
+The linked typed lookup wrapper ignores a resource's `DeprecationMessage()` method and rejects an empty replacement name. Neither demonstrates a working warning for a lookup with no successor.
+
+For an untyped lookup, the equivalent registration fragment keeps the other entries in `sources`:
+
+```go
+if !features.SixPointOh() {
+    sources["azurerm_legacy_item"] = legacy_item.RegisterDataSource()
+}
+```
+
+Check the exposed type and warning in current mode and its absence in 6.0. Under `TEST-PATTERN-014`, if Azure can still provision the test object, keep the current-mode scenario and skip it only in removal mode. If provisioning has ended, remove that obsolete scenario. A [field rename][migration-rename] instead exercises the replacement in both modes.
+
 <a name="migration-rename"></a>
 
 ### Field Rename Migration
@@ -272,20 +309,23 @@ Check the target provider checkout, not a version-number table. For example, `sd
 
 ### State Migration Patterns
 
-For a typed resource going from schema version 0 to 1, the map key identifies the version to **read**, not the version to write (`IMPL-SCHEMA-018`). This registration excerpt assumes `migration.ResourceV0ToV1` provides the old `Schema()` and its `UpgradeFunc()`:
+When adding version 2 to a typed resource already at version 1, keep the original step. Each key identifies the version to **read** (`IMPL-SCHEMA-018`):
 
 ```go
 func (r Resource) StateUpgraders() sdk.StateUpgradeData {
     return sdk.StateUpgradeData{
-        SchemaVersion: 1,
+        SchemaVersion: 2,
         Upgraders: map[int]pluginsdk.StateUpgrade{
             0: migration.ResourceV0ToV1{},
+            1: migration.ResourceV1ToV2{},
         },
     }
 }
 ```
 
-For example, when correcting the casing of a persisted resource ID, the old schema describes the stored string. The upgrader can parse that string case-insensitively and write the canonical ID, without changing user configuration (`IMPL-SCHEMA-006`). A regression test can create the old form with a previous provider release and check the new form after upgrade. The [upstream walkthrough][state-migrations] demonstrates `ResourceRegressionTest`; the testing rule is `TEST-PATTERN-013`.
+State at 0 traverses both steps. State at 1 runs only the second. Compare [typed registration][upgrade-typed] with an [untyped factory][upgrade-untyped] using the same helper. Its [historical schema][upgrade-schema] preserves the string elements and hash of each set; its [upgrade function][upgrade-id] normalizes the stored ID without changing user configuration (`IMPL-SCHEMA-006`). For each supported path, see the [upstream walkthrough][state-migrations] and `TEST-PATTERN-013`.
+
+**Existing direct Plugin SDK registration.** Suppose [legacy migration][upgrade-legacy] already converts version 0 flatmap state to version 1. The first direct `StateUpgrader` can then start at 1 and convert to 2. Check both starting states before reporting a gap. This does not permit omitting key 0 from the AzureRM helper above.
 
 <a name="migration-communication"></a>
 
@@ -362,11 +402,24 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 
 ---
 
+<!-- Contract Rule References -->
+
 [IMPL-SCHEMA-006B]: ./implementation-compliance-contract.instructions.md#impl-schema-006b
 [IMPL-SCHEMA-013]: ./implementation-compliance-contract.instructions.md#impl-schema-013
 [IMPL-WF-001C]: ./implementation-compliance-contract.instructions.md#impl-wf-001c
 [IMPL-WF-001D]: ./implementation-compliance-contract.instructions.md#impl-wf-001d
 [IMPL-WF-001E]: ./implementation-compliance-contract.instructions.md#impl-wf-001e
+
+<!-- Internal Section Anchors -->
+
+[migration-package-move]: #migration-package-move
+[migration-plan]: #migration-plan
+[migration-registration]: #migration-registration
+[migration-rename]: #migration-rename
+[migration-state]: #migration-state
+[migration-target]: #migration-target
+
+<!-- Cross-Document Section Anchors -->
 
 [impl-existing-service]: ./implementation-guide.instructions.md#impl-existing-service
 [impl-helpers]: ./implementation-guide.instructions.md#impl-helpers
@@ -377,18 +430,22 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 [impl-typed-crud]: ./implementation-guide.instructions.md#impl-typed-crud
 [impl-typed-resource]: ./implementation-guide.instructions.md#impl-typed-resource
 [impl-untyped-resource]: ./implementation-guide.instructions.md#impl-untyped-resource
-[migration-package-move]: #migration-package-move
-[migration-plan]: #migration-plan
-[migration-registration]: #migration-registration
-[migration-rename]: #migration-rename
-[migration-state]: #migration-state
-[migration-target]: #migration-target
 [schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
 [schema-names]: ./schema-patterns.instructions.md#schema-names
 
+<!-- External Sources and Examples -->
+
 [breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
 [flat-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go
+[lookup-warning]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_data_source.go#L62-L75
 [migrated-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/tree/e1ae45f2b80f61531a6fa2cbfecd91c40667b2be/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule
+[resource-warning]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L152-L171
 [state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
+[untyped-warning]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/springcloud/resources/spring_cloud_app/data_source.go#L15-L24
+[upgrade-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/applicationinsights/resources/application_insights_api_key/migration/api_key_v1_to_v2.go#L22-L38
+[upgrade-legacy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/grpc_provider.go#L569-L610
+[upgrade-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/applicationinsights/resources/application_insights_api_key/migration/api_key_v0_to_v1.go#L54-L70
+[upgrade-typed]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/appconfiguration/resources/app_configuration_key/r_read.go#L127-L135
+[upgrade-untyped]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/applicationinsights/resources/application_insights_api_key/resource.go#L26-L30
 
 <!-- MIGRATION-GUIDE-EOF -->

@@ -847,17 +847,17 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - **Evidence**:
   - Upstream contributor guidance in [`schema-design-considerations.md`][schema-design-considerations] under `Eliminate ambiguity in collection-typed arguments`
   - That guidance says ambiguous collection-based shapes should be redesigned so the Terraform schema does not permit multiple conflicting values for the same conceptual slot
-  - Upstream contributor guidance in [`reference-naming.md`][reference-naming] under `Singular and Plural Block Property Naming Conventions`
-  - That guidance says configured blocks should generally use singular names, while primitive lists and computed multi-value collections should generally use plural names
+  - [`reference-naming.md`][reference-naming] recommends these [collection names][schema-collection-names] under `Singular and Plural Block Property Naming Conventions`. The toolkit requires this convention for new public keys so the name reflects how users configure or read the value. Apply `IMPL-SCHEMA-014` to shipped keys.
 
 <a name="impl-schema-017"></a>
 
-### IMPL-SCHEMA-017: Write-only attributes must use symmetric schema relationships and a positive version trigger
+### IMPL-SCHEMA-017: Enforce write-only source choices and pair each input with a positive version trigger
 - Rule: Mark ordinary password arguments and other fields that carry secrets, including computed results, `Sensitive: true`. Determine sensitivity from the value, not the field name alone. This [redacts normal Terraform output][schema-sensitive]; it does not encrypt or omit values in saved plans or state, or filter provider diagnostics.
 - Rule: Distinguish redaction from non-persistence. On Terraform 1.11 or later, `WriteOnly` excludes the argument value from planned and stored resource state. Check separately for copies in other fields. Do not require `WriteOnly` solely because a field is sensitive, or require `Sensitive` on a write-only argument solely because the original field has it.
-- Rule: When adding a write-only alternative to a sensitive argument, verify that the original is a user-supplied scalar, not `ForceNew`, `Computed`, a block, a map or inside a set. Do not add write-only arguments to data sources or provider schemas. Follow the upstream recommendation to omit `PreferWriteOnlyAttribute`; it warns even on supported ordinary inputs.
-- Rule: Determine [which value sources are allowed][schema-write-only] from the prior schema and target operation in each mode (`IMPL-SCHEMA-001`). Count configurable sources only, not a computed output or the version. For two alternatives make each `Optional`. If one is always required, put the same `ExactlyOneOf` group containing both paths on each. It enforces both bounds without separate conflicts. If both may be omitted, use reciprocal `ConflictsWith` instead. For a conditional minimum, keep those conflicts and require one only in the applicable modes. Do not infer the minimum from two `Optional` flags.
-- Rule: Pair `<name>_wo` with an ordinary integer `<name>_wo_version`. When the write-only input is optional, make the trigger optional and set reciprocal `RequiredWith` between those two fields. Never make them conflict. For a required write-only input with no alternative, require both directly. Use `validation.IntAtLeast(1)` for a new trigger; SDK v2 can represent omission as zero. Apply `IMPL-SCHEMA-019` before tightening shipped validation.
+- Rule: When adding a write-only alternative to a sensitive argument, verify that the original is a user-supplied scalar, not `ForceNew`, `Computed`, a block or a map. Do not give a write-only argument a default or place it inside a set or a `Computed` block, including `Optional` plus `Computed`. Do not add write-only arguments to data sources or provider schemas. Follow the upstream recommendation to omit `PreferWriteOnlyAttribute`; it warns even on supported ordinary inputs.
+- Rule: Determine [which value sources are allowed][schema-write-only] from the prior schema and target operation in each mode (`IMPL-SCHEMA-001`). Count configurable sources only, not a computed output or the version. For two alternatives make each `Optional`, prohibit configuring both and require one only in modes that need it. Do not infer the minimum from two `Optional` flags.
+- Rule: Pair `<name>_wo` with an ordinary integer `<name>_wo_version`. If the write-only input is optional, make the trigger optional and require both or neither. Never make them conflict. For a required write-only input with no alternative, require both directly. Use `validation.IntAtLeast(1)` for a new trigger; SDK v2 can represent omission as zero. Apply `IMPL-SCHEMA-019` before tightening shipped validation.
+- Rule: At the top level and through [singleton lists][schema-capabilities], use reciprocal `RequiredWith` for an optional pair. For an always-required choice, put the same `ExactlyOneOf` group containing both source paths on each alternative without separate conflicts. Otherwise use reciprocal `ConflictsWith` and enforce any conditional minimum separately. If a path crosses a repeated `TypeList`, replace those relationships with equivalent presence checks in `CustomizeDiff` for each element (`IMPL-SCHEMA-010`, `IMPL-SCHEMA-013`). Never use one element to satisfy another's requirements.
 - Rule: On Create and when the write-only input is selected for Update, retrieve it with `pluginsdk.GetWriteOnly(...)`. Return lookup errors immediately and check for null before conversion. On Read preserve the configured trigger, not the write-only value, including through the ordinary field.
 - Rule: For [write-only updates][schema-write-only], use the effective change to the paired version, not the presence of a value, a change to the containing block or a comparison of the secret. A change between valid positive versions triggers rotation in either direction. Send the selected source on each switch. Removing the trigger when switching back must not overwrite the ordinary value with an empty write-only value.
 - Rule: Check whether a containing block is present before reading a nested write-only path. If the block was removed, apply the supported removal behavior under `IMPL-PATCH-002` without reading its former child. A missing path is not a null scalar. Do not suppress getter errors to implement removal.
@@ -869,15 +869,18 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - The [SDK clears write-only plan values][write-only-plan], but the [provider getter][write-only-get] reads raw configuration. The [SDK change check][update-changes] compares old and new values, not their numerical order. Compare [source selection][write-only-switch] and a [validation read][write-only-validation]. Checking the effect of resubmission is a toolkit safeguard.
   - The [raw path lookup][write-only-path] reports an absent path as an error. A [nested expander][write-only-nested] checks for an empty block before looking up its child. That guard does not establish when a service needs the value.
   - The choice of minimum follows the target, not a universal requirement for conflicts. Compare [required alternatives][required-alternatives], [optional alternatives][optional-alternatives] with a [mode-specific requirement][mode-specific-input], and a [required write-only input][required-write-only]. These are provider examples, not additional published requirements.
+  - The SDK rejects [write-only defaults][write-only-defaults] and [set or computed parents][write-only-parents]. Its [path check][sdk-path-check] rejects relationships through repeated lists, not the scalar itself. Per-element validation is a toolkit safeguard; no equivalent repeated pair was found in the audited provider.
 
 <a name="impl-schema-018"></a>
 
 ### IMPL-SCHEMA-018: Register state upgrades against the schema that wrote the old state
 - Rule: When a change needs a state upgrade, preserve the source version's serialization shape in a point-in-time schema, including collection element types and custom set hashes. Do not derive it from a changing live schema or from the current major-version feature flag.
 - Rule: For a typed resource, implement `sdk.ResourceWithStateMigration`. In `sdk.StateUpgradeData`, set `SchemaVersion` to the destination and key each `Upgraders` entry by its source version. The upgrade function transforms persisted attributes; it does not set the schema version in the raw attribute map.
+- Rule: When registering a [migration chain][migration-state] through AzureRM's `pluginsdk.StateUpgrades`, including through the typed wrapper, retain every step from source `0` through `SchemaVersion - 1`. Map insertion order does not matter. For direct Plugin SDK registration, follow the checkout's actual migration path, including any earlier `MigrateState` steps, rather than imposing the helper's starting key.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`guide-state-migrations.md`][guide-state-migrations] describes the historical `Schema()`, `UpgradeFunc()`, and typed `StateUpgraders()` registration in the walkthrough.
+  - The [typed wrapper][state-upgrade-wrapper] calls the [AzureRM helper][state-upgrade-helper], which sorts keys and panics on a missing initial or intermediate step. The [Plugin SDK][state-upgrade-validator] rejects a nonempty chain that does not end immediately before the destination. The zero start is a constraint of this helper, not a general Plugin SDK requirement.
 
 <a name="impl-schema-019"></a>
 
@@ -885,7 +888,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 - Rule: For a schema change intended for the next major release, define the target schema first and restore the currently supported definition under the provider revision's major-release feature flag. Preserve the current CRUD behavior on that branch. Do not silently drop a supported field or change a default in advance of the transition.
 - Rule: For a [renamed optional argument with both names available][api-boolean-rename], make both names `Optional` and `Computed` with reciprocal `ConflictsWith` in current-major mode. Deprecate only the old name. In next-major mode keep only the replacement with its target definition. Use one compatibility block, not inline functions that switch individual schema settings.
 - Rule: In typed and untyped implementations, honor either configured name on Create and on supported updates. Distinguish an explicit zero value from omission and from a value carried over in state. Map the same remote setting back to the supported names on Read and import. Gate legacy access, not replacement support. Assess stored-state changes separately under `IMPL-SCHEMA-018`.
-- Rule: When removing a resource or data source, deprecate it and gate its registration rather than removing it in a minor release.
+- Rule: For [resource or data source removal][migration-removal], deprecate the type in the current major and gate its registration for the removal release. Verify that the registered implementation actually exposes the warning. If the checkout has no verified mechanism for that surface and replacement status, identify the limitation under `IMPL-EVID-002`; do not invent a successor.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`guide-breaking-changes.md`][guide-breaking-changes] distinguishes schema transitions, changes to defaults, and resource removal. Under `Breaking Schema Changes and Deprecations`, the schema comments require both computed flags and both conflicts. The Create example starts with the replacement and checks whether the legacy input was configured.
@@ -914,7 +917,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-patch-002"></a>
 
 ### IMPL-PATCH-002: Separate Create from selective Update and default to PUT
-- Rule: For ordinary typed and untyped managed resources, implement separate Create and Update methods. Do not route both through one combined lifecycle callback or replay Create on Update. Reuse equivalent mappings under `IMPL-WF-001C` and the same SDK operation where appropriate. For an existing virtual resource, credit delegation only when both paths perform the same verified operation, with no separate object to reconcile or Create-only behavior to replay.
+- Rule: Determine [Update support][impl-update-support] under `IMPL-SCHEMA-020` first. When Update applies, implement it separately from Create for ordinary typed and untyped managed resources. Do not combine the callbacks or replay Create on Update. Reuse equivalent mappings under `IMPL-WF-001C` and the same SDK operation where appropriate. For an existing virtual resource, credit delegation only when both paths perform the same verified operation, with no separate object to reconcile or Create-only behavior to replay.
 - Rule: Apply each independently mutable property only when Terraform plans a change to it. Use `HasChange` or equivalent effective change evidence, not raw configuration or the presence of a decoded value. A [grouped check][impl-update-changes] establishes that **any** member changed, not all. A separate check is unnecessary when the operation can only run for that property's change.
 - Rule: Before returning success, apply every supported change in the same in-place plan. For [combined changes][impl-update-sequence], continue to any remaining work unless the selected path already handles it. `ConflictsWith` restricts configuration, not the changes in a switch: removing one input and setting the other can change both.
 - Rule: When several requests are needed, preserve the required order under `IMPL-WF-009` and propagate failures. Do not let a later write undo an earlier one. Carry the earlier result forward when sufficient; obtain current values when the next request needs information the earlier payload cannot supply.
@@ -1020,8 +1023,12 @@ If evidence is missing for a behavior-changing claim, do not guess.
   - [Best practices][best-practices] directs contributors to add missing headers and retain the year on existing headers.
   - [The provider license configuration][license-config] distinguishes the template used for missing headers from the pattern accepted by the provider's copyright check.
 
+<!-- Contract Rule References -->
+
 [TEST-PATTERN-011]: ./testing-compliance-contract.instructions.md#test-pattern-011
 [TEST-WF-008]: ./testing-compliance-contract.instructions.md#test-wf-008
+
+<!-- Cross-Document Section Anchors -->
 
 [api-boolean-rename]: ./api-evolution-patterns.instructions.md#api-boolean-rename
 [azure-flatten-example]: ./azure-patterns.instructions.md#azure-flatten-example
@@ -1089,6 +1096,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [impl-update-values]: ./implementation-guide.instructions.md#impl-update-values
 [migration-package-move]: ./migration-guide.instructions.md#migration-package-move
 [migration-registration]: ./migration-guide.instructions.md#migration-registration
+[migration-removal]: ./migration-guide.instructions.md#migration-removal
+[migration-state]: ./migration-guide.instructions.md#migration-state
 [migration-target]: ./migration-guide.instructions.md#migration-target
 [perf-caching]: ./performance-optimization.instructions.md#perf-caching
 [perf-dependencies]: ./performance-optimization.instructions.md#perf-dependencies
@@ -1098,6 +1107,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [schema-boundary]: ./schema-patterns.instructions.md#schema-boundary
 [schema-capabilities]: ./schema-patterns.instructions.md#schema-capabilities
 [schema-cardinality]: ./schema-patterns.instructions.md#schema-cardinality
+[schema-collection-names]: ./schema-patterns.instructions.md#schema-collection-names
 [schema-collections]: ./schema-patterns.instructions.md#schema-collections
 [schema-consistency]: ./schema-patterns.instructions.md#schema-consistency
 [schema-enums]: ./schema-patterns.instructions.md#schema-enums
@@ -1119,6 +1129,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [tests-identity]: ./testing-guidelines.instructions.md#tests-identity
 [tests-lookup]: ./testing-guidelines.instructions.md#tests-lookup
 [troubleshoot-provider]: ./troubleshooting-decision-trees.instructions.md#troubleshoot-provider
+
+<!-- External Sources and Examples -->
 
 [action-configure]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-framework/internal/fwserver/server_invokeaction.go#L49-L83
 [action-docs]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/website/docs/actions/virtual_machine_power.html.markdown
@@ -1439,6 +1451,9 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [single-tls-version]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account/r_schema.go#L274
 [split-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/list.go
 [state-id-upgrade]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group_template_deployment/migration/resource_group_template_deployment_v0_to_v1.go
+[state-upgrade-helper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tf/pluginsdk/state_upgrades.go#L32-L59
+[state-upgrade-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource.go#L1279-L1301
+[state-upgrade-wrapper]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L172-L177
 [teamcity-configuration-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/0c50f4d4a0b4231c782750824dd031a4905a6361/.teamcity/tests/services.kt#L14-L20
 [teamcity-project]: https://github.com/hashicorp/terraform-provider-azurerm/blob/0c50f4d4a0b4231c782750824dd031a4905a6361/.teamcity/components/project.kt#L58-L91
 [terraform-graph]: https://developer.hashicorp.com/terraform/internals/graph
@@ -1511,8 +1526,10 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [virtual-identity]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/storage/resources/storage_account_static_website/resource.go#L34
 [wildcard-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/network_security_rule/resource_test.go#L261
 [windows-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/compute/resources/windows_virtual_machine/r_schema.go
+[write-only-defaults]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1018-L1028
 [write-only-get]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tf/pluginsdk/write_only.go#L15-L25
 [write-only-nested]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/iothub/resources/iothub_device_update_instance/r_create.go#L89-L108
+[write-only-parents]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/schema.go#L1099-L1107
 [write-only-path]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/resource_data.go#L751-L804
 [write-only-plan]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/vendor/github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema/grpc_provider.go#L1222-L1225
 [write-only-switch]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/horizondb/resources/horizondb_cluster/r_update.go#L117-L138

@@ -15,6 +15,8 @@ Read `.github/instructions/migration-presentation-input.schema.json` to EOF. Reu
 - Render the changed properties, file groups and analysis in the [MIG-PRESENT-002] template. Group exceptions under [MIG-PRESENT-003] and expand the separate capability bullets under [MIG-PRESENT-004].
 - Expand the supplied cards and any paired code blocks under [MIG-PRESENT-005]. Finish with the recommendations and [MIG-PRESENT-006] assessment. Check the complete body against the frozen results before returning it once without a footer.
 
+<!-- Contract Rule References -->
+
 [MIG-PRESENT-001]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-001
 [MIG-PRESENT-002]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-002
 [MIG-PRESENT-003]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-003

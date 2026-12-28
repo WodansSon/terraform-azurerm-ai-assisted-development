@@ -615,6 +615,8 @@ This repository intentionally separates docs *rules* from docs *workflows*:
 - [Troubleshooting](../TROUBLESHOOTING.md)
 - [Contributing](../../CONTRIBUTING.md)
 
+<!-- Cross-Document Section Anchors -->
+
 [changelog-layout]: ../../CONTRIBUTING.md#changelog-layout
 [changelog-validation]: ../../.github/skills/aztf-maintainer-changelog/SKILL.md#changelog-validation
 [changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow

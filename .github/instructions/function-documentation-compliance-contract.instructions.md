@@ -106,6 +106,8 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 - **Evidence**:
   - Compare the [legacy page][function-handwritten], the [scalar result with an import example][function-scalar-page], and the [object result with a return section][function-object-page].
 
+<!-- External Sources and Examples -->
+
 [function-docs-transition]: https://github.com/hashicorp/terraform-provider-azurerm/commit/832bf7518263a420313c77512ad59d424c297140
 [function-example-policy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/832bf7518263a420313c77512ad59d424c297140/.licenserc.yaml#L32
 [function-handwritten]: https://github.com/hashicorp/terraform-provider-azurerm/blob/573ba15352ef718503e63aadca2e59f5697f617c/website/docs/functions/normalise_resource_id.html.markdown

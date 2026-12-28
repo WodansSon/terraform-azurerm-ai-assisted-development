@@ -934,5 +934,10 @@ This is a community-maintained project licensed under the Mozilla Public License
 
 **Need help?** Run `.\install-copilot-setup.ps1 -Help` for interactive assistance.
 
+<!-- Internal Section Anchors -->
+
 [installer-execution-policy]: #installer-execution-policy
+
+<!-- Cross-Document Section Anchors -->
+
 [troubleshoot-payload]: ../docs/TROUBLESHOOTING.md#troubleshoot-payload

@@ -958,17 +958,22 @@ For example, if only one managed resource supports `Premium`, only its page shou
 
 ---
 
-[docs-dependencies]: ./documentation-shared-guidelines.instructions.md#docs-dependencies
+<!-- Internal Section Anchors -->
+
 [docs-examples]: #docs-examples
 [docs-field-order]: #docs-field-order
-[docs-format]: ./documentation-shared-guidelines.instructions.md#docs-format
 [docs-lookup-template]: #docs-lookup-template
 [docs-migrations]: #docs-migrations
 [docs-none]: #docs-none
-[docs-notes]: ./documentation-shared-guidelines.instructions.md#docs-notes
 [docs-resource-template]: #docs-resource-template
 [docs-timeouts]: #docs-timeouts
 [docs-variants]: #docs-variants
+
+<!-- Cross-Document Section Anchors -->
+
+[docs-dependencies]: ./documentation-shared-guidelines.instructions.md#docs-dependencies
+[docs-format]: ./documentation-shared-guidelines.instructions.md#docs-format
+[docs-notes]: ./documentation-shared-guidelines.instructions.md#docs-notes
 [schema-feature-flags]: ./schema-patterns.instructions.md#schema-feature-flags
 
 <!-- DOCUMENTATION-GUIDELINES-EOF -->

@@ -305,4 +305,6 @@ git tag -a v1.0.1 -m "Release v1.0.1 - Critical fixes"
 git push origin v1.0.1
 ```
 
+<!-- Cross-Document Section Anchors -->
+
 [changelog-layout]: ../../CONTRIBUTING.md#changelog-layout

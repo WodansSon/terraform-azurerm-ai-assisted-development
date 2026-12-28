@@ -159,6 +159,8 @@ When asked to perform a polling migration, provide:
 - the integration point that replaces the old polling block
 - how you validated that the migration preserved behavior
 
+<!-- Cross-Document Section Anchors -->
+
 [errors-retries]: ../../instructions/error-patterns.instructions.md#errors-retries
 [errors-timeouts]: ../../instructions/error-patterns.instructions.md#errors-timeouts
 

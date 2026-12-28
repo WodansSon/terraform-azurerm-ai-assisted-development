@@ -1413,14 +1413,8 @@ Other specialized references:
 - **API Evolution**: [api-evolution-patterns.instructions.md](./api-evolution-patterns.instructions.md) - Testing API changes, version compatibility
 ---
 
-[azure-diff]: ./azure-patterns.instructions.md#azure-diff
-[impl-data-source-selection]: ./implementation-guide.instructions.md#impl-data-source-selection
-[impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
-[impl-variants]: ./implementation-guide.instructions.md#impl-variants
-[schema-helpers]: ./schema-patterns.instructions.md#schema-helpers
-[schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
-[schema-removal]: ./schema-patterns.instructions.md#schema-removal
-[schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
+<!-- Internal Section Anchors -->
+
 [tests-basic]: #tests-basic
 [tests-cleanup]: #tests-cleanup
 [tests-complete]: #tests-complete
@@ -1438,6 +1432,19 @@ Other specialized references:
 [tests-unit]: #tests-unit
 [tests-update]: #tests-update
 [tests-write-only]: #tests-write-only
+
+<!-- Cross-Document Section Anchors -->
+
+[azure-diff]: ./azure-patterns.instructions.md#azure-diff
+[impl-data-source-selection]: ./implementation-guide.instructions.md#impl-data-source-selection
+[impl-diff-imports]: ./implementation-guide.instructions.md#impl-diff-imports
+[impl-variants]: ./implementation-guide.instructions.md#impl-variants
+[schema-helpers]: ./schema-patterns.instructions.md#schema-helpers
+[schema-optional-computed]: ./schema-patterns.instructions.md#schema-optional-computed
+[schema-removal]: ./schema-patterns.instructions.md#schema-removal
+[schema-write-only]: ./schema-patterns.instructions.md#schema-write-only
+
+<!-- External Sources and Examples -->
 
 [secret-recovery-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L253
 

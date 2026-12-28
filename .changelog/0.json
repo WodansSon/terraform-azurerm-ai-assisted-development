@@ -27,7 +27,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Preserve registrations and List bindings across SDK and package migrations. Migration guidance distinguishes stale references from code that lost its last consumer during the move. Reviews flag dropped types and require removing the untyped service entry after the last untyped resource or data source is converted. Distinguish field renames from state upgrades, select stable API versions and check renamed arguments as soon as they are available, including explicit false values."
+    "body": "Preserve registrations and List bindings across SDK and package migrations. Distinguish stale references from code that lost its last consumer. Catch dropped types, obsolete untyped service entries and gaps in AzureRM state upgrade chains. Select stable API versions, check renamed inputs including explicit false, and verify deprecation, registration and test coverage when retiring a type."
   },
   {
     "section": "Enhancements",
@@ -52,7 +52,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Catch ineffective import checks and keep required reads when overwrite is enabled. Separate Create and Update logic to preserve newer values protected by `ignore_changes`. Apply all changes in the same plan and flag branches that skip work or later writes that undo earlier changes. Diagnose recurring PATCH removals by comparing the serialized request with refreshed state."
+    "body": "Catch ineffective import checks and keep required reads when overwrite is enabled. Separate Create from supported in-place updates to preserve newer values protected by `ignore_changes`. Apply all changes in the same plan, including properties that need a separate PATCH. Flag skipped or undone writes and compare serialized resets with refreshed state."
   },
   {
     "section": "Bug Fixes",
@@ -117,7 +117,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Register the first typed resource or data source without dropping untyped entries or duplicating generated registrations. Catch unreachable Actions, functions and ephemeral resources. Check ephemeral type names and client configuration before `Open`, and verify List results, identity and state."
+    "body": "Register the first typed resource or data source without dropping untyped entries or duplicating generated registrations. Catch unreachable Actions, functions and ephemeral resources. Examples show how to share an exported untyped factory with List and when an ephemeral resource needs renewal or cleanup. Check ephemeral type names and client configuration before `Open`, and verify List results, identity and state."
   },
   {
     "section": "Bug Fixes",
@@ -177,7 +177,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Distinguish internal provider errors from rejected inputs, failed requests and failed waits. Use `errors.New` for static diagnostics and verify the affected limit and scope before recommending a quota increase."
+    "body": "Distinguish internal provider errors from rejected inputs, failed requests and failed waits. Preserve error identity when callers need it, use `errors.New` for static diagnostics and verify the affected limit and scope before recommending a quota increase."
   },
   {
     "section": "Features",
@@ -212,7 +212,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Reject empty nested blocks without rejecting explicit false values. Check tier and parent changes so unsupported requests are reported rather than silently disabled."
+    "body": "Reject empty nested blocks without rejecting explicit false values. Examples show how to catch unsupported tier changes, require an input only in the mode that needs it and distinguish a failed configuration lookup from omission."
   },
   {
     "section": "Bug Fixes",
@@ -242,7 +242,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Code generation and review check that paginated reads keep the final results, report later failures, and use a valid deadline for deferred List requests."
+    "body": "Code generation and review check that paginated reads keep the final results, report later failures, and use a valid deadline for deferred List requests. A reader example handles final bytes even when the same read returns an error."
   },
   {
     "section": "Bug Fixes",
@@ -257,7 +257,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Preserve required and optional write-only input choices. Generation and review check source switches and nested block removal, and distinguish intentional rotation from validation reads and required resubmission."
+    "body": "Preserve required and optional write-only input choices. Check each repeated block for a valid source and matching version, handle source switches and block removal, and distinguish rotation from validation reads and required resubmission. Read retains the version without copying the write-only secret into state."
   },
   {
     "section": "Enhancements",
@@ -322,7 +322,7 @@
   {
     "section": "Enhancements",
     "tag": "Contracts",
-    "body": "Keep rule and section links working when headings change. Flag missing or duplicate anchors and incorrect targets. Check rule, section and external link tables for alphabetical order, placement, duplicates and unused definitions."
+    "body": "Keep links working when headings change. Validate hidden labels, order and destinations for contract rules, internal anchors, cross-document anchors and external sources across guidance and documentation. Flag duplicate or unused definitions."
   },
   {
     "section": "Enhancements",
@@ -382,7 +382,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Prefer lists for new fields unless set membership is necessary. When a set would also work, reviews explain the benefit of keeping the submitted list without requesting a switch. Generation and review check minimum and maximum item counts independently, distinguishing omitted inputs, empty lists and computed outputs."
+    "body": "Prefer lists for new fields unless set membership is necessary. When a set would also work, reviews explain the benefit of keeping the submitted list without requesting a switch. Check minimum and maximum counts independently, distinguishing omitted inputs, empty lists and computed outputs. Examples map fixed settings by name rather than API list position and contrast repeated `rule` blocks with a lookup's computed `rules`."
   },
   {
     "section": "Bug Fixes",
@@ -452,7 +452,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Expose the only setting of a new singleton block directly on its parent unless the service team confirms more fields are coming. Reviews check for the required schema comment and protect independent switches and shipped configuration paths."
+    "body": "Expose the only setting of a new singleton block directly on its parent unless the service team confirms more fields are coming. Examples show when to group related settings and when to keep an independent switch outside the block despite sharing a Portal tab. Reviews check for the required schema comment and protect shipped configuration paths."
   },
   {
     "section": "Enhancements",
