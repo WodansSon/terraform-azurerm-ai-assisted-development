@@ -140,7 +140,7 @@ For every declared consumer in a contract:
 - Declare `Requires EOF Load: yes` for each consuming skill, including scoped review consumers. Only lightweight routing instructions may declare `no`.
 - Bind each required read to its own marker on the same line, for example ``Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
 - Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
-- For documentation, check the shared pair plus only the relevant resource or function pair. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone.
+- For documentation, check the shared contract and all applicable resource and function contracts. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone. Check that direct evidence suffices without a companion, a clarification loads only the needed example, and missing checkout evidence stays explicit. Exercise missing, truncated and wrong-marker selected files, including mid-task.
 
 ### 2A. Implementation and review select the same rules
 
@@ -165,11 +165,12 @@ For review changes, verify that the coordinator can schedule checks before the r
 
 ### 3. Companion guidance points back to the contract
 
-Declare every non-routing, non-contract instruction guide in its owning contract. Both the contract and its full-load consumers must say `Read each selected companion to EOF and verify its final marker` (or `verified` in a checklist). Only select guides required for the task, including any workflow minimum. Each companion file should:
+Declare each instruction guide and on-demand companion in its owning contract. Both the contract and its full-load consumers must say `Read each selected companion to EOF and verify its final marker` (or `verified` in a checklist). Only select guides required for the task, including any workflow minimum. Each companion file should:
 
 - Explicitly state that it is companion guidance
 - Link to the owning contract in the introduction without repeating the path after the link. The validator uses the same reference check as consumer discovery and also accepts existing repository-relative paths.
 - Defer compliance authority to the contract instead of acting as a second authority source
+- For documentation, use plain Markdown under `.github/companions/documentation/` without `applyTo`. Link from the applicable rules to stable worked examples. Use `DOCUMENTATION-<UPPERCASE-BASENAME>-EOF` without `.md`, including in `shared/`. Verify the complete shipped inventory even though no example is automatically required.
 - When retiring a path, remove ordinary authoring examples and check for stale references. Keep transitional flat-layout examples in the migration companion only.
 
 <a name="checklist-companion-coverage"></a>
@@ -185,7 +186,7 @@ Apply the [mandatory completion gate][mandatory-completion-gate] by behavior, no
 
 ### 3A. Runtime guidance examples stay generic
 
-For runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, and `.github/skills/`:
+For runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, `.github/companions/`, and `.github/skills/`:
 
 - Prefer generic placeholders such as `{{RESOURCE_NAME}}`, `{{FIELD_NAME}}`, and `{{SERVICE_NAME}}` for broad rules and worked patterns
 - Avoid concrete resource-specific examples when the rule is meant to generalize across the provider
@@ -221,6 +222,7 @@ Typical runtime payload files:
 
 - `.github/copilot-instructions.md`
 - Manifest-listed instructions and schemas under `.github/instructions/`
+- Manifest-listed on-demand examples under `.github/companions/`
 - Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`
 
@@ -390,6 +392,7 @@ When the runtime payload changes, confirm bootstrap/install copies the expected 
 At a minimum, verify that:
 
 - New runtime contracts are copied
+- On-demand companions are copied with their directory structure, links resolve in the target, and upgrades remove the retired instruction guides
 - New or updated routing instructions are copied
 - Updated skills are copied
 - Maintenance-only scripts are not copied into target repositories

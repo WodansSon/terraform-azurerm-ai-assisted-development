@@ -21,9 +21,9 @@ Before editing, follow the [documentation router](../../instructions/ai-skill-ro
 Checklist:
 - [ ] I have read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
 - [ ] I have selected guidance for the target and supporting examples under the shared contract. For mixed work, complete both family checks. Repeat selection when new evidence changes the scope.
-- [ ] If resource or upgrade guidance applies, I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF`. Select `.github/instructions/documentation-guidelines.instructions.md` (`DOCUMENTATION-GUIDELINES-EOF`).
-- [ ] If function guidance applies, I have read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`. Select `.github/instructions/function-documentation-guidelines.instructions.md` (`FUNCTION-DOCUMENTATION-GUIDELINES-EOF`).
-- [ ] I have read each selected companion to EOF and verified its final marker, always including `.github/instructions/documentation-shared-guidelines.instructions.md` (`DOCUMENTATION-SHARED-GUIDELINES-EOF`).
+- [ ] If resource or upgrade guidance applies, I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF`.
+- [ ] If function guidance applies, I have read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
+- [ ] I have read each selected companion to EOF and verified its final marker. Select examples only for clarification under the shared contract. Apply this check whenever a guide is needed, including later in the task.
 - [ ] I have located applicable example naming and validation rules for schema-backed objects (`DOCS-EX-007`, `DOCS-EX-015`, `DOCS-EX-016`) and shared Markdown fence rules for pages (`DOCS-FMT-003`, `DOCS-EX-001`, `DOCS-EX-002`).
 
 Hard-stop rule:
@@ -66,18 +66,20 @@ Use the selected companions for examples and templates, not as workflow authorit
 
 Before editing a docs page:
 
-- review the note-formatting guidance in the shared guide
-- categorize any note content as informational, warning, or caution before adding or changing note blocks
+- classify notes under `DOCS-NOTE-001` and `DOCS-NOTE-005` and check placement under `DOCS-NOTE-009`
 - use this skill for preflight and the selected contracts for compliance
 
 After editing a docs page:
 
 - compare the finished bullets, notes, and HCL against the same public behavior established before editing, including exact keys and any removal or persistence claims
 - re-check prose and enum lists for Oxford commas under `DOCS-WORD-005`
-- for schema-backed reference pages, compare the final argument sequence with the verified ID mapping under `DOCS-ARG-002` and `DOCS-ARG-010` ([worked examples][docs-field-order]). Check top-level attributes and each block independently.
+- for resource and data source pages, compare the final argument sequence with the verified ID mapping under `DOCS-ARG-002` and `DOCS-ARG-010`. Check List filters under `DOCS-ARG-012`.
+- check top-level attributes under `DOCS-ATTR-001` and each block independently under `DOCS-SHAPE-006` and `DOCS-ATTR-005` where applicable
 - re-check note markers and placement
 - re-check the finished example against its page type, including the resource dependency chain or the data source output expression. Verify fences, secrets, values, and key casing against the applicable evidence.
-- re-check import ID shape from implementation evidence when the page has an import section
+- re-check the managed resource import section and accepted input against the implementation
+
+If an edit fails to apply, reopen the affected section, retry and verify the result. Do not report an unverified edit as complete. Prefer an in-place edit or precise patch. Return a full page only when requested and reasonably sized; for large pages, patch and summarize the changed sections.
 
 Deterministic audit boundary:
 
@@ -98,42 +100,16 @@ Auditor independence:
 - Do not require the `/aztf-code-review-docs` structured output format when operating under this skill.
 - This skill may still produce brief audit notes, but contract compliance must be enforced.
 
-## Quick checklist (high-signal; contract-driven)
-Use this to avoid missing common compliance breakpoints. Apply each rule from its owning contract only to the relevant content.
-
-- Apply shared frontmatter checks to every reference page. For managed resources and data sources, also check `DOCS-FM-*` and `DOCS-STRUCT-*`.
-- List-resource doc type rules: list-resource title/summary/sections/intro lines via `DOCS-FM-*`, `DOCS-STRUCT-*`, and `DOCS-FMT-*`
-- Ephemeral-resource doc type rules: ephemeral title/summary/support-note/sections via `DOCS-FM-*`, `DOCS-STRUCT-*`, and `DOCS-FMT-*`
-- Arguments parity + ordering + shape: `DOCS-ARG-*`, `DOCS-SHAPE-*` (including bullet split via `DOCS-ARG-011`)
-- Bullet split trigger (mandatory; prevents false positives and misses): evaluate concision by content, not sentence count. Keep the field definition and applicable standard `Possible values`, range/constraint, `Defaults to`, and ForceNew sentences in the bullet. In resource docs, split only identified supplemental caveats, setup instructions, rationale, examples, external guidance, conditional requirements, or extended explanation into an inline note per `DOCS-ARG-011` + `DOCS-NOTE-003`; in data source docs, keep the bullet short and field-definitional instead of adding a field-level note.
-- List-resource query arguments follow the same concise, field-definitional rule as data source query fields; do not add field-level note blocks.
-- Ephemeral-resource argument docs follow the same concise, field-definitional rule as data source query fields; do not add field-level note blocks below individual fields.
-- Nested block field ordering: `DOCS-SHAPE-006`, `DOCS-ATTR-005`
-- Wording: `DOCS-WORD-*` (including enum phrasing and Oxford comma). For managed resource replacement and sentence placement, apply `DOCS-ARG-003` and `DOCS-ARG-009`.
-- Azure object-name wording: keep canonical Azure proper-name capitalization such as `Resource Group` in field prose per `DOCS-WORD-007`
-- Notes required/marker correctness + de-dup: `DOCS-NOTE-*`
-- Examples (no deletions, resource self-containedness, data source lookup behavior, depends_on rules, ValidateFunc-safe values): `DOCS-EX-*` + `DOCS-EVID-001`
-- List-resource query examples: `DOCS-EX-023`
-- Ephemeral-resource examples: `DOCS-EX-024`
-- Example invariants: `DOCS-EX-004`, `DOCS-EX-018`, `DOCS-EX-019`
-- Resource example self-containedness closure: `DOCS-EX-003`, `DOCS-EX-011`, `DOCS-EX-020`
-- Data source lookup examples: `DOCS-EX-022`
-- Example reference semantics: `DOCS-EX-021`
-- Example object names (including lookups and scaffolding): `DOCS-EX-007`, `DOCS-EX-015`, `DOCS-EX-016`
-- Import correctness (resources only): `DOCS-IMP-*`
-- Timeouts (only if schema defines): `DOCS-TIMEOUT-*`
-- Links + language polish: `DOCS-LINK-001`, `DOCS-LANG-001`
-- vNext/legacy field handling: `DOCS-DEPR-*`
-
 ## Evidence extraction procedures (mandatory; drift prevention)
 
 These procedures exist to keep `docs-writer` aligned with `/aztf-code-review-docs` and prevent run-to-run drift.
 
 ### Match the documented behavior before drafting
 
-- For schema-backed claims, including supporting blocks, apply `DOCS-EVID-002` using [Tracing public behavior][docs-behavior]. Resolve public paths and any release transition before copying keys into prose or HCL.
+- For schema-backed claims, including supporting blocks, apply `DOCS-EVID-002`. Resolve public paths and any release transition before copying keys into prose or HCL.
+- Check the entire page for the applicable structure, style and field rules. Separate core semantics from supplemental text under `DOCS-ARG-011`, not by sentence count. Check replacement conditions and placement under `DOCS-ARG-003` and `DOCS-ARG-009`.
 - For a deprecation or breaking change, identify the affected object, release, and required documentation under `DOCS-DEPR-003`. Check both the current page and the actual guide entry even when only one file was supplied. Update both where needed and authorized. If scope excludes a required edit or evidence is missing, state the outstanding path or evidence and rule rather than claiming completion.
-- Follow [the paired example][docs-migrations]. After applying `DOCS-DEPR-001` and `DOCS-DEPR-002`, search the page for stale uses of the old path and verify the replacement in context. Check each migration against `DOCS-DEPR-004` without duplicating entries.
+- After applying `DOCS-DEPR-001` and `DOCS-DEPR-002`, search the page for stale uses of the old path and verify the replacement in context. Check each migration against `DOCS-DEPR-004` without duplicating entries.
 - Check defaults, removal, units, supported choices, and any sensitive or write-only fields under `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Follow the relevant mappings for block presence and exported values. Keep implementation details out of the page.
 
 ### CustomizeDiff / diff-time constraint extraction (follow the chain)
@@ -146,15 +122,16 @@ When auditing or updating docs notes for conditional requirements:
 
 ### Import ID for a managed resource
 
-Use the [import evidence procedure][docs-import] to identify the CLI input accepted by the registered importer (`DOCS-IMP-001`). If it cannot be proven from the checkout, identify the missing evidence instead of drafting a guessed command (`DOCS-EVID-001`).
+Trace the accepted CLI input under `DOCS-IMP-001` before writing or correcting an import command. Report missing evidence under `DOCS-EVID-001`.
 
 ### Writing and repairing examples
 
 For new and existing examples:
-- Check schema-backed blocks under `DOCS-EVID-002` and [provider-defined calls and results][docs-functions] under `DOCS-FUNC-001`. Verify the receiving argument accepts the result independently. A call does not authorize editing the function page or invoking its writer.
+- Check schema-backed blocks under `DOCS-EVID-002` and provider-defined calls and results under `DOCS-FUNC-001`. Verify the receiving argument accepts the result independently. A call does not authorize editing the function page or invoking its writer.
 - Apply `DOCS-EX-017` to dependencies and `DOCS-EX-021` to resource page references.
-- For [resource examples][docs-resource-example], resolve the basic scenario through its helpers under `DOCS-EX-003`. Adapt the setup for readers and check every reference after replacing test values and labels.
-- For [data source examples][docs-lookup-example], apply `DOCS-EX-022`. Identify the lookup inputs and a safe returned value, then trace the final `output` back to the declared instance. Preserve a valid result instead of replacing it with a preferred attribute.
+- For resource examples, resolve the basic scenario through its helpers under `DOCS-EX-003`. Adapt the setup for readers and check every reference after replacing test values and labels.
+- For data source examples, apply `DOCS-EX-022`. Identify the lookup inputs and a safe returned value, then trace the final `output` back to the declared instance. Preserve a valid result instead of replacing it with a preferred attribute.
+- Verify List query scopes under `DOCS-EX-023` and ephemeral inputs and results under `DOCS-EX-024`.
 - Do not delete an `Example*` section or remove a fenced Terraform configuration block as a remediation (see `DOCS-EX-012`).
 - If an existing example contains `depends_on = [...]`, preserve it verbatim and add any missing referenced declarations rather than weakening/removing `depends_on` entries (see `DOCS-EX-004`).
 - Preserve any example-adjacent notes that describe sequencing/validation requirements; if the example changes, update the note to remain accurate and evidence-based rather than deleting it (see `DOCS-EX-018`).
@@ -168,6 +145,7 @@ Mandatory policy:
 - **Use scaffolding only when creating a brand-new docs page from scratch**, meaning the target docs file does not already exist under `website/docs/r/**` or `website/docs/d/**`.
 - Also allow scaffolding when (and only when) the user explicitly asks for a scaffold/dry-run baseline to compare (see Testing mode).
 - List and ephemeral pages are manual.
+- Resolve scaffolded `TODO` text from the schema and provider implementation first. Use existing provider pages for tone and official Azure documentation only for service semantics. Keep only verified content, never placeholders or guesses. Report any unresolved requirement with its rule ID.
 
 Guardrails:
 - Never use scaffolding as part of an audit-only workflow. Audits should be static, evidence-based reviews.
@@ -200,13 +178,6 @@ Validation reporting (no false claims):
 
 <!-- Cross-Document Section Anchors -->
 
-[docs-behavior]: ../../instructions/documentation-guidelines.instructions.md#docs-behavior
-[docs-field-order]: ../../instructions/documentation-guidelines.instructions.md#docs-field-order
-[docs-functions]: ../../instructions/function-documentation-guidelines.instructions.md#docs-functions
-[docs-import]: ../../instructions/documentation-guidelines.instructions.md#docs-import
-[docs-lookup-example]: ../../instructions/documentation-guidelines.instructions.md#docs-lookup-example
-[docs-migrations]: ../../instructions/documentation-guidelines.instructions.md#docs-migrations
-[docs-resource-example]: ../../instructions/documentation-guidelines.instructions.md#docs-resource-example
 [docs-verification]: ../../instructions/ai-skill-routing-docs.instructions.md#docs-verification
 
 <!-- DOCS-WRITER-SKILL-EOF -->

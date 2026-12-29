@@ -206,15 +206,20 @@ validate_operation_allowed() {
     return 0
 }
 
-validate_skill_paths() {
-    local workspace_root="$1" paths="$2" path
+validate_nested_paths() {
+    local workspace_root="$1" paths="$2" path current part
+    local -a parts
     while IFS= read -r path; do
-        [[ "${path}" == .github/skills/* ]] || continue
-        if [[ -L "${workspace_root}/.github" || -L "${workspace_root}/.github/skills" ||
-              -L "${workspace_root}/${path%/*}" || -L "${workspace_root}/${path}" ]]; then
-            write_error_message "Cannot manage skills through a linked path: ${path}" >&2
-            return 1
-        fi
+        [[ "${path}" == .github/skills/* || "${path}" == .github/companions/* ]] || continue
+        current="${workspace_root}"
+        IFS=/ read -r -a parts <<< "${path}"
+        for part in "${parts[@]}"; do
+            current="${current}/${part}"
+            if [[ -L "${current}" ]]; then
+                write_error_message "Cannot manage files through a linked path: ${path}" >&2
+                return 1
+            fi
+        done
     done <<< "${paths}"
 }
 
@@ -233,7 +238,7 @@ get_retired_files() {
             pattern='^\.github/skills/[a-z0-9][a-z0-9-]*/SKILL\.md$'
         else
             directory=.github/instructions
-            pattern='^\.github/instructions/[a-z0-9][a-z0-9-]*\.instructions\.md$'
+            pattern='^\.github/(instructions/[a-z0-9][a-z0-9-]*\.instructions|companions/documentation/(shared/(evidence-review|prose-format|notes|dependencies)|resource|lookup|list|ephemeral|fields|behavior|secrets|import|timeouts|upgrades|functions))\.md$'
         fi
         if [[ -L "${workspace_root}/.github" || -L "${workspace_root}/${directory}" ]]; then
             write_error_message "Cannot retire files through a linked directory: ${directory}" >&2
@@ -245,7 +250,7 @@ get_retired_files() {
                 write_error_message "Invalid path in RETIRED_${section}: ${path}" >&2
                 return 1
             fi
-            validate_skill_paths "${workspace_root}" "${path}" || return 1
+            validate_nested_paths "${workspace_root}" "${path}" || return 1
             if [[ -f "${workspace_root}/${path}" ]]; then
                 printf '%s\n' "${path}"
             fi
@@ -358,7 +363,7 @@ install_infrastructure() {
 
     local all_files=() file payload_paths
     payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
-    validate_skill_paths "${workspace_root}" "${payload_paths}" || return 1
+    validate_nested_paths "${workspace_root}" "${payload_paths}" || return 1
     if [[ -z "${payload_paths}" ]]; then
         write_error_message "No files found in manifest to install"
         return 1
@@ -478,7 +483,7 @@ clean_infrastructure() {
     local manifest_file="${INSTALLER_DIR:-${HOME}/.terraform-azurerm-ai-installer}/file-manifest.config"
     local cleanup_files=() file payload_paths retired
     payload_paths=$(get_installer_managed_payload_paths "${manifest_file}") || return 1
-    validate_skill_paths "${workspace_root}" "${payload_paths}" || return 1
+    validate_nested_paths "${workspace_root}" "${payload_paths}" || return 1
     retired=$(get_retired_files "${workspace_root}" "${manifest_file}") || return 1
     while IFS= read -r file; do
         [[ -n "${file}" ]] || continue
@@ -508,6 +513,8 @@ clean_infrastructure() {
 
     # AI directories that are safe to clean up (matches PowerShell version)
     local ai_directories=(
+        ".github/companions"
+        ".github/companions/documentation"
         ".github/instructions"
         ".github/prompts"
         ".github/skills"
@@ -943,4 +950,4 @@ bootstrap_files_to_profile() {
 export -f validate_operation_allowed
 export -f get_file_size get_directory_size create_directory_structure
 export -f remove_path backup_file verify_file make_executable
-export -f validate_skill_paths get_retired_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile
+export -f validate_nested_paths get_retired_files remove_deprecated_files install_infrastructure clean_infrastructure bootstrap_files_to_profile

@@ -1823,7 +1823,7 @@ resource "azurerm_resource" "test" {
 - **Error Patterns**: [error-patterns.instructions.md](./error-patterns.instructions.md) - Schema validation error handling
 
 ### **Documentation & Standards**
-- **Documentation Guidelines**: [documentation-guidelines.instructions.md](./documentation-guidelines.instructions.md) - Documenting schema fields and validation
+- **Documentation**: [Field and validation rules](./documentation-compliance-contract.instructions.md) with links to worked examples
 - **Provider Guidelines**: [provider-guidelines.instructions.md](./provider-guidelines.instructions.md) - Azure provider schema standards
 
 <!-- Contract Rule References -->

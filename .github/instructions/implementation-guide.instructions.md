@@ -3729,8 +3729,8 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [azure-unknown-values]: ./azure-patterns.instructions.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.instructions.md#azure-update-method
 [clarity-comments]: ./code-clarity-enforcement.instructions.md#clarity-comments
-[docs-functions]: ./function-documentation-guidelines.instructions.md#docs-functions
-[docs-variants]: ./documentation-guidelines.instructions.md#docs-variants
+[docs-functions]: ../companions/documentation/functions.md#docs-functions
+[docs-variants]: ../companions/documentation/behavior.md#docs-variants
 [errors-parsing]: ./error-patterns.instructions.md#errors-parsing
 [errors-typed]: ./error-patterns.instructions.md#errors-typed
 [errors-untyped]: ./error-patterns.instructions.md#errors-untyped

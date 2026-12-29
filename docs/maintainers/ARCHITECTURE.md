@@ -45,6 +45,7 @@
 │  │  │   │  │  │   ├── review-moderator/SKILL.md          │  │  │ │
 │  │  │   │  │  │   ├── review-presentation/SKILL.md       │  │  │ │
 │  │  │   │  │  │   └── review-skeptic/SKILL.md            │  │  │ │
+│  │  │   │  │  ├── companions/documentation/              │  │  │ │
 │  │  │   │  │  └── instructions/                          │  │  │ │
 │  │  │   │  │      ├── code-review-compliance-contract... │  │  │ │
 │  │  │   │  │      ├── implementation-compliance-contr... │  │  │ │
@@ -64,7 +65,7 @@
 │  │  │   │  │      ├── review-workflow-handoff.schema...  │  │  │ │
 │  │  │   │  │      ├── testing-compliance-contract...     │  │  │ │
 │  │  │   │  │      ├── ai-skill-routing-*.instructions... │  │  │ │
-│  │  │   │  │      └── [35 instruction/schema files]      │  │  │ │
+│  │  │   │  │      └── [40 instruction/schema files]      │  │  │ │
 │  │  │   │  └── .vscode/settings.json                     │  │  │ │
 │  │  │   └────────────────────────────────────────────────┘  │  │ │
 │  │  └───────────────────────────────────────────────────────┘  │ │
@@ -127,15 +128,14 @@
 │  (offline, no GitHub/raw downloads at runtime):                  │
 │                                                                  │
 │  ├── .github/copilot-instructions.md                             │
+│  ├── .github/companions/documentation/ [15 examples]             │
 │  ├── .github/instructions/                                       │
 │  │   ├── code-review-compliance-contract.instructions.md         │
 │  │   ├── review-linter-compliance-contract.instructions.md       │
 │  │   ├── implementation-compliance-contract.instructions.md      │
 │  │   ├── documentation-compliance-contract.instructions.md       │
 │  │   ├── documentation-shared-compliance-contract.instr...       │
-│  │   ├── documentation-shared-guidelines.instructions.md         │
 │  │   ├── function-documentation-compliance-contract.instr...     │
-│  │   ├── function-documentation-guidelines.instructions.md       │
 │  │   ├── docs-review-presentation-compliance-contract.instr...   │
 │  │   ├── docs-review-presentation-input.schema.json              │
 │  │   ├── migration-presentation-compliance-contract.instr...     │
@@ -151,7 +151,7 @@
 │  │   ├── review-workflow-handoff.schema.json                     │
 │  │   ├── testing-compliance-contract.instructions.md             │
 │  │   ├── ai-skill-routing-*.instructions.md                      │
-│  │   └── [35 instruction/schema files total]                     │
+│  │   └── [40 instruction/schema files total]                     │
 │  ├── .github/skills/                                             │
 │  │   ├── aztf-code-review-local-changes/SKILL.md                 │
 │  │   ├── aztf-code-review-committed-changes/SKILL.md             │
@@ -290,11 +290,13 @@ instructions/*.instructions.md (Specialized - Applied by file pattern)
 ├── ai-skill-routing-*.instructions.md
 │   └── File-type routing into runtime skills
 │
-├── implementation/docs/testing/provider changelog companion guides
+├── implementation/testing/provider changelog companion guides
 │   └── Examples, heuristics, and companion patterns
 │
 └── See installer/file-manifest.config for the shipped inventory
     │
+    ├── companions/documentation/ (clarification only)
+    │   └── Worked examples linked from documentation rules
     ▼
 skills/*/SKILL.md (Slash commands and automatically routed skills)
 │
@@ -333,9 +335,9 @@ Add schema field  ->  Loads schema-       ->  Generates schema with
                                               - Validation functions
                                               - Required/Optional/Computed
 
-Write docs        ->  Loads               ->  Generates docs with
-                     documentation-           - Proper frontmatter
-                     guidelines.md            - Example usage
+Write docs        ->  Applies contracts   ->  Generates docs with
+                     and checks evidence      - Proper frontmatter
+                     Examples on demand       - Example usage
                                               - Argument reference
                                               - Skill rules when invoked (skills)
 ```
@@ -350,6 +352,10 @@ terraform-azurerm-ai-assisted-development/
 ├── .github/
 │   ├── .markdownlint.json
 │   ├── copilot-instructions.md
+│   ├── companions/
+│   │   └── documentation/
+│   │       ├── shared/ (common examples)
+│   │       └── Topic guides for pages, fields and upgrades
 │   ├── instructions/
 │   │   ├── ai-skill-routing-docs.instructions.md
 │   │   ├── ai-skill-routing-resource-implementation.instructions.md
@@ -362,11 +368,8 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── documentation-compliance-contract.instructions.md
 │   │   ├── docs-review-presentation-compliance-contract.instructions.md
 │   │   ├── docs-review-presentation-input.schema.json
-│   │   ├── documentation-guidelines.instructions.md
 │   │   ├── documentation-shared-compliance-contract.instructions.md
-│   │   ├── documentation-shared-guidelines.instructions.md
 │   │   ├── function-documentation-compliance-contract.instructions.md
-│   │   ├── function-documentation-guidelines.instructions.md
 │   │   ├── error-patterns.instructions.md
 │   │   ├── implementation-compliance-contract.instructions.md
 │   │   ├── implementation-guide.instructions.md
@@ -543,9 +546,9 @@ The three review commands, `/aztf-draft-pr-description` and `/aztf-migrate` are 
 For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../../.github/instructions/migration-presentation-compliance-contract.instructions.md) without running a review or changing the assessment.
 
 Docs components (quick links):
-- [Shared contract](../../.github/instructions/documentation-shared-compliance-contract.instructions.md) and [shared examples](../../.github/instructions/documentation-shared-guidelines.instructions.md)
-- [Resource and upgrade contract](../../.github/instructions/documentation-compliance-contract.instructions.md) and [companion guide](../../.github/instructions/documentation-guidelines.instructions.md)
-- [Function contract](../../.github/instructions/function-documentation-compliance-contract.instructions.md) and [function examples](../../.github/instructions/function-documentation-guidelines.instructions.md)
+- [Shared contract](../../.github/instructions/documentation-shared-compliance-contract.instructions.md) and [shared examples](../../.github/companions/documentation/shared/)
+- [Resource and upgrade contract](../../.github/instructions/documentation-compliance-contract.instructions.md) and [worked examples](../../.github/companions/documentation/)
+- [Function contract](../../.github/instructions/function-documentation-compliance-contract.instructions.md) and [function examples](../../.github/companions/documentation/functions.md)
 - Auditor skill: `.github/skills/aztf-code-review-docs/SKILL.md`
 - [Documentation router](../../.github/instructions/ai-skill-routing-docs.instructions.md), [website writer](../../.github/skills/docs-writer/SKILL.md) and [function writer](../../.github/skills/function-docs-writer/SKILL.md)
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
@@ -564,7 +567,7 @@ Docs components (quick links):
 
 This repository intentionally separates docs *rules* from docs *workflows*:
 
-- **Contracts (rules)**: Every `DOCS-*` rule has one owner. Writers and review entry points load shared guidance, then select the applicable contract and companion by content.
+- **Contracts (rules)**: Every `DOCS-*` rule has one owner. Writers and reviewers load the shared contract and all contracts applicable to the content. They inspect the checkout whether or not they need a worked example. Only clarification triggers a companion read and marker check.
   - The shared contract covers evidence, prose, Markdown, and Terraform examples. Markdown rules do not apply to standalone Terraform files.
   - The resource contract covers managed resources, data sources, list resources, ephemeral resources, and versioned upgrade entries. Upgrade guides are not reference pages.
   - The function contract covers function pages, standalone examples, and the public call and result.

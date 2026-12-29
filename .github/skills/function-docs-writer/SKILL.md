@@ -13,10 +13,10 @@ Use the [documentation router](../../instructions/ai-skill-routing-docs.instruct
 
 Read this skill to EOF and verify `FUNCTION-DOCS-WRITER-SKILL-EOF` as the final marker. Complete these checks silently before editing, even for a single example:
 
-- [ ] I have read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`. Select `.github/instructions/documentation-shared-guidelines.instructions.md` (`DOCUMENTATION-SHARED-GUIDELINES-EOF`).
-- [ ] I have read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`. Select `.github/instructions/function-documentation-guidelines.instructions.md` (`FUNCTION-DOCUMENTATION-GUIDELINES-EOF`).
-- [ ] Only for supporting schema-backed objects, I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF`. Select `.github/instructions/documentation-guidelines.instructions.md` (`DOCUMENTATION-GUIDELINES-EOF`) in that case.
-- [ ] I have read each selected companion to EOF and verified its final marker. Repeat selection before continuing if new evidence changes the checks required.
+- [ ] I have read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+- [ ] I have read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
+- [ ] Only for supporting schema-backed objects, I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF`.
+- [ ] I have read each selected companion to EOF and verified its final marker. Select examples only for clarification under the shared contract. Repeat preflight when new evidence changes scope or a guide is needed later.
 
 If a required read is partial, unavailable or has the wrong marker, stop without proposing or making edits. Return exactly these two lines and nothing else:
 
@@ -27,7 +27,7 @@ Skill used: function-docs-writer
 
 ## Resolve the function
 
-- Follow `Functions()` through the factory to `Metadata`, `Definition` and `Run` under `DOCS-FUNC-001`. Establish the public name, checkout format, descriptions, ordered parameters and result. Check the [page and existing examples][docs-functions] even when the request names only one file.
+- Follow `Functions()` through the factory to `Metadata`, `Definition` and `Run` under `DOCS-FUNC-001`. Establish the public name, checkout format, descriptions, ordered parameters and result. Check the page and existing examples even when the request names only one file.
 - Compare each claim with its evidence under `DOCS-EVID-001`. Do not change Go behavior to fit stale prose. Edit only authorized files manually, without scaffolding or regeneration. Identify any proven correction outside scope separately.
 
 ## Write and verify
@@ -47,7 +47,6 @@ Skill used: function-docs-writer
 
 <!-- Cross-Document Section Anchors -->
 
-[docs-functions]: ../../instructions/function-documentation-guidelines.instructions.md#docs-functions
 [docs-verification]: ../../instructions/ai-skill-routing-docs.instructions.md#docs-verification
 
 <!-- FUNCTION-DOCS-WRITER-SKILL-EOF -->

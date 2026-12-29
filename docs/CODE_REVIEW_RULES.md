@@ -94,6 +94,8 @@ For example, an SDK upgrade can change which subscription an unchanged Read uses
 
 The goal is to give human reviewers enough evidence to judge the change. A review should explain what the code does, distinguish a demonstrated defect from a risk that needs investigation and identify what could not be verified. It should not guess why the developer chose an implementation.
 
+Local, committed and standalone documentation reviews check line citations against numbered text from the cited revision ([REVIEW-EVID-001]). A removed line belongs to the old version. When a line cannot be verified, the review identifies the relevant section or symbol and explains the limitation rather than guessing.
+
 The `review-coordinator` skill is the workflow's deterministic coverage-routing layer.
 The local and committed review entry-point skills route authoritative changed-file scope through `review-coordinator` before standards loading and finding drafting so active-file bias cannot decide the first review anchor.
 That routing layer now produces a schema-backed internal coverage matrix via `.github/instructions/review-coverage-matrix.schema.json`, names unchanged overlap rows by explicit file path, builds the matrix before standards loading, validates completion after scoped standards load, and must complete before any routed review role can start.
@@ -101,7 +103,7 @@ The matrix now also carries explicit `emittedRecordIds` and `issueClassToRecordI
 
 The important architectural point is that these contract files are now the normative rule sources.
 
-Companion guides under `.github/instructions/` still matter, but they are primarily there to provide worked patterns, heuristics, and examples that support the contracts. If a workflow cites a stable rule ID such as `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, or `TEST-*`, the authority for that citation lives in a contract file, not in a companion guide.
+Contracts own the rules behind citations such as `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, and `TEST-*`. Companion guides illustrate those decisions. Documentation reviews consult [worked examples](../.github/companions/documentation/) only for clarification. They still apply all relevant contracts and inspect the provider implementation for behavioral claims, including the accepted CLI import ID.
 
 In practice, that means:
 
@@ -636,6 +638,8 @@ The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.m
 
 ## `DOCS-*` Rule Areas
 
+Documentation writers and reviewers must recover any missing sections of required toolkit guidance before continuing. Finding the final marker alone is not enough. If they cannot verify a complete read, they stop rather than edit or report success.
+
 Each ID has one owner. Writers and reviewers use the [shared documentation contract](../.github/instructions/documentation-shared-compliance-contract.instructions.md) to select the [resource and upgrade contract](../.github/instructions/documentation-compliance-contract.instructions.md), the [function contract](../.github/instructions/function-documentation-compliance-contract.instructions.md), or both for mixed examples. Reviews do not invoke writers. Check a function call and a resource consuming its result independently. Standalone [function examples][DOCS-FUNC-004] do not require Markdown frontmatter or fences.
 
 | Prefix | Meaning | What it usually tells the user |
@@ -735,15 +739,16 @@ This reference is most useful when:
 [IMPL-WF-007B]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007b
 [IMPL-WF-007C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007c
 [REVIEW-CLASS-002C]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c
+[REVIEW-EVID-001]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-evid-001
 [REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc
 
 <!-- Cross-Document Section Anchors -->
 
 [azure-flatten-example]: ../.github/instructions/azure-patterns.instructions.md#azure-flatten-example
 [azure-update-method]: ../.github/instructions/azure-patterns.instructions.md#azure-update-method
-[docs-functions]: ../.github/instructions/function-documentation-guidelines.instructions.md#docs-functions
-[docs-lookup-example]: ../.github/instructions/documentation-guidelines.instructions.md#docs-lookup-example
-[docs-resource-example]: ../.github/instructions/documentation-guidelines.instructions.md#docs-resource-example
+[docs-functions]: ../.github/companions/documentation/functions.md#docs-functions
+[docs-lookup-example]: ../.github/companions/documentation/lookup.md#docs-lookup-example
+[docs-resource-example]: ../.github/companions/documentation/resource.md#docs-resource-example
 [errors-operation]: ../.github/instructions/error-patterns.instructions.md#errors-operation
 [impl-actions]: ../.github/instructions/implementation-guide.instructions.md#impl-actions
 [impl-associations]: ../.github/instructions/implementation-guide.instructions.md#impl-associations

@@ -1,13 +1,8 @@
----
-applyTo: "website/docs/functions/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf"
-description: "Worked AzureRM function pages, signatures, results, and standalone Terraform examples."
----
+# Function pages and standalone examples
 
-# Function Documentation Guidelines
+This companion illustrates the [function documentation contract](../../instructions/function-documentation-compliance-contract.instructions.md). The contract owns the requirements.
 
-This companion illustrates the [function documentation contract](./function-documentation-compliance-contract.instructions.md). The contract owns the requirements. See the [shared guide](./documentation-shared-guidelines.instructions.md) for common examples.
-
-When selected, read this guide to EOF and verify `FUNCTION-DOCUMENTATION-GUIDELINES-EOF` as the final marker. Stop if either check fails.
+Read this guide to EOF and verify `DOCUMENTATION-FUNCTIONS-EOF` as the final marker. Stop if either check fails.
 
 <a name="docs-functions"></a>
 
@@ -85,6 +80,6 @@ For a checkout predating the format change, use `page_title: "Azure Resource Man
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-functions]: ./implementation-guide.instructions.md#impl-functions
+[impl-functions]: ../../instructions/implementation-guide.instructions.md#impl-functions
 
-<!-- FUNCTION-DOCUMENTATION-GUIDELINES-EOF -->
+<!-- DOCUMENTATION-FUNCTIONS-EOF -->

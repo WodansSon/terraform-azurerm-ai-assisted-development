@@ -93,7 +93,12 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-EVID-001: Do not guess when evidence is required
 - Rule: If a compliance-relevant or correctness-relevant claim cannot be backed by available evidence, do not invent it.
+- Rule: Before freezing a review, verify every source citation against explicitly numbered, one-based evidence from the cited file and revision. Match the actual text and both ends of a range using `rg -n` or equivalent numbered output. Never count unnumbered lines or use a hunk header as the location of a finding.
+- Rule: Use the reviewed side for current text and the explicitly identified old side for removed text. If a number cannot be verified, retain the supported finding with a precise file and symbol or section and disclose the missing coordinate. Do not invent a line for an absent file.
 - Reviewer behavior: report only the finding supported by `REVIEW-CLASS-*`, ask for clarification, or disclose the evidence gap. Missing evidence alone is not a Concern.
+- **Provenance**: Local safeguard.
+- **Evidence**:
+  - Repeated audits of identical text cited adjacent blank lines when the affected matches lacked explicit numbers. See [numbered evidence][docs-citations]. This is a review accuracy check, not an AzureRM coding requirement.
 
 <a name="review-evid-002"></a>
 
@@ -163,7 +168,7 @@ If evidence is missing for a claim that would change severity or requested actio
 ### REVIEW-EVID-011: Verify required guidance before use
 - Rule: Marker checks apply only to toolkit files. Follow the provider checkout's own instructions, including applicable `AGENTS.md` files, without requiring toolkit markers on them.
 - Rule: Keep the minimum guidance required by `REVIEW-SCOPE-*` and select additional guides only as needed. A link alone does not require following every reference.
-- Rule: Read each required toolkit contract, skill, and selected companion to EOF in the current run. Verify the expected HTML comment on the last non-empty line. For companions, uppercase the filename without `.instructions.md` and append `-EOF`. A search result or marker alone does not establish a complete read.
+- Rule: Read each required toolkit contract, skill, and selected companion to EOF in the current run. Verify the expected HTML comment on the last non-empty line. For instruction companions, uppercase the filename without `.instructions.md` and append `-EOF`. For on-demand documentation examples, use the marker convention in the shared documentation contract. A search result or marker alone does not establish a complete read.
 - Rule: Stop before using incomplete guidance or claiming preflight success if any required read or marker cannot be verified. Reuse complete, verified reads within this run.
 
 ## Finding classification
@@ -549,10 +554,10 @@ Committed review scope decision table:
 <a name="review-scope-004a"></a>
 
 ### REVIEW-SCOPE-004A: Reference docs under website/docs defer to the documentation contracts
-- Rule: For affected reference pages, examples, and migration checks in `REVIEW-SCOPE-004B`, load `.github/instructions/documentation-shared-compliance-contract.instructions.md` and `.github/instructions/documentation-shared-guidelines.instructions.md`. Use the shared contract to select only the applicable pairs below, both for mixed work. Return to Step 3 for newly relevant guidance before completing coverage. Apply reference-page rules only to the documented page type.
-  - Schema-backed objects (`DOCS-STRUCT-006`) and migrations: `.github/instructions/documentation-compliance-contract.instructions.md` and `.github/instructions/documentation-guidelines.instructions.md`.
-  - Functions (`DOCS-FUNC-001`): `.github/instructions/function-documentation-compliance-contract.instructions.md` and `.github/instructions/function-documentation-guidelines.instructions.md`.
-- Rule: For those files, the `DOCS-*` rules are the canonical documentation compliance rules.
+- Rule: For affected reference pages, examples, and migration checks in `REVIEW-SCOPE-004B`, load `.github/instructions/documentation-shared-compliance-contract.instructions.md`. Follow its contract selection and on-demand example policy. Return to Step 3 for newly relevant guidance before completing coverage. Apply page structure only to the documented object.
+  - Schema-backed objects (`DOCS-STRUCT-006`) and migrations: `.github/instructions/documentation-compliance-contract.instructions.md`.
+  - Functions (`DOCS-FUNC-001`): `.github/instructions/function-documentation-compliance-contract.instructions.md`.
+- Rule: The `DOCS-*` rules govern these checks. Companion pages and examples in the provider snapshot are evidence, not optional toolkit guides. Inspect the relevant files even when no clarification is needed. For managed imports verify the accepted CLI input under `DOCS-IMP-001`.
 - Rule: Load the same guidance for changes to a function's public call, documented behavior, descriptions, or `internal/provider/function/*/documentation/examples/*.tf` even without a page diff. Resolve the registered function in the selected snapshot (`DOCS-FUNC-001`). Check [page structure][docs-functions] (`DOCS-FUNC-006`), frontmatter and introduction (`DOCS-FUNC-002`, `DOCS-FUNC-003`), and signature and results (`DOCS-FUNC-005`). Check calls in both page and standalone examples under `DOCS-FUNC-004`. Report proven missing or inaccurate documentation introduced by the change as Issues against the triggering path, citing the exact `DOCS-*` rule. Request a manual correction, not regeneration. Do not flag a missing `.tf` counterpart or a difference between valid examples. Do not expand the diff or lint scope.
 - Rule: Check changed prose, including enum lists, under `DOCS-WORD-005` even without a Go change. Use the page evidence specified by `DOCS-EVID-001` for punctuation. Keep separate schema or value claims subject to implementation evidence.
 - Rule: For affected examples, inspect the complete example in the reviewed snapshot. Apply `DOCS-EX-003` to [resource setup][docs-resource-example] and `DOCS-EX-022` to [data source results][docs-lookup-example]. Report proven omissions as Issues even when inputs are valid. Distinguish an absent output from an unverified field under `DOCS-EVID-001`. Do not extend the lookup requirement to supporting blocks on other page types.
@@ -942,9 +947,10 @@ If the omission itself cannot be verified, disclose the evidence gap under `REVI
 <!-- Cross-Document Section Anchors -->
 
 [azure-flatten-example]: ./azure-patterns.instructions.md#azure-flatten-example
-[docs-functions]: ./function-documentation-guidelines.instructions.md#docs-functions
-[docs-lookup-example]: ./documentation-guidelines.instructions.md#docs-lookup-example
-[docs-resource-example]: ./documentation-guidelines.instructions.md#docs-resource-example
+[docs-citations]: ../companions/documentation/shared/evidence-review.md#docs-citations
+[docs-functions]: ../companions/documentation/functions.md#docs-functions
+[docs-lookup-example]: ../companions/documentation/lookup.md#docs-lookup-example
+[docs-resource-example]: ../companions/documentation/resource.md#docs-resource-example
 [errors-operation]: ./error-patterns.instructions.md#errors-operation
 [errors-typed]: ./error-patterns.instructions.md#errors-typed
 [impl-actions]: ./implementation-guide.instructions.md#impl-actions

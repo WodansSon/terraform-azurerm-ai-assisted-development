@@ -26,7 +26,7 @@ description: "AzureRM provider-defined function reference pages, calls, results,
 ## Canonical sources of truth (precedence)
 
 - Apply the [shared documentation contract](./documentation-shared-compliance-contract.instructions.md) for common checks. This contract owns function documentation. The published resource and data source reference standards exclude functions.
-- `.github/instructions/function-documentation-guidelines.instructions.md` illustrates these rules. Read each selected companion to EOF and verify its final marker.
+- `.github/companions/documentation/functions.md` illustrates these rules on demand under the shared contract. Read each selected companion to EOF and verify its final marker.
 
 Conflict resolution:
 
@@ -45,6 +45,7 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 <a name="docs-func-001"></a>
 
 ### DOCS-FUNC-001: Verify the registered function and its public behavior
+- Example: [Functions][docs-functions]
 - **Rule**: Follow the provider's `Functions()` factory to the unqualified `Metadata` name. The page must be `website/docs/functions/<name>.html.markdown`. Match `<name>` and any example directory to that public name, not the Go filename or `Definition.Summary`. Check descriptions, parameters, and return type against `Definition`. Trace the call through `Run` to verify its behavior and result.
 - **Rule**: Use the current function page format introduced by the [December 11 change][function-docs-transition]. Apply the legacy format only when the target checkout predates that change. Manual editing does not select the legacy format.
 - **Writer behavior**: Create or update the page manually to reflect the public function. Check any existing Terraform examples under `DOCS-FUNC-004`. Do not substitute edits to Go descriptions or examples for a needed page update, run a generator, or report pending regeneration.
@@ -56,6 +57,7 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 <a name="docs-func-002"></a>
 
 ### DOCS-FUNC-002: Function frontmatter
+- Example: [Functions][docs-functions]
 - **Scope**: function docs under `website/docs/functions/**`.
 - **Rule**: In the current format, use `page_title: "Function: <name>"` and `subcategory: ""`. Preserve `Definition.Description` in the YAML `description`, including any behavioral caveat. Compare content, not Markdown emphasis or line wrapping.
 - **Rule**: Only in the legacy format under `DOCS-FUNC-001`, use `page_title: "Azure Resource Manager: <name>"` and a short, implementation-backed summary. Match the checkout's category convention, accepting an empty string when consistent with its function pages.
@@ -66,6 +68,7 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 <a name="docs-func-003"></a>
 
 ### DOCS-FUNC-003: Function summary, caveats, and runtime support note
+- Example: [Functions][docs-functions]
 - **Scope**: function docs under `website/docs/functions/**`.
 - **Rule**: Start the description with a short sentence explaining what the function does. Do not use resource or data source wording such as `Manages`, `Creates`, or `Gets information about an existing ...` in the summary or YAML description.
 - **Rule**: In the current format, follow `Definition.MarkdownDescription` directly below the heading. Preserve the opening, qualifications, and any behavioral note after the summary. Do not add a runtime-support note. A new or edited page does not establish that the function is new.
@@ -77,6 +80,7 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 <a name="docs-func-004"></a>
 
 ### DOCS-FUNC-004: Function examples must call provider-defined functions
+- Example: [Functions][docs-functions]
 - **Scope**: function pages and existing examples under `internal/provider/function/<name>/documentation/examples/*.tf`.
 - **Rule**: Examples must work for their stated scenario and call `provider::azurerm::<name>(...)` for the documented function. Check inputs in declaration order and verify result comments, outputs, and attribute access against the public result.
 - **Rule**: Permit a `provider "azurerm"` block when needed to make the example runnable. A page may show distinct scenarios such as an output and an import.
@@ -88,6 +92,7 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 <a name="docs-func-005"></a>
 
 ### DOCS-FUNC-005: Match the function signature, arguments, and result
+- Example: [Functions][docs-functions]
 - **Scope**: function docs under `website/docs/functions/**`.
 - **Rule**: Do not use ForceNew wording anywhere on a function page. A function returns a value. Any replacement behavior belongs to the managed resource that consumes it, not to the function.
 - **Rule**: `## Signature` must show the unqualified name, parameter names and types in declaration order, and actual return type in a `text` fence. Under `## Arguments`, list each parameter once in that order as a numbered item with its name, type, and concise description.
@@ -99,12 +104,17 @@ Apply `DOCS-EVID-001` to each claim. Verify calls and results against the regist
 <a name="docs-func-006"></a>
 
 ### DOCS-FUNC-006: Function page heading and section order
+- Example: [Functions][docs-functions]
 - **Scope**: Function reference pages only, not standalone Terraform examples.
 - **Rule**: Use `# Function: <name>` with the unqualified public name from `DOCS-FUNC-001`. After the introduction in `DOCS-FUNC-003`, the page must include `## Example Usage`, `## Signature`, and `## Arguments` in that order. Place any additional `## Example ...` sections between `## Example Usage` and `## Signature`.
 - **Rule**: Place `## Return Type` after `## Arguments` when required by `DOCS-FUNC-005`. An `## Example - Import` section is valid; a top-level `## Import` reference section is not.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Compare the [legacy page][function-handwritten], the [scalar result with an import example][function-scalar-page], and the [object result with a return section][function-object-page].
+
+<!-- Cross-Document Section Anchors -->
+
+[docs-functions]: ../companions/documentation/functions.md#docs-functions
 
 <!-- External Sources and Examples -->
 

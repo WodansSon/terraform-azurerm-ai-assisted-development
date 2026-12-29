@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 RENAMED_COMMANDS = ("code-review-committed-changes", "code-review-local-changes",
                     "code-review-docs", "draft-pr-description")
 RENAMED_SPECIALISTS = ("resource-implementation", "acceptance-testing", "docs-writer", "custom-poller-migration")
+COMPANIONS = [f".github/companions/documentation/{name}.md" for name in (
+    "shared/evidence-review", "shared/prose-format", "shared/notes", "shared/dependencies",
+    "resource", "lookup", "list", "ephemeral", "fields", "behavior", "secrets", "import",
+    "timeouts", "upgrades", "functions",
+)]
+OLD_GUIDES = [f".github/instructions/{name}-guidelines.instructions.md" for name in (
+    "documentation", "documentation-shared", "function-documentation",
+)]
 
 
 def exercise(shell, fixture):
@@ -30,8 +38,11 @@ def exercise(shell, fixture):
                POWERSHELL_TELEMETRY_OPTOUT="1")
 
     def run(args, *, success=True, cwd=fixture):
+        agents = target / "AGENTS.md"
+        before = agents.read_bytes() if agents.exists() else None
         result = subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, errors="replace")
+        assert (agents.read_bytes() if agents.exists() else None) == before, args
         if (result.returncode == 0) != success:
             raise RuntimeError(f"{args} returned {result.returncode}:\n{result.stdout}")
         return result.stdout
@@ -53,12 +64,17 @@ def exercise(shell, fixture):
     retired = [f".github/prompts/{name}.prompt.md" for name in RENAMED_COMMANDS]
     contract = ".github/instructions/documentation-compliance-contract.instructions.md"
     old_contract = ".github/instructions/docs-compliance-contract.instructions.md"
+    companions = [path for path in sections["INSTRUCTION_FILES"]
+                  if path.startswith(".github/companions/documentation/")]
+    assert sorted(companions) == sorted(COMPANIONS)
+    assert set(OLD_GUIDES) <= set(sections["RETIRED_INSTRUCTION_FILES"])
+    assert not set(OLD_GUIDES).intersection(sections["INSTRUCTION_FILES"])
     assert not sections.get("PROMPT_FILES")
     assert set(retired) == set(sections["RETIRED_PROMPT_FILES"])
     assert old_contract in sections["RETIRED_INSTRUCTION_FILES"]
     assert contract in sections["INSTRUCTION_FILES"] and old_contract not in sections["INSTRUCTION_FILES"]
     assert set(old_skills) == set(sections["RETIRED_SKILL_FILES"])
-    retired.extend([old_contract, *old_skills])
+    retired.extend([old_contract, *old_skills, *OLD_GUIDES])
     assert set(skills) <= set(sections["SKILL_FILES"])
 
     shutil.copyfile(manifest, bundle / manifest.name)
@@ -93,8 +109,9 @@ def exercise(shell, fixture):
 
     def check_installed():
         run([*invoke, "-verify"])
-        for path in [*skills, contract]:
+        for path in [*skills, contract, *COMPANIONS]:
             assert (target / path).read_bytes() == (ROOT / path).read_bytes(), path
+        assert all(not (target / path).exists() for path in retired)
         for path in sections["SKILL_FILES"]:
             header = (target / path).read_text(encoding="utf-8").split("---", 2)[1].splitlines()
             name = Path(path).parent.name
@@ -107,8 +124,10 @@ def exercise(shell, fixture):
     assert not (target / old_contract).exists()
     check_installed()
     (target / skills[0]).unlink()
+    (target / COMPANIONS[0]).unlink()
     missing = run([*invoke, "-verify"], success=False)
     assert commands[0] in missing, missing
+    assert Path(COMPANIONS[0]).name in missing, missing
 
     for path in skills[1:]:
         (target / path).unlink()
@@ -116,6 +135,8 @@ def exercise(shell, fixture):
     personal = [prompts / "custom.prompt.md", prompts / "personal" / Path(retired[0]).name,
                 (target / old_skills[0]).with_name(".notes"),
                 target / ".github/skills/personal/SKILL.md",
+                target / ".github/companions/documentation/shared/personal.md",
+                target / ".github/companions/other/resource.md",
                 target / ".github/instructions/local.instructions.md"]
     for path in personal:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,13 +148,17 @@ def exercise(shell, fixture):
             (target / path).write_bytes(b"previously installed\n")
 
     install_retired_files()
+    run(invoke)
+    check_installed()
+    install_retired_files()
     run([*invoke, "-clean"])
     assert all(not (target / path).exists() for path in retired), "clean left retired files"
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
 
-    # A failed copy must leave the previous commands and contract in place for retry.
+    # A failed copy must leave all previous files in place for retry.
+    (target / "AGENTS.md").write_bytes(b"provider-owned\r\n")
     install_retired_files()
-    blocked = target / skills[0]
+    blocked = target / COMPANIONS[0]
     blocked.mkdir(parents=True)
     run(invoke, success=False)
     assert all((target / path).is_file() for path in retired)
@@ -147,7 +172,6 @@ def exercise(shell, fixture):
     if shell == "pwsh":
         assert f"    - {skills[1]} [A]" in installed and custom not in installed, installed
     check_installed()
-    assert all(not (target / path).exists() for path in retired)
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
     run(invoke)
     check_installed()
@@ -165,14 +189,48 @@ def exercise(shell, fixture):
         (linked / "SKILL.md").symlink_to(outside / "SKILL.md")
         assert "linked path" in run(invoke, success=False)
         (linked / "SKILL.md").unlink()
+        companion = target / COMPANIONS[0]
+        companion.unlink()
+        companion.symlink_to(target / "AGENTS.md")
+        for operation in (invoke, [*invoke, "-clean"]):
+            assert "linked path" in run(operation, success=False)
+        companion.unlink()
+        shutil.copyfile(ROOT / COMPANIONS[0], companion)
     run([*invoke, "-clean"])
-    assert all(not (target / path).exists() for path in [*skills, contract, *retired])
+    assert all(not (target / path).exists() for path in [*skills, contract, *retired, *COMPANIONS])
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
     config = manifest.read_text(encoding="utf-8")
     for invalid in (skills[0], ".github/skills/../SKILL.md", ".github/skills/demo/other.md"):
         (bundle / manifest.name).write_text(config.replace(old_skills[0], invalid), encoding="utf-8")
         run(checksum, cwd=bundle)
         assert "Invalid path in RETIRED_SKILL_FILES" in run([*invoke, "-clean"], success=False)
+    for invalid in (COMPANIONS[0], ".github/companions/documentation/shared/personal.md",
+                    ".github/companions/other/resource.md", ".github/companions/documentation/../AGENTS.md"):
+        (bundle / manifest.name).write_text(config.replace(old_contract, invalid), encoding="utf-8")
+        run(checksum, cwd=bundle)
+        assert "Invalid path in RETIRED_INSTRUCTION_FILES" in run([*invoke, "-clean"], success=False)
+
+    # Simulate a later version retiring the exact paths, including nested files.
+    shutil.copyfile(manifest, bundle / manifest.name)
+    run(checksum, cwd=bundle)
+    run(invoke)
+    for path in COMPANIONS:
+        config = config.replace(path + "\n", "")
+    config = config.replace(old_contract, "\n".join(COMPANIONS))
+    (bundle / manifest.name).write_text(config, encoding="utf-8")
+    run(checksum, cwd=bundle)
+    if os.name != "nt":
+        shared = (target / COMPANIONS[0]).parent
+        shared.rename(outside / "shared")
+        shared.symlink_to(outside / "shared", target_is_directory=True)
+        assert "linked path" in run([*invoke, "-clean"], success=False)
+        assert (target / COMPANIONS[0]).is_file()
+        shared.unlink()
+        (outside / "shared").rename(shared)
+    run(invoke)
+    assert all(not (target / path).exists() for path in COMPANIONS)
+    run([*invoke, "-clean"])
+    assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
 
 
 if __name__ == "__main__":

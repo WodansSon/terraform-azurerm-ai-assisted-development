@@ -242,7 +242,7 @@ Instruction files should generally fall into one of these categories:
 
 - contract files
 - routing files
-- companion pattern guides
+- companion pattern guides for domains that still use instruction-based examples
 
 #### Contract files
 
@@ -327,6 +327,15 @@ Companion guides must not become the primary home for:
 - large user-facing workflow entrypoints
 - guidance that should instead live in a skill
 
+### `.github/companions/<domain>/*.md`
+
+Use **contract-driven progressive disclosure** for documentation. Other domains retain their existing selection rules until migrated. The file being edited selects the writer; the content determines which contracts apply.
+
+- A contract must be sufficient to reach the decision. Keep the condition, required outcome, exceptions and evidence obligations with the rule. Link directly to the relevant worked path. Reuse the same example across writers and reviews.
+- Read and verify every applicable contract and investigate the checkout even when no example is needed. For instance, trace the registered importer to establish the accepted CLI input. Open the import companion only if the mapping needs clarification.
+- Store focused examples as ordinary Markdown outside instruction discovery, without `applyTo`. Declare them in the owning contract. Give each a backlink, stable section anchors and a unique EOF marker. An inventory is not a reading list.
+- Apply the [complete-read standard][guidance-loading] to each example selected for clarification, even mid-task. Follow another link only if it resolves a remaining question. A missing selected guide stops the workflow; an unneeded guide is not a runtime prerequisite. Validate the complete inventory before distribution.
+
 ### `.github/skills/*/SKILL.md`
 
 Use skills for reusable, multi-step capabilities.
@@ -390,7 +399,7 @@ Use these validators and benchmarks to check that simplifying skills and compani
 **The installed toolkit must be self-contained.** Before shipping, put each approved requirement in its owning runtime contract and show how to apply it in the shipped companion guidance. In an AzureRM checkout, authoring and review workflows follow the provider's own instructions and apply the installed rules directly. They must not depend on this repository's `AGENTS.md`, maintainer documents or release history, or ask contributors to identify a toolkit baseline.
 
 - `installer/file-manifest.config` is the authoritative shipped-runtime boundary.
-- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed files under `.github/instructions/` and `.github/skills/`, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed files under `.github/instructions/`, `.github/companions/` and `.github/skills/`, and `.vscode/settings.json`.
 - Repo-only docs, validators, regression fixtures and maintainer-only skills stay outside the installed payload. Retired entries are cleanup instructions, not a place to list repo-only files.
 
 ### Always-on runtime guidance
@@ -449,9 +458,6 @@ These should stay short and focused on deterministic routing.
 - `.github/instructions/error-patterns.instructions.md`
 - `.github/instructions/schema-patterns.instructions.md`
 - `.github/instructions/testing-guidelines.instructions.md`
-- `.github/instructions/documentation-guidelines.instructions.md`
-- `.github/instructions/documentation-shared-guidelines.instructions.md`
-- `.github/instructions/function-documentation-guidelines.instructions.md`
 - `.github/instructions/provider-guidelines.instructions.md`
 - `.github/instructions/security-compliance.instructions.md`
 - `.github/instructions/api-evolution-patterns.instructions.md`
@@ -459,6 +465,24 @@ These should stay short and focused on deterministic routing.
 - `.github/instructions/resource-migration.instructions.md`
 - `.github/instructions/performance-optimization.instructions.md`
 - `.github/instructions/troubleshooting-decision-trees.instructions.md`
+
+On-demand documentation examples:
+
+- `.github/companions/documentation/shared/dependencies.md`
+- `.github/companions/documentation/shared/evidence-review.md`
+- `.github/companions/documentation/shared/notes.md`
+- `.github/companions/documentation/shared/prose-format.md`
+- `.github/companions/documentation/behavior.md`
+- `.github/companions/documentation/ephemeral.md`
+- `.github/companions/documentation/fields.md`
+- `.github/companions/documentation/functions.md`
+- `.github/companions/documentation/import.md`
+- `.github/companions/documentation/list.md`
+- `.github/companions/documentation/lookup.md`
+- `.github/companions/documentation/resource.md`
+- `.github/companions/documentation/secrets.md`
+- `.github/companions/documentation/timeouts.md`
+- `.github/companions/documentation/upgrades.md`
 
 Target state for these files:
 
@@ -672,6 +696,7 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 
 <!-- Internal Section Anchors -->
 
+[guidance-loading]: #guidance-loading
 [rule-links]: #rule-links
 [section-links]: #section-links
 

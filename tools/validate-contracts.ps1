@@ -37,6 +37,11 @@ $markerPrefixes = @{
     'review-skeptic' = 'REVIEW-SKEP'
 }
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
+$documentationScopes = [ordered]@{
+    'documentation-shared' = 'website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
+    'documentation' = 'website/docs/r/**/*.html.markdown,website/docs/d/**/*.html.markdown,website/docs/list-resources/**/*.html.markdown,website/docs/ephemeral-resources/**/*.html.markdown,website/docs/**/*-upgrade-guide.html.markdown'
+    'function-documentation' = 'website/docs/functions/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
+}
 
 $ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
 $sectionUrlPattern = '^(?:[^:#?]*\.md)?#'
@@ -141,9 +146,16 @@ $consumerRuleReferenceRequirements = @{
                 ruleIds = @('DOCS-FMT-003', 'DOCS-EX-001', 'DOCS-EX-002', 'DOCS-EX-017', 'DOCS-WORD-005')
             }
         }
-        [PSCustomObject]@{
-            path = '.github/instructions/documentation-shared-guidelines.instructions.md'
-            ruleIds = @('DOCS-EVID-001', 'DOCS-PRIORITY-001', 'DOCS-FMT-003', 'DOCS-EX-001', 'DOCS-EX-002', 'DOCS-EX-005', 'DOCS-EX-017', 'DOCS-NOTE-009', 'DOCS-WORD-005')
+        foreach ($guide in ([ordered]@{
+            'evidence-review' = @('DOCS-EVID-001', 'DOCS-PRIORITY-001')
+            'prose-format' = @('DOCS-FMT-003', 'DOCS-EX-001', 'DOCS-EX-002', 'DOCS-WORD-005')
+            'dependencies' = @('DOCS-EX-005', 'DOCS-EX-017')
+            'notes' = @('DOCS-NOTE-009')
+        }).GetEnumerator()) {
+            [PSCustomObject]@{
+                path = ".github/companions/documentation/shared/$($guide.Key).md"
+                ruleIds = $guide.Value
+            }
         }
     )
     '.github/instructions/documentation-compliance-contract.instructions.md' = @(
@@ -161,10 +173,25 @@ $consumerRuleReferenceRequirements = @{
                 )
             }
         }
-        foreach ($file in 'documentation-guidelines', 'code-review-compliance-contract') {
+        [PSCustomObject]@{
+            path = '.github/instructions/code-review-compliance-contract.instructions.md'
+            ruleIds = @('DOCS-EX-003', 'DOCS-EX-022')
+        }
+        foreach ($guide in ([ordered]@{
+            'resource' = 'DOCS-EX-003'
+            'lookup' = 'DOCS-EX-022'
+            'list' = 'DOCS-EX-023'
+            'ephemeral' = 'DOCS-EX-024'
+            'fields' = 'DOCS-ARG-002'
+            'behavior' = 'DOCS-EVID-002'
+            'secrets' = 'DOCS-SEC-001'
+            'import' = 'DOCS-IMP-001'
+            'timeouts' = 'DOCS-TIMEOUT-001'
+            'upgrades' = 'DOCS-DEPR-004'
+        }).GetEnumerator()) {
             [PSCustomObject]@{
-                path = ".github/instructions/$file.instructions.md"
-                ruleIds = @('DOCS-EX-003', 'DOCS-EX-022')
+                path = ".github/companions/documentation/$($guide.Key).md"
+                ruleIds = @($guide.Value)
             }
         }
     )
@@ -177,7 +204,7 @@ $consumerRuleReferenceRequirements = @{
             '.github/skills/function-docs-writer/SKILL.md'
             '.github/skills/aztf-code-review-docs/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
-            '.github/instructions/function-documentation-guidelines.instructions.md'
+            '.github/companions/documentation/functions.md'
             '.github/instructions/code-review-compliance-contract.instructions.md'
         )) {
             [PSCustomObject]@{
@@ -866,6 +893,12 @@ function Get-CompanionInstructionPaths {
 
     $companionPaths = New-Object 'System.Collections.Generic.HashSet[string]'
 
+    foreach ($line in $CanonicalSourceSection) {
+        if ($line -cmatch '^- `(\.github/companions/(?:[a-z0-9-]+/)+[a-z0-9-]+\.md)`') {
+            $Matches[1]
+        }
+    }
+
     $sourceLines = @($CanonicalSourceSection) + @($DetailedCompanionSection)
 
     foreach ($line in $sourceLines) {
@@ -901,6 +934,9 @@ function Get-LastNonEmptyLine {
 function Get-EofMarkerId {
     param([System.IO.FileInfo]$File)
 
+    if ($File.DirectoryName -match '[\\/]\.github[\\/]companions[\\/]documentation(?:[\\/]|$)') {
+        return 'DOCUMENTATION-' + $File.BaseName.ToUpperInvariant() + '-EOF'
+    }
     if ($File.Name -eq 'SKILL.md') {
         $name = $File.Directory.Name
         $suffix = 'SKILL-EOF'
@@ -979,11 +1015,22 @@ function Get-ContractReport {
 
     $errors = New-Object 'System.Collections.Generic.List[string]'
     $warnings = New-Object 'System.Collections.Generic.List[string]'
+    $companionInstructionPaths = @(Get-CompanionInstructionPaths -RelativeContractPath $relativePath -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
+    $isDocumentationContract = $documentationScopes.Contains(($ContractFile.Name -replace '-compliance-contract\.instructions\.md$', ''))
 
     # Exclude example headings inside fenced review templates from the rule index.
     $document = (ConvertFrom-Markdown -InputObject ($lines -join "`n")).Tokens
     $anchors = @{}
+    $ruleExamples = @{}
+    $currentRule = $null
     $ruleHeadingIndexes = @(foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        if ($currentRule -and $node -is [Markdig.Syntax.Inlines.LinkInline] -and !$node.IsImage -and $node.Reference -and
+            $node.Url -cmatch '^\.\./(companions/documentation/[^#]+\.md)#[a-z0-9-]+$') {
+            $target = ".github/$($Matches[1])"
+            if ($companionInstructionPaths -ccontains $target) {
+                $ruleExamples[$currentRule] += @($target)
+            }
+        }
         if ($node -is [Markdig.Syntax.Inlines.HtmlInline] -and $node.Tag -match ('^<a (?:name|id)="(' + $ruleIdPattern + ')">$')) {
             $anchor = $Matches[1]
             if ($anchors.ContainsKey($anchor)) {
@@ -991,12 +1038,18 @@ function Get-ContractReport {
             }
             $anchors[$anchor] = $node.Line
         }
-        if ($node -isnot [Markdig.Syntax.HeadingBlock] -or $node.Level -ne 3) { continue }
+        if ($node -isnot [Markdig.Syntax.HeadingBlock] -or $node.Level -gt 3) { continue }
+        $currentRule = $null
+        if ($node.Level -ne 3) { continue }
         if ($lines[$node.Line] -cnotmatch "^### ($ruleIdPattern):") {
             $errors.Add("Expected a rule ID at line $($node.Line + 1)")
             continue
         }
         $id = $Matches[1]
+        if ($isDocumentationContract) {
+            $currentRule = $id
+            $ruleExamples[$id] = @()
+        }
         if ($RuleOwners.ContainsKey($id)) {
             $errors.Add("Duplicate rule ID '$id' already defined in $($RuleOwners[$id])")
         }
@@ -1052,9 +1105,13 @@ function Get-ContractReport {
         $warnings.Add('Canonical sources section does not contain any top-level source entries')
     }
 
-    $companionInstructionPaths = @(Get-CompanionInstructionPaths -RelativeContractPath $relativePath -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
     if ($companionInstructionPaths.Count -gt 0 -and -not ($lines -match $companionLoadPattern)) {
         $errors.Add('Missing requirement to read each selected companion to EOF and verify its final marker')
+    }
+    foreach ($id in $ruleExamples.Keys | Sort-Object) {
+        if (!$ruleExamples[$id].Count) {
+            $errors.Add("$id must link directly to a worked example in a declared companion")
+        }
     }
 
     $provenanceRuleCount = 0
@@ -1229,6 +1286,9 @@ function Get-ContractReport {
                 if ($consumerRawContent -cnotmatch "\b$([regex]::Escape($ruleId))\b") {
                     $errors.Add("Consumer does not reference required contract rule ID '$ruleId': $consumerPath")
                 }
+                if ($consumerPath -clike '.github/companions/*' -and $ruleExamples[$ruleId] -cnotcontains $consumerPath) {
+                    $errors.Add("$ruleId must link to its example in $consumerPath")
+                }
             }
         }
     }
@@ -1241,10 +1301,21 @@ function Get-ContractReport {
             continue
         }
 
+        $companionLines = @(Get-Content -LiteralPath $companionInstructionFullPath)
+        if ($companionInstructionPath -clike '.github/companions/*') {
+            if ($companionLines -match '^\s*applyTo\s*:') {
+                $errors.Add("On-demand companion must not declare applyTo: $companionInstructionPath")
+            }
+            $backlink = '^This companion illustrates the \[[^]]+ contract\]\({0}\)' -f [regex]::Escape(
+                (Get-NormalizedRelativePath (Split-Path $companionInstructionFullPath) $ContractFile.FullName))
+            if (!($companionLines -cmatch $backlink)) {
+                $errors.Add("Missing introductory link to $relativePath in $companionInstructionPath")
+            }
+        }
         if ($consumers -notcontains $companionInstructionPath) {
             $errors.Add("Companion instruction does not point back to its contract: $companionInstructionPath")
         }
-        foreach ($message in (Get-EofErrors -File $companionInstructionFullPath -Lines @(Get-Content -LiteralPath $companionInstructionFullPath))) {
+        foreach ($message in (Get-EofErrors -File $companionInstructionFullPath -Lines $companionLines)) {
             $errors.Add("${companionInstructionPath}: $message")
         }
     }
@@ -1347,7 +1418,7 @@ $payload = & (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPa
 
 # An installed workspace owns its other instructions and skills, including its own AGENTS.md.
 if ($isToolkitSource) {
-    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions') {
+    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions', '.github/companions') {
         $folder = Join-Path $resolvedRootPath $directory
         if (Test-Path -LiteralPath $folder) {
             Get-ChildItem -LiteralPath $folder -Recurse -File
@@ -1356,7 +1427,7 @@ if ($isToolkitSource) {
 }
 else {
     $guidanceFiles = foreach ($path in $payload) {
-        if ($path -match '^\.github/(instructions|skills|prompts)/') {
+        if ($path -match '^\.github/(instructions|skills|prompts|companions)/') {
             Get-Item -LiteralPath (Join-Path $resolvedRootPath $path)
         }
     }
@@ -1409,6 +1480,23 @@ $guidanceErrors = @(
     }
 
     $companions = @($reports | ForEach-Object { $_.companionInstructions })
+    $declaredGuides = @($companions -like '.github/companions/*')
+    $shippedGuides = @($payload -like '.github/companions/*')
+    $discoveredGuides = @(foreach ($file in $guidanceFiles) {
+        $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
+        if ($path -like '.github/companions/*') { $path }
+    })
+    foreach ($path in ($declaredGuides + $shippedGuides + $discoveredGuides | Sort-Object -CaseSensitive -Unique)) {
+        if (@($declaredGuides -ceq $path).Count -ne 1) {
+            "Expected exactly one contract declaration for companion: $path"
+        }
+        if (@($shippedGuides -ceq $path).Count -ne 1) {
+            "Expected exactly one active manifest entry for companion: $path"
+        }
+        if ($discoveredGuides -cnotcontains $path) {
+            "Missing companion file: $path"
+        }
+    }
     foreach ($file in $instructionFiles) {
         if ($file.Name -like '*-contract.instructions.md' -or $file.Name -like 'ai-skill-routing-*') { continue }
         $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
@@ -1462,23 +1550,19 @@ $guidanceErrors = @(
             }
         }
     }
-    $documentationScopes = [ordered]@{
-        'documentation-shared' = 'website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
-        'documentation' = 'website/docs/r/**/*.html.markdown,website/docs/d/**/*.html.markdown,website/docs/list-resources/**/*.html.markdown,website/docs/ephemeral-resources/**/*.html.markdown,website/docs/**/*-upgrade-guide.html.markdown'
-        'function-documentation' = 'website/docs/functions/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
-    }
     foreach ($family in $documentationScopes.Keys) {
         $scope = 'applyTo: "{0}"' -f $documentationScopes[$family]
-        foreach ($suffix in 'compliance-contract', 'guidelines') {
-            $path = ".github/instructions/$family-$suffix.instructions.md"
-            if ($payload -cnotcontains $path) {
-                "Missing documentation dependency in manifest: $path"
-                continue
-            }
-            $header = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -TotalCount 4
-            if ($header -cnotcontains $scope) {
-                "Unexpected documentation scope in ${path}: expected $scope"
-            }
+        $path = ".github/instructions/$family-compliance-contract.instructions.md"
+        if ($payload -cnotcontains $path) {
+            "Missing documentation dependency in manifest: $path"
+            continue
+        }
+        $header = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -TotalCount 4
+        if ($header -cnotcontains $scope) {
+            "Unexpected documentation scope in ${path}: expected $scope"
+        }
+        if ($payload -contains ".github/instructions/$family-guidelines.instructions.md") {
+            "Retired documentation guide must not be active: $family-guidelines.instructions.md"
         }
     }
     $docsRouter = '.github/instructions/ai-skill-routing-docs.instructions.md'
@@ -1546,20 +1630,34 @@ $guidanceErrors = @(
         }
     }
     foreach ($path in $payload) {
-        if ($path -like '*.md' -and (Select-String -LiteralPath (Join-Path $resolvedRootPath $path) -SimpleMatch -Pattern 'AGENTS-EOF', 'UPSTREAM_RECONCILIATION-EOF', 'UPSTREAM_RECONCILIATION.md' -Quiet)) {
+        if ($path -notlike '*.md') { continue }
+        $filePath = Join-Path $resolvedRootPath $path
+        if (!(Test-Path -LiteralPath $filePath -PathType Leaf)) {
+            "Missing runtime guidance: $path"
+            continue
+        }
+        $content = Get-Content -LiteralPath $filePath -Raw
+        if ($content -match 'AGENTS-EOF|UPSTREAM_RECONCILIATION-EOF|UPSTREAM_RECONCILIATION\.md') {
             "Runtime guidance must not depend on toolkit maintainer guidance: $path"
         }
-        $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
-        foreach ($file in @($guidanceFiles) + $main) {
-            $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
-            if ($path -in @($migrationPresentation,
-                             '.github/instructions/review-presentation-compliance-contract.instructions.md',
-                             '.github/instructions/docs-review-presentation-compliance-contract.instructions.md')) { continue }
-            foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji) {
-                if (($path -ceq $migrationEntry -or $path -match '^\.github/skills/aztf-code-review-(local|committed)-changes/SKILL\.md$') -and
-                    $hit.Line -cmatch '^\s*- `\u2620\uFE0F Argh! .+ \u2620\uFE0F`$') { continue }
-                "${path}:$($hit.LineNumber): Use plain text outside review and migration templates and pirate hard stops"
-            }
+        if ($content -match 'documentation(-shared)?-guidelines\.instructions\.md') {
+            "Runtime guidance still references a retired documentation guide: $path"
+        }
+        if ($path -like '.github/skills/*' -and
+            $content -match '(?m)(?:^\s*(?:- (?:\[ \] )?)?(?:I have )?|Always )(?:read|load|select|include) .*companions/documentation/') {
+            "Do not require a documentation companion unconditionally: $path"
+        }
+    }
+    $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
+    foreach ($file in @($guidanceFiles) + $main) {
+        $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
+        if ($path -in @($migrationPresentation,
+                         '.github/instructions/review-presentation-compliance-contract.instructions.md',
+                         '.github/instructions/docs-review-presentation-compliance-contract.instructions.md')) { continue }
+        foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji) {
+            if (($path -ceq $migrationEntry -or $path -match '^\.github/skills/aztf-code-review-(local|committed)-changes/SKILL\.md$') -and
+                $hit.Line -cmatch '^\s*- `\u2620\uFE0F Argh! .+ \u2620\uFE0F`$') { continue }
+            "${path}:$($hit.LineNumber): Use plain text outside review and migration templates and pirate hard stops"
         }
     }
     foreach ($file in $files) {

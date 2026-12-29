@@ -463,7 +463,7 @@ As you type, Copilot suggests:
 | **implementation-guide** | Complete Go implementation patterns for typed and untyped resources |
 | **azure-patterns** | Azure-specific PATCH operations, CustomizeDiff patterns |
 | **testing-guidelines** | Test execution protocols and acceptance testing patterns |
-| **documentation-guidelines** | Resource and data source documentation standards |
+| [Documentation contracts](.github/instructions/documentation-shared-compliance-contract.instructions.md) | Writers and reviewers check applicable rules and provider behavior, consulting [worked examples](.github/companions/documentation/) only for clarification. |
 | **schema-patterns** | Schema design patterns and validation standards |
 | **error-patterns** | Error handling patterns and debugging guidelines |
 | **code-clarity-enforcement** | Code quality and comment policy standards |

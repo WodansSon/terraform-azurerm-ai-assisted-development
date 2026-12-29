@@ -345,7 +345,7 @@ function Install-AllAIFile {
     $results.DebugInfo.SourceMode = $sourceMode
     $results.DebugInfo.SourceRoot = $sourceRoot
 
-    Assert-SkillPaths -Paths $manifestConfig.Sections.SKILL_FILES -WorkspaceRoot $WorkspaceRoot
+    Assert-NestedPath -Paths $allFiles -WorkspaceRoot $WorkspaceRoot
     Write-Host "Preparing to install $($allFiles.Count) files..." -ForegroundColor Cyan
     Write-Host ""
 
@@ -527,6 +527,8 @@ function Remove-AllAIFile {
 
             # AI directories that are safe to clean up
             $aiDirectories = @(
+                ".github/companions",
+                ".github/companions/documentation",
                 ".github/instructions",
                 ".github/prompts",
                 ".github/skills"
@@ -793,14 +795,17 @@ function Remove-AllAIFile {
     return $results
 }
 
-function Assert-SkillPaths {
+function Assert-NestedPath {
     param([string[]]$Paths, [string]$WorkspaceRoot)
 
     foreach ($path in $Paths) {
-        foreach ($part in '.github', '.github/skills', (Split-Path $path -Parent), $path) {
-            $item = Get-Item -LiteralPath (Join-Path $WorkspaceRoot $part) -Force -ErrorAction SilentlyContinue
+        if ($path -notmatch '^\.github/(skills|companions)/') { continue }
+        $current = $WorkspaceRoot
+        foreach ($part in $path.Split('/')) {
+            $current = Join-Path $current $part
+            $item = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
             if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                throw "Cannot manage skills through a linked path: $part"
+                throw "Cannot manage files through a linked path: $path"
             }
         }
     }
@@ -815,7 +820,8 @@ function Get-RetiredFile {
         [string]$WorkspaceRoot
     )
 
-    Assert-SkillPaths -Paths $ManifestConfig.Sections.SKILL_FILES -WorkspaceRoot $WorkspaceRoot
+    $nestedPaths = @($ManifestConfig.Sections.SKILL_FILES) + @($ManifestConfig.Sections.INSTRUCTION_FILES)
+    Assert-NestedPath -Paths $nestedPaths -WorkspaceRoot $WorkspaceRoot
     foreach ($section in 'PROMPT_FILES', 'INSTRUCTION_FILES', 'SKILL_FILES') {
         $retired = $ManifestConfig.Sections["RETIRED_$section"]
         if (-not $retired) { continue }
@@ -827,7 +833,7 @@ function Get-RetiredFile {
             $pattern = '^\.github/skills/[a-z0-9][a-z0-9-]*/SKILL\.md$'
         } else {
             $directory = '.github/instructions'
-            $pattern = '^\.github/instructions/[a-z0-9][a-z0-9-]*\.instructions\.md$'
+            $pattern = '^\.github/(instructions/[a-z0-9][a-z0-9-]*\.instructions|companions/documentation/(shared/(evidence-review|prose-format|notes|dependencies)|resource|lookup|list|ephemeral|fields|behavior|secrets|import|timeouts|upgrades|functions))\.md$'
         }
         foreach ($parentPath in '.github', $directory) {
             $parent = Get-Item -LiteralPath (Join-Path $WorkspaceRoot $parentPath) -Force -ErrorAction SilentlyContinue
@@ -839,9 +845,7 @@ function Get-RetiredFile {
             if ($path -cnotmatch $pattern -or $path -in $ManifestConfig.Sections[$section]) {
                 throw "Invalid path in RETIRED_${section}: $path"
             }
-            if ($section -eq 'SKILL_FILES') {
-                Assert-SkillPaths -Paths $path -WorkspaceRoot $WorkspaceRoot
-            }
+            Assert-NestedPath -Paths $path -WorkspaceRoot $WorkspaceRoot
             if (Test-Path -LiteralPath (Join-Path $WorkspaceRoot $path) -PathType Leaf) {
                 $path
             }

@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/copilot-instructions.md'
       - '.github/instructions/**'
+      - '.github/companions/**'
       - '.github/skills/**'
       - 'tools/regression/**'
       - 'tools/validate-ai-toolkit.ps1'
@@ -16,6 +17,7 @@ on:
     paths:
       - '.github/copilot-instructions.md'
       - '.github/instructions/**'
+      - '.github/companions/**'
       - '.github/skills/**'
       - 'tools/regression/**'
       - 'tools/validate-ai-toolkit.ps1'

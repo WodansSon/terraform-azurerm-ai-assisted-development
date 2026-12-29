@@ -349,7 +349,7 @@ For comprehensive implementation details, see specialized instruction files:
 - **[Code Clarity](./instructions/code-clarity-enforcement.instructions.md)** - Comment policies and quality standards
 - **[Azure Patterns](./instructions/azure-patterns.instructions.md)** - PATCH operations, CustomizeDiff, Azure-specific behaviors
 - **[Testing Guidelines](./instructions/testing-guidelines.instructions.md)** - Comprehensive testing patterns
-- **[Documentation Standards](./instructions/documentation-guidelines.instructions.md)** - Documentation templates and guidelines
+- **[Documentation Standards](./instructions/documentation-shared-compliance-contract.instructions.md)** - Applicable contracts and on-demand examples
 - **[Schema Patterns](./instructions/schema-patterns.instructions.md)** - Schema design and validation patterns
 - **[Error Handling](./instructions/error-patterns.instructions.md)** - Error patterns and debugging
 - **[Provider Guidelines](./instructions/provider-guidelines.instructions.md)** - Azure provider standards

@@ -401,9 +401,9 @@ The installer sets up a complete AI development environment:
   - `implementation-guide.instructions.md` - Complete coding standards
   - `azure-patterns.instructions.md` - Azure-specific patterns
   - `testing-guidelines.instructions.md` - Testing requirements
-  - `documentation-shared-guidelines.instructions.md` - Common documentation examples
-  - `documentation-guidelines.instructions.md` - Resource, data source, list, ephemeral, and upgrade guide examples
-  - `function-documentation-guidelines.instructions.md` - Function pages and standalone Terraform examples
+  - `documentation-shared-compliance-contract.instructions.md` - Shared documentation rules
+  - `documentation-compliance-contract.instructions.md` - Resource, data source, list, ephemeral, and upgrade guide rules
+  - `function-documentation-compliance-contract.instructions.md` - Function page and standalone Terraform example rules
   - `error-patterns.instructions.md` - Error handling
   - `migration-guide.instructions.md` - Version migration
   - `provider-guidelines.instructions.md` - Provider patterns
@@ -413,8 +413,7 @@ The installer sets up a complete AI development environment:
   - `security-compliance.instructions.md` - Security patterns
   - `troubleshooting-decision-trees.instructions.md` - Debugging
   - `api-evolution-patterns.instructions.md` - API versioning
-
-The installer ships each documentation guide with its compliance contract. Writers and reviewers load shared guidance and the applicable family, or both families for mixed examples.
+- `.github/companions/documentation/` - Fifteen Markdown guides, including shared examples under `shared/`. Writers and reviewers load only the guides the applicable contracts select for the task.
 
 ### 🧠 Agent Skills
 - `.github/skills/` - Five `/aztf-` commands plus automatic contributor skills and internal workflow stages. Ask for documentation, implementation, acceptance testing or custom poller work in chat.

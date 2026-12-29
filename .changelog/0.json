@@ -82,7 +82,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Skill Routing",
-    "body": "Stop workflows when required guidance is incomplete without requiring toolkit markers on provider-owned files."
+    "body": "Stop workflows when required toolkit guidance is incomplete. Documentation writers and reviewers must recover missing sections after a truncated read, not just find the final marker. Provider-owned files do not need toolkit markers."
   },
   {
     "section": "Features",
@@ -468,5 +468,15 @@
     "section": "Enhancements",
     "tag": "Testing",
     "body": "Prefer low-cost test fixtures, use fixed synthetic passwords unless testing generation and keep handwritten helpers aligned with generated tests. Cover the base List query and supported filtering for new resources and retrofits."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Documentation",
+    "body": "Documentation writers and reviewers consult focused examples only when they need clarification, while still checking applicable rules and provider behavior."
+  },
+  {
+    "section": "Bug Fixes",
+    "tag": "Review",
+    "body": "Local, committed and standalone documentation reviews verify cited line numbers against the correct file revision instead of estimating them."
   }
 ]

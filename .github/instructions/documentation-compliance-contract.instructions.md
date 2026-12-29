@@ -5,17 +5,13 @@ description: "AzureRM resource, data source, list resource, ephemeral resource, 
 
 # Documentation Compliance Contract
 
-This contract owns schema-backed reference pages and upgrade guide entries. Apply it alongside the [shared documentation contract](./documentation-shared-compliance-contract.instructions.md).
+Apply this contract alongside the [shared documentation contract](./documentation-shared-compliance-contract.instructions.md) for schema-backed reference pages and examples. For versioned upgrade entries apply `DOCS-DEPR-003` and `DOCS-DEPR-004`, not reference-page templates or schema ordering.
 
 ## Consumers
-
-Writing and review workflows MUST follow this contract for reference documentation and its migration guidance. Versioned upgrade guides are not reference pages: apply `DOCS-DEPR-003` and `DOCS-DEPR-004` to their entries, not reference-page templates or schema ordering.
 
 - Consumer: `.github/skills/docs-writer/SKILL.md`
   - Role: Writer
   - Requires EOF Load: yes
-  - Goal: produce docs that satisfy all applicable rules in this contract.
-  - Output format is not prescribed by this contract.
 
 - Consumer: `.github/skills/function-docs-writer/SKILL.md`
   - Role: Verify supporting schema-backed objects in function examples when present
@@ -25,8 +21,6 @@ Writing and review workflows MUST follow this contract for reference documentati
   - Role: Auditor
   - Command: `/aztf-code-review-docs`
   - Requires EOF Load: yes
-  - Goal: detect and report violations of rules in this contract.
-  - The auditor freezes the findings for `docs-review-presentation`. Its presentation contract defines the layout, not the documentation rules enforced here.
 
 - Consumer: `.github/skills/aztf-code-review-local-changes/SKILL.md`
   - Role: Auditor under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`
@@ -37,67 +31,32 @@ Writing and review workflows MUST follow this contract for reference documentati
 
 ## Canonical sources of truth (precedence)
 
-Use these sources with the following roles:
 - Upstream contributor standards in the target repo:
   - `contributing/topics/reference-documentation-standards.md` for resource and data source reference pages.
   - `contributing/topics/guide-breaking-changes.md` and the target major's upgrade guide for migrations.
-  - Applicable upstream standards MUST be represented in the owning documentation contract.
-- This contract: `.github/instructions/documentation-compliance-contract.instructions.md`
-  - Audits and edits MUST enforce the applicable rules from each selected contract. Each rule ID has one owner.
-- This repo’s docs instruction file: `.github/instructions/documentation-guidelines.instructions.md`
-  - Companion guidance only.
-  - Read each selected companion to EOF and verify its final marker before use. A link alone does not select another guide.
-  - May explain workflows, provide examples, and add heuristics, but MUST NOT weaken or contradict this contract.
+- Enforce each applicable rule from its owning contract in both writing and review.
+
+Worked examples are available on demand under the shared contract, not as a preflight list. Read each selected companion to EOF and verify its final marker before use.
+
+- `.github/companions/documentation/behavior.md`
+- `.github/companions/documentation/ephemeral.md`
+- `.github/companions/documentation/fields.md`
+- `.github/companions/documentation/import.md`
+- `.github/companions/documentation/list.md`
+- `.github/companions/documentation/lookup.md`
+- `.github/companions/documentation/resource.md`
+- `.github/companions/documentation/secrets.md`
+- `.github/companions/documentation/timeouts.md`
+- `.github/companions/documentation/upgrades.md`
 
 Conflict resolution:
-- The contract defining each rule is authoritative for that requirement.
-- Upstream contributor standards are the baseline reference, but toolkit rules MAY be stricter to close gaps and prevent run-to-run drift.
-- If upstream contributor standards add or tighten a standard, update the owning contract so coverage is preserved.
-- If upstream contributor standards explicitly contradict a contract rule:
-  - Follow the owning contract for this repository’s audits/edits.
-  - Treat the discrepancy as a signal to re-evaluate the rule and (if appropriate) update either the contract or the local docs instructions.
-- If companion guidance differs from its contract, follow the contract and update the guidance to re-align.
+
+- Follow the owning contract over conflicting examples or upstream guidance. Toolkit safeguards may be stricter than upstream requirements.
+- When maintaining the toolkit, reflect applicable new or stricter upstream standards in the owning contract, reassess explicit conflicts and align examples with the decision.
 
 ## Rule IDs
 
-Rules are identified by stable IDs so both the writer and auditor can reference the same requirement without drifting.
-
-Contract example guidance:
-- Examples in this contract should be synthetic and generic (for example `azurerm_foo_bar`) unless a real identifier is strictly required to explain a deterministic algorithm.
-
-ID format:
-- `DOCS-<AREA>-<NNN>`
-
-Areas:
-- `EX` = examples (Terraform code blocks in `Example*` sections)
-- `NOTE` = notes (`->` / `~>` / `!>` markers, required notes)
-- `ARG` = arguments reference (ordering, parity)
-- `ATTR` = attributes reference (ordering, coverage)
-- `OBS` = observation-only guidance (non-blocking findings)
-- `LANG` = language quality (typos, grammar)
-- `FMT` = formatting conventions (backticks, canonical intro lines)
-- `FM` = frontmatter
-- `STRUCT` = required sections + section order
-- `IMP` = import instructions/examples (resources)
-- `SHAPE` = schema shape parity (block vs inline vs map)
-- `WORD` = wording conventions (ForceNew, enum phrasing)
-- `TIMEOUT` = timeouts formatting/readability
-- `LINK` = link hygiene
-- `SEC` = secret/material exposure
-- `DEPR` = next-major (vNext) deprecations
-- `EVID` = evidence/verification guardrails
-
-## Rule provenance
-
-Some rules in this contract come from published upstream standards, while others are inferred from repeated maintainer review behavior or added locally to reduce audit drift.
-
-Use the following provenance labels when a rule needs extra source clarity:
-
-- `Published upstream standard`: explicitly documented by upstream contributor or provider documentation standards.
-- `Inferred maintainer convention`: not clearly codified upstream, but supported by repeated maintainer review guidance, accepted maintainer rewrites, or other factual review evidence.
-- `Local safeguard`: a repository-local rule added to reduce drift, ambiguity, or run-to-run inconsistency even when upstream documentation is silent or less explicit.
-
-Provenance rollout is incremental. New rules and touched ambiguous rules should include provenance notes first; older rules may be backfilled over time.
+Writers and reviewers cite the same stable `DOCS-<AREA>-<NNN>` IDs. For new or ambiguous rules distinguish `Published upstream standard`, `Inferred maintainer convention` supported by review evidence, and `Local safeguard` for toolkit decisions. Use synthetic examples unless a real identifier is essential to explain an algorithm.
 
 ## Evidence hierarchy
 
@@ -112,6 +71,7 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-evid-002"></a>
 
 ### DOCS-EVID-002: Verify schema-backed behavior on the documented object
+- Example: [Values][docs-behavior]
 - **Rule**: For a managed resource, data source, list resource, or ephemeral resource, check the effective schema at the exact nested path. This includes supporting blocks in examples.
 - **Rule**: Trace claims beyond the schema through the relevant validation, plan, request, or final state mapping. Check query scope and returned collections where applicable. Apply the same checks to typed and direct Plugin SDK access.
 - **Provenance**: Local safeguard.
@@ -125,6 +85,7 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-obs-001"></a>
 
 ### DOCS-OBS-001: Prefer boolean `*_enabled` over string toggles (observation-only)
+- Example: [Values][docs-behavior]
 - **Rule**: When schema evidence shows an argument is a `TypeString` enum that is effectively a boolean toggle (for example allowed values `Enabled`/`Disabled`, `Enable`/`Disable`, or `On`/`Off`), prefer a boolean `*_enabled` field.
 - **Tri-state nuance**: if a third value exists (for example `None`), a string enum may be justified.
 - **Auditor behavior**: report as an **Observation** only (not an Issue), unless the docs are incorrect relative to the current schema.
@@ -137,40 +98,42 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-fm-003"></a>
 
 ### DOCS-FM-003: Resource `page_title` canonical format
+- Example: [Resource][docs-resource-template]
 - **Scope**: resource docs under `website/docs/r/**`.
 - **Rule**: Resource docs MUST use the canonical YAML `page_title` format: `page_title: "Azure Resource Manager: azurerm_<name>"`.
 
 <a name="docs-fm-002"></a>
 
 ### DOCS-FM-002: Data source `page_title` must include "Data Source:"
+- Example: [Lookup][docs-lookup-template]
 - **Scope**: data source docs under `website/docs/d/**`.
-- **Rule**: You must include `Data Source:` in the YAML `page_title`.
 - **Rule**: Use the canonical format: `page_title: "Azure Resource Manager: Data Source: azurerm_<name>"`.
 
 <a name="docs-fm-008"></a>
 
 ### DOCS-FM-008: List resource `page_title` canonical format
+- Example: [List][docs-list]
 - **Scope**: list-resource docs under `website/docs/list-resources/**`.
 - **Rule**: List-resource docs MUST use the canonical YAML `page_title` format: `page_title: "Azure Resource Manager: azurerm_<name>"`.
 
 <a name="docs-fm-009"></a>
 
 ### DOCS-FM-009: Ephemeral resource `page_title` canonical format
+- Example: [Ephemeral][docs-ephemeral]
 - **Scope**: ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
 - **Rule**: Ephemeral-resource docs MUST use the canonical YAML `page_title` format: `page_title: "Azure Resource Manager: azurerm_<name>"`.
 
 <a name="docs-fm-004"></a>
 
 ### DOCS-FM-004: Frontmatter `description` must match the doc type summary style
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Rule**: For managed resources, data sources, list resources, and ephemeral resources, the YAML `description` MUST be a short summary sentence in the style defined by `DOCS-WORD-003`. Compare content, not Markdown emphasis or line wrapping in YAML.
 
 <a name="docs-fm-005"></a>
 
 ### DOCS-FM-005: `subcategory` must match the service website category
-- **Rule**: For managed resources, data sources, list resources, and ephemeral resources, the YAML `subcategory` MUST match the service's website category in the target provider repo.
-- **Rule**: When the target repo exposes an allowed-category list or existing service docs, use that evidence instead of guessing.
-- **Rule**: If multiple valid website categories exist for the same service, match the existing documentation for that service.
-- **Guardrail**: if the correct category cannot be proven from workspace evidence or the target repo standards, do not guess (see `DOCS-EVID-001`).
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
+- **Rule**: Match `subcategory` to the service's website category in the target checkout. Check its allowed categories and existing service pages, using the latter to resolve multiple matches. Do not guess (`DOCS-EVID-001`).
 
 ---
 
@@ -179,27 +142,19 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-struct-006"></a>
 
 ### DOCS-STRUCT-006: Resource and data source paths must match the Terraform type suffix
-- **Rule**: Resource documentation for `azurerm_<name>` MUST live at `website/docs/r/<name>.html.markdown`.
-- **Rule**: Data source documentation for `azurerm_<name>` MUST live at `website/docs/d/<name>.html.markdown`.
-- **Rule**: List-resource documentation for `azurerm_<name>` MUST live at `website/docs/list-resources/<name>.html.markdown`.
-- **Rule**: Ephemeral-resource documentation for `azurerm_<name>` MUST live at `website/docs/ephemeral-resources/<name>.html.markdown`.
-- **Rule**: Match the Terraform type suffix exactly.
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
+- **Rule**: For `azurerm_<name>`, use `website/docs/<directory>/<name>.html.markdown` with the exact Terraform type suffix. Use `r` for resources, `d` for data sources, `list-resources` for List and `ephemeral-resources` for ephemeral pages.
 
 <a name="docs-struct-001"></a>
 
 ### DOCS-STRUCT-001: Required sections by doc type
-- **Resource docs** (`website/docs/r/**`) MUST include: `Example Usage`, `Arguments Reference`, `Attributes Reference`, `Import`.
-- **Data source docs** (`website/docs/d/**`) MUST include: `Example Usage`, `Arguments Reference`, `Attributes Reference`.
-- **Data source docs** MUST NOT include: `Import`.
-- **List-resource docs** (`website/docs/list-resources/**`) MUST include: `Example Usage`, `Argument Reference`.
-- **List-resource docs** MUST NOT include: `Import`.
-- **Ephemeral-resource docs** (`website/docs/ephemeral-resources/**`) MUST include: `Example Usage`, `Argument Reference`, `Attributes Reference`.
-- **Ephemeral-resource docs** MUST NOT include: `Import`.
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
+- **Rule**: Require `Example Usage` on all four page types. Require `Arguments Reference` for managed resources and data sources, singular `Argument Reference` for List and ephemeral resources. Require `Attributes Reference` except on List pages. Require `Import` for managed resources and prohibit it on the other three.
 
 <a name="docs-struct-002"></a>
 
 ### DOCS-STRUCT-002: Section order
-- **Rule**: Section order must follow repo standards by doc type.
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Rule**: Resource and data source docs use: Examples before Arguments, then Attributes, then Timeouts (if present), then Import (resources).
 - **Rule**: List-resource docs use: `Example Usage` before `Argument Reference`, followed by any optional follow-on sections that are evidence-backed for the list resource.
 - **Rule**: Ephemeral-resource docs use: required runtime-support note, summary sentence, `Example Usage`, `Argument Reference`, then `Attributes Reference`.
@@ -207,12 +162,14 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-struct-003"></a>
 
 ### DOCS-STRUCT-003: Timeouts section presence
+- Example: [Timeouts][docs-timeouts]
 - **Rule**: Include a `Timeouts` section only when the schema defines timeouts for the object.
 - **Rule**: In resource and data source docs, list the operations the schema exposes as configurable timeouts, with their actual defaults where defined. A lifecycle method or an internal polling deadline alone is not evidence of a configurable timeout.
 
 <a name="docs-struct-004"></a>
 
 ### DOCS-STRUCT-004: Document title heading by doc type
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Resources** (`website/docs/r/**`): the top-level heading must be `# azurerm_<name>`.
 - **Data sources** (`website/docs/d/**`): the top-level heading must be `# Data Source: azurerm_<name>`.
 - **List resources** (`website/docs/list-resources/**`): the top-level heading must be `# List resource: azurerm_<name>`.
@@ -221,11 +178,13 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-struct-005"></a>
 
 ### DOCS-STRUCT-005: Summary sentence must appear directly below the title
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Rule**: For the page types in `DOCS-STRUCT-006`, place a short summary sentence in the style required by `DOCS-WORD-003` immediately below the heading or immediately after any required runtime-support note.
 
 <a name="docs-struct-007"></a>
 
 ### DOCS-STRUCT-007: Ephemeral-resource runtime support note
+- Example: [Ephemeral][docs-ephemeral]
 - **Scope**: ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
 - **Rule**: Ephemeral-resource docs MUST include the exact runtime-support note `~> **Note:** Ephemeral Resources are supported in Terraform 1.10 and later.` immediately below the title and before the summary sentence.
 
@@ -236,6 +195,7 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-fmt-001"></a>
 
 ### DOCS-FMT-001: Canonical section intro lines
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - Under `## Arguments Reference`: `The following arguments are supported:`
 - Under `## Attributes Reference`: `In addition to the Arguments listed above - the following Attributes are exported:`
 - Under `## Argument Reference` for list-resource docs: `This list resource supports the following arguments:`
@@ -249,13 +209,15 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-imp-001"></a>
 
 ### DOCS-IMP-001: Import example correctness
+- Example: [Import][docs-import]
 - **Scope**: resources only.
-- **Rule**: The ID in `terraform import` must match the string accepted by the managed resource's effective importer in the target checkout. Structured Resource Identity fields and the ID stored after import are not by themselves proof of the CLI input format.
-- **Rule**: If the import ID shape cannot be proven from code, do not guess (see DOCS-EVID-001).
+- **Rule**: Trace the registered managed resource's CLI string through the effective importer, including wrappers, identity selection and custom validation or transformations. Check the parser's segments, separators and casing against Create and Read. For passthrough, follow the string into Read. Document the accepted input, not a transformed state ID.
+- **Rule**: Inspect the available implementation even when drafting a missing section. Structured identity fields and stored IDs alone do not prove the CLI input. If it remains unverified, identify the missing evidence under `DOCS-EVID-001` rather than guessing.
 
 <a name="docs-imp-002"></a>
 
 ### DOCS-IMP-002: Import section must include standard wording and example
+- Example: [Import][docs-import]
 - **Scope**: resources only.
 - **Rule**: Import section MUST include a resource-specific sentence of the form:
   - `A <Resource Name> can be imported using the `resource id`, e.g.`
@@ -266,16 +228,9 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-imp-003"></a>
 
 ### DOCS-IMP-003: Import example determinism (stubs and placeholders)
+- Example: [Import][docs-import]
 - **Scope**: resources only.
-- **Rule**: The import command MUST use the `.example` instance name, for example: `terraform import azurerm_<type>.example <resource_id>`.
-- **Rule**: The subscription ID in the example resource ID MUST be the all-zeros stub: `00000000-0000-0000-0000-000000000000`.
-- **Rule**: Name-like placeholder segments in the example resource ID MUST be mechanically derived from the preceding path key to avoid AI-invented values.
-  - **Algorithm**:
-    1) when an ARM ID path includes a key/value pair like `.../<key>/<value>...`, set `<value>` to `<singular(key)>1`
-    2) `singular(key)` is `key` with a trailing `s` removed when present
-    3) preserve the key's casing in the derived name (for example `customDomains` -> `customDomain1`)
-  - **Special-cases**:
-    - `resourceGroups/<value>` MUST use `resourceGroup1`
+- **Rule**: Use the `.example` instance and `00000000-0000-0000-0000-000000000000` for the subscription ID. Derive each name placeholder from its preceding ARM path key: remove a trailing `s` if present, preserve casing and append `1`. Use `resourceGroups/resourceGroup1`.
 
 ---
 
@@ -284,21 +239,19 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-shape-001"></a>
 
 ### DOCS-SHAPE-001: Block vs inline vs map parity
-- **Rule**: Docs must match the schema's structural shape.
-- **Rule**: Match singleton versus repeated blocks and list versus set access in examples. Verify that a referenced child is returned for that configuration before assuming it exists at index zero. Do not index a set.
-- If schema defines a nested block (commonly `TypeList`/`TypeSet` with `Elem: &Resource{Schema: ...}` and `MaxItems: 1`), docs must describe a `${block}` block and list nested fields under a "A `${block}` block supports the following:" section.
-- If schema defines a scalar/inline field (`TypeString`/`TypeBool`/`TypeInt`/etc.), docs must not describe it as a block and must not document nested subfields.
-- If schema defines a map (`TypeMap`), docs must describe it as a map (not a block).
+- Example: [Fields][docs-field-order]
+- **Rule**: Match the schema: document blocks with their nested fields under `DOCS-SHAPE-002`, maps as maps and scalars inline without subfields. Distinguish singleton and repeated blocks. Never index a set; before indexing a list verify that the configuration returns the referenced child.
 
 <a name="docs-shape-005"></a>
 
 ### DOCS-SHAPE-005: Primitive list/set parity
-- **Rule**: If schema defines a list/set of primitives (for example `TypeList`/`TypeSet` with `Elem: &schema.Schema{Type: schema.TypeString}` or other primitive types), docs must describe it as a list/set of values.
-- **Rule**: Docs must not describe a primitive list/set as a nested block with named subfields.
+- Example: [Fields][docs-field-order]
+- **Rule**: Describe a list or set of primitives as that collection of values, never as a block with named subfields.
 
 <a name="docs-shape-002"></a>
 
 ### DOCS-SHAPE-002: Block placement and phrasing by section
+- Example: [Fields][docs-field-order]
 - **Rule**: Block arguments belong under `## Arguments Reference`.
   - Bullet: ``* `<block>` - (Optional) A `<block>` block as defined below.`` (use `(Required)` when required)
   - Subsection heading: `A `<block>` block supports the following:`
@@ -309,17 +262,20 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-shape-003"></a>
 
 ### DOCS-SHAPE-003: Indefinite article for block headings
+- Example: [Fields][docs-field-order]
 - **Rule**: Use `An` when the block name starts with `a`, `e`, `i`, `o`, or `u` (after stripping backticks); otherwise use `A`.
 
 <a name="docs-shape-004"></a>
 
 ### DOCS-SHAPE-004: Block subsections placement and ordering
+- Example: [Fields][docs-field-order]
 - **Rule**: Block subsections must appear after all top-level bullets for their section.
 - **Rule**: When multiple block subsections exist within a section, they must be ordered alphabetically by block name.
 
 <a name="docs-shape-006"></a>
 
 ### DOCS-SHAPE-006: Nested block argument ordering (Arguments Reference)
+- Example: [Fields][docs-field-order]
 - **Scope**: nested field bullets inside a block subsection under `## Arguments Reference` (i.e. under `A `<block>` block supports the following:`).
 - **Rule**: In each block, list required arguments alphabetically, then optional arguments alphabetically. Do not apply top-level ID, `location`, or `tags` exceptions inside a block.
 - **Rule**: Required vs optional MUST be derived from the nested schema (do not guess).
@@ -331,9 +287,8 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-shape-007"></a>
 
 ### DOCS-SHAPE-007: Directional block references must match subsection position
-- **Scope**: block references inside block subsections (for example nested bullets that describe another documented block subsection in the same page section).
-- **Rule**: When directional wording is used for a referenced block subsection in the same section, `as defined above` MUST be used when the referenced block subsection appears earlier in that section, and `as defined below` MUST be used when the referenced block subsection appears later in that section.
-- **Rule**: This does not change the canonical top-level block bullet pattern under `## Arguments Reference` or `## Attributes Reference`, which continues to use `as defined below`.
+- Example: [Fields][docs-field-order]
+- **Rule**: Inside a block subsection, use `as defined above` for directional references to earlier blocks in the same section and `as defined below` for later ones. Top-level block bullets always use `as defined below`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added to make subsection cross-references deterministic after block reordering
@@ -342,10 +297,9 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-shape-008"></a>
 
 ### DOCS-SHAPE-008: Block subsection separators
+- Example: [Fields][docs-field-order]
 - **Scope**: `## Arguments Reference` and `## Attributes Reference`.
-- **Rule**: Insert `---` immediately before the first block subsection heading that follows the top-level bullet list.
-- **Rule**: Insert `---` between adjacent block subsections.
-- **Rule**: Do not insert `---` between ordinary top-level argument or attribute bullets.
+- **Rule**: Insert `---` immediately before the first block subsection and between adjacent subsections, never between ordinary top-level bullets.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added to keep nested block sections visually stable and patch-ready during audits
@@ -358,10 +312,8 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-000"></a>
 
 ### DOCS-EX-000: Resource, data source, list, and ephemeral examples must be functional
-- **Rule**: Examples MUST be functional for their intended scenario.
-- **Rule**: Apply `DOCS-EX-003` to resource setup and `DOCS-EX-022` to data source lookups and their results. Select by page type, not by an auxiliary block in the example.
-- **Rule**: List-resource examples must be functional for a list query scenario and use Terraform `list` blocks rather than `resource` or `data` blocks for the primary example.
-- **Rule**: Ephemeral-resource examples must be functional for an ephemeral read scenario and use Terraform `ephemeral` blocks rather than `resource` or `data` blocks for the primary documented object.
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
+- **Rule**: Require a working example for the documented scenario, not a separate scenario per supporting block. Check resource setup under `DOCS-EX-003`, lookup results under `DOCS-EX-022`, List queries under `DOCS-EX-023` and ephemeral reads under `DOCS-EX-024`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples`
@@ -370,6 +322,7 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-003"></a>
 
 ### DOCS-EX-003: Resource examples must be self-contained
+- Example: [Resource][docs-resource-example]
 - **Scope**: resource docs under `website/docs/r/**`.
 - **Rule**: `Example Usage` must plan cleanly as copied. Include the functional setup of the resource's basic acceptance scenario, including its dependencies. Follow the actual configuration and helpers, not just a test name. Keep required inputs and prerequisites, not test harness setup, template substitutions, or unrelated optional features (`DOCS-EX-006`, `DOCS-EX-008`).
 - **Rule**: Resolve every Terraform reference in that configuration. Additional examples may reuse explicitly shared setup from `Example Usage`, not declarations from unrelated alternatives or tests. Repair missing declarations transitively under `DOCS-EX-020` without deleting the example or inventing literals.
@@ -381,40 +334,27 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-020"></a>
 
 ### DOCS-EX-020: Example self-containedness must be transitive
-- **Scope**: resource Example Terraform configuration blocks (`## Example*`) in `website/docs/r/**`.
-- **Rule**: When you add missing `resource`/`data`/`module` declarations to satisfy `DOCS-EX-003`, you MUST ensure the resulting Example is fully runnable:
-  - Newly added declarations MUST include all schema-required arguments/blocks for those objects (see `DOCS-EX-011`).
-  - Resolve references introduced by newly added declarations in the same example or its shared setup (`DOCS-EX-003`).
-  - Repeat until there are no undeclared references (transitive closure).
-- **Rule**: Do not stop after fixing only the first-level missing reference if doing so leaves the Example non-functional.
-- **Guardrail**: if you cannot complete transitive self-containedness without guessing due to missing workspace evidence, record an Observation and cite `DOCS-EVID-001`.
+- Example: [Resource][docs-resource-example]
+- **Rule**: For each missing resource, data source or module in a managed resource example, add its required inputs and blocks (`DOCS-EX-011`). Resolve every new reference in that example or its shared setup until none remain undeclared. If evidence runs out, record an Observation under `DOCS-EVID-001` rather than guessing.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to prevent partial self-containedness fixes that still leave Example blocks unrunnable
-  - Enforced for deterministic docs audits in this repository
+  - A first-level declaration can itself introduce dependencies that prevent a clean plan.
 
 <a name="docs-ex-021"></a>
 
 ### DOCS-EX-021: Preserve reference semantics in examples
-- **Scope**: resource Example Terraform configuration blocks (`## Example*`) in `website/docs/r/**`.
-- **Rule**: Do not change an argument value from a Terraform reference to a literal (or from a literal to a reference) as a convenience workaround unless schema/implementation evidence proves the replacement is correct and intended.
-  - Examples of Terraform references: `azurerm_*.example.*`, `data.*.*`, `module.*`.
-  - Examples of problematic "convenience" rewrites: replacing a reference with a plausible-looking hostname/domain string, or removing a reference entirely.
-- **Default behavior**: preserve the original reference intent and make the Example self-contained by declaring the referenced object(s) per `DOCS-EX-003`/`DOCS-EX-020`.
-- **Guardrail**: if evidence is insufficient to justify switching between a reference and a literal, do not guess; record an Observation per `DOCS-EVID-001`.
+- Example: [Resource][docs-resource-example]
+- **Rule**: Preserve reference intent in managed resource examples. Switch between a reference and a literal in either direction only when schema or implementation evidence proves the replacement correct and intended. For missing references apply `DOCS-EX-019` and `DOCS-EX-020`. Record uncertainty as an Observation under `DOCS-EVID-001`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to stop Example repairs from inventing plausible-looking literal values that drift from real provider behavior
-  - Works with `DOCS-EVID-001` to keep example rewrites evidence-based
+  - A plausible literal can change both the value and Terraform's dependency graph.
 
 <a name="docs-ex-019"></a>
 
 ### DOCS-EX-019: Do not replace Terraform references with invented literals
-- **Scope**: resource Example Terraform configuration blocks (`## Example*`) in `website/docs/r/**`.
-- **Rule**: When fixing Example self-containedness or undeclared references, you MUST NOT replace Terraform references (for example `azurerm_*.example.*`, `data.*.*`, `module.*`) with invented literal string values (for example `"example.foo.azure.com"`) as a shortcut.
-- **Required remediation**: declare the missing referenced `resource`/`data`/`module` blocks on the same doc page (see `DOCS-EX-003`).
-- **Exception**: you may replace a reference with a literal only when schema/implementation evidence proves the literal value form and constraints deterministically and the Example is explicitly teaching a literal value scenario (see `DOCS-EX-010`/`DOCS-EX-016`). Otherwise record an Observation per `DOCS-EVID-001`.
-- **Independence**: this rule is independent of `DOCS-EX-004`/`DOCS-EX-018`; preserving existing required `depends_on` and example-adjacent notes remains mandatory.
+- Example: [Resource][docs-resource-example]
+- **Rule**: Repair missing references on the same managed resource page by restoring declarations (`DOCS-EX-003`), never by inventing literals. Preserve dependencies and adjacent notes under `DOCS-EX-004` and `DOCS-EX-018`.
+- **Exception**: Substitute a literal only when explicitly teaching that scenario and schema or implementation evidence proves its exact form and constraints (`DOCS-EX-010`, `DOCS-EX-016`, `DOCS-EX-021`). If the evidence is insufficient, preserve the reference and record the gap as an Observation under `DOCS-EVID-001`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added after repeated docs-audit failure modes where undeclared references were replaced with invented strings instead of real declarations
@@ -423,12 +363,14 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-006"></a>
 
 ### DOCS-EX-006: Example minimalism
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template]
 - **Rule**: Examples should include only required arguments by default.
 - **Exception**: include optional arguments only when required for validity (schema/diff-time constraints) or to demonstrate the example’s stated scenario.
 
 <a name="docs-ex-007"></a>
 
 ### DOCS-EX-007: Example naming convention (nit-level)
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [Values][docs-behavior]
 - **Rule**: Use `example-` for literal object names in resource and data source examples where field validation allows it, including names used to locate an existing object. Otherwise use a simple valid value (`DOCS-EX-015`/`DOCS-EX-016`). Terraform block labels are covered separately by `DOCS-EX-013`.
 - **Auditor behavior**: A valid literal differing only in prefix or type-derived suffix is an Observation, not an Issue or a failed validity check. Suggest the preferred value only if valid for that field and scenario. If the literal violates an actual constraint, report the violation under `DOCS-EX-016` instead, without a second naming nit. Apply `DOCS-EVID-001` to uncertain values.
 - **Provenance**: Published upstream standard.
@@ -438,8 +380,8 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-008"></a>
 
 ### DOCS-EX-008: Examples must not include `terraform` or `provider` blocks
-- **Scope**: resource docs under `website/docs/r/**`, data source docs under `website/docs/d/**`, list-resource docs under `website/docs/list-resources/**`, and ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
-- **Rule**: Example Terraform configuration blocks for those doc types must not include a `terraform { ... }` block or a `provider { ... }` block.
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
+- **Rule**: Omit `terraform` and `provider` blocks from examples on the four page types in `DOCS-STRUCT-006`.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Examples`
@@ -448,28 +390,28 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-010"></a>
 
 ### DOCS-EX-010: Example values must satisfy schema/implementation constraints
-- **Rule**: Example values must satisfy naming/value constraints expressed by schema validations (`ValidateFunc`, enum validations like `validation.StringInSlice`, etc.) and any clearly enforceable diff-time rules.
-- **Rule**: When local implementation-backed or acceptance-test-backed example evidence exists for an Example's field names, object keys, map keys, casing, or literal shape, the docs Example MUST preserve that proven spelling/casing/shape rather than inventing an alternative derived from SDK or API naming.
-- **Rule**: For map or object literals shown in docs Examples, treat acceptance-test-backed HCL and implementation-backed example HCL as authoritative evidence for user-facing key casing when those examples are present in the current review or writing scope.
-- **Rule**: When the docs Example and local acceptance-test-backed or implementation-backed HCL both demonstrate the same user-facing Terraform argument as a map or object literal, compare the keys directly for spelling and casing parity. A mismatch such as `FooBar` versus `fooBar` on that same argument is invalid even when both spellings might look plausible in isolation.
-- **Rule**: For this parity check, acceptance-test-backed HCL is sufficient evidence of the intended user-facing key names for the same argument; do not require separate API-layer proof before treating the docs mismatch as invalid.
-- **Rule**: If validity cannot be proven from schema/implementation evidence, do not guess compliant values (see DOCS-EVID-001).
+- Example: [Values][docs-behavior], [Variants][docs-variants]
+- **Rule**: Satisfy schema validators and enforceable diff-time constraints. Preserve proven field names, key spelling, casing and literal shape. Do not infer them from SDK or API names or guess valid values (`DOCS-EVID-001`).
+- **Rule**: Compare map and object keys directly against local implementation or acceptance-test HCL for the same Terraform argument. A spelling or case mismatch is invalid. Matching acceptance-test evidence suffices without separate API proof.
 
 <a name="docs-ex-011"></a>
 
 ### DOCS-EX-011: Examples must include all schema required arguments
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Rule**: Each Example Terraform configuration block for the primary object being documented must include all schema required arguments/blocks for that object.
 - **Rationale**: examples must be copy/pasteable and should not fail due to missing required inputs.
 
 <a name="docs-ex-013"></a>
 
 ### DOCS-EX-013: Example instance name convention (style)
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Rule**: Generally, the resource/data source/list-resource/ephemeral-resource instance name in examples should be `example`.
 - **Severity**: deviations are typically style-level and should not, by themselves, make a page invalid.
 
 <a name="docs-ex-014"></a>
 
 ### DOCS-EX-014: Avoid multiple examples when possible
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list]
 - **Scope**: Resource, data source, list, and ephemeral pages.
 - **Rule**: Avoid multiple examples unless a specific configuration is particularly difficult to configure.
 - **Rule**: If many complex examples are needed, prefer using the repository `examples/` folder instead of expanding the docs page.
@@ -478,6 +420,7 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-022"></a>
 
 ### DOCS-EX-022: Data source examples must show the lookup result
+- Example: [Lookup][docs-lookup-example]
 - **Scope**: data source docs under `website/docs/d/**`.
 - **Rule**: Look up an existing object using only the inputs needed for the selected lookup. Do not create the target. Include a Terraform `output` whose `value` shows a result of that documented `data` instance.
 - **Rule**: Trace the expression, including any local values, to the lookup. A literal, an unrelated instance, or an output that only repeats a configured selector does not demonstrate a result. Accept any suitable returned value, not just `id`. Verify the field, collection access, and sensitivity under `DOCS-EVID-002`, `DOCS-SHAPE-001`, and `DOCS-SEC-001`.
@@ -489,10 +432,9 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-023"></a>
 
 ### DOCS-EX-023: List-resource examples must demonstrate list queries
+- Example: [List][docs-list]
 - **Scope**: list-resource docs under `website/docs/list-resources/**`.
-- **Rule**: The primary example blocks in list-resource docs MUST use Terraform `list "azurerm_<name>" "example"` syntax for the documented list resource.
-- **Rule**: List-resource examples should demonstrate the intended query scopes of the list resource, such as the default subscription-wide query and any supported narrowed query configuration.
-- **Rule**: Do not model the primary example as a `resource` or `data` block when the page is documenting a list resource.
+- **Rule**: Use `list "azurerm_<name>" "example"` for the documented query, not `resource` or `data`. Demonstrate the intended scopes, including default subscription-wide and narrowed queries where supported.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] under `Add documentation for this List Resource`
@@ -501,9 +443,9 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-024"></a>
 
 ### DOCS-EX-024: Ephemeral-resource examples must demonstrate ephemeral reads
+- Example: [Ephemeral][docs-ephemeral]
 - **Scope**: ephemeral-resource docs under `website/docs/ephemeral-resources/**`.
-- **Rule**: The primary example blocks in ephemeral-resource docs MUST use Terraform `ephemeral "azurerm_<name>" "example"` syntax for the documented ephemeral resource.
-- **Rule**: Ephemeral-resource examples may include resource and data source blocks needed to source the ephemeral query inputs, but the primary documented object must remain an `ephemeral` block.
+- **Rule**: Use `ephemeral "azurerm_<name>" "example"` for the documented read. Resource and data source blocks may supply its inputs, not replace it.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - The tracked upstream contributor docs do not currently expose a dedicated contributor topic for ephemeral-resource reference pages
@@ -513,27 +455,11 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-015"></a>
 
 ### DOCS-EX-015: Deterministic example name value derivation (nit-level)
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [Values][docs-behavior]
 - **Scope**: Example Terraform configuration blocks (`## Example*`).
-- **Rule**: When proposing or applying a rename, use the prefix from `DOCS-EX-007` and derive the suffix from the object being named. For a block's `name`, use its Terraform type without `azurerm_`, replacing underscores with hyphens. For another object's name in a lookup argument, use that object's type when established (for example `resource_group_name` → `example-resource-group`), not the type of the object being queried.
-- **Clarification (mandatory)**: for `name` arguments inside Example HCL blocks, the default value MUST use the **full** owning block's Terraform type suffix (not an abbreviated last segment).
-  - Do NOT truncate to the last underscore-delimited segment.
-  - Synthetic example: `azurerm_foo_bar_baz` -> `example-foo-bar-baz` (not `example-baz`).
-- **Clarification (mandatory)**: this applies to **all** Example blocks on the page, including auxiliary/scaffolding blocks added for self-containedness.
-  - Do NOT base an auxiliary block's `name` on the primary resource's type or scenario wording.
-  - Synthetic example: if an Example includes both `azurerm_foo_widget` (primary) and `azurerm_bar_dependency` (auxiliary), use `example-foo-widget` and `example-bar-dependency` respectively (not `example-foo-widget-dependency`).
-- **Writer behavior**: Apply this derivation when creating or renaming literal names, including in scaffolding. Preserve references, required distinctions between objects, and lookup targets. Do not change a valid name solely because an unrelated field changed.
-- **ValidateFunc-safe fallback**: if schema/implementation evidence shows the preferred value would be invalid, derive a deterministic value that satisfies all proven constraints (allowed characters, separators, casing, and length bounds).
-  - Separator selection must be evidence-driven:
-    - Prefer `-` when allowed.
-    - Otherwise prefer `_` when allowed.
-    - Otherwise use no separator when separators are forbidden.
-  - Apply proven character/casing constraints:
-    - Remove or replace disallowed characters using only transformations justified by evidence.
-    - If evidence requires lowercase/uppercase, apply it.
-  - Apply proven length constraints:
-    - If a maximum length is proven, truncate from the right to fit.
-    - If a minimum length is proven and the derived value is shorter, pad deterministically using only characters proven valid by evidence (prefer `1` if digits are allowed; otherwise `a` if letters are allowed).
-  - Guardrail: if you cannot determine the allowed character set/separators/length bounds from schema/implementation evidence, or cannot satisfy constraints deterministically (for example a complex regex requirement), do not guess a renamed value (see DOCS-EVID-001).
+- **Rule**: For new or renamed literal names use the prefix in `DOCS-EX-007` plus the full Terraform type of the object being named, removing `azurerm_` and replacing underscores with hyphens. Use each block's own type, including scaffolding. For a lookup argument naming another object, use that object's verified type.
+- **Writer behavior**: Preserve references, distinct objects and lookup targets. Do not rename a valid literal for an unrelated edit.
+- **Fallback**: If the preferred name is invalid, apply only proven character and casing transformations. Prefer `-`, then `_`, then no separator when separators are forbidden. Truncate from the right to the maximum or pad to the minimum with valid characters, preferring `1`, otherwise `a` where allowed. If the constraints are unknown or cannot be satisfied deterministically, do not guess (`DOCS-EVID-001`).
 - **Severity**: this is a nit-level compliance rule and must not, by itself, make a page invalid.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -543,9 +469,9 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-ex-016"></a>
 
 ### DOCS-EX-016: Example values must respect ValidateFunc constraints
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [Values][docs-behavior]
 - **Scope**: Example Terraform configuration blocks (`## Example*`).
 - **Rule**: If schema/implementation evidence constrains a string value (for example via `ValidateFunc`, regex, length bounds, charset restrictions, or an enum), any example value violating that constraint is invalid and must be fixed.
-- **Example**: if evidence forbids hyphens for a field value, any example value containing `-` is invalid.
 
 ---
 
@@ -554,17 +480,20 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-note-002"></a>
 
 ### DOCS-NOTE-002: Required conditional notes must be documented
+- Example: [Values][docs-behavior], [Write-only inputs][docs-secrets]
 - **Rule**: In resource docs, document cross-field requirements that affect valid configuration as notes. Follow schema constraints, diff-time validation, and implicit compatibility checks. Distinguish an omitted block, an empty block, and explicit `false` or `0` where the implementation treats them differently. Verify each nested condition independently. For other page types apply `DOCS-NOTE-009`.
 - **Rule**: If a note claims a requirement (e.g. ordering/`depends_on`), the example must match it.
 
 <a name="docs-note-006"></a>
 
 ### DOCS-NOTE-006: ForceNew guidance must use `~> **Note:**`
+- Example: [Fields][docs-field-order]
 - **Rule**: Notes warning about ForceNew-related behavior (or guidance intended to prevent ForceNew surprises) should use `~> **Note:**`.
 
 <a name="docs-note-007"></a>
 
 ### DOCS-NOTE-007: Do not document breaking changes as notes
+- Example: [Upgrades][docs-migrations]
 - **Rule**: Do not preview a breaking change in a field note. Minor-version breaking changes belong at the top of the provider changelog. On file-based revisions, follow the [provider changelog contract](./provider-changelog-compliance-contract.instructions.md); the provider catalog controls placement, not a manual edit to release history. Major-version changes follow `DOCS-DEPR-003`. A page-level warning under `DOCS-DEPR-002` is not a field note.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -577,12 +506,14 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-arg-001"></a>
 
 ### DOCS-ARG-001: Schema parity (no invented or missing fields)
+- Example: [Fields][docs-field-order], [Values][docs-behavior]
 - **Rule**: Use exact public keys in arguments, blocks, nested fields, attributes, references, and examples. Keep shipped abbreviations and use the actual spelling of new keys. Never expand a key in HCL to satisfy a naming preference. Apply `DOCS-DEPR-*` to proven transitions, not abbreviations or package moves.
 - **Rule**: Docs must cover schema-exposed arguments/blocks that materially affect configuration validity.
 
 <a name="docs-arg-002"></a>
 
 ### DOCS-ARG-002: Required vs optional ordering
+- Example: [Fields][docs-field-order]
 - **Scope**: Top-level Arguments Reference on resource and data source pages, typed or untyped. A child object has its own top-level list. Use `DOCS-SHAPE-006` inside blocks.
 - **Rule**: After resolving `DOCS-DEPR-*`, list each configurable argument or block except `tags` once, in the first applicable group. Keep attached notes with their bullets. Exclude computed-only outputs.
   1) arguments that form this resource or data source's own ID, as verified under `DOCS-ARG-010`. List the argument supplying the last user-specified ID segment first (for example, `name` then `resource_group_name`, or `name` then `parent_resource_id`).
@@ -598,6 +529,7 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-arg-012"></a>
 
 ### DOCS-ARG-012: List-resource query arguments should be ordered alphabetically
+- Example: [List][docs-list]
 - **Scope**: list-resource docs under `website/docs/list-resources/**`.
 - **Rule**: Query arguments in list-resource docs should be ordered alphabetically.
 - **Rule**: If the list-resource config schema marks an argument as required, keep required arguments first and then order within required and optional groups alphabetically.
@@ -609,12 +541,14 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-arg-003"></a>
 
 ### DOCS-ARG-003: ForceNew behavior must be documented
+- Example: [Fields][docs-field-order]
 - **Rule**: For `ForceNew: true` arguments, include the standard ForceNew sentence (see DOCS-WORD-001).
 - **Rule**: For conditional replacement only, describe the proven transition and direction in a resource note (`DOCS-NOTE-006`), not as unconditional replacement. A test that permits replacement does not prove what triggers it.
 
 <a name="docs-arg-010"></a>
 
 ### DOCS-ARG-010: ID-segment ordering must be evidence-based
+- Example: [Fields][docs-field-order]
 - **Rule**: Trace the registered object's Create, Read, or importer to the ID path and the arguments supplying it. Distinguish a parent ID from an unrelated reference or filter. Skip fixed segments and provider-supplied values. Treat a composite parent ID as one argument; do not unpack it into invented inputs.
 - **Rule**: Put the argument supplying the last user-specified segment first (often `name`), then the remaining distinct ID arguments in path order from the root toward the child. Use this order on new and existing pages. With no user-supplied ID segments, start at the next applicable group in `DOCS-ARG-002`. Do not promote fields by spelling alone.
 - **Auditor behavior**: For an incorrect order, cite the implementation mapping and give the exact corrected sequence. If the mapping is unresolved, identify the evidence gap under `DOCS-EVID-001`, not an ordering Issue.
@@ -625,58 +559,50 @@ Apply the shared evidence standard in `DOCS-EVID-001` to each claim. Use `DOCS-E
 <a name="docs-arg-008"></a>
 
 ### DOCS-ARG-008: Argument descriptions must be concise
-- **Rule**: Argument descriptions should be concise and avoid excessive detail or external links.
-- **Rule**: In resource docs, if more detail is needed, use a note block under the argument.
-- **Rule**: In data source docs, keep the bullet short and limited to explaining what the field is; do not add field-level note blocks or extended caveats.
-- **Rule**: Core argument semantics should remain in the bullet when they read cleanly, including the field definition, `Possible values are ...`, and `Defaults to ...` when applicable.
+- Example: [Fields][docs-field-order]
+- **Rule**: Keep argument descriptions concise and avoid external links in bullets. Apply `DOCS-ARG-011` to supplemental detail and `DOCS-NOTE-009` where field notes are prohibited.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md`
+  - The [lookup template][docs-lookup-template] illustrates concise query fields.
   - Contract rule `DOCS-NOTE-009` for data source field-level note prohibition
 
 <a name="docs-arg-011"></a>
 
 ### DOCS-ARG-011: Argument bullet concision is semantic, not numeric
-- **Rule**: Each argument bullet description MUST remain concise and field-definitional, but sentence count alone is not a compliance criterion.
-- **Rule**: Keep core argument semantics in the bullet when applicable: the field definition, `Possible values are ...`, `Defaults to ...`, and the standard ForceNew sentence. These required standard sentences do not make a bullet non-compliant merely because their combined count exceeds two sentences.
-- **Rule**: In resource docs, supplemental caveats, conditional requirements, setup instructions, rationale, examples, external guidance, or multi-paragraph explanations MUST be moved into an inline note under the argument (see DOCS-ARG-008 and DOCS-NOTE-003).
-- **Rule**: In data source docs, field-level note blocks are prohibited (see DOCS-NOTE-009); keep the bullet concise, short, and focused on what the field is.
-- **Auditor behavior**: Do not emit an Issue based only on the number of sentences. A `DOCS-ARG-011` Issue MUST identify the specific non-core content that makes the bullet excessive and should move to a note or be removed.
-- **Placement**: In resource docs, the note block MUST appear immediately under the argument bullet it applies to (do not move this content into a separate “Notes” section, and do not leave it embedded in the bullet).
-- **Marker**: In resource docs, use `-> **Note:**` for informational setup/background. Use `~> **Note:**` when the note describes a conditional requirement/conflict that affects valid configuration.
-
-Example (rewrite long bullet to bullet + note):
-- Before (non-compliant):
-  - ``* `foo_id` - (Optional) The ID of the related resource. If you are using a managed DNS service ...``
-- After (compliant):
-  - ``* `foo_id` - (Optional) The ID of the related resource.``
-  - `-> **Note:** If you are using a managed DNS service, you may need to delegate your DNS zone; otherwise validate by creating the required DNS records manually.`
+- Example: [Fields][docs-field-order]
+- **Rule**: Keep the definition and applicable possible values, ranges, defaults and standard ForceNew sentence in the bullet. Judge content, never sentence count.
+- **Rule**: On managed resource pages move supplemental caveats, conditional requirements, setup, rationale, examples, external guidance and extended explanations to a note immediately below the field, not a separate section. Apply `DOCS-NOTE-001`, `DOCS-NOTE-003` and `DOCS-NOTE-005`. On other pages keep fields definitional without notes (`DOCS-NOTE-009`).
+- **Auditor behavior**: Identify the specific non-core text to move or remove before raising an Issue.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Descriptions` requires concise descriptions and directs additional detail into notes
   - That same guidance requires standard sentences for constrained possible values, defaults, and ForceNew behavior, and its examples show multiple required semantic sentences remaining in argument bullets
-  - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` keeps core semantics in the bullet and moves only supplemental caveats into notes
+  - The [field examples][docs-field-order] distinguish core semantics from supplemental caveats.
 
 <a name="docs-arg-009"></a>
 
 ### DOCS-ARG-009: ForceNew sentence placement
+- Example: [Fields][docs-field-order]
 - **Scope**: resources only.
 - **Rule**: When present, the ForceNew sentence must appear at the end of the argument description.
 
 <a name="docs-arg-006"></a>
 
 ### DOCS-ARG-006: ForceNew wording on schema-backed reference pages
+- Example: [Fields][docs-field-order]
 - **Rule**: On managed resource pages, apply `DOCS-ARG-003` to unconditional and conditional replacement.
 - **Rule**: Data source, list-resource, and ephemeral-resource pages must not use ForceNew wording. These objects do not create managed resources.
 
 <a name="docs-arg-007"></a>
 
 ### DOCS-ARG-007: Required arguments must be documented
+- Example: [Fields][docs-field-order]
 - **Rule**: All schema required arguments/blocks must be documented in Arguments Reference.
 
 <a name="docs-arg-004"></a>
 
 ### DOCS-ARG-004: Defaults must be documented
+- Example: [Values][docs-behavior]
 - **Rule**: Use `Defaults to ...` for the effective schema default, including `false` and `0`. Qualify conditional defaults. A child default does not enable an omitted block. Do not present an API-only default, a Read result, or prior state as a schema default.
 - **Rule**: Check removal separately from initial omission. For a reset, retention, or clearing claim, trace the plan with prior state when only that input is removed, then any resulting update and Read. `Optional` + `Computed` alone proves none of these outcomes. Do not substitute an explicit empty collection or an unrelated update for removal.
 - **Provenance**: Published upstream standard.
@@ -686,6 +612,7 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-arg-005"></a>
 
 ### DOCS-ARG-005: Validations must be documented (when constraining user input)
+- Example: [Values][docs-none]
 - **Rule**: Describe the accepted Terraform inputs in their public units using `DOCS-WORD-002`. Resolve validator helpers and conversions. Preserve discrete choices, bounds, and exclusions. State only a proven limit when just one bound is known.
 - **Rule**: List the supported subset, not every SDK constant. Include `None` if selectable, not when it only represents omission in the API or a computed result. Apply `DOCS-ATTR-003` to outputs.
 - **Provenance**: Published upstream standard.
@@ -695,6 +622,7 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-sec-001"></a>
 
 ### DOCS-SEC-001: Distinguish sensitive and write-only values
+- Example: [Write-only inputs][docs-secrets]
 - **Rule**: `Sensitive` redacts normal Terraform display. It does not by itself encrypt data or exclude it from plans or state. Do not describe ordinary sensitive inputs or computed results as write-only.
 - **Rule**: For a write-only resource argument, include `Write-Only` inside the required/optional parentheses. Its value is not persisted in resource state. Do not extend that guarantee to its ordinary version argument or other copies. Write-only arguments require Terraform 1.11 or later.
 - **Rule**: Document the actual update trigger and how to change it. Apply `DOCS-ARG-005` to its allowed values and `DOCS-NOTE-002` to pairing and conflicts. Check examples under `DOCS-EX-005` and `DOCS-EX-010` without reproducing secrets.
@@ -709,28 +637,33 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-attr-001"></a>
 
 ### DOCS-ATTR-001: Attributes ordering
+- Example: [Fields][docs-field-order]
 - **Rule**: At the top level, list `id` first when exported, then all other attributes alphabetically. For block contents use `DOCS-ATTR-005`.
 
 <a name="docs-attr-002"></a>
 
 ### DOCS-ATTR-002: Computed attribute coverage
+- Example: [Fields][docs-field-order]
 - **Rule**: Computed attributes surfaced by the schema should be documented.
 
 <a name="docs-attr-003"></a>
 
 ### DOCS-ATTR-003: Attribute descriptions must not include defaults/enums
+- Example: [Fields][docs-field-order], [Values][docs-behavior]
 - **Rule**: Attribute descriptions should be concise and must not include possible values or default values (those belong in Arguments Reference).
 - **Rule**: Attribute descriptions must not use lifecycle, mutation, or import wording (for example `Creates`, `Updates`, `Deletes`, `Import`, or ForceNew wording); they should describe exported data only.
 
 <a name="docs-attr-004"></a>
 
 ### DOCS-ATTR-004: Do not special-case common fields in Attributes Reference
+- Example: [Fields][docs-field-order]
 - **Rule**: Do not special-case `name`, `resource_group_name`, `location`, or `tags` under `## Attributes Reference`.
 - **Rule**: Apply `DOCS-ATTR-001` to top-level bullets and `DOCS-ATTR-005` independently within each block.
 
 <a name="docs-attr-005"></a>
 
 ### DOCS-ATTR-005: Nested block attribute ordering (Attributes Reference)
+- Example: [Fields][docs-field-order]
 - **Scope**: nested attribute bullets inside a block subsection under `## Attributes Reference` (i.e. under `A `<block>` block exports the following:`).
 - **Rule**: Sort all nested attributes alphabetically within each block, including `id`.
 - **Rule**: Any note blocks that apply to a nested attribute MUST remain directly attached to that attribute when reordering.
@@ -745,6 +678,7 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-word-003"></a>
 
 ### DOCS-WORD-003: Summary wording for managed resources, data sources, list resources, and ephemeral resources
+- Example: [Resource][docs-resource-template], [Lookup][docs-lookup-template], [List][docs-list], [Ephemeral][docs-ephemeral]
 - **Rule**: Resource docs should start with an action verb (prefer `Manages ...`).
 - **Rule**: Data source docs should start with a retrieval verb (prefer `Gets information about ...`).
 - **Rule**: List-resource docs should start with a list verb (prefer `Lists ... resources.`).
@@ -756,14 +690,13 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-word-004"></a>
 
 ### DOCS-WORD-004: `*_enabled` field phrasing
-- **Rule**: In resource docs, for boolean fields ending in `_enabled`, prefer: `Whether <thing> is enabled.`
-- **Rule**: Apply `DOCS-ARG-004` for the separate default sentence.
-- **Rule**: In data source docs, prefer: `Whether <thing> is enabled.`
-- **Rule**: Derive `<thing>` from the field name by removing the trailing `_enabled`, replacing underscores with spaces, and wrapping the result in backticks.
+- Example: [Fields][docs-field-order]
+- **Rule**: For boolean `*_enabled` fields on resource and data source pages prefer `Whether <thing> is enabled.` Remove `_enabled`, replace underscores with spaces and wrap the resulting phrase in backticks. Apply `DOCS-ARG-004` separately for defaults.
 
 <a name="docs-word-001"></a>
 
 ### DOCS-WORD-001: ForceNew sentence
+- Example: [Fields][docs-field-order]
 - **Rule**: The ForceNew sentence MUST be exactly: `Changing this forces a new resource to be created.`
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -773,13 +706,11 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-word-002"></a>
 
 ### DOCS-WORD-002: Enum wording
+- Example: [Values][docs-behavior]
 - **Rule**: Use `Possible values are ...`.
 - **Single-value case**: use `The only possible value is ...`.
 - **Range case**: use `Possible values range between `x` and `y`.` when the validation defines a numeric range.
-- **Rule (mandatory rewrite):** replace legacy enum phrasing with the canonical phrasing.
-  - Replace `Valid options are` with `Possible values are`.
-  - Replace `Valid values are` with `Possible values are`.
-  - Replace `Possible values include` with `Possible values are`.
+- **Rule**: Replace legacy wording (`Valid options are`, `Valid values are`, `Possible values include`) with the canonical phrasing.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - Upstream contributor guidance in [`reference-documentation-standards.md`][reference-documentation-standards] under `Arguments` -> `Descriptions`
@@ -788,13 +719,9 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-word-006"></a>
 
 ### DOCS-WORD-006: Use the canonical resource name in section prose
+- Example: [Resource][docs-resource-template], [Fields][docs-field-order]
 - **Scope**: resource docs under `website/docs/r/**`.
-- **Rule**: In `## Attributes Reference`, `## Timeouts`, and `## Import`, prose that refers to the documented resource object MUST use the page's canonical resource name from the summary sentence, not a broader generic service object name.
-- **Rule**: The canonical resource name is the singular resource noun phrase used in the summary sentence (for example, from `Manages an Orchestrated Virtual Machine Scale Set ...`, use `Orchestrated Virtual Machine Scale Set`).
-- **Rule**: This applies to descriptive phrases such as attribute descriptions, timeout action lines, and import lead-in sentences.
-- **Examples**:
-  - Prefer `The ID of the Orchestrated Virtual Machine Scale Set.` over `The ID of the Virtual Machine Scale Set.`
-  - Prefer `Used when creating the Orchestrated Virtual Machine Scale Set.` over `Used when creating the Virtual Machine Scale Set.`
+- **Rule**: When referring to the documented resource in `Attributes Reference`, `Timeouts` and `Import`, use the complete singular resource noun phrase from the summary, not a broader service name.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Added to prevent generic service-object wording drift in `Attributes Reference`, `Timeouts`, and `Import`
@@ -807,23 +734,23 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-timeout-001"></a>
 
 ### DOCS-TIMEOUT-001: Duration readability
+- Example: [Timeouts][docs-timeouts]
 - **Rule**: Match the configurable default exactly. For positive whole-minute durations, use hours when divisible by 60, starting at `1 hour`. Otherwise keep minutes. Do not round, use decimal hours, or mix units.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The provider's `internal/tools/document-fmt/data/timeout.go` formats whole hours, including one. `internal/tools/document-fmt/rule/rule_s002_timeouts_section.go` checks the full line against that format. The linter's suggested fix and scaffold text are not the formatting rule.
-- **Example rewrites**:
-  - `(Defaults to 720 minutes)` → `(Defaults to 12 hours)`
-  - `(Defaults to 1440 minutes)` → `(Defaults to 24 hours)`
 
 <a name="docs-timeout-002"></a>
 
 ### DOCS-TIMEOUT-002: Timeouts link format
+- Example: [Timeouts][docs-timeouts]
 - **Rule**: For new resources, use `https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts`.
 - **Rule**: For existing resources, keep the legacy `https://www.terraform.io/language/resources/syntax#operation-timeouts` link to maintain consistency unless updating the section.
 
 <a name="docs-timeout-003"></a>
 
 ### DOCS-TIMEOUT-003: New vs existing timeouts link enforcement
+- Example: [Timeouts][docs-timeouts]
 - **Rule**: If a documentation page is newly added, any Timeouts section must use the new developer.hashicorp.com link (see DOCS-TIMEOUT-002).
 - **Auditor behavior**:
   - If you can determine the docs page is newly added from the available git context, treat a legacy link as an Issue.
@@ -832,19 +759,12 @@ Example (rewrite long bullet to bullet + note):
 
 ---
 
-## Language
-
----
-
-## Links
-
----
-
 ## Deprecations (vNext)
 
 <a name="docs-depr-001"></a>
 
 ### DOCS-DEPR-001: Next-major deprecations
+- Example: [Upgrades][docs-migrations]
 - **Rule**: Compare current and target-major behavior on the same registered object and field path. For a soft rename with a replacement supported today, remove the old entry and document the replacement once in its correct order. Update nested descriptions, notes, cross-references, example inputs, and output expressions using that field. Preserve example intent and unrelated keys with the same spelling.
 - **Rule**: Keep migration instructions in the upgrade guide. Do not publish a future-only field, default, or behavior as current or preview it in a note. A future-only replacement does not make a still-required current input obsolete today.
 - **Provenance**: Published upstream standard.
@@ -854,6 +774,7 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-depr-002"></a>
 
 ### DOCS-DEPR-002: Legacy (non-vNext) fields must not be documented
+- Example: [Upgrades][docs-migrations]
 - **Rule**: Omit a deprecated compatibility-only field from the current reference page even if still accepted. Without a replacement, remove obsolete uses and keep examples valid without inventing a substitute. Report stale uses or a missing supported replacement as an Issue. A version guard alone does not prove deprecation.
 - **Rule**: For deprecation of an entire resource or data source, retain its current page while supported. Add a page-level `~> **Note:**` identifying the deprecation, verified reason, removal version, and replacement if any. Do not strip its fields as though each were a deprecated alias.
 - **Provenance**: Published upstream standard.
@@ -863,6 +784,7 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-depr-003"></a>
 
 ### DOCS-DEPR-003: Decide when an upgrade guide entry is required
+- Example: [Upgrades][docs-migrations]
 - **Rule**: Require coverage in the target major's upgrade guide for each deprecation or major-version breaking change. Include resource and data source removals, property removals and renames, newly required inputs, loss of computed behavior, type changes, stricter validation, and changed defaults or behavior that invalidate existing configurations or change their plans. Include changes affecting only new deployments with previously valid configuration.
 - **Rule**: Check the actual public transition, not just a feature flag or a file name. An SDK-only rename, compatible addition, refactor, or post-release cleanup with no new transition does not require a new entry. After release, align the reference with effective behavior. Evaluate provider changelog eligibility separately; a deprecation-only exemption does not waive the guide.
 - **Provenance**: Published upstream standard.
@@ -873,6 +795,7 @@ Example (rewrite long bullet to bullet + note):
 <a name="docs-depr-004"></a>
 
 ### DOCS-DEPR-004: Verify the version, section, and migration
+- Example: [Upgrades][docs-migrations]
 - **Rule**: Resolve `{{MAJOR}}` for the affected transition from the reviewed revision's `contributing/topics/guide-breaking-changes.md` and applicable release flags. Never select the highest numbered guide or assume the current major for an older transition.
 - **Lookup (local safeguard)**: Use the checkout's explicit guide path for that major when provided. Otherwise check `website/docs/{{MAJOR}}.0-upgrade-guide.html.markdown` first, then `website/docs/guides/{{MAJOR}}.0-upgrade-guide.html.markdown` if the first path is absent. Verify the guide's title or contents against the target release in the same snapshot. Do not switch guides because an entry is missing.
 - **Rule**: Identify the expected path when the guide is confirmed absent. If the version, authoritative path, or snapshot cannot be established, disclose the gap under `DOCS-EVID-001` rather than guessing or reporting a missing entry.
@@ -881,6 +804,23 @@ Example (rewrite long bullet to bullet + note):
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`guide-breaking-changes.md`][guide-breaking-changes] specifies the versioned guide, appropriate section, entries for separate changes, and alphabetical object order. The target guide supplies the section names and format.
+
+<!-- Cross-Document Section Anchors -->
+
+[docs-behavior]: ../companions/documentation/behavior.md#docs-behavior
+[docs-ephemeral]: ../companions/documentation/ephemeral.md#docs-ephemeral
+[docs-field-order]: ../companions/documentation/fields.md#docs-field-order
+[docs-import]: ../companions/documentation/import.md#docs-import
+[docs-list]: ../companions/documentation/list.md#docs-list
+[docs-lookup-example]: ../companions/documentation/lookup.md#docs-lookup-example
+[docs-lookup-template]: ../companions/documentation/lookup.md#docs-lookup-template
+[docs-migrations]: ../companions/documentation/upgrades.md#docs-migrations
+[docs-none]: ../companions/documentation/behavior.md#docs-none
+[docs-resource-example]: ../companions/documentation/resource.md#docs-resource-example
+[docs-resource-template]: ../companions/documentation/resource.md#docs-resource-template
+[docs-secrets]: ../companions/documentation/secrets.md#docs-secrets
+[docs-timeouts]: ../companions/documentation/timeouts.md#docs-timeouts
+[docs-variants]: ../companions/documentation/behavior.md#docs-variants
 
 <!-- External Sources and Examples -->
 

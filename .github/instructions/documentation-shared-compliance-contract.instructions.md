@@ -26,11 +26,21 @@ description: "Common evidence, prose, Markdown, and Terraform example rules for 
 ## Canonical sources of truth (precedence)
 
 - This contract owns the common checks. Select additional guidance by the content being written or verified, not just the file extension.
-- Select the [resource contract](./documentation-compliance-contract.instructions.md) and its companion for managed resource, data source, list, and ephemeral pages, schema-backed objects in examples, and versioned upgrade entries.
-- Select the [function contract](./function-documentation-compliance-contract.instructions.md) and its companion for provider-defined function pages, standalone examples, and calls or results in other examples.
-- Select both pairs for mixed work. If another family becomes relevant later, complete its preflight before continuing. Apply page structure only to the documented object, not supporting blocks or calls.
+- Select the [resource contract](./documentation-compliance-contract.instructions.md) for managed resource, data source, list, and ephemeral pages, schema-backed objects in examples, and versioned upgrade entries.
+- Select the [function contract](./function-documentation-compliance-contract.instructions.md) for provider-defined function pages, standalone examples, and calls or results in other examples.
+- Select both families for mixed work. If new evidence changes the scope, complete any additional preflight before continuing. Apply page structure only to the documented object, not supporting blocks or calls.
 - Apply contributor guidance only within its published scope. The [reference documentation standards][reference-documentation-standards] cover resources and data sources, not functions.
-- `.github/instructions/documentation-shared-guidelines.instructions.md` illustrates these checks. Read each selected companion to EOF and verify its final marker before use.
+
+**Mandatory preflight:** Before auditing, editing, or reporting preflight success, verify that you read every required toolkit file in full in this run, including this contract and each applicable contract. Check each required toolkit Markdown file's expected EOF comment on its last non-empty line. A request for the full file, assumed automatic loading, search hits, or the marker alone do not prove a complete read. After a [truncated read][docs-preflight], retrieve every missing section before continuing. If you cannot verify complete coverage or a required marker, use the calling workflow's exact hard stop, even mid-task.
+
+**Examples on demand:** Apply every applicable rule and investigate the required evidence, even if no example is opened. If the rule and evidence suffice, proceed directly. Only when clarification is needed, select the worked example linked from the rule. Read each selected companion to EOF and verify its final marker before use. For documentation companions, expect `DOCUMENTATION-` plus the uppercase filename without `.md` plus `-EOF`. Reuse verified reads within the run. Follow only directly relevant links; do not recursively load linked material. Examples never establish checkout behavior.
+
+Shared companions (available, not required reads):
+
+- `.github/companions/documentation/shared/dependencies.md`
+- `.github/companions/documentation/shared/evidence-review.md`
+- `.github/companions/documentation/shared/notes.md`
+- `.github/companions/documentation/shared/prose-format.md`
 
 Conflict resolution:
 
@@ -50,6 +60,7 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-evid-001"></a>
 
 ### DOCS-EVID-001: Verify each claim against the evidence it requires
+- Example: [Evidence][docs-evidence]
 - **Rule**: For a wording, punctuation, or structural defect established by the page alone, cite the location, offending text or omission, and exact rule. No schema is needed for that finding.
 - **Rule**: For each behavioral claim, match the documented surface, registered name, and applicable release mode. Follow relevant helpers to the public result for that scenario. A sibling, model tag, SDK type, or test name alone does not establish behavior.
 - **Rule**: A feature's minimum Terraform or provider version establishes when it works, not where to document it. Do not add or require a version statement solely because an example uses that feature. Enforce a missing statement only when an applicable rule requires it for that page or field. Report a proven conflict with the example's stated version as an Issue.
@@ -57,7 +68,7 @@ Use the page or example itself for observable defects. For behavioral claims, us
 - **Auditor behavior**: Cite the claim and the evidence that contradicts it. A provider design preference or defect alone is not a documentation Issue. Leave checks without evidence unverified, neither an Issue nor a pass. In a standalone audit, record the gap as an Observation under `DOCS-EVID-001`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - A valid function result can still be invalid for the argument receiving it. The [shared guide](./documentation-shared-guidelines.instructions.md) illustrates why each claim needs its own evidence.
+  - A valid function result can still be invalid for the argument receiving it. Each claim needs its own evidence.
   - The [current function page][function-scalar-page] demonstrates a version-dependent call without a runtime note. No equivalent resource or data source example was found. Distinguishing compatibility evidence from a disclosure rule is a toolkit safeguard.
 
 <a name="docs-priority-001"></a>
@@ -79,30 +90,33 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-fm-001"></a>
 
 ### DOCS-FM-001: Required frontmatter keys
-- **Rule**: Docs pages must include required frontmatter keys as defined by repo standards.
-- **Minimum** (as enforced today): `subcategory`, `layout`, `page_title`, `description`.
+- Example: [Formatting][docs-format]
+- **Rule**: Include the required frontmatter keys: at least `subcategory`, `layout`, `page_title`, and `description`.
 
 <a name="docs-fm-007"></a>
 
 ### DOCS-FM-007: Frontmatter must appear at the beginning of the file
-- **Rule**: Resource, data source, list-resource, ephemeral-resource, and function reference docs MUST include YAML frontmatter at the beginning of the documentation file.
+- Example: [Formatting][docs-format]
+- **Rule**: Begin every reference page with YAML frontmatter.
 
 <a name="docs-fm-006"></a>
 
 ### DOCS-FM-006: `layout` must be `azurerm`
-- **Rule**: The YAML `layout` value for resource, data source, list-resource, ephemeral-resource, and function reference docs MUST be `azurerm`.
+- Example: [Formatting][docs-format]
+- **Rule**: Set `layout` to `azurerm` on every reference page.
 
 ## Markdown formatting
 
 <a name="docs-fmt-002"></a>
 
 ### DOCS-FMT-002: Backticks for arguments and values
-- **Rule**: Always use backticks around argument/attribute names (for example `resource_group_name`).
-- **Rule**: Always use backticks around specific values/enums (for example `Standard`, `Premium`).
+- Example: [Formatting][docs-format]
+- **Rule**: Enclose argument and attribute names, specific values and enum choices in backticks.
 
 <a name="docs-fmt-003"></a>
 
 ### DOCS-FMT-003: Use the most specific code fence language
+- Example: [Formatting][docs-format]
 - **Rule**: Choose the language that matches the snippet. Terraform configuration on every reference page MUST use `hcl`, including current and legacy function pages.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -111,6 +125,7 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-fmt-004"></a>
 
 ### DOCS-FMT-004: Outer fences must contain nested code fences safely
+- Example: [Formatting][docs-format]
 - **Rule**: A code block containing a nested triple-backtick code block MUST use four backticks for its outer opening and closing fences.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -121,31 +136,30 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-ex-001"></a>
 
 ### DOCS-EX-001: Terraform configuration fences in examples
+- Example: [Formatting][docs-format]
 - **Scope**: Terraform configuration under headings that start with `Example`.
 - **Rule**: Apply `DOCS-FMT-003`. Correct the opening fence label without changing valid configuration. Report a wrong label once, not once per rule.
 
 <a name="docs-ex-002"></a>
 
 ### DOCS-EX-002: Example Terraform CLI fences must be `shell` or `shell-session`
+- Example: [Formatting][docs-format]
 - **Scope**: fenced CLI blocks under headings that start with `Example`.
 - **Rule**: CLI examples MUST use `shell` (single command) or `shell-session` (prompt/output transcript).
 
 <a name="docs-ex-004"></a>
 
 ### DOCS-EX-004: Preserve required `depends_on` verbatim when rewriting examples
-- **Rule**: If an existing example contains `depends_on = [...]`, it MUST be preserved with the same referenced objects when rewriting that example.
-- **Rule**: If prose/note explicitly requires `depends_on` referencing specific objects, the example MUST include that `depends_on` exactly (do not weaken it).
-- **How to fix self-containedness**: add missing referenced resources; do not delete/simplify `depends_on`.
-- **Hard rule**: if `depends_on` references objects not declared on the page, you MUST add the missing declarations rather than removing those entries.
-- **Non-negotiable**: do not remove or shorten an existing `depends_on` to make an example "simpler".
+- Example: [Dependencies][docs-dependencies]
+- **Rule**: Preserve existing `depends_on` lists verbatim and include the exact dependencies required by prose or notes. Add missing declarations to the page; never remove or shorten the list to simplify or repair an example.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to preserve sequencing semantics already present in existing examples and notes
-  - Prevents audits or rewrites from simplifying examples in ways that silently remove required ordering
+  - Removing dependencies during a rewrite can silently change operation order.
 
 <a name="docs-ex-017"></a>
 
 ### DOCS-EX-017: Do not introduce net-new `depends_on` without evidence
+- Example: [Dependencies][docs-dependencies]
 - **Rule**: Check `depends_on` as a Terraform meta-argument, not a provider field. Trace expression references and explicit dependencies through creation and reverse destruction. Check that the targets are declared and the example introduces no cycle.
 - **Rule**: Prefer a reference when it expresses the dependency. Add `depends_on` only for a verified hidden dependency or an example explicitly teaching that ordering. Do not infer ordering from block position or a shared parent. Preserve existing dependencies under `DOCS-EX-004`.
 - **Provenance**: Local safeguard.
@@ -156,40 +170,41 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-ex-018"></a>
 
 ### DOCS-EX-018: Preserve example-adjacent notes when rewriting examples
+- Example: [Dependencies][docs-dependencies]
 - **Scope**: notes immediately above or directly associated with a Terraform configuration block under headings that start with `Example`.
-- **Rule**: If an `Example*` section contains a note that describes required sequencing/validation (for example, it claims a specific `depends_on` is required), you MUST preserve that note when rewriting the example.
-- **Rule**: If you change the example in a way that would make the note inaccurate, rewrite the note so it remains correct and evidence-based (do not delete it to avoid the obligation).
+- **Rule**: Preserve notes explaining required sequencing or validation. If the example changes, correct any inaccurate note against the evidence rather than deleting it.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to stop rewrites from dropping neighboring notes that explain why the Example is structured a certain way
-  - Keeps Example code and surrounding explanatory notes aligned during audits
+  - Configuration alone may not explain why a dependency or validation step is required.
 
 <a name="docs-ex-005"></a>
 
 ### DOCS-EX-005: Examples must not hard-code secrets
+- Example: [Dependencies][docs-dependencies]
 - **Rule**: Examples must not contain passwords/tokens/keys/client secrets/private keys/SAS tokens.
 - **Fix**: replace literals with `var.<name>` or similar non-secret placeholders.
 
 <a name="docs-ex-009"></a>
 
 ### DOCS-EX-009: Example HCL must be syntactically valid
+- Example: [Dependencies][docs-dependencies]
 - **Rule**: Example Terraform configuration blocks must be valid HCL (balanced braces, correct block structure, no obvious truncation).
 
 <a name="docs-ex-012"></a>
 
 ### DOCS-EX-012: Example sections must remain copy/pasteable Terraform
-- **Rule**: Do not delete or convert "Example …" Terraform configuration blocks into prose. An `Example*` section must contain copy/pasteable Terraform configuration.
-- **Rule**: Do not remove an `Example*` section (or its fenced Terraform configuration block) as a remediation for self-containedness or other example failures.
+- Example: [Dependencies][docs-dependencies]
+- **Rule**: Keep each `Example*` section and its copyable, fenced Terraform configuration. Repair failures without deleting the section or replacing code with prose.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to prevent audits from resolving broken examples by collapsing them into prose
-  - Keeps `Example*` sections aligned with the repository's copy/pasteable-example expectation
+  - A prose description cannot be used as a working configuration.
 
 ## Notes
 
 <a name="docs-note-001"></a>
 
 ### DOCS-NOTE-001: Note markers must match severity
+- Example: [Notes][docs-notes]
 - **Rule**: Respect rules that prescribe or prohibit a specific note. Otherwise classify the whole note by its most serious verified consequence. Apply the first matching condition:
   - `!> **Note:**` for potential data loss, destructive effects, or irreversible changes.
   - `~> **Note:**` for a requirement, conflict, or restriction the reader needs to know to avoid an error or blocked operation (`DOCS-NOTE-005`).
@@ -203,15 +218,17 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-note-005"></a>
 
 ### DOCS-NOTE-005: Conditional requirements must use `~> **Note:**`
+- Example: [Notes][docs-notes]
 - **Rule**: Under `DOCS-NOTE-001`, use a warning when a condition changes what the reader must supply, avoid, or do for an operation to succeed. Identify the condition, the required action, and the error it prevents. This need not involve two fields.
 - **Rule**: A branch in provider validation is not itself a conditional requirement. Keep explanations of normalization, best-effort checks, and fallback behavior informational unless the note also establishes a user obligation or higher-impact consequence. A validator's ability to reject invalid input alone does not justify a warning.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - The [reference documentation standards][reference-documentation-standards] illustrate an argument becoming required under `Warning Note`. No equivalent marker requirement was found for a validator fallback. The [shared guide](./documentation-shared-guidelines.instructions.md) contrasts the two cases.
+  - The [reference documentation standards][reference-documentation-standards] illustrate an argument becoming required under `Warning Note`. No equivalent marker requirement was found for a validator fallback.
 
 <a name="docs-note-003"></a>
 
 ### DOCS-NOTE-003: Note formatting
+- Example: [Notes][docs-notes]
 - **Rule**: Markdown note blocks must use the exact format: `(->|~>|!>) **Note:** <text>`. A plain-text YAML description is not a Markdown note block.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -221,27 +238,23 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-note-004"></a>
 
 ### DOCS-NOTE-004: Note correctness
-- **Rule**: Note content must not contradict schema/implementation behavior.
-- **Rule**: If a note states a requirement, the schema/implementation must support it; otherwise rewrite/remove the claim.
+- Example: [Notes][docs-notes]
+- **Rule**: Check notes against schema and implementation behavior. Correct contradictions and rewrite or remove unsupported requirements.
 
 <a name="docs-note-008"></a>
 
 ### DOCS-NOTE-008: De-duplicate equivalent notes
-- **Rule**: Do not document the same conditional requirement/conflict multiple times in separate notes.
-- **Rule**: If two or more notes describe the same constraint (including inverse phrasing), they MUST be merged into a single note that states the full constraint clearly.
-- **Example combined note pattern** (adjust wording to match the extracted constraint evidence):
-  - `~> **Note:** The `X` block is required when `Y` is set to `A` and must not be specified when `Y` is not set to `A`.`
+- Example: [Notes][docs-notes]
+- **Rule**: Merge notes about the same requirement or conflict, including inverse phrasing, into one note stating the full verified constraint.
 
 <a name="docs-note-009"></a>
 
 ### DOCS-NOTE-009: Data source, list-resource, ephemeral-resource, and function field notes are prohibited
-- **Scope**: data source docs under `website/docs/d/**`, list-resource docs under `website/docs/list-resources/**`, ephemeral-resource docs under `website/docs/ephemeral-resources/**`, and function docs under `website/docs/functions/**`.
-- **Rule**: Data source, list-resource, ephemeral-resource, and function documentation for arguments, attributes, and nested fields MUST stay concise and limited to explaining what the field is.
-- **Rule**: Those doc types MUST NOT use field-level note blocks for additional caveats, setup guidance, conditional requirements, or extended explanations.
-- **Auditor behavior**: any field-level `-> **Note:**`, `~> **Note:**`, or `!> **Note:**` in a data source, list-resource, ephemeral-resource, or function doc is an Issue.
+- Example: [Notes][docs-notes]
+- **Rule**: On data source, List, ephemeral and function pages, describe arguments, attributes and nested fields concisely, defining only what each field is. Any field-level note is an Issue regardless of marker.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Companion guidance in `.github/instructions/documentation-guidelines.instructions.md` prefers short, field-definitional data source bullets
+  - The [lookup template][docs-lookup-template] illustrates short, field-definitional data source bullets.
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
   - The [function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
@@ -252,6 +265,7 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-word-005"></a>
 
 ### DOCS-WORD-005: Oxford comma for lists
+- Example: [Formatting][docs-format]
 - **Rule**: In reference documentation prose, including enum lists, put a comma before the final `and` or `or` in a series of three or more items. Do not insert a serial comma for two items or apply this prose rule to code syntax.
 - **Auditor behavior**: Report a missing Oxford comma as an Issue under `DOCS-EVID-001`. Identify where to insert it without changing the list's values or meaning.
 - **Provenance**: Local safeguard.
@@ -261,22 +275,19 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-word-007"></a>
 
 ### DOCS-WORD-007: Use Azure proper-name capitalization in field prose
-- **Rule**: When documentation prose refers to the Azure object `Resource Group`, capitalize it as `Resource Group` rather than `resource group`.
-- **Rule**: This applies to common field descriptions such as `resource_group_name` bullets in both resource and data source docs.
-- **Scope**: Use this capitalization when referring to the Azure object name, not when writing generic prose about grouping resources conceptually.
-- **Examples**:
-  - Prefer `The name of the Resource Group.` over `The name of the resource group.`
-  - Prefer `The name of the Resource Group where the Resource exists.` over `The name of the resource group where the Resource exists.`
+- Example: [Formatting][docs-format]
+- **Rule**: Capitalize `Resource Group` when naming the Azure object, including in resource and data source field descriptions. This does not apply to generic prose about grouping resources.
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - Reviewer suggestion in hashicorp/terraform-provider-azurerm PR `#31957`, discussion `r3116933429`
-  - Existing companion guidance examples in `.github/instructions/documentation-guidelines.instructions.md`
+  - The [lookup template][docs-lookup-template] illustrates the distinction between an Azure object and a literal key.
 
 ## Language
 
 <a name="docs-lang-001"></a>
 
 ### DOCS-LANG-001: Fix obvious typos and grammar
+- Example: [Formatting][docs-format]
 - **Rule**: Obvious typos and grammar mistakes in documentation must be fixed.
 - **Auditor behavior**: only raise an Issue when the fix is unambiguous and can be provided as an exact patch-ready replacement.
 
@@ -285,11 +296,18 @@ Use the page or example itself for observable defects. For behavioral claims, us
 <a name="docs-link-001"></a>
 
 ### DOCS-LINK-001: Locale-neutral Microsoft Learn links
+- Example: [Formatting][docs-format]
 - **Rule**: Avoid locale segments like `/en-us/` in documentation URLs unless required.
 
 <!-- Cross-Document Section Anchors -->
 
-[docs-priority]: ./documentation-shared-guidelines.instructions.md#docs-priority
+[docs-dependencies]: ../companions/documentation/shared/dependencies.md#docs-dependencies
+[docs-evidence]: ../companions/documentation/shared/evidence-review.md#docs-evidence
+[docs-format]: ../companions/documentation/shared/prose-format.md#docs-format
+[docs-lookup-template]: ../companions/documentation/lookup.md#docs-lookup-template
+[docs-notes]: ../companions/documentation/shared/notes.md#docs-notes
+[docs-preflight]: ../companions/documentation/shared/evidence-review.md#docs-preflight
+[docs-priority]: ../companions/documentation/shared/evidence-review.md#docs-priority
 
 <!-- External Sources and Examples -->
 
