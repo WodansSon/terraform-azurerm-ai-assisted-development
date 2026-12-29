@@ -8,7 +8,7 @@ Read this guide to EOF and verify `DOCUMENTATION-TIMEOUTS-EOF` as the final mark
 
 ## Exact durations
 
-Under `DOCS-TIMEOUT-001`, use `(Defaults to 1 hour)`, `(Defaults to 90 minutes)`, and `(Defaults to 2 hours)` for 60, 90, and 120 minutes respectively. Use `90 minutes`, not `1.5 hours` or `1 hour and 30 minutes`.
+Under [DOCS-TIMEOUT-001], use `(Defaults to 1 hour)`, `(Defaults to 90 minutes)`, and `(Defaults to 2 hours)` for 60, 90, and 120 minutes respectively. Use `90 minutes`, not `1.5 hours` or `1 hour and 30 minutes`.
 
 ## Operations without Update
 
@@ -24,9 +24,16 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `delete` - (Defaults to 30 minutes) Used when deleting the Service Resource.
 ```
 
-The [lookup template][docs-lookup-template] exposes only Read. An internal polling deadline without a configurable timeout does not add a section (`DOCS-STRUCT-003`).
+The [lookup template][docs-lookup-template] exposes only Read. An internal polling deadline without a configurable timeout does not add a section ([DOCS-STRUCT-003]).
 
-Use the developer link above for a new page. The same legacy link on an existing untouched section is not a defect; without revision evidence, do not infer a new page (`DOCS-TIMEOUT-002`, `DOCS-TIMEOUT-003`).
+Use the developer link above for a new page. The same legacy link on an existing untouched section is not a defect; without revision evidence, do not infer a new page ([DOCS-TIMEOUT-002], [DOCS-TIMEOUT-003]).
+
+<!-- Contract Rule References -->
+
+[DOCS-STRUCT-003]: ../../rules/documentation/DOCS-STRUCT.md#docs-struct-003
+[DOCS-TIMEOUT-001]: ../../rules/documentation/DOCS-TIMEOUT.md#docs-timeout-001
+[DOCS-TIMEOUT-002]: ../../rules/documentation/DOCS-TIMEOUT.md#docs-timeout-002
+[DOCS-TIMEOUT-003]: ../../rules/documentation/DOCS-TIMEOUT.md#docs-timeout-003
 
 <!-- Cross-Document Section Anchors -->
 

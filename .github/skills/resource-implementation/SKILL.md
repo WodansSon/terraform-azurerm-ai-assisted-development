@@ -53,7 +53,7 @@ For legacy polling migrations under `internal/**/*.go`, also use:
 
 - `.github/skills/custom-poller-migration/SKILL.md`
 
-For acceptance-test-specific work under `internal/**/*_test.go`, use the testing compliance contract and the `acceptance-testing` skill instead of treating this skill as the test authority.
+For unit-test authoring or repairs, read `.github/skills/unit-testing/SKILL.md` to EOF and verify `UNIT-TESTING-SKILL-EOF`. Complete its preflight before editing tests. Planning coverage alone does not invoke the specialist.
 
 ## Scope
 

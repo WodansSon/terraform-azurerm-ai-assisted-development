@@ -92,19 +92,24 @@ Check the [ID examples][impl-ids] against `IMPL-SCHEMA-006`: normalizing Azure-r
 
 For each affected decision, identify the condition, required action, narrow exceptions and owning rule. For a behavior comparison, confirm the [maintainer-designated toolkit baseline][toolkit-baseline] and compare its authoring and review outcomes with the current and proposed outcomes for the same inputs. Distinguish approved changes from regressions. When moving a rule, preserve its ID, anchor and evidence and update its consumers. Remove competing instructions rather than repeating the rule in a router or skill.
 
-For each changed or new `*-contract.instructions.md` file, confirm it still has:
+For the [v4 contract layout][contract-layout], check that each `<family>.md` destination is unique even on case-insensitive filesystems. At relocation, update the manifest, consumer reads, links, validators and regression mapping together. Verify installer upgrade cleanup and preserve the original EOF marker. Do not ship the directory placeholder.
 
-- Frontmatter
+For each changed or new contract, confirm it still has:
+
+- Scoped frontmatter while the contract is an instruction file; no `applyTo` in `.github/contracts/<family>.md`
 - `## Consumers`
 - `## Canonical sources of truth (precedence)`
 - `Conflict resolution:`
 - `## Rule IDs`
-- A [stable rule anchor][rule-links] for each rule heading. Check that links use local definitions pointing to the owning contract and exact lowercase ID, including suffixes.
+- A [stable rule anchor][rule-links] for each rule heading. Check that links use local definitions pointing to the file containing the rule and its exact lowercase ID, including suffixes.
 - `## Evidence hierarchy`
 - Exactly one file-specific EOF marker comment on the last non-empty line, preserving existing marker IDs
 
 ### 1A. Guidance loading is complete and scoped
 
+- For each documentation index, check one descriptive entry per rule pointing to its exact heading and anchor in the individual or grouped rule file. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
+- In documentation indexes, rules and companions, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Check documentation references in consuming skills the same way. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
+- Verify that missing content selects its required rule. Exercise missing, partial and wrong-marker applicable rules as preflight failures and confirm unrelated rules are not prerequisites. A link, index entry or marker search does not count as a full rule read.
 - Check `applyTo` on every shipped instruction. Use a provider file glob only when the guidance applies throughout that scope. For workflow contracts, [match the scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
 - Trace automatic selection and mandatory reads together. Check that a broad selector or preflight does not pull every implementation path into a single task. Apply the [complete-read standard][guidance-loading] to each selected file and reuse verified reads within the same run. A marker alone does not prove a complete read.
 - Match each skill name to its directory. Shipped `aztf-` commands require `disable-model-invocation: true`. Automatic specialists and workflow stages use unprefixed names and `user-invocable: false`. Repo-only `aztf-maintainer-` commands support both invocation modes.
@@ -137,7 +142,8 @@ For every declared consumer in a contract:
 
 - The file exists
 - The file references the contract using its repository-relative path or a Markdown link resolved from the referencing file. A section fragment does not change which contract is referenced.
-- Declare `Requires EOF Load: yes` for each consuming skill, including scoped review consumers. Only lightweight routing instructions may declare `no`.
+- Declare `Requires EOF Load: yes` for each consuming skill. Only routing pointers that delegate preflight to a skill may declare `no`.
+- Check that unit tests, acceptance tests, and provider entries select `unit-testing`, `acceptance-testing`, and `provider-changelog` respectively. Verify the selected skill and contract reads, including a missing or incorrect marker stop. Check mixed work and first-use footer order. Test-only edits do not start resource implementation and evidence-only reads do not start authoring.
 - Bind each required read to its own marker on the same line, for example ``Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
 - Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
 - For documentation, check the shared contract and all applicable resource and function contracts. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone. Check that direct evidence suffices without a companion, a clarification loads only the needed example, and missing checkout evidence stays explicit. Exercise missing, truncated and wrong-marker selected files, including mid-task.
@@ -186,7 +192,7 @@ Apply the [mandatory completion gate][mandatory-completion-gate] by behavior, no
 
 ### 3A. Runtime guidance examples stay generic
 
-For runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, `.github/companions/`, and `.github/skills/`:
+For runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, `.github/rules/`, `.github/companions/`, and `.github/skills/`:
 
 - Prefer generic placeholders such as `{{RESOURCE_NAME}}`, `{{FIELD_NAME}}`, and `{{SERVICE_NAME}}` for broad rules and worked patterns
 - Avoid concrete resource-specific examples when the rule is meant to generalize across the provider
@@ -222,6 +228,7 @@ Typical runtime payload files:
 
 - `.github/copilot-instructions.md`
 - Manifest-listed instructions and schemas under `.github/instructions/`
+- Manifest-listed rule files under `.github/rules/documentation/`
 - Manifest-listed on-demand examples under `.github/companions/`
 - Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`
@@ -456,6 +463,7 @@ Report mechanical validation, upstream alignment and observed workflow behavior 
 <!-- Cross-Document Section Anchors -->
 
 [changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow
+[contract-layout]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#contract-layout
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
 [impl-ids]: ../../.github/instructions/implementation-guide.instructions.md#impl-ids
 [mandatory-completion-gate]: ../../AGENTS.md#mandatory-completion-gate

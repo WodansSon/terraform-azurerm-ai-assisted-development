@@ -8,7 +8,7 @@ Read this guide to EOF and verify `DOCUMENTATION-UPGRADES-EOF` as the final mark
 
 ## A rename and a changed default
 
-Use `DOCS-DEPR-001` and `DOCS-DEPR-002` in the [docs contract](../../instructions/documentation-compliance-contract.instructions.md) for the current page and `DOCS-DEPR-003` and `DOCS-DEPR-004` for the migration.
+Use [DOCS-DEPR-001] and [DOCS-DEPR-002] in the [docs contract](../../instructions/documentation-compliance-contract.instructions.md) for the current page and [DOCS-DEPR-003] and [DOCS-DEPR-004] for the migration.
 
 For example, suppose an optional boolean is renamed and both spellings work today. A separate `attempts` argument defaults to `3` today and `5` in the next major version. Use the replacement name without publishing the future default on the reference page.
 
@@ -20,7 +20,7 @@ For example, suppose an optional boolean is renamed and both spellings work toda
 * `attempts` - (Optional) The number of attempts. Defaults to `3`.
 ```
 
-**Version-specific upgrade guide:** For a 6.0 transition, suppose `contributing/topics/guide-breaking-changes.md` points to `website/docs/6.0-upgrade-guide.html.markdown` and the release flag confirms 6.0. For an older 5.0 transition with no explicit path or root-level guide, `DOCS-DEPR-004` instead finds `website/docs/guides/5.0-upgrade-guide.html.markdown`. An entry there cannot satisfy the 6.0 transition.
+**Version-specific upgrade guide:** For a 6.0 transition, suppose `contributing/topics/guide-breaking-changes.md` points to `website/docs/6.0-upgrade-guide.html.markdown` and the release flag confirms 6.0. For an older 5.0 transition with no explicit path or root-level guide, [DOCS-DEPR-004] instead finds `website/docs/guides/5.0-upgrade-guide.html.markdown`. An entry there cannot satisfy the 6.0 transition.
 
 In the 6.0 guide, insert `azurerm_example_worker` between `azurerm_example_store` and `azurerm_example_zone` under the resource changes section, or extend its existing heading. The two bullets describe separate changes.
 
@@ -40,6 +40,13 @@ If a data source drops a deprecated `legacy_code` output without replacement, it
 ```
 
 For the implementation pattern, see [next-major feature flags][schema-feature-flags].
+
+<!-- Contract Rule References -->
+
+[DOCS-DEPR-001]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-001
+[DOCS-DEPR-002]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-002
+[DOCS-DEPR-003]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-003
+[DOCS-DEPR-004]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-004
 
 <!-- Cross-Document Section Anchors -->
 

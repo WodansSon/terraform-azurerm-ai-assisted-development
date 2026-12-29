@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expected result: one rename and two independent block corrections. The two valid repeated-type entries and the approved entry without a regex are not findings."
+  "notes": "Synthetic expected result: one Non-compliant report with all five types in order and three valid blocks. One rename and two independent block corrections, not a second omission or a lint finding."
 }

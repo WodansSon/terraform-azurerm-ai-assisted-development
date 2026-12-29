@@ -44,7 +44,7 @@ Skill used: acceptance-testing
 
 Rules:
 - Do NOT write this marker into any repository file (docs, code, generated files).
-- If multiple skills are invoked, each skill should append its own `Skill used: ...` line.
+- List each skill actually used once in first-use order in one consolidated footer.
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
 
 ## Template tokens (placeholders)

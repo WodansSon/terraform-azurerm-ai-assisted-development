@@ -45,7 +45,11 @@ function Get-RegressionRuleSections {
     $fence = $null
     foreach ($line in $Lines) {
         if (-not $fence) {
-            if ($line -cmatch '^###\s+([A-Z]+-[A-Z]+-\d{3}[A-Z]*):') {
+            if ($line -cmatch '^- \[(DOCS-[A-Z]+-\d{3}[A-Z]*)\] - ') {
+                $sections[$Matches[1]] = $line
+                $rule = $null
+            }
+            elseif ($line -cmatch '^###\s+([A-Z]+-[A-Z]+-\d{3}[A-Z]*):') {
                 $rule = $Matches[1]
                 $sections[$rule] = [Text.StringBuilder]::new()
             }
@@ -123,11 +127,14 @@ function Get-RegressionGuidanceImpact {
         if ($path -match '^\.github/skills/([^/]+)/SKILL\.md$') {
             $keys = @($Matches[1])
         }
-        elseif ($path -like '*-compliance-contract.instructions.md') {
+        elseif ($path -cmatch '^\.github/rules/documentation/(DOCS-[A-Z]+-\d{3}[A-Z]*)\.md$') {
+            $keys = @($Matches[1])
+        }
+        elseif ($path -like '*-compliance-contract.instructions.md' -or $path -cmatch '^\.github/rules/documentation/DOCS-[A-Z]+\.md$') {
             $before = @{}
             if ($status[$path] -ne 'A') {
                 $old = & git -C $RepoRoot show "${base}:$path"
-                if ($LASTEXITCODE) { throw "cannot read baseline contract '$path'" }
+                if ($LASTEXITCODE) { throw "cannot read baseline guidance '$path'" }
                 $before = Get-RegressionRuleSections $old
             }
             $after = @{}

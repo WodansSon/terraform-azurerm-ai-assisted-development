@@ -8,9 +8,9 @@ Read this guide to EOF and verify `DOCUMENTATION-SECRETS-EOF` as the final marke
 
 ## Paired input and version
 
-For a self-contained resource example, declare the input on the page without a secret default (`DOCS-EX-003`, `DOCS-EX-005`).
+For a self-contained resource example, declare the input on the page without a secret default ([DOCS-EX-003], [DOCS-EX-005]).
 
-For example, these excerpts use a hypothetical resource with two mutually exclusive credential sources. The write-only input and its positive integer trigger require each other. Updating the trigger sends the new value (`DOCS-SEC-001`).
+For example, these excerpts use a hypothetical resource with two mutually exclusive credential sources. The write-only input and its positive integer trigger require each other. Updating the trigger sends the new value ([DOCS-SEC-001]).
 
 ```hcl
 variable "client_secret" {
@@ -36,5 +36,11 @@ resource "azurerm_example_service" "example" {
 ```
 
 The version is an ordinary argument. An ordinary sensitive input can persist in state; an ephemeral variable is not a substitute for a write-only destination.
+
+<!-- Contract Rule References -->
+
+[DOCS-EX-003]: ../../rules/documentation/DOCS-EX-003.md#docs-ex-003
+[DOCS-EX-005]: ../../rules/documentation/DOCS-EX-005.md#docs-ex-005
+[DOCS-SEC-001]: ../../rules/documentation/DOCS-SEC-001.md#docs-sec-001
 
 <!-- DOCUMENTATION-SECRETS-EOF -->

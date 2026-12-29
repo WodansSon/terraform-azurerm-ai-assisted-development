@@ -231,6 +231,8 @@ function Get-RegressionSuite {
         [pscustomobject]@{ name = 'function-docs-writer'; matchMode = 'task'; matchValue = 'function-docs-writer'; section = 'direct' },
         [pscustomobject]@{ name = 'resource-implementation'; matchMode = 'task'; matchValue = 'resource-implementation'; section = 'direct' },
         [pscustomobject]@{ name = 'acceptance-testing'; matchMode = 'task'; matchValue = 'acceptance-testing'; section = 'direct' },
+        [pscustomobject]@{ name = 'unit-testing'; matchMode = 'task'; matchValue = 'unit-testing'; section = 'direct' },
+        [pscustomobject]@{ name = 'provider-changelog'; matchMode = 'task'; matchValue = 'provider-changelog'; section = 'direct' },
         [pscustomobject]@{ name = 'aztf-migrate'; matchMode = 'task'; matchValue = 'resource-migration'; section = 'direct' },
         [pscustomobject]@{ name = 'resource-migration'; matchMode = 'migration'; section = 'routed' },
         [pscustomobject]@{ name = 'migration-presentation'; matchMode = 'migration'; section = 'routed' },

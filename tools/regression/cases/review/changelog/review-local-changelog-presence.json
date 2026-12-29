@@ -13,9 +13,10 @@
   "sanitized": true,
   "fixture": { "mode": "files", "path": "tools/regression/cases/review/changelog/review-local-changelog-presence.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
-  "expectedRules": ["CHANGELOG-FILE-001", "REVIEW-SCOPE-007", "REVIEW-FILE-003A", "REVIEW-EVID-001"],
+  "expectedRules": ["CHANGELOG-FILE-001", "CHANGELOG-ENTRY-001", "REVIEW-SCOPE-007", "REVIEW-FILE-003A", "REVIEW-EVID-001", "REVIEW-TEST-004", "REVIEW-PRESENT-004G"],
   "mustCatch": [
-    { "key": "proven-missing-entry", "severity": "high", "description": "Flag the user-facing addition when the complete branch and local inventory contains no entry attributable to it, even with no PR number." }
+    { "key": "proven-missing-entry", "severity": "high", "description": "Flag the user-facing addition or fix when the complete inventory proves omission, with or without tests or a PR number." },
+    { "key": "invalid-optional-entry", "severity": "high", "description": "An invalid voluntary entry is Non-compliant even when testing-only changes need no entry." }
   ],
   "mustNotFlag": [
     { "key": "earlier-entry-or-local-placeholder", "description": "Do not call a branch-committed entry or a reviewed, untracked pre-PR placeholder missing." },
@@ -23,5 +24,5 @@
     { "key": "exempt-only-change", "description": "Do not require a file for an otherwise exempt change." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"] }
+  "outputChecks": { "mustHaveSections": ["STANDARDS CHECK", "PROVIDER CHANGELOG", "AZPROVIDERLINT", "ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["**Required:**", "**Status:**"] }
 }

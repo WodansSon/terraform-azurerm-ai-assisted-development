@@ -67,7 +67,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ## Data source examples
 
-In the [data source template][docs-lookup-template], the object and its group already exist. The test may create both, but the page uses their names and returns the lookup ID (`DOCS-EX-022`). Removing the `output` leaves a valid query but an incomplete example.
+In the [data source template][docs-lookup-template], the object and its group already exist. The test may create both, but the page uses their names and returns the lookup ID ([DOCS-EX-022]). Removing the `output` leaves a valid query but an incomplete example.
 
 **Not a result:** Even with this output, the reader only sees a constant, not what Terraform retrieved:
 
@@ -89,7 +89,13 @@ An output referring to `data.azurerm_service_resource.test.location` would miss 
 
 An output of the configured `name` alone would only repeat the selector. A lookup can also accept optional filters. Only the selected data source's public schema and final writes establish its outputs, not the full Azure response.
 
-In `website/docs/d/service_resource.html.markdown`, `resource_group_name` names an existing group. The preferred literal is `example-resource-group`, not a name derived from the queried service (`DOCS-EX-007`, `DOCS-EX-015`). A valid alternative spelling alone is not a broken lookup.
+In `website/docs/d/service_resource.html.markdown`, `resource_group_name` names an existing group. The preferred literal is `example-resource-group`, not a name derived from the queried service ([DOCS-EX-007], [DOCS-EX-015]). A valid alternative spelling alone is not a broken lookup.
+
+<!-- Contract Rule References -->
+
+[DOCS-EX-007]: ../../rules/documentation/DOCS-EX-007.md#docs-ex-007
+[DOCS-EX-015]: ../../rules/documentation/DOCS-EX-015.md#docs-ex-015
+[DOCS-EX-022]: ../../rules/documentation/DOCS-EX-022.md#docs-ex-022
 
 <!-- Internal Section Anchors -->
 

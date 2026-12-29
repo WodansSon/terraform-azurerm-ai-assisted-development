@@ -365,8 +365,8 @@ For comprehensive implementation details, see specialized instruction files:
 
 <!-- Contract Rule References -->
 
-[DOCS-ARG-002]: ./instructions/documentation-compliance-contract.instructions.md#docs-arg-002
-[DOCS-ARG-010]: ./instructions/documentation-compliance-contract.instructions.md#docs-arg-010
+[DOCS-ARG-002]: ./rules/documentation/DOCS-ARG-002.md#docs-arg-002
+[DOCS-ARG-010]: ./rules/documentation/DOCS-ARG-010.md#docs-arg-010
 [IMPL-CODE-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-code-001
 [IMPL-ERR-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-err-001
 [IMPL-PATCH-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-patch-001

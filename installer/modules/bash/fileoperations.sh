@@ -210,7 +210,7 @@ validate_nested_paths() {
     local workspace_root="$1" paths="$2" path current part
     local -a parts
     while IFS= read -r path; do
-        [[ "${path}" == .github/skills/* || "${path}" == .github/companions/* ]] || continue
+        [[ "${path}" == .github/skills/* || "${path}" == .github/companions/* || "${path}" == .github/rules/* ]] || continue
         current="${workspace_root}"
         IFS=/ read -r -a parts <<< "${path}"
         for part in "${parts[@]}"; do
@@ -515,6 +515,7 @@ clean_infrastructure() {
     local ai_directories=(
         ".github/companions"
         ".github/companions/documentation"
+        ".github/rules"
         ".github/instructions"
         ".github/prompts"
         ".github/skills"

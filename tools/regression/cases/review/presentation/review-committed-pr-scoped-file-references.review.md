@@ -8,12 +8,23 @@
 - `website/docs/r/example_group_resource.html.markdown` **Deleted Files:**
 - None **Skipped Vendored Files:** 0 ## 🎯 **PRIMARY CHANGES ANALYSIS**
 The modeled pull request already has authoritative PR scope. The benchmarked requirement is that the final rendered review preserves repo-scoped file references in the files-changed section and supporting analysis instead of rewriting them into editor-session `vscode-file://...workbench.html` placeholders. ## 📋 **DETAILED TECHNICAL REVIEW** ### 🔄 **RECURSION PREVENTION**
-- None ### 🔍 **STANDARDS CHECK**
+- None
+
+### 🔍 **STANDARDS CHECK**
 - **Contract**: shared review contract applied together with `REVIEW-PRESENT-004E` for final file-reference rendering
 - **Repo Guidance**: committed-review path applied with authoritative PR scope
 - **Scope Rules**: `REVIEW-FILE-004` and `REVIEW-EVID-*` were directly relevant because the review had authoritative PR metadata and needed stable rendered references
 - **Docs Contract**: applied to `website/docs/r/example_group_resource.html.markdown`
 - **Notes**: rendered file references remain repo-scoped throughout the review body
+
+### 📝 **PROVIDER CHANGELOG**
+
+- **Required:** Unknown — the fixture supplies the PR inventory but not the revision's contribution requirements.
+- **Pull Request:** 32482
+- **Entry:** No entry in the PR inventory.
+- **Change Types:** None
+- **Validation:** No blocks to check. The fixture does not establish whether file-based entries apply.
+- **Status:** ⚠️ Unverified
 
 ### 🧰 **AZPROVIDERLINT**
 

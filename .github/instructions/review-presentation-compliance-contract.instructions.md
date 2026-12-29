@@ -160,6 +160,14 @@ ${primaryChangesAnalysis}
 ### 🔍 **STANDARDS CHECK**
 - ${standardsCheckLine1}
 
+### 📝 **PROVIDER CHANGELOG**
+- **Required:** ${required} — ${reason}
+- **Pull Request:** ${pullRequest}
+- **Entry:** ${entry}
+- **Change Types:** ${changeTypes}
+- **Validation:** ${validation}
+- **Status:** ${statusIcon} ${status}
+
 ### 🧰 **AZPROVIDERLINT**
 - **Version**: ${linterVersion}
 - **Status**: ${linterStatus}
@@ -204,7 +212,7 @@ Skill used: ${skillName1}
 ### REVIEW-PRESENT-004: Section bodies render from payload data only
 - Rule: `CHANGE SUMMARY` renders the supplied `changeSummaryLines` in payload order.
 - Rule: `FILES CHANGED` renders only the file groups relevant to the review mode, using the payload arrays and `skippedVendoredFiles` count.
-- Rule: After recursion prevention, standards check, linter report and must fix, render `### 🟢 **STRENGTHS**`, `### 🔵 **OBSERVATIONS**`, `### 🟡 **CONCERNS**` and `### 🔴 **ISSUES**` exactly once in that order, including empty sections.
+- Rule: After recursion prevention, standards check, provider changelog, linter report and must fix, render `### 🟢 **STRENGTHS**`, `### 🔵 **OBSERVATIONS**`, `### 🟡 **CONCERNS**` and `### 🔴 **ISSUES**` exactly once in that order, including empty sections.
 - Rule: Preserve payload order within every section. Do not reorder findings by severity, review type or any other heuristic.
 - Rule: `RECOMMENDATIONS` renders the supplied immediate and future-consideration items without inventing new follow-up work.
 - Rule: When a list-backed section is empty, the renderer should emit exactly one bullet: `- None`.
@@ -374,6 +382,19 @@ Observation example:
 - Rule: The renderer must not choose a finding's section; classification comes from the frozen payload.
 - Rule: The renderer must not invent, merge, suppress, downgrade, upgrade, or otherwise reinterpret findings, severity, recommendations, or verdicts.
 - Rule: If the supplied payload is not valid under the current presentation contract, the renderer must hard-stop instead of compensating with new review logic.
+
+<a name="review-present-004g"></a>
+
+### REVIEW-PRESENT-004G: Render the provider changelog status
+- Rule: In every successful local and committed review render `### 📝 **PROVIDER CHANGELOG**` exactly once between `STANDARDS CHECK` and `AZPROVIDERLINT`. Follow the sample order above using the frozen `changelogReport`. Never infer compliance from files, PR context or finding counts.
+- Rule: Always show `Required` with its reason and `Status`. Render the four intervening lines only when `details` is supplied. Join `changeTypes` with commas in supplied order, wrapping each label in backticks; show `None` for an empty array. Prefix `Compliant`, `Not required` and `Valid placeholder` with `✅`, `Unverified` with `⚠️` and `Non-compliant` with `❌`.
+- Rule: Keep this a status report. Do not repeat finding cards here or put changelog findings in `MUST FIX`.
+
+```markdown
+### 📝 **PROVIDER CHANGELOG**
+- **Required:** No — testing-only changes
+- **Status:** ✅ Not required
+```
 
 <a name="review-present-004l"></a>
 

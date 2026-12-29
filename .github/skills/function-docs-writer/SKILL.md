@@ -27,15 +27,15 @@ Skill used: function-docs-writer
 
 ## Resolve the function
 
-- Follow `Functions()` through the factory to `Metadata`, `Definition` and `Run` under `DOCS-FUNC-001`. Establish the public name, checkout format, descriptions, ordered parameters and result. Check the page and existing examples even when the request names only one file.
-- Compare each claim with its evidence under `DOCS-EVID-001`. Do not change Go behavior to fit stale prose. Edit only authorized files manually, without scaffolding or regeneration. Identify any proven correction outside scope separately.
+- Follow `Functions()` through the factory to `Metadata`, `Definition` and `Run` under [DOCS-FUNC-001]. Establish the public name, checkout format, descriptions, ordered parameters and result. Check the page and existing examples even when the request names only one file.
+- Compare each claim with its evidence under [DOCS-EVID-001]. Do not change Go behavior to fit stale prose. Edit only authorized files manually, without scaffolding or regeneration. Identify any proven correction outside scope separately.
 
 ## Write and verify
 
-- For the page, compare YAML and introduction with the respective plain and Markdown descriptions under `DOCS-FUNC-002` and `DOCS-FUNC-003`. Preserve qualifications and caveats. Check note severity and placement, including `DOCS-NOTE-009`, and recheck prose lists under `DOCS-WORD-005`.
-- Check heading and section order under `DOCS-FUNC-006`. Compare the signature, numbered arguments and result with the declaration under `DOCS-FUNC-005`. Remove replacement claims, not valid behavioral warnings. Check configuration and CLI fences under `DOCS-FMT-003`, `DOCS-EX-001` and `DOCS-EX-002`.
-- For each page example and standalone `.tf` file independently, verify the qualified call, argument values, result and any referenced members under `DOCS-FUNC-004`. Preserve distinct valid scenarios and any heading directives in their source. Do not impose Markdown checks on Terraform files.
-- Check dependencies under `DOCS-EX-004` and `DOCS-EX-017`. Verify supporting blocks and the arguments receiving function results under `DOCS-EVID-002`. This does not invoke another writer or impose resource page structure.
+- For the page, compare YAML and introduction with the respective plain and Markdown descriptions under [DOCS-FUNC-002] and [DOCS-FUNC-003]. Preserve qualifications and caveats. Check note severity and placement, including [DOCS-NOTE-009], and recheck prose lists under [DOCS-WORD-005].
+- Check heading and section order under [DOCS-FUNC-006]. Compare the signature, numbered arguments and result with the declaration under [DOCS-FUNC-005]. Remove replacement claims, not valid behavioral warnings. Check configuration and CLI fences under [DOCS-FMT-003], [DOCS-EX-001] and [DOCS-EX-002].
+- For each page example and standalone `.tf` file independently, verify the qualified call, argument values, result and any referenced members under [DOCS-FUNC-004]. Preserve distinct valid scenarios and any heading directives in their source. Do not impose Markdown checks on Terraform files.
+- Check dependencies under [DOCS-EX-004] and [DOCS-EX-017]. Verify supporting blocks and the arguments receiving function results under [DOCS-EVID-002]. This does not invoke another writer or impose resource page structure.
 - Recheck the final edits against all applicable rules. Report each unresolved check with its rule ID and the missing evidence or scope limitation. Do not claim unrun checks passed or require a separate audit.
 
 ## Verification (assistant response only)
@@ -44,6 +44,24 @@ Follow [documentation verification][docs-verification]. For this writer alone, e
 
 Preflight complete: yes
 Skill used: function-docs-writer
+
+<!-- Contract Rule References -->
+
+[DOCS-EVID-001]: ../../rules/documentation/DOCS-EVID-001.md#docs-evid-001
+[DOCS-EVID-002]: ../../rules/documentation/DOCS-EVID-002.md#docs-evid-002
+[DOCS-EX-001]: ../../rules/documentation/DOCS-EX-001.md#docs-ex-001
+[DOCS-EX-002]: ../../rules/documentation/DOCS-EX-002.md#docs-ex-002
+[DOCS-EX-004]: ../../rules/documentation/DOCS-EX-004.md#docs-ex-004
+[DOCS-EX-017]: ../../rules/documentation/DOCS-EX-017.md#docs-ex-017
+[DOCS-FMT-003]: ../../rules/documentation/DOCS-FMT-003.md#docs-fmt-003
+[DOCS-FUNC-001]: ../../rules/documentation/DOCS-FUNC.md#docs-func-001
+[DOCS-FUNC-002]: ../../rules/documentation/DOCS-FUNC.md#docs-func-002
+[DOCS-FUNC-003]: ../../rules/documentation/DOCS-FUNC.md#docs-func-003
+[DOCS-FUNC-004]: ../../rules/documentation/DOCS-FUNC.md#docs-func-004
+[DOCS-FUNC-005]: ../../rules/documentation/DOCS-FUNC.md#docs-func-005
+[DOCS-FUNC-006]: ../../rules/documentation/DOCS-FUNC.md#docs-func-006
+[DOCS-NOTE-009]: ../../rules/documentation/DOCS-NOTE-009.md#docs-note-009
+[DOCS-WORD-005]: ../../rules/documentation/DOCS-WORD-005.md#docs-word-005
 
 <!-- Cross-Document Section Anchors -->
 

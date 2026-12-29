@@ -32,6 +32,8 @@
 │  │  │   │  │  │   ├── aztf-draft-pr-description/SKILL.md │  │  │ │
 │  │  │   │  │  │   ├── aztf-migrate/SKILL.md              │  │  │ │
 │  │  │   │  │  │   ├── acceptance-testing/SKILL.md        │  │  │ │
+│  │  │   │  │  │   ├── unit-testing/SKILL.md              │  │  │ │
+│  │  │   │  │  │   ├── provider-changelog/SKILL.md        │  │  │ │
 │  │  │   │  │  │   ├── custom-poller-migration/           │  │  │ │
 │  │  │   │  │  │   ├── docs-writer/SKILL.md               │  │  │ │
 │  │  │   │  │  │   ├── function-docs-writer/SKILL.md      │  │  │ │
@@ -46,6 +48,7 @@
 │  │  │   │  │  │   ├── review-presentation/SKILL.md       │  │  │ │
 │  │  │   │  │  │   └── review-skeptic/SKILL.md            │  │  │ │
 │  │  │   │  │  ├── companions/documentation/              │  │  │ │
+│  │  │   │  │  ├── rules/documentation/                   │  │  │ │
 │  │  │   │  │  └── instructions/                          │  │  │ │
 │  │  │   │  │      ├── code-review-compliance-contract... │  │  │ │
 │  │  │   │  │      ├── implementation-compliance-contr... │  │  │ │
@@ -129,6 +132,7 @@
 │                                                                  │
 │  ├── .github/copilot-instructions.md                             │
 │  ├── .github/companions/documentation/ [15 examples]             │
+│  ├── .github/rules/documentation/ [109 rules]                    │
 │  ├── .github/instructions/                                       │
 │  │   ├── code-review-compliance-contract.instructions.md         │
 │  │   ├── review-linter-compliance-contract.instructions.md       │
@@ -159,6 +163,8 @@
 │  │   ├── aztf-draft-pr-description/SKILL.md                      │
 │  │   ├── aztf-migrate/SKILL.md                                   │
 │  │   ├── acceptance-testing/SKILL.md                             │
+│  │   ├── unit-testing/SKILL.md                                   │
+│  │   ├── provider-changelog/SKILL.md                             │
 │  │   ├── custom-poller-migration/SKILL.md                        │
 │  │   ├── docs-writer/SKILL.md                                    │
 │  │   ├── function-docs-writer/SKILL.md                           │
@@ -288,13 +294,14 @@ instructions/*.instructions.md (Specialized - Applied by file pattern)
 │   └── Shared rule authority and stable rule IDs
 │
 ├── ai-skill-routing-*.instructions.md
-│   └── File-type routing into runtime skills
+│   └── Route authoring tasks to the applicable specialists
 │
 ├── implementation/testing/provider changelog companion guides
 │   └── Examples, heuristics, and companion patterns
 │
 └── See installer/file-manifest.config for the shipped inventory
     │
+    ├── rules/documentation/ (required when applicable)
     ├── companions/documentation/ (clarification only)
     │   └── Worked examples linked from documentation rules
     ▼
@@ -302,6 +309,8 @@ skills/*/SKILL.md (Slash commands and automatically routed skills)
 │
 ├── Runtime skills shipped to target repos
 │   ├── acceptance-testing
+│   ├── unit-testing
+│   ├── provider-changelog
 │   ├── custom-poller-migration
 │   ├── docs-writer
 │   ├── function-docs-writer
@@ -356,8 +365,10 @@ terraform-azurerm-ai-assisted-development/
 │   │   └── documentation/
 │   │       ├── shared/ (common examples)
 │   │       └── Topic guides for pages, fields and upgrades
+│   ├── rules/documentation/ (individual and grouped rules)
 │   ├── instructions/
 │   │   ├── ai-skill-routing-docs.instructions.md
+│   │   ├── ai-skill-routing-provider-changelog.instructions.md
 │   │   ├── ai-skill-routing-resource-implementation.instructions.md
 │   │   ├── ai-skill-routing-tests.instructions.md
 │   │   ├── api-evolution-patterns.instructions.md
@@ -405,6 +416,8 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── aztf-draft-pr-description/SKILL.md
 │   │   ├── aztf-migrate/SKILL.md
 │   │   ├── acceptance-testing/SKILL.md
+│   │   ├── unit-testing/SKILL.md
+│   │   ├── provider-changelog/SKILL.md
 │   │   ├── aztf-maintainer-toolkit/SKILL.md
 │   │   ├── aztf-maintainer-changelog/SKILL.md
 │   │   ├── custom-poller-migration/SKILL.md
@@ -567,7 +580,7 @@ Docs components (quick links):
 
 This repository intentionally separates docs *rules* from docs *workflows*:
 
-- **Contracts (rules)**: Every `DOCS-*` rule has one owner. Writers and reviewers load the shared contract and all contracts applicable to the content. They inspect the checkout whether or not they need a worked example. Only clarification triggers a companion read and marker check.
+- **Contracts (rules)**: Writers and reviewers read the shared index and the resource or function indexes applicable to the content. Each [linked rule](../../.github/rules/documentation/) belongs to one contract. Read each selected file in full once and verify its marker. Apply only the relevant rules, including checks for omissions. Inspect the checkout whether or not a worked example is needed. Only clarification triggers a companion read and marker check.
   - The shared contract covers evidence, prose, Markdown, and Terraform examples. Markdown rules do not apply to standalone Terraform files.
   - The resource contract covers managed resources, data sources, list resources, ephemeral resources, and versioned upgrade entries. Upgrade guides are not reference pages.
   - The function contract covers function pages, standalone examples, and the public call and result.

@@ -82,7 +82,7 @@ You are the **reviewer** for the change-set. Your job is to:
 - **Consume scope and matrix, do not improvise route order** — use the resolved change-set and the validated coverage matrix as the review surface.
 - **Walk required rows and control windows in matrix order** — inspect each required surface, overlap surface, and lifecycle or control window before freezing findings.
 - **Apply mandatory issue-class checks deliberately** — for provider surfaces, execute the contract-owned issue-class families rather than relying on ad hoc intuition.
-  - Apply `REVIEW-SCOPE-007` once for the provider change-set. Record the eligibility and file-status evidence separately from per-block content checks; link each independent concern as `changelog-entry`.
+  - Produce one matrix-level `changelogReport` under `REVIEW-SCOPE-007` for the post-review linkage gate. Use the report definition loaded by the entry point. Keep eligibility and file-status evidence separate from per-block checks; link each independent finding as `changelog-entry`. Never create a record solely to convey status.
   - Use `REVIEW-COORD-003A`, `REVIEW-COORD-004`, and the related `REVIEW-HANDOFF-*` requirements from the shared contract to keep first-pass ownership checks, mandatory issue-class execution, and immediate record emission aligned, and stamp emitted records with the exact schema `issueClasses` tokens that apply.
   - For variant-constrained managed surfaces, inspect importer, ID validation, lookup, and read first to decide whether foreign variants can be accepted or hydrated into state. If they can, emit the ownership-boundary record immediately instead of continuing to secondary findings.
   - Treat a generic ID type, generic ID validator, or generic lookup helper plus a later read-time or update-time discriminator check as sufficient evidence that foreign variants can enter the lifecycle unless the earlier path already enforced the discriminator.
@@ -129,10 +129,10 @@ You are the **reviewer** for the change-set. Your job is to:
   - For `raw-config-safety`, apply `IMPL-SCHEMA-013` through `REVIEW-SCOPE-005`. Trace the changed path from caller through diagnostics and guards to each actual read, including diff suppression and delegated checks. Verify the recorded outcome under `REVIEW-COORD-004` even without `AZR013`. If the pass uncovers a finding, reopen the affected row and matrix check, immediately link it at both levels under `REVIEW-HANDOFF-006A` and revalidate completion before continuing.
   - For `default-mapping`, start at the affected field, not a conversion helper. Under `REVIEW-SCOPE-005`, compare omitted and explicit zero inputs through the serialized Create request (`IMPL-SCHEMA-001`), even without a raw getter in the diff. Follow SDK enum values and callers to detect missing mappings under `IMPL-SCHEMA-008`. Verify each outcome and link findings under `REVIEW-COORD-004` and `REVIEW-COORD-006B`.
   - After ownership and lifecycle checks, apply `REVIEW-CLASS-001C` to `optional-state-drift`. Compare a managed key added, changed or deleted outside Terraform with any verified internal metadata. Trace each through filters, final writes and the next plan with populated and empty state. Check fresh import and ignored paths separately. Record why a corrective plan is expected or how the implementation hides or creates drift.
-  - Under `REVIEW-SCOPE-004A`, check page wording (`DOCS-WORD-005`) and Markdown fences (`DOCS-FMT-003`, `DOCS-EX-001`, `DOCS-EX-002`) independently of behavior (`DOCS-EVID-001`). Trace schema-backed claims, including supporting blocks, under `DOCS-EVID-002` and `DOCS-SEC-001` where applicable. Check Terraform dependencies under `DOCS-EX-017` separately from provider keys.
+  - Under `REVIEW-SCOPE-004A`, check page wording ([DOCS-WORD-005]) and Markdown fences ([DOCS-FMT-003], [DOCS-EX-001], [DOCS-EX-002]) independently of behavior ([DOCS-EVID-001]). Trace schema-backed claims, including supporting blocks, under [DOCS-EVID-002] and [DOCS-SEC-001] where applicable. Check Terraform dependencies under [DOCS-EX-017] separately from provider keys.
   - For functions under `REVIEW-SCOPE-005J`, establish whether the function itself is new before checking both description openings under `IMPL-WF-005`. Group any shared wording defect at its source.
-  - Under `REVIEW-SCOPE-004A`, resolve the registered name and page path (`DOCS-FUNC-001`). Check the page heading and section order (`DOCS-FUNC-006`). Compare frontmatter and introduction (`DOCS-FUNC-002`, `DOCS-FUNC-003`), signature, arguments, and return shape (`DOCS-FUNC-005`) with the definition. Check calls and results in the page and any `.tf` examples against the function (`DOCS-FUNC-004`), even on a Go-only or example-only diff.
-  - Apply exact `TEST-*` rules to in-scope tests and their setup helpers. Under `REVIEW-TEST-005`, trace shared and specialized checks against the inputs each case consumes. Verify timing and distinguish new checks from unchanged equivalents.
+  - Under `REVIEW-SCOPE-004A`, resolve the registered name and page path ([DOCS-FUNC-001]). Check the page heading and section order ([DOCS-FUNC-006]). Compare frontmatter and introduction ([DOCS-FUNC-002], [DOCS-FUNC-003]), signature, arguments, and return shape ([DOCS-FUNC-005]) with the definition. Check calls and results in the page and any `.tf` examples against the function ([DOCS-FUNC-004]), even on a Go-only or example-only diff.
+  - Apply exact `TEST-*` rules to in-scope tests and their setup helpers. Record applicable unit coverage under `REVIEW-TEST-004` for `standardsCheckLines`. Under `REVIEW-TEST-005`, trace shared and specialized checks against the inputs each case consumes. Verify timing and distinguish new checks from unchanged equivalents.
   - For lookup coverage under `REVIEW-TEST-001`, apply `TEST-PATTERN-015` even without a test diff. Follow the generated configuration, runner and helpers to the actual data address. Identify which assertion distinguishes the expected result from a wrong selection, echoed input, missing value or unrelated diagnostic. Check the whole scenario before judging an individual assertion.
   - Under `REVIEW-TEST-001`, distinguish the state checked after apply from the state available after standalone refresh and at import. For a claimed refresh result, identify which assertion would catch a lost or incorrectly reconstructed value.
   - For a claimed independent detach or configuration reset, trace the standalone address and Azure target before and after removal. Check whether a retained state entry, skipped detach or reset, lost sibling or fixed value masquerading as inheritance would pass unnoticed before reapplication or teardown.
@@ -142,14 +142,14 @@ You are the **reviewer** for the change-set. Your job is to:
   - For write-only changes, establish whether omission is valid in each mode under `IMPL-SCHEMA-017`. Trace version changes, fixed-version edits and nested removal through the getter and final request under `REVIEW-SCOPE-005`. Distinguish validation from transmission. Compare the selected source and trigger with test configurations under `REVIEW-TEST-007`, including when only implementation changed.
   - Under `REVIEW-TEST-008`, trace each affected sequential case from suite registration to its runner, even without a stated reason for serialization. Check for missing cases, independent entry points and parallel calls inside the suite. Verify shared contention before extending the check to unrelated suites.
   - For release comparisons and state migrations, identify which provider executes each step and which old state it proves under `REVIEW-TEST-009`. Inspect existing migration tests even on an implementation-only diff.
-  - Derive the affected argument sequence from `DOCS-ARG-002` and `DOCS-ARG-010`. Check nested arguments and exports independently under `DOCS-SHAPE-006` and `DOCS-ATTR-005`.
-  - For `companion-completeness` under `REVIEW-SCOPE-004B`, trace each transition under `DOCS-DEPR-003` even on a Go-only diff. Check the current page for stale aliases and missing replacements under `DOCS-DEPR-001` and `DOCS-DEPR-002`, then verify the actual guide entry under `DOCS-DEPR-004`. Link each distinct defect to the triggering change.
-  - For `docs-example-correctness` under `REVIEW-SCOPE-004A`, trace resource setup (`DOCS-EX-003`) or the lookup and its output (`DOCS-EX-022`) by page type, including on docs-only diffs. Check casing, keys, values, and shape against the relevant implementation or test configuration. Link each distinct defect with its exact `DOCS-*` rule separately from Go findings.
+  - Derive the affected argument sequence from [DOCS-ARG-002] and [DOCS-ARG-010]. Check nested arguments and exports independently under [DOCS-SHAPE-006] and [DOCS-ATTR-005].
+  - For `companion-completeness` under `REVIEW-SCOPE-004B`, trace each transition under [DOCS-DEPR-003] even on a Go-only diff. Check the current page for stale aliases and missing replacements under [DOCS-DEPR-001] and [DOCS-DEPR-002], then verify the actual guide entry under [DOCS-DEPR-004]. Link each distinct defect to the triggering change.
+  - For `docs-example-correctness` under `REVIEW-SCOPE-004A`, trace resource setup ([DOCS-EX-003]) or the lookup and its output ([DOCS-EX-022]) by page type, including on docs-only diffs. Check casing, keys, values, and shape against the relevant implementation or test configuration. Link each distinct defect with its exact `DOCS-*` rule separately from Go findings.
   - If the docs and a local acceptance test both show the same Terraform argument as a map or object literal, compare the keys directly and treat spelling/casing drift on that same argument as a docs-example correctness defect.
   - For `requiresImport`, trace both configurations and the expected error to Create's conflict check under `REVIEW-TEST-002` before crediting the scenario.
   - Under `REVIEW-TEST-002A`, trace each in-scope scenario to its actual inputs, lifecycle operation and checks, even without a test diff. Distinguish a full initial Create in an update test from an in-place change to the full configuration. Keep a demonstrated missing scenario separate from implementation findings; disclose unresolved applicability without inventing a test or an exception.
 - **Emit handoff records immediately** — when an evidence-backed concern is found, create or enrich a schema-conformant `REVIEW-HANDOFF-*` record at once and update `emittedRecordIds` plus `issueClassToRecordIds` before moving on.
-  - For each documentation Issue, cite the specific requirement violated and record the reader impact supporting its `severity` under `DOCS-PRIORITY-001`, including when a Go change triggered the documentation check.
+  - For each documentation Issue, cite the specific requirement violated and record the reader impact supporting its `severity` under [DOCS-PRIORITY-001], including when a Go change triggered the documentation check.
   - Use the exact schema token `ownership-overlap` for foreign-variant ownership-boundary concerns, `mode-gating-symmetry` for lifecycle-window inconsistency concerns, `patch-residual-state` for update-shape or residual-state concerns, `optional-state-drift` for hidden or provider-induced drift, `acceptance-test-matrix` for missing minimum new-resource lifecycle coverage, and `docs-example-correctness` for exact `DOCS-*` example mismatches.
 - **Keep distinct concerns separate** — when multiple issue classes find different concerns, preserve each one as its own record unless they are genuinely the same underlying concern.
   - Do not let one stronger concern satisfy a second applicable mandatory issue class, and do not collapse mixed implementation-versus-docs concerns when the current run supports separate records.
@@ -184,4 +184,33 @@ The reviewer pass does not own final rendering or final moderation. It produces:
 ## Tone
 
 Concrete, evidence-first, and disciplined. The best reviewer pass is broad enough to catch the whole change-set and strict enough to serialize every real concern without collapsing unrelated issue classes together.
+
+<!-- Contract Rule References -->
+
+[DOCS-ARG-002]: ../../rules/documentation/DOCS-ARG-002.md#docs-arg-002
+[DOCS-ARG-010]: ../../rules/documentation/DOCS-ARG-010.md#docs-arg-010
+[DOCS-ATTR-005]: ../../rules/documentation/DOCS-ATTR.md#docs-attr-005
+[DOCS-DEPR-001]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-001
+[DOCS-DEPR-002]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-002
+[DOCS-DEPR-003]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-003
+[DOCS-DEPR-004]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-004
+[DOCS-EVID-001]: ../../rules/documentation/DOCS-EVID-001.md#docs-evid-001
+[DOCS-EVID-002]: ../../rules/documentation/DOCS-EVID-002.md#docs-evid-002
+[DOCS-EX-001]: ../../rules/documentation/DOCS-EX-001.md#docs-ex-001
+[DOCS-EX-002]: ../../rules/documentation/DOCS-EX-002.md#docs-ex-002
+[DOCS-EX-003]: ../../rules/documentation/DOCS-EX-003.md#docs-ex-003
+[DOCS-EX-017]: ../../rules/documentation/DOCS-EX-017.md#docs-ex-017
+[DOCS-EX-022]: ../../rules/documentation/DOCS-EX-022.md#docs-ex-022
+[DOCS-FMT-003]: ../../rules/documentation/DOCS-FMT-003.md#docs-fmt-003
+[DOCS-FUNC-001]: ../../rules/documentation/DOCS-FUNC.md#docs-func-001
+[DOCS-FUNC-002]: ../../rules/documentation/DOCS-FUNC.md#docs-func-002
+[DOCS-FUNC-003]: ../../rules/documentation/DOCS-FUNC.md#docs-func-003
+[DOCS-FUNC-004]: ../../rules/documentation/DOCS-FUNC.md#docs-func-004
+[DOCS-FUNC-005]: ../../rules/documentation/DOCS-FUNC.md#docs-func-005
+[DOCS-FUNC-006]: ../../rules/documentation/DOCS-FUNC.md#docs-func-006
+[DOCS-PRIORITY-001]: ../../rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
+[DOCS-SEC-001]: ../../rules/documentation/DOCS-SEC-001.md#docs-sec-001
+[DOCS-SHAPE-006]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-006
+[DOCS-WORD-005]: ../../rules/documentation/DOCS-WORD-005.md#docs-word-005
+
 <!-- REVIEW-REVIEWER-SKILL-EOF -->

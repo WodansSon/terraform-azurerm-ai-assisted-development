@@ -40,7 +40,9 @@
         "function-docs-writer",
         "resource-implementation",
         "resource-migration",
-        "acceptance-testing"
+        "acceptance-testing",
+        "unit-testing",
+        "provider-changelog"
       ]
     },
     "caseStatus": {

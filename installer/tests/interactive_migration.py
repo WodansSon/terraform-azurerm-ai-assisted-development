@@ -58,15 +58,20 @@ def exercise(shell, fixture):
         else:
             files.append(line)
     commands = [f".github/skills/aztf-{name}/SKILL.md" for name in (*RENAMED_COMMANDS, "migrate")]
-    skills = commands + [f".github/skills/{name}/SKILL.md" for name in (*RENAMED_SPECIALISTS, "function-docs-writer")]
+    specialists = (*RENAMED_SPECIALISTS, "function-docs-writer", "unit-testing", "provider-changelog")
+    skills = commands + [f".github/skills/{name}/SKILL.md" for name in specialists]
     old_skills = [f".github/skills/{name}/SKILL.md" for name in RENAMED_COMMANDS]
     old_skills.extend(f".github/skills/aztf-{name}/SKILL.md" for name in RENAMED_SPECIALISTS)
     retired = [f".github/prompts/{name}.prompt.md" for name in RENAMED_COMMANDS]
     contract = ".github/instructions/documentation-compliance-contract.instructions.md"
+    changelog_router = ".github/instructions/ai-skill-routing-provider-changelog.instructions.md"
     old_contract = ".github/instructions/docs-compliance-contract.instructions.md"
     companions = [path for path in sections["INSTRUCTION_FILES"]
                   if path.startswith(".github/companions/documentation/")]
     assert sorted(companions) == sorted(COMPANIONS)
+    rules = [path for path in sections["INSTRUCTION_FILES"] if path.startswith(".github/rules/documentation/")]
+    assert rules and sorted(rules) == sorted(path.relative_to(ROOT).as_posix()
+                                             for path in (ROOT / ".github/rules/documentation").glob("*.md"))
     assert set(OLD_GUIDES) <= set(sections["RETIRED_INSTRUCTION_FILES"])
     assert not set(OLD_GUIDES).intersection(sections["INSTRUCTION_FILES"])
     assert not sections.get("PROMPT_FILES")
@@ -109,7 +114,7 @@ def exercise(shell, fixture):
 
     def check_installed():
         run([*invoke, "-verify"])
-        for path in [*skills, contract, *COMPANIONS]:
+        for path in [*skills, changelog_router, contract, *COMPANIONS, *rules]:
             assert (target / path).read_bytes() == (ROOT / path).read_bytes(), path
         assert all(not (target / path).exists() for path in retired)
         for path in sections["SKILL_FILES"]:
@@ -124,10 +129,14 @@ def exercise(shell, fixture):
     assert not (target / old_contract).exists()
     check_installed()
     (target / skills[0]).unlink()
+    (target / changelog_router).unlink()
     (target / COMPANIONS[0]).unlink()
+    (target / rules[0]).unlink()
     missing = run([*invoke, "-verify"], success=False)
     assert commands[0] in missing, missing
+    assert Path(changelog_router).name in missing, missing
     assert Path(COMPANIONS[0]).name in missing, missing
+    assert Path(rules[0]).name in missing, missing
 
     for path in skills[1:]:
         (target / path).unlink()
@@ -137,6 +146,7 @@ def exercise(shell, fixture):
                 target / ".github/skills/personal/SKILL.md",
                 target / ".github/companions/documentation/shared/personal.md",
                 target / ".github/companions/other/resource.md",
+                target / ".github/rules/documentation/personal.md",
                 target / ".github/instructions/local.instructions.md"]
     for path in personal:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -189,15 +199,16 @@ def exercise(shell, fixture):
         (linked / "SKILL.md").symlink_to(outside / "SKILL.md")
         assert "linked path" in run(invoke, success=False)
         (linked / "SKILL.md").unlink()
-        companion = target / COMPANIONS[0]
-        companion.unlink()
-        companion.symlink_to(target / "AGENTS.md")
-        for operation in (invoke, [*invoke, "-clean"]):
-            assert "linked path" in run(operation, success=False)
-        companion.unlink()
-        shutil.copyfile(ROOT / COMPANIONS[0], companion)
+        for path in (COMPANIONS[0], rules[0]):
+            linked_file = target / path
+            linked_file.unlink()
+            linked_file.symlink_to(target / "AGENTS.md")
+            for operation in (invoke, [*invoke, "-clean"]):
+                assert "linked path" in run(operation, success=False)
+            linked_file.unlink()
+            shutil.copyfile(ROOT / path, linked_file)
     run([*invoke, "-clean"])
-    assert all(not (target / path).exists() for path in [*skills, contract, *retired, *COMPANIONS])
+    assert all(not (target / path).exists() for path in [*skills, contract, *retired, *COMPANIONS, *rules])
     assert all(path.read_bytes() == b"keep this custom file\n" for path in personal)
     config = manifest.read_text(encoding="utf-8")
     for invalid in (skills[0], ".github/skills/../SKILL.md", ".github/skills/demo/other.md"):

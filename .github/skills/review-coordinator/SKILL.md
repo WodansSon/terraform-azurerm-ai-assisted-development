@@ -100,6 +100,7 @@ Routed roles cannot start until this validation phase succeeds.
 
 The post-review linkage-validation phase runs after the primary review pass has frozen its current-run findings set and before any routed role begins.
 It enforces the contract-owned `REVIEW-COORD-006B` linkage invariants over `emittedRecordIds` and `issueClassToRecordIds`.
+At this gate, not during planning, verify the matrix `changelogReport` against the preloaded presentation schema and `REVIEW-SCOPE-007`, including when the handoff is empty.
 Routed roles cannot start until this linkage-validation phase succeeds.
 This linkage-validation phase is a backstop for the immediate-emission behavior required by `REVIEW-HANDOFF-006A`, not permission for delayed serialization.
 

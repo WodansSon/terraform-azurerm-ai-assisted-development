@@ -57,6 +57,7 @@ You are the **renderer** for the review workflow. Your job is to:
 
 - consume the frozen presentation payload
 - render the standard section order and headings
+- render `changelogReport` once under `REVIEW-PRESENT-004G`, including for exempt changes
 - render structured findings under `REVIEW-PRESENT-004B` through `REVIEW-PRESENT-004C`, including the contributor callout and Recommended Investigation for non-empty Concerns under `REVIEW-PRESENT-004BC`
 - preserve the supplied finding content exactly
 - render the footer deterministically when footer metadata is present

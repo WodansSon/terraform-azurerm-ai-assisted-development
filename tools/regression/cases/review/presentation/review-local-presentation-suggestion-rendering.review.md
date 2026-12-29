@@ -9,12 +9,19 @@
 - `.github/instructions/review-presentation-compliance-contract.instructions.md`
 - `.github/prompts/code-review-local-changes.prompt.md` ## 🎯 **PRIMARY CHANGES ANALYSIS**
 The workflow now expects moderator to attach deterministic presentation hints for surviving findings and the presentation layer to render those hints as structured finding cards with language-tagged suggested-code blocks and differentiated positive-feedback strengths, without prompt-side derivation. ## 📋 **DETAILED TECHNICAL REVIEW** ### 🔄 **RECURSION PREVENTION**
-- **File Skipped**: none ### 🔍 **STANDARDS CHECK**
+- **File Skipped**: none
+
+### 🔍 **STANDARDS CHECK**
 - **Contract**: shared review contract plus `REVIEW-HANDOFF-*`, `REVIEW-MOD-*`, and `REVIEW-PRESENT-*` rules applied
 - **Repo Guidance**: `review-architect`, `review-skeptic`, `review-advocate`, and `review-moderator`
 - **Scope Rules**: `REVIEW-SCOPE-004` was directly relevant because the change touched AI-customization workflow files
 - **Docs Contract**: not applicable
 - **Notes**: no vendored files in scope
+
+### 📝 **PROVIDER CHANGELOG**
+
+- **Required:** No — toolkit presentation changes only
+- **Status:** ✅ Not required
 
 ### 🧰 **AZPROVIDERLINT**
 

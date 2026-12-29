@@ -54,6 +54,8 @@ The entry-point skills, routed skills, and routing instructions consume those co
 - `function-docs-writer`
 - `resource-implementation`
 - `acceptance-testing`
+- `unit-testing`
+- `provider-changelog`
 - `custom-poller-migration`
 
 The `review-skeptic` and `review-architect` skills are workflow-governed intermediate passes.
@@ -103,7 +105,7 @@ The matrix now also carries explicit `emittedRecordIds` and `issueClassToRecordI
 
 The important architectural point is that these contract files are now the normative rule sources.
 
-Contracts own the rules behind citations such as `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, and `TEST-*`. Companion guides illustrate those decisions. Documentation reviews consult [worked examples](../.github/companions/documentation/) only for clarification. They still apply all relevant contracts and inspect the provider implementation for behavioral claims, including the accepted CLI import ID.
+Contracts own the rules behind citations such as `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, and `TEST-*`. Documentation reviews read the applicable contract indexes and each selected [rule file](../.github/rules/documentation/) in full once. Cite the individual rule ID even when several rules share a file. The expected content matters even when absent: a missing import section still requires checking the accepted CLI input against the provider. [Worked examples](../.github/companions/documentation/) are for clarification only.
 
 In practice, that means:
 
@@ -373,9 +375,19 @@ For [new services][impl-new-service], distinguish registration for CI, API onboa
 
 ### `REVIEW-SCOPE-007`
 
-AzureRM reviews use the [provider changelog contract](../.github/instructions/provider-changelog-compliance-contract.instructions.md) to decide whether a change needs a source-branch entry, even when no entry appears in the diff. A local review does not report a missing file just because the staged or unstaged diff omits it.
+Every successful local and committed review shows **PROVIDER CHANGELOG** between **STANDARDS CHECK** and **AZPROVIDERLINT**. The [provider changelog contract](../.github/instructions/provider-changelog-compliance-contract.instructions.md) applies to the whole change. User-facing fixes and new functionality need an entry with or without tests. Testing-only changes, including test additions and helper maintenance, do not.
 
-For changed entries, reviews check each block independently against the reviewed provider revision's type definitions. Two blocks of the same type can both be valid; a valid block does not excuse a malformed sibling. See the [companion guide](../.github/instructions/provider-changelog.instructions.md) for a worked multi-block entry.
+| Status | What the reviewer verified |
+| --- | --- |
+| Compliant | The required `.changelog/<PR number>.hcl` matches the confirmed PR and every block is valid. |
+| Not required | The change is exempt. Without an entry, only the reason and status appear. A voluntary numbered entry still needs to pass validation. |
+| Valid placeholder | No PR has been opened and `.changelog/0.hcl` is valid. |
+| Unverified | A necessary fact remains unknown after inspection. An unknown PR number does not establish pre-PR status. |
+| Non-compliant | A proven omission, wrong filename, or invalid entry appears in **ISSUES**, even if another check remains unresolved. A rename is not a second omission. |
+
+A local review checks earlier branch commits before reporting an omission. An entry outside the incremental diff establishes presence, not validated contents. A committed review ignores working-tree-only entries. Neither review edits files or invokes the changelog writer.
+
+For changed entries, reviews check each block independently against the reviewed provider revision's type definitions and wording conventions. Preserve required titles and prefixes when checking prose. Two blocks of the same type can both be valid; a valid block does not excuse a malformed sibling. See the [companion guide](../.github/instructions/provider-changelog.instructions.md) for worked examples.
 
 ### `REVIEW-COORD-*`
 
@@ -417,7 +429,7 @@ In practice, they require the workflow to:
 
 ### `REVIEW-TEST-004`
 
-Local and committed reviews check [what a unit test proves][tests-unit]. They distinguish SDK helpers and short inline checks from complex provider logic that needs focused coverage, even when no test file changed. For a new unit test, reviewers check the reason given in the test file. A rationale does not justify retesting SDK diagnostics, restating the schema or replaying hardcoded API bodies through mocked CRUD clients.
+Local and committed reviews summarize [what a unit test proves][tests-unit] in **STANDARDS CHECK**, without implying that tests ran. Findings stay in **OBSERVATIONS**, **CONCERNS**, or **ISSUES**. Reviewers distinguish SDK helpers and short inline checks from complex provider logic that needs focused coverage, even when no test file changed. For a new unit test, reviewers check the reason given in the test file. A rationale does not justify retesting SDK diagnostics, restating the schema or replaying hardcoded API bodies through mocked CRUD clients.
 
 ### `REVIEW-TEST-005`
 
@@ -720,12 +732,12 @@ This reference is most useful when:
 
 <!-- Contract Rule References -->
 
-[DOCS-DEPR-004]: ../.github/instructions/documentation-compliance-contract.instructions.md#docs-depr-004
-[DOCS-FUNC-001]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-001
-[DOCS-FUNC-004]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-004
-[DOCS-FUNC-006]: ../.github/instructions/function-documentation-compliance-contract.instructions.md#docs-func-006
-[DOCS-PRIORITY-001]: ../.github/instructions/documentation-shared-compliance-contract.instructions.md#docs-priority-001
-[DOCS-WORD-005]: ../.github/instructions/documentation-shared-compliance-contract.instructions.md#docs-word-005
+[DOCS-DEPR-004]: ../.github/rules/documentation/DOCS-DEPR.md#docs-depr-004
+[DOCS-FUNC-001]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-001
+[DOCS-FUNC-004]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-004
+[DOCS-FUNC-006]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-006
+[DOCS-PRIORITY-001]: ../.github/rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
+[DOCS-WORD-005]: ../.github/rules/documentation/DOCS-WORD-005.md#docs-word-005
 [IMPL-EVID-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002
 [IMPL-PATCH-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002
 [IMPL-SCHEMA-007]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-007

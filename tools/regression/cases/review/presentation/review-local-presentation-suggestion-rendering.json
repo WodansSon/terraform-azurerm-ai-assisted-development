@@ -35,6 +35,7 @@
     "REVIEW-PRESENT-003A",
     "REVIEW-PRESENT-004A",
     "REVIEW-PRESENT-004C",
+    "REVIEW-PRESENT-004G",
     "REVIEW-PRESENT-006"
   ],
   "mustCatch": [
@@ -68,6 +69,7 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
+      "PROVIDER CHANGELOG",
       "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [

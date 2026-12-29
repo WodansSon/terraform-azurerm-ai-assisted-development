@@ -87,6 +87,7 @@ Moderation decisions must be proven with evidence, not asserted:
 - set `visible=true` on final visible findings, `visible=false` on records that should not be shown directly in the final review, and set `mergedInto` when a record is absorbed into a duplicate merge
 - preserve or add deterministic `presentation` hints only when they are supported by the same finding evidence, including optional current-code and corrected-code snippets
 - check each survivor against `REVIEW-MOD-002A` after merging and reclassification, including `presentation.recommendedInvestigation` for Concerns
+- check `changelogReport` under `REVIEW-MOD-005` and return it with the final findings, including the empty case
 - do not rely on downstream entry-point skills or the render-only presentation layer to invent missing `presentation` hints
 - cite the strongest supporting evidence already present in the workflow record when merging or narrowing concerns
 - record conflict resolution or synthesis rationale in `roleNotes` when that context is needed for determinism

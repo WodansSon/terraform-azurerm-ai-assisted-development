@@ -79,6 +79,11 @@
         "complete"
       ]
     },
+    "changelogReport": {
+      "description": "Added by the primary reviewer, not the planner. At post-review linkage validate this object against review-presentation-input.schema.json#/$defs/changelogReport.",
+      "type": "object",
+      "required": ["required", "reason", "status"]
+    },
     "evidenceNotes": {
       "type": "array",
       "items": {

@@ -10,7 +10,7 @@ disable-model-invocation: true
 Read this skill to EOF and verify `AZTF-CODE-REVIEW-DOCS-SKILL-EOF` as the final marker. A partial read or incorrect final HTML comment fails preflight.
 
 ## Audit-only mode
-This skill is **audit-only**. Describe fixes without drafting a patch or modifying files. The conditional closing question in `DOCS-PRESENT-004` is part of the report. Applying fixes requires a separate, explicit user request.
+This skill is **audit-only**. Describe fixes without drafting a patch or modifying files. The conditional closing question in [DOCS-PRESENT-004] is part of the report. Applying fixes requires a separate, explicit user request.
 
 ## Renderer artifact
 Some chat UIs may display a leading `-` before the skill instructions. Treat that as a rendering artifact and **do not** comment on it. Proceed with the audit.
@@ -53,13 +53,13 @@ This skill is used in a review→apply→re-review loop. To avoid run-to-run "gu
 
 No-snippets determinism guardrail (mandatory):
 - Not emitting snippets must NOT reduce correctness.
-- Derive fixes from the applicable evidence under `DOCS-EVID-001` and include enough literal detail in each `Fix N` to apply deterministically (exact argument names, exact ordering lists, exact enum values, and exact example `name` strings when constrained).
+- Derive fixes from the applicable evidence under [DOCS-EVID-001] and include enough literal detail in each `Fix N` to apply deterministically (exact argument names, exact ordering lists, exact enum values, and exact example `name` strings when constrained).
 - The text of `Fix N` is a user-facing instruction summary; do not treat it as the source of truth for the actual patch.
-- Apply `DOCS-EVID-001` to each claim. Use `DOCS-EVID-002` for schema-backed behavior and `DOCS-FUNC-001` for function calls and results.
+- Apply [DOCS-EVID-001] to each claim. Use [DOCS-EVID-002] for schema-backed behavior and [DOCS-FUNC-001] for function calls and results.
 - External/web sources must NEVER be used to infer provider validation rules, required arguments, import ID shapes, or example values.
 - External/web sources must NEVER be used as templates for Terraform example configuration blocks.
 - Azure docs may be used only for service semantics in prose/notes, as a last resort.
-- Do not invent example resources or values based on "typical" configurations. If you cannot prove a configuration/value from workspace evidence, record an Observation and cite `DOCS-EVID-001`.
+- Do not invent example resources or values based on "typical" configurations. If you cannot prove a configuration/value from workspace evidence, record an Observation and cite [DOCS-EVID-001].
 
 No repo-tool invocation (mandatory):
 - Do NOT suggest, attempt, or instruct running any repository tooling as part of this audit.
@@ -128,10 +128,10 @@ Also record the **doc type** from the path:
 - For schema-backed objects, follow registration to the effective Terraform schema.
 - For list-resource docs, follow the service's list registration to the implementation and its base resource. Verify the list query config schema there rather than assuming a service-root filename.
 - For ephemeral-resource docs, follow the service's `EphemeralResources()` entry through its factory to the implementing receiver, including receivers in resource subpackages. Locate its `Schema` and `Open` methods.
-- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under `DOCS-FUNC-001`. Locate the receiver and tests independently of the filename. Identify the revision's page format and any existing Terraform examples.
+- For function docs, resolve the provider's `Functions()` factory and `Metadata` name under [DOCS-FUNC-001]. Locate the receiver and tests independently of the filename. Identify the revision's page format and any existing Terraform examples.
 - Record the implementation paths used.
 
-If implementation evidence is missing, disclose the gap under `DOCS-EVID-001` and continue the checks supported by the page.
+If implementation evidence is missing, disclose the gap under [DOCS-EVID-001] and continue the checks supported by the page.
 
 ### 3) Extract implementation facts
 For schema-backed objects, extract:
@@ -150,11 +150,11 @@ Ephemeral-resource specialization (mandatory):
 - For ephemeral-resource docs, validate the `ephemeral "azurerm_<name>" ...` examples against the ephemeral resource schema and any implementation-backed behavior proven by `Open(...)`.
 
 Function specialization (mandatory):
-- Check the function page and examples statically. Compare frontmatter and introduction with the applicable function descriptions under `DOCS-FUNC-002` and `DOCS-FUNC-003`. Do not infer a new function from a new page. Compare the signature, numbered arguments, and object attributes with `Definition` under `DOCS-FUNC-005`, not resource ordering rules.
-- Under `DOCS-FUNC-004`, check the page examples and any existing `.tf` examples independently against the registered call and `Run`. Direct fixes to the inaccurate content, not a generator.
+- Check the function page and examples statically. Compare frontmatter and introduction with the applicable function descriptions under [DOCS-FUNC-002] and [DOCS-FUNC-003]. Do not infer a new function from a new page. Compare the signature, numbered arguments, and object attributes with `Definition` under [DOCS-FUNC-005], not resource ordering rules.
+- Under [DOCS-FUNC-004], check the page examples and any existing `.tf` examples independently against the registered call and `Run`. Direct fixes to the inaccurate content, not a generator.
 
 **Mandatory: validate every example input (not just `name`)**
-- Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under `DOCS-EX-004` and `DOCS-EX-017`, not against provider schema keys. Apply `DOCS-EX-021` to resource page references.
+- Separate provider fields and nested blocks from Terraform syntax. Check references and `depends_on` under [DOCS-EX-004] and [DOCS-EX-017], not against provider schema keys. Apply [DOCS-EX-021] to resource page references.
 - Mandatory scope expansion (prevents skipped auxiliary blocks):
   - This validation applies to **every** Terraform `resource`, `data`, and `ephemeral` block that appears in any `Example*` section, not only the primary object being documented.
   - For each such block type (for example `azurerm_resource_group`, `azurerm_dns_zone`, or `azurerm_key_vault_secret` in an `ephemeral` block), you MUST locate its schema under `internal/**` and validate the example-used fields against that schema/implementation evidence.
@@ -165,8 +165,8 @@ Function specialization (mandatory):
 - Use that evidence to verify the example values are valid and pasteable.
 
 **Mandatory for schema-backed objects: distinguish name validity from style**
-- Check literals against each field's validator first (`DOCS-EX-016`). Use `DOCS-EX-007` for style-only Observations, not numbered fixes. Check block labels separately under `DOCS-EX-013`.
-- Derive any proposed names, including scaffolding, under `DOCS-EX-015`. Verify the replacement against that field's constraints and the example's references. If uncertain, apply `DOCS-EVID-001` instead of guessing.
+- Check literals against each field's validator first ([DOCS-EX-016]). Use [DOCS-EX-007] for style-only Observations, not numbered fixes. Check block labels separately under [DOCS-EX-013].
+- Derive any proposed names, including scaffolding, under [DOCS-EX-015]. Verify the replacement against that field's constraints and the example's references. If uncertain, apply [DOCS-EVID-001] instead of guessing.
 
 **Mandatory: internal example validation (no silent skip; compact output):**
 - Perform the full validation described above, but do not print a full per-field matrix.
@@ -176,22 +176,22 @@ Function specialization (mandatory):
 
 ### 3.5) Extract additional evidence (compact; contract-driven)
 In addition to the schema snapshot above, extract and report (use `none` only for verified absence):
-- **Next-major deprecated fields**: compare both release modes. Apply `DOCS-DEPR-001` and `DOCS-DEPR-002` to all uses of affected paths, including examples, notes, and references. Distinguish a whole-object warning from a field preview.
-- For a verified transition on this object, check `DOCS-DEPR-003` and `DOCS-DEPR-004` against the target guide. Report a proven missing or incorrect companion entry separately from page defects with the exact section, heading, and correction. Limit this check to the active object's transitions; do not infer PR scope or apply reference-page checks to the guide. Disclose unavailable evidence under `DOCS-EVID-001`.
+- **Next-major deprecated fields**: compare both release modes. Apply [DOCS-DEPR-001] and [DOCS-DEPR-002] to all uses of affected paths, including examples, notes, and references. Distinguish a whole-object warning from a field preview.
+- For a verified transition on this object, check [DOCS-DEPR-003] and [DOCS-DEPR-004] against the target guide. Report a proven missing or incorrect companion entry separately from page defects with the exact section, heading, and correction. Limit this check to the active object's transitions; do not infer PR scope or apply reference-page checks to the guide. Disclose unavailable evidence under [DOCS-EVID-001].
 - **Cross-field constraints**: from schema (`ConflictsWith`, `ExactlyOneOf`, `AtLeastOneOf`, `RequiredWith*`, etc.).
 - **Diff-time constraints**: follow the `CustomizeDiff` call chain to the actual condition logic.
-- **Implicit behavior constraints**: trace schema-backed claims under `DOCS-EVID-002`. Check block presence, removal, and returned values where the page relies on them.
+- **Implicit behavior constraints**: trace schema-backed claims under [DOCS-EVID-002]. Check block presence, removal, and returned values where the page relies on them.
 
 Evidence requirements:
 - Always cite `internal/**` file path + function/helper name for any diff-time/implicit behavior claim.
 
 Doc requirements (contract-driven):
-- In resource docs, check conditional notes under `DOCS-NOTE-002` separately from core argument wording under `DOCS-ARG-011`.
+- In resource docs, check conditional notes under [DOCS-NOTE-002] separately from core argument wording under [DOCS-ARG-011].
 - In data source docs, enforce the contract rule that field documentation stays concise and limited to explaining what the field is, with no field-level note blocks.
 - In list-resource docs, enforce the contract rule that query-argument documentation stays concise and limited to explaining what the field is, with no field-level note blocks.
 - In ephemeral-resource docs, enforce the contract rule that query arguments and exported attributes stay concise and limited to what the field is, with only the top-level runtime-support note.
-- In function docs, distinguish a page-level behavioral caveat from a prohibited parameter note (`DOCS-NOTE-009`).
-- If evidence cannot be proven, do not guess; record an Observation per `DOCS-EVID-001`.
+- In function docs, distinguish a page-level behavioral caveat from a prohibited parameter note ([DOCS-NOTE-009]).
+- If evidence cannot be proven, do not guess; record an Observation per [DOCS-EVID-001].
 
 ### 4) Audit the documentation (contract-driven)
 Audit the active page against the applicable rules from the contracts selected in Step 0.
@@ -205,49 +205,120 @@ Full-coverage rule (mandatory; handles large docs without user guidance):
 
 Internal multi-pass audit (mandatory):
 - **Index pass (internal only)**: build a mental index of major headings and block subsections.
-- **Structure pass**: apply shared frontmatter checks to every page. Check resource and data source pages, including list and ephemeral resources, under `DOCS-FM-*` and `DOCS-STRUCT-*`.
-    - For function pages, check frontmatter and introduction under `DOCS-FUNC-002` and `DOCS-FUNC-003`, then the heading, required sections, and order under `DOCS-FUNC-006`.
+- **Structure pass**: apply [shared DOCS-FM-*][docs-shared-fm-rules] checks to every page. Check resource and data source pages, including list and ephemeral resources, under [resource DOCS-FM-*][docs-resource-fm-rules] and [DOCS-STRUCT-*][docs-struct-rules].
+    - For function pages, check frontmatter and introduction under [DOCS-FUNC-002] and [DOCS-FUNC-003], then the heading, required sections, and order under [DOCS-FUNC-006].
     - Mandatory exact-intro checks (contract-driven; prevents tiny drift):
     - Under `## Attributes Reference` for resource and data source docs, the intro line MUST be exactly: `In addition to the Arguments listed above - the following Attributes are exported:` (hyphen form, not a comma).
       - Under `## Argument Reference` for list-resource docs, the intro line MUST be exactly: `This list resource supports the following arguments:`.
     - Under `## Attributes Reference` for ephemeral-resource docs, the intro line MUST be exactly: `The following attributes are exported:`.
 - **Arguments/Attributes pass**:
-    - On function pages, apply `DOCS-FUNC-005` to parameters, results, and any replacement wording on the page. Skip schema field and ID ordering checks. Check supporting blocks separately in the examples pass.
-    - On schema-backed pages, compare literal keys, defaults and removal claims, input units and choices, and write-only labels and triggers under `DOCS-ARG-001`, `DOCS-ARG-004`, `DOCS-ARG-005`, and `DOCS-SEC-001`. Check replacement wording under `DOCS-ARG-006` and managed resource transitions under `DOCS-ARG-003`.
-    - Derive the expected top-level sequence under `DOCS-ARG-002` and `DOCS-ARG-010` from the object's ID inputs. Check top-level exports separately under `DOCS-ATTR-001`. Give the exact corrected order for each proven mismatch.
-    - Block shape + subsection placement/order (`DOCS-SHAPE-001/002/003/004/005`)
-    - Nested field ordering inside each block subsection (`DOCS-SHAPE-006`, `DOCS-ATTR-005`)
-    - Bullet conciseness + note splitting (`DOCS-ARG-011`, `DOCS-NOTE-*`)
-    - Trigger (mandatory; prevents false positives and misses): evaluate argument-bullet concision by content, not sentence count. Keep the field definition and applicable standard `Possible values`, range/constraint, `Defaults to`, and ForceNew sentences in the bullet. Treat `DOCS-ARG-011` as failed only when you can identify specific supplemental caveats, setup instructions, rationale, examples, external guidance, conditional requirements, or extended explanation that should move to an inline note; do not emit an Issue solely because required standard semantics produce more than two sentences.
+    - On function pages, apply [DOCS-FUNC-005] to parameters, results, and any replacement wording on the page. Skip schema field and ID ordering checks. Check supporting blocks separately in the examples pass.
+    - On schema-backed pages, compare literal keys, defaults and removal claims, input units and choices, and write-only labels and triggers under [DOCS-ARG-001], [DOCS-ARG-004], [DOCS-ARG-005], and [DOCS-SEC-001]. Check replacement wording under [DOCS-ARG-006] and managed resource transitions under [DOCS-ARG-003].
+    - Derive the expected top-level sequence under [DOCS-ARG-002] and [DOCS-ARG-010] from the object's ID inputs. Check top-level exports separately under [DOCS-ATTR-001]. Give the exact corrected order for each proven mismatch.
+    - Block shape + subsection placement/order ([DOCS-SHAPE-001], [DOCS-SHAPE-002], [DOCS-SHAPE-003], [DOCS-SHAPE-004], [DOCS-SHAPE-005])
+    - Nested field ordering inside each block subsection ([DOCS-SHAPE-006], [DOCS-ATTR-005])
+    - Bullet conciseness + note splitting ([DOCS-ARG-011], [shared DOCS-NOTE-*][docs-shared-note-rules] and [resource DOCS-NOTE-*][docs-resource-note-rules])
+    - Trigger (mandatory; prevents false positives and misses): evaluate argument-bullet concision by content, not sentence count. Keep the field definition and applicable standard `Possible values`, range/constraint, `Defaults to`, and ForceNew sentences in the bullet. Treat [DOCS-ARG-011] as failed only when you can identify specific supplemental caveats, setup instructions, rationale, examples, external guidance, conditional requirements, or extended explanation that should move to an inline note; do not emit an Issue solely because required standard semantics produce more than two sentences.
     - Data source rule (mandatory): in data source docs, if a field bullet contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the field is.
     - List-resource rule (mandatory): in list-resource docs, if a query-argument bullet contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the field is.
     - Ephemeral-resource rule (mandatory): in ephemeral-resource docs, if an argument or attribute bullet contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the field is.
     - Function rule (mandatory): in function docs, if an argument item contains extended caveats or a field-level note block, you MUST treat it as a contract failure and require the text to be reduced to a short explanation of what the parameter is.
-    - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per `DOCS-NOTE-003`.
-- **Examples pass**: check Markdown fences under `DOCS-FMT-003`, `DOCS-EX-001`, and `DOCS-EX-002`. Apply the relevant `DOCS-EX-*` checks for dependencies, valid values, and secrets.
-    - For resources, trace the basic setup and all referenced declarations under `DOCS-EX-003` and `DOCS-EX-020`.
-    - For data sources, check the lookup and its result independently under `DOCS-EX-022`. Trace the output expression to the documented instance. A missing result fails `Examples` even without schema evidence. Give one fix naming the instance and a verified result when available; disclose unresolved field selection under `DOCS-EVID-001`.
-    - For List, ephemeral, and function pages, apply `DOCS-EX-023`, `DOCS-EX-024`, and `DOCS-FUNC-004`, respectively.
-- **Import/Timeouts/Wording pass**: enforce `DOCS-IMP-*` (resources), `DOCS-TIMEOUT-*` (if present), and `DOCS-WORD-*`. Check prose and enum lists throughout the page under `DOCS-WORD-005`, including in a standards-only audit.
+    - Note format (mandatory): when a resource field note is required, the inline note MUST use `(->|~>|!>) **Note:**` per [DOCS-NOTE-003].
+- **Examples pass**: check Markdown fences under [DOCS-FMT-003], [DOCS-EX-001], and [DOCS-EX-002]. Apply the relevant [shared DOCS-EX-*][docs-shared-ex-rules] and [resource DOCS-EX-*][docs-resource-ex-rules] checks for dependencies, valid values, and secrets.
+    - For resources, trace the basic setup and all referenced declarations under [DOCS-EX-003] and [DOCS-EX-020].
+    - For data sources, check the lookup and its result independently under [DOCS-EX-022]. Trace the output expression to the documented instance. A missing result fails `Examples` even without schema evidence. Give one fix naming the instance and a verified result when available; disclose unresolved field selection under [DOCS-EVID-001].
+    - For List, ephemeral, and function pages, apply [DOCS-EX-023], [DOCS-EX-024], and [DOCS-FUNC-004], respectively.
+- **Import/Timeouts/Wording pass**: enforce [DOCS-IMP-*][docs-imp-rules] (resources), [DOCS-TIMEOUT-*][docs-timeout-rules] (if present), and applicable [shared DOCS-WORD-*][docs-shared-word-rules] and [resource DOCS-WORD-*][docs-resource-word-rules] checks. Check prose and enum lists throughout the page under [DOCS-WORD-005], including in a standards-only audit.
 
-If you cannot confidently verify a section due to missing workspace evidence, do not guess; record an Observation and cite `DOCS-EVID-001`.
+If you cannot confidently verify a section due to missing workspace evidence, do not guess; record an Observation and cite [DOCS-EVID-001].
 
 Output rules (keep compact; no snippets):
-- **Issues**: cite exact `DOCS-*` rule IDs and the relevant evidence under `DOCS-EVID-001`. Use page text for wording and punctuation; include schema or implementation evidence for behavioral claims.
+- **Issues**: cite exact `DOCS-*` rule IDs and the relevant evidence under [DOCS-EVID-001]. Use page text for wording and punctuation; include schema or implementation evidence for behavioral claims.
 - **Minimal fixes**: `Fix N` steps only (no fenced/indented blocks); include exact ordering lists and exact constrained literal values when needed.
 - **Notes coverage**: in Observations, include a compact "required notes coverage" summary (constraints extracted vs documented notes).
 
 ### 5) Validate and freeze the audit
 
-- Draft the structured payload internally under `DOCS-PRESENT-001`. Supply the schema snapshot and each standards check with Pass/Fail and specific details where applicable. Distinguish inapplicable checks and unavailable evidence from passes.
-- Trace the registered managed resource importer's accepted CLI input under `DOCS-IMP-001`. Check timeout readability under `DOCS-TIMEOUT-001`, link locales under `DOCS-LINK-001`, and example invariants including `DOCS-EX-004`, `DOCS-EX-018` through `DOCS-EX-024`, and `DOCS-FUNC-004` where applicable.
-- Assign each proven Issue its priority under `DOCS-PRIORITY-001`. Prepare the Issue and numbered fix under `DOCS-PRESENT-003` with the location, exact rule IDs violated, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
+- Draft the structured payload internally under [DOCS-PRESENT-001]. Supply the schema snapshot and each standards check with Pass/Fail and specific details where applicable. Distinguish inapplicable checks and unavailable evidence from passes.
+- Trace the registered managed resource importer's accepted CLI input under [DOCS-IMP-001]. Check timeout readability under [DOCS-TIMEOUT-001], link locales under [DOCS-LINK-001], and example invariants including [DOCS-EX-004], [DOCS-EX-018], [DOCS-EX-019], [DOCS-EX-020], [DOCS-EX-021], [DOCS-EX-022], [DOCS-EX-023], [DOCS-EX-024], and [DOCS-FUNC-004] where applicable.
+- Assign each proven Issue its priority under [DOCS-PRIORITY-001]. Prepare the Issue and numbered fix under [DOCS-PRESENT-003] with the location, exact rule IDs violated, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
 - For [citation verification][REVIEW-EVID-001], look up each cited page, example and implementation passage with `rg -n` or an equivalent one-based numbered read of the audited files. Copy the matching line or both range endpoints into the payload. If unavailable, identify the file and section or symbol and disclose the gap instead of counting lines.
 - In a separate internal validation pass, verify the schema, evidence, rule mappings, priority against each stated impact, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
-- Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return its complete review verbatim through the last line of the selected `DOCS-PRESENT-004` ending.
+- Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return its complete review verbatim through the last line of the selected [DOCS-PRESENT-004] ending.
 
 <!-- Contract Rule References -->
 
+[DOCS-ARG-001]: ../../rules/documentation/DOCS-ARG-001.md#docs-arg-001
+[DOCS-ARG-002]: ../../rules/documentation/DOCS-ARG-002.md#docs-arg-002
+[DOCS-ARG-003]: ../../rules/documentation/DOCS-ARG-003.md#docs-arg-003
+[DOCS-ARG-004]: ../../rules/documentation/DOCS-ARG-004.md#docs-arg-004
+[DOCS-ARG-005]: ../../rules/documentation/DOCS-ARG-005.md#docs-arg-005
+[DOCS-ARG-006]: ../../rules/documentation/DOCS-ARG-006.md#docs-arg-006
+[DOCS-ARG-010]: ../../rules/documentation/DOCS-ARG-010.md#docs-arg-010
+[DOCS-ARG-011]: ../../rules/documentation/DOCS-ARG-011.md#docs-arg-011
+[DOCS-ATTR-001]: ../../rules/documentation/DOCS-ATTR.md#docs-attr-001
+[DOCS-ATTR-005]: ../../rules/documentation/DOCS-ATTR.md#docs-attr-005
+[DOCS-DEPR-001]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-001
+[DOCS-DEPR-002]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-002
+[DOCS-DEPR-003]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-003
+[DOCS-DEPR-004]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-004
+[DOCS-EVID-001]: ../../rules/documentation/DOCS-EVID-001.md#docs-evid-001
+[DOCS-EVID-002]: ../../rules/documentation/DOCS-EVID-002.md#docs-evid-002
+[DOCS-EX-001]: ../../rules/documentation/DOCS-EX-001.md#docs-ex-001
+[DOCS-EX-002]: ../../rules/documentation/DOCS-EX-002.md#docs-ex-002
+[DOCS-EX-003]: ../../rules/documentation/DOCS-EX-003.md#docs-ex-003
+[DOCS-EX-004]: ../../rules/documentation/DOCS-EX-004.md#docs-ex-004
+[DOCS-EX-007]: ../../rules/documentation/DOCS-EX-007.md#docs-ex-007
+[DOCS-EX-013]: ../../rules/documentation/DOCS-EX-013.md#docs-ex-013
+[DOCS-EX-015]: ../../rules/documentation/DOCS-EX-015.md#docs-ex-015
+[DOCS-EX-016]: ../../rules/documentation/DOCS-EX-016.md#docs-ex-016
+[DOCS-EX-017]: ../../rules/documentation/DOCS-EX-017.md#docs-ex-017
+[DOCS-EX-018]: ../../rules/documentation/DOCS-EX-018.md#docs-ex-018
+[DOCS-EX-019]: ../../rules/documentation/DOCS-EX-019.md#docs-ex-019
+[DOCS-EX-020]: ../../rules/documentation/DOCS-EX-020.md#docs-ex-020
+[DOCS-EX-021]: ../../rules/documentation/DOCS-EX-021.md#docs-ex-021
+[DOCS-EX-022]: ../../rules/documentation/DOCS-EX-022.md#docs-ex-022
+[DOCS-EX-023]: ../../rules/documentation/DOCS-EX-023.md#docs-ex-023
+[DOCS-EX-024]: ../../rules/documentation/DOCS-EX-024.md#docs-ex-024
+[DOCS-FMT-003]: ../../rules/documentation/DOCS-FMT-003.md#docs-fmt-003
+[DOCS-FUNC-001]: ../../rules/documentation/DOCS-FUNC.md#docs-func-001
+[DOCS-FUNC-002]: ../../rules/documentation/DOCS-FUNC.md#docs-func-002
+[DOCS-FUNC-003]: ../../rules/documentation/DOCS-FUNC.md#docs-func-003
+[DOCS-FUNC-004]: ../../rules/documentation/DOCS-FUNC.md#docs-func-004
+[DOCS-FUNC-005]: ../../rules/documentation/DOCS-FUNC.md#docs-func-005
+[DOCS-FUNC-006]: ../../rules/documentation/DOCS-FUNC.md#docs-func-006
+[DOCS-IMP-001]: ../../rules/documentation/DOCS-IMP.md#docs-imp-001
+[DOCS-LINK-001]: ../../rules/documentation/DOCS-LINK-001.md#docs-link-001
+[DOCS-NOTE-002]: ../../rules/documentation/DOCS-NOTE-002.md#docs-note-002
+[DOCS-NOTE-003]: ../../rules/documentation/DOCS-NOTE-003.md#docs-note-003
+[DOCS-NOTE-009]: ../../rules/documentation/DOCS-NOTE-009.md#docs-note-009
+[DOCS-PRESENT-001]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-001
+[DOCS-PRESENT-003]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-003
+[DOCS-PRESENT-004]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-004
+[DOCS-PRIORITY-001]: ../../rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
+[DOCS-SEC-001]: ../../rules/documentation/DOCS-SEC-001.md#docs-sec-001
+[DOCS-SHAPE-001]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-001
+[DOCS-SHAPE-002]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-002
+[DOCS-SHAPE-003]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-003
+[DOCS-SHAPE-004]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-004
+[DOCS-SHAPE-005]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-005
+[DOCS-SHAPE-006]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-006
+[DOCS-TIMEOUT-001]: ../../rules/documentation/DOCS-TIMEOUT.md#docs-timeout-001
+[DOCS-WORD-005]: ../../rules/documentation/DOCS-WORD-005.md#docs-word-005
 [REVIEW-EVID-001]: ../../instructions/code-review-compliance-contract.instructions.md#review-evid-001
+
+<!-- Cross-Document Section Anchors -->
+
+[docs-imp-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-imp-rules
+[docs-resource-ex-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-ex-rules
+[docs-resource-fm-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-fm-rules
+[docs-resource-note-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-note-rules
+[docs-resource-word-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-word-rules
+[docs-shared-ex-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-ex-rules
+[docs-shared-fm-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-fm-rules
+[docs-shared-note-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-note-rules
+[docs-shared-word-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-word-rules
+[docs-struct-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-struct-rules
+[docs-timeout-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-timeout-rules
 
 <!-- AZTF-CODE-REVIEW-DOCS-SKILL-EOF -->

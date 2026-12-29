@@ -413,10 +413,11 @@ The installer sets up a complete AI development environment:
   - `security-compliance.instructions.md` - Security patterns
   - `troubleshooting-decision-trees.instructions.md` - Debugging
   - `api-evolution-patterns.instructions.md` - API versioning
-- `.github/companions/documentation/` - Fifteen Markdown guides, including shared examples under `shared/`. Writers and reviewers load only the guides the applicable contracts select for the task.
+- `.github/rules/documentation/` - Individual and grouped rules linked from the three documentation indexes. Install every file; writers and reviewers read each selected file once.
+- `.github/companions/documentation/` - Fifteen Markdown guides, including shared examples under `shared/`. Writers and reviewers load them only for clarification.
 
 ### 🧠 Agent Skills
-- `.github/skills/` - Five `/aztf-` commands plus automatic contributor skills and internal workflow stages. Ask for documentation, implementation, acceptance testing or custom poller work in chat.
+- `.github/skills/` - Five `/aztf-` commands plus automatic contributor skills and internal workflow stages. Ask for documentation, implementation, unit or acceptance testing, provider changelog entries, or custom poller work in chat.
 
 The documentation router selects `function-docs-writer` for function pages and standalone function examples, and `docs-writer` for other website pages. Neither writer is a slash command.
 

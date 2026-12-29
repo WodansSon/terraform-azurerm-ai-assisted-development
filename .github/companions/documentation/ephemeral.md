@@ -8,7 +8,7 @@ Read this guide to EOF and verify `DOCUMENTATION-EPHEMERAL-EOF` as the final mar
 
 ## Ephemeral read with a supporting lookup
 
-Suppose the ephemeral schema requires `name` and `store_id` and `Open` returns `value`. The existing store supplies the ID. Its lookup does not need a separate output here (`DOCS-EX-024`). In `website/docs/ephemeral-resources/service_secret.html.markdown`, substitute the verified category for `Service Name`.
+Suppose the ephemeral schema requires `name` and `store_id` and `Open` returns `value`. The existing store supplies the ID. Its lookup does not need a separate output here ([DOCS-EX-024]). In `website/docs/ephemeral-resources/service_secret.html.markdown`, substitute the verified category for `Service Name`.
 
 ````markdown
 ---
@@ -54,6 +54,11 @@ The following attributes are exported:
 * `value` - The value of the Service Secret.
 ````
 
-The runtime note belongs above the summary (`DOCS-STRUCT-007`). A same-name managed resource does not establish replacement semantics, an exported `id` or an `Import` section for this page.
+The runtime note belongs above the summary ([DOCS-STRUCT-007]). A same-name managed resource does not establish replacement semantics, an exported `id` or an `Import` section for this page.
+
+<!-- Contract Rule References -->
+
+[DOCS-EX-024]: ../../rules/documentation/DOCS-EX-024.md#docs-ex-024
+[DOCS-STRUCT-007]: ../../rules/documentation/DOCS-STRUCT.md#docs-struct-007
 
 <!-- DOCUMENTATION-EPHEMERAL-EOF -->

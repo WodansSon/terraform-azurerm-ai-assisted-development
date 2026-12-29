@@ -7,7 +7,7 @@
   {
     "section": "Features",
     "tag": "Review",
-    "body": "Flag missing AzureRM changelog files, incorrect PR numbers, unsupported change types and descriptions that do not match the provider's configured patterns."
+    "body": "Local and committed reviews now show whether an AzureRM changelog entry is required, what was verified, and any missing entries, incorrect PR numbers, unsupported change types, or invalid descriptions."
   },
   {
     "section": "Enhancements",
@@ -472,11 +472,16 @@
   {
     "section": "Enhancements",
     "tag": "Documentation",
-    "body": "Documentation writers and reviewers consult focused examples only when they need clarification, while still checking applicable rules and provider behavior."
+    "body": "Documentation writers and reviewers use contract indexes to find the rules for each page and example, including checks for missing content. They verify provider behavior and consult worked examples only for clarification."
   },
   {
     "section": "Bug Fixes",
     "tag": "Review",
     "body": "Local, committed and standalone documentation reviews verify cited line numbers against the correct file revision instead of estimating them."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Skill Routing",
+    "body": "Automatically route unit tests and AzureRM changelog entries to dedicated specialists. Test-only work stays separate from resource implementation, and changelog entries follow the checkout's change types and wording conventions."
   }
 ]

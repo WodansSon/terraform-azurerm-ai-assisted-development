@@ -49,7 +49,7 @@ The repository is already operating in a contract-first architecture.
 
 The current direction is:
 
-- give each enforceable decision and its stable rule ID one owning contract; state the condition, required action and narrow exceptions there
+- give each enforceable decision and its stable rule ID one owning contract; state the condition, required action and narrow exceptions in its inline or indexed rule
 - keep slash-command names stable and separate entry-point orchestration from the contracts and skills it invokes
 - keep routing files short and deterministic so they point the model at the right contract and skill without becoming a second guide layer
 - illustrate each prescribed path in a companion guide or link to its worked example; do not let examples or skill checklists introduce competing requirements
@@ -234,11 +234,21 @@ Do not use it for:
 - duplicated contract logic
 - specialized implementation playbooks
 
+<a name="contract-layout"></a>
+
+### `.github/contracts/<family>.md` (v4 target)
+
+Use one plain Markdown file per contract family, directly under `.github/contracts/`. Keep the existing lowercase, hyphenated family name. For example, `implementation-compliance-contract.instructions.md` becomes `implementation.md` and `documentation-shared-compliance-contract.instructions.md` becomes `documentation-shared.md`. Preserve the published EOF marker, including abbreviations, rather than deriving a new one from the shorter filename.
+
+The task selects the applicable contracts. Opening a file as evidence does not start another workflow. Keep automatic routing lightweight and have consumers [read and verify][guidance-loading] each applicable contract explicitly. Contracts in this directory have no `applyTo`. Do not remove `applyTo` from a contract still in instruction discovery.
+
+The directory is reserved, not yet shipped. Until each family moves, the manifest-listed instruction file remains its sole owner. Move the file and its consumers together without splitting rules or changing compliance requirements.
+
 ### `.github/instructions/*.instructions.md`
 
 Use scoped instruction files for targeted rules that apply only to particular files, paths, languages, or workflows.
 
-Instruction files should generally fall into one of these categories:
+The current instruction files fall into these categories:
 
 - contract files
 - routing files
@@ -276,7 +286,7 @@ Use a short reference such as `[IMPL-WF-001B]` or `[package layout][IMPL-WF-001B
 [IMPL-WF-001B]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
 ```
 
-Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../../tools/validate-contracts.ps1) derives the owner of each ID from the contract headings and checks the mappings. If a rule moves to another contract, move its anchor with it and update one definition per referring file. Keep literal IDs in examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
+Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../../tools/validate-contracts.ps1) checks inline headings and indexed rule files. For an indexed rule, link directly to the file containing the heading, not to the index. If a rule moves, move its anchor with it and update one definition per referring file. Keep literal IDs in copyable examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
 
 <a name="workflow-scope"></a>
 
@@ -311,6 +321,8 @@ Use routing files to tell the AI which skills and contracts must be consulted fo
 Routing files should be short and deterministic.
 They should not become a second implementation guide.
 
+Test edits use the test router even though the Go selector also matches. Route unit and acceptance work independently to `unit-testing` and `acceptance-testing`. Route direct AzureRM HCL changelog work to `provider-changelog`. The selected specialists own contract preflight. Opening a file for evidence does not start authoring.
+
 #### Companion guides
 
 Use companion guides for:
@@ -327,11 +339,21 @@ Companion guides must not become the primary home for:
 - large user-facing workflow entrypoints
 - guidance that should instead live in a skill
 
+### `.github/rules/documentation/*.md`
+
+The shared, resource and function documentation contracts retain their scope, precedence, consumers and evidence hierarchy. Their categories index individual rules by ID and applicability. Each linked file belongs to exactly one contract and stays outside automatic instruction discovery.
+
+Group `ATTR`, `DEPR`, `FUNC`, `IMP`, `SHAPE`, `STRUCT` and `TIMEOUT` by family, for example [DOCS-DEPR.md](../../.github/rules/documentation/DOCS-DEPR.md). Keep other rules in individual files, including `ARG`, `EX` and families spanning contracts. Preserve each rule's anchor, heading, decision, exceptions, evidence and example links. Read a selected file once, verify its filename-based EOF marker and apply only the relevant IDs.
+
+In documentation indexes, rules and companions, link each numbered ID to its exact rule anchor, even in a grouped file. Only the leading ID in a descriptive index entry declares ownership. For a family such as `DOCS-DEPR-*`, link to the named section of the owning index, never a wildcard path. If the family spans sections, link each one in the same paragraph, as in the [variant example][docs-variants]. Use the same links for documentation checks in consuming skills. These links help select applicable rules; they do not require reading the entire family.
+
+Writers and reviewers read each applicable index in full and select rules under the [shared contract](../../.github/instructions/documentation-shared-compliance-contract.instructions.md). Check expected content as well as present content. An applicable rule requires a complete read; a related link alone does not make a rule applicable. An unreadable required rule fails the owning contract's preflight. Other domains keep inline rules.
+
 ### `.github/companions/<domain>/*.md`
 
 Use **contract-driven progressive disclosure** for documentation. Other domains retain their existing selection rules until migrated. The file being edited selects the writer; the content determines which contracts apply.
 
-- A contract must be sufficient to reach the decision. Keep the condition, required outcome, exceptions and evidence obligations with the rule. Link directly to the relevant worked path. Reuse the same example across writers and reviews.
+- Optimize for the smallest complete and independently useful unit of knowledge, not the smallest possible file. Keep related examples together when the comparison teaches one decision. Link directly from each rule to the relevant worked path and reuse it across writers and reviews.
 - Read and verify every applicable contract and investigate the checkout even when no example is needed. For instance, trace the registered importer to establish the accepted CLI input. Open the import companion only if the mapping needs clarification.
 - Store focused examples as ordinary Markdown outside instruction discovery, without `applyTo`. Declare them in the owning contract. Give each a backlink, stable section anchors and a unique EOF marker. An inventory is not a reading list.
 - Apply the [complete-read standard][guidance-loading] to each example selected for clarification, even mid-task. Follow another link only if it resolves a remaining question. A missing selected guide stops the workflow; an unneeded guide is not a runtime prerequisite. Validate the complete inventory before distribution.
@@ -399,7 +421,7 @@ Use these validators and benchmarks to check that simplifying skills and compani
 **The installed toolkit must be self-contained.** Before shipping, put each approved requirement in its owning runtime contract and show how to apply it in the shipped companion guidance. In an AzureRM checkout, authoring and review workflows follow the provider's own instructions and apply the installed rules directly. They must not depend on this repository's `AGENTS.md`, maintainer documents or release history, or ask contributors to identify a toolkit baseline.
 
 - `installer/file-manifest.config` is the authoritative shipped-runtime boundary.
-- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed files under `.github/instructions/`, `.github/companions/` and `.github/skills/`, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed files under `.github/instructions/`, `.github/rules/`, `.github/companions/` and `.github/skills/`, and `.vscode/settings.json`.
 - Repo-only docs, validators, regression fixtures and maintainer-only skills stay outside the installed payload. Retired entries are cleanup instructions, not a place to list repo-only files.
 
 ### Always-on runtime guidance
@@ -428,7 +450,7 @@ Use these validators and benchmarks to check that simplifying skills and compani
 - `.github/instructions/review-skeptic-compliance-contract.instructions.md`
 - `.github/instructions/testing-compliance-contract.instructions.md`
 
-These remain the authoritative rule layers for their domains.
+These remain the authoritative rule layers for their domains. Include every [indexed documentation rule](../../.github/rules/documentation/) in the runtime inventory.
 
 ### Structured runtime schemas
 
@@ -445,6 +467,7 @@ Schemas own transport shape only. They must not introduce policy defaults that c
 
 - `.github/instructions/ai-skill-routing-resource-implementation.instructions.md`
 - `.github/instructions/ai-skill-routing-docs.instructions.md`
+- `.github/instructions/ai-skill-routing-provider-changelog.instructions.md`
 - `.github/instructions/ai-skill-routing-tests.instructions.md`
 
 These should stay short and focused on deterministic routing.
@@ -519,6 +542,8 @@ Near-term target state:
 - `.github/skills/resource-implementation/SKILL.md`
 - `.github/skills/custom-poller-migration/SKILL.md`
 - `.github/skills/acceptance-testing/SKILL.md`
+- `.github/skills/unit-testing/SKILL.md`
+- `.github/skills/provider-changelog/SKILL.md`
 - `.github/skills/docs-writer/SKILL.md`
 - `.github/skills/function-docs-writer/SKILL.md`
 - `.github/skills/docs-review-presentation/SKILL.md`
@@ -704,5 +729,6 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 
 [checklist-contracts]: AI_TOOLKIT_ALIGNMENT_CHECKLIST.md#checklist-contracts
 [copied-links]: ../../CONTRIBUTING.md#copied-links
+[docs-variants]: ../../.github/companions/documentation/behavior.md#docs-variants
 [how-review-coverage-works]: ../CODE_REVIEW_RULES.md#how-review-coverage-works
 [toolkit-baseline]: ../../AGENTS.md#toolkit-baseline

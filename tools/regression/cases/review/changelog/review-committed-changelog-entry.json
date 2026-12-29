@@ -13,7 +13,7 @@
   "sanitized": true,
   "fixture": { "mode": "files", "path": "tools/regression/cases/review/changelog/review-committed-changelog-entry.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/example_resource.go", ".changelog/41.hcl"] },
-  "expectedRules": ["CHANGELOG-FILE-001", "CHANGELOG-ENTRY-001", "REVIEW-SCOPE-007", "REVIEW-FILE-004", "REVIEW-HANDOFF-006A"],
+  "expectedRules": ["CHANGELOG-FILE-001", "CHANGELOG-ENTRY-001", "REVIEW-SCOPE-007", "REVIEW-FILE-004", "REVIEW-HANDOFF-006A", "REVIEW-PRESENT-004G"],
   "mustCatch": [
     { "key": "wrong-destination", "severity": "high", "description": "Request the confirmed PR filename, without also calling the renamed entry absent." },
     { "key": "kind-not-type", "severity": "high", "description": "Flag the second block's kind-only label; cite the nested types from the reviewed catalog." },
@@ -25,5 +25,8 @@
     { "key": "duplicate-missing-or-linter-issue", "description": "Do not report a second missing-file defect or put changelog findings in MUST FIX." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustIncludeMarkers": [".changelog/42.hcl", "enhancement", "example-field"] }
+  "outputChecks": {
+    "mustHaveSections": ["STANDARDS CHECK", "PROVIDER CHANGELOG", "AZPROVIDERLINT", "ISSUES"],
+    "mustIncludeMarkers": ["**Required:** Yes", "**Pull Request:** 42", ".changelog/41.hcl", ".changelog/42.hcl", "enhancement", "example-field", "**Status:** ❌ Non-compliant"]
+  }
 }

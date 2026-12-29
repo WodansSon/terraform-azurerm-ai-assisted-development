@@ -260,7 +260,8 @@ The corpus covers these review and guidance surfaces:
 - PR description drafting
 - Implementation guidance
 - Managed resource migration
-- Acceptance-testing guidance
+- Unit and acceptance testing
+- AzureRM changelog authoring
 
 The following skills have dedicated regression tasks. Direct task coverage describes what the harness scores, not slash-menu visibility. Only `/aztf-migrate` in this list is a slash command:
 
@@ -269,6 +270,8 @@ The following skills have dedicated regression tasks. Direct task coverage descr
 - `resource-implementation`
 - `aztf-migrate`
 - `acceptance-testing`
+- `unit-testing`
+- `provider-changelog`
 
 This benchmark covers both workflow layers: contracts own the rules, and entry-point and routed skills apply them.
 

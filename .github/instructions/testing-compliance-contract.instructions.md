@@ -1,6 +1,6 @@
 ---
 applyTo: "internal/**/*_test.go"
-description: "Shared testing compliance contract (single source of truth) used by the acceptance-testing skill and test routing."
+description: "Shared AzureRM testing requirements for unit and acceptance testing, implementation, migration, and review."
 ---
 
 # Testing Compliance Contract
@@ -31,10 +31,9 @@ Testing consumers MUST follow this contract:
   - Role: Test auditor under `REVIEW-SCOPE-005`
   - Requires EOF Load: yes
 
-- Consumer: `.github/instructions/ai-skill-routing-tests.instructions.md`
-  - Role: Router
-  - Requires EOF Load: no
-  - Goal: route test work through this contract and acceptance tests through the acceptance-testing skill.
+- Consumer: `.github/skills/unit-testing/SKILL.md`
+  - Role: Select, write, and troubleshoot provider unit tests
+  - Requires EOF Load: yes
 
 ## Canonical sources of truth (precedence)
 

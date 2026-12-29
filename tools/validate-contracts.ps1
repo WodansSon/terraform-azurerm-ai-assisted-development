@@ -37,11 +37,24 @@ $markerPrefixes = @{
     'review-skeptic' = 'REVIEW-SKEP'
 }
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
+$specialistRoutes = @{
+    '.github/instructions/testing-compliance-contract.instructions.md' = @{
+        path = '.github/instructions/ai-skill-routing-tests.instructions.md'
+        scope = 'internal/**/*_test.go'
+        skills = @('unit-testing', 'acceptance-testing')
+    }
+    '.github/instructions/provider-changelog-compliance-contract.instructions.md' = @{
+        path = '.github/instructions/ai-skill-routing-provider-changelog.instructions.md'
+        scope = '.changelog/*.hcl'
+        skills = @('provider-changelog')
+    }
+}
 $documentationScopes = [ordered]@{
     'documentation-shared' = 'website/docs/**/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
     'documentation' = 'website/docs/r/**/*.html.markdown,website/docs/d/**/*.html.markdown,website/docs/list-resources/**/*.html.markdown,website/docs/ephemeral-resources/**/*.html.markdown,website/docs/**/*-upgrade-guide.html.markdown'
     'function-documentation' = 'website/docs/functions/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
 }
+$groupedDocumentationFamilies = 'DOCS-ATTR', 'DOCS-DEPR', 'DOCS-FUNC', 'DOCS-IMP', 'DOCS-SHAPE', 'DOCS-STRUCT', 'DOCS-TIMEOUT'
 
 $ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
 $sectionUrlPattern = '^(?:[^:#?]*\.md)?#'
@@ -52,6 +65,12 @@ $referenceGroupComments = [ordered]@{
     external = '<!-- External Sources and Examples -->'
 }
 $consumerRuleReferenceRequirements = @{
+    '.github/instructions/provider-changelog-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/skills/provider-changelog/SKILL.md'
+            ruleIds = @('CHANGELOG-FILE-001', 'CHANGELOG-ENTRY-001')
+        }
+    )
     '.github/instructions/migration-presentation-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/resource-migration/SKILL.md'
@@ -69,6 +88,10 @@ $consumerRuleReferenceRequirements = @{
         }
     )
     '.github/instructions/testing-compliance-contract.instructions.md' = @(
+        [PSCustomObject]@{
+            path = '.github/skills/unit-testing/SKILL.md'
+            ruleIds = @('TEST-WF-005', 'TEST-WF-006', 'TEST-PATTERN-005', 'TEST-RUN-001')
+        }
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
             '.github/skills/resource-implementation/SKILL.md'
@@ -379,26 +402,26 @@ $consumerRuleReferenceRequirements = @{
     '.github/instructions/code-review-compliance-contract.instructions.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-001')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-SCOPE-007', 'REVIEW-TEST-001')
         },
         [PSCustomObject]@{
             path = '.github/skills/aztf-code-review-local-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J', 'REVIEW-SCOPE-007')
         },
         [PSCustomObject]@{
             path = '.github/skills/aztf-code-review-committed-changes/SKILL.md'
-            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J')
+            ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-006B', 'REVIEW-EVID-011', 'REVIEW-OUT-008', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005J', 'REVIEW-SCOPE-007')
         },
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
-            ruleIds = @('REVIEW-CLASS-001C', 'REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-TEST-001', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
+            ruleIds = @('REVIEW-CLASS-001C', 'REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-SCOPE-007', 'REVIEW-TEST-001', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-004', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
         }
     )
     '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(
         foreach ($skill in 'aztf-code-review-local-changes', 'aztf-code-review-committed-changes', 'review-presentation') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
-                ruleIds = @('REVIEW-PRESENT-004BC')
+                ruleIds = @('REVIEW-PRESENT-004BC', 'REVIEW-PRESENT-004G')
             }
         }
     )
@@ -707,11 +730,57 @@ function Get-SectionAnchorErrors {
     }
 }
 
+function Get-DocumentationReferenceErrors {
+    param([string]$Location, [System.IO.FileInfo]$File, [string]$Content,
+          [Markdig.Syntax.ParagraphBlock]$Paragraph, [hashtable]$FamilySections, [bool]$IsSkill)
+
+    $text = $Content.Substring($Paragraph.Span.Start, $Paragraph.Span.Length)
+    $references = [regex]::Matches($text, "\b(?:DOCS-[A-Z]+-\*|$ruleIdPattern\b(?!-EOF))")
+    if (!$references.Count) { return }
+
+    $links = @([Markdig.Syntax.MarkdownObjectExtensions]::Descendants($Paragraph.Inline) |
+        Where-Object { $_ -is [Markdig.Syntax.Inlines.LinkInline] -and $_.Reference -and !$_.IsImage })
+    $targets = @{}
+    foreach ($reference in $references) {
+        $id = $reference.Value
+        if ($IsSkill -and !$id.StartsWith('DOCS-')) { continue }
+        $start = $Paragraph.Span.Start + $reference.Index
+        $link = $links | Where-Object { $_.Span.Start -lt $start -and $_.Span.End -ge $start + $id.Length } | Select-Object -First 1
+        if (!$id.EndsWith('*')) {
+            if (!$link -or $link.Label -cne $id) {
+                "${Location}: Link $id to its rule file using [$id]"
+            }
+            continue
+        }
+        if (!$link -or !$FamilySections.ContainsKey($id) -or $link.Url -notmatch $sectionUrlPattern) {
+            "${Location}: Link $id to its owning contract index sections"
+            continue
+        }
+        $target, $fragment = $link.Url -split '#', 2
+        $owner = if ($target) { [IO.Path]::GetFullPath($target, $File.DirectoryName) } else { $File.FullName }
+        $destination = "$owner#$fragment"
+        if ($FamilySections[$id] -cnotcontains $destination) {
+            "${Location}: $id does not belong to $($link.Url)"
+        }
+        $targets[$id] += @($destination)
+    }
+    foreach ($id in $targets.Keys) {
+        foreach ($section in $FamilySections[$id]) {
+            if ($targets[$id] -cnotcontains $section) {
+                "${Location}: Missing $id family link to $(Get-NormalizedRelativePath $File.DirectoryName $section)"
+            }
+        }
+    }
+}
+
 function Get-ReferenceLinkErrors {
     param([string]$RepoRoot, [System.IO.FileInfo]$File, [hashtable]$RuleOwners, [hashtable]$SectionOwners,
-          [string]$Content, [Markdig.Syntax.MarkdownDocument]$Document)
+          [hashtable]$FamilySections, [string]$Content, [Markdig.Syntax.MarkdownDocument]$Document)
 
     $path = Get-NormalizedRelativePath $RepoRoot $File.FullName
+    $isSkill = $path -like '.github/skills/*/SKILL.md'
+    $checkDocumentationLinks = $path -match '^\.github/(rules|companions)/documentation/' -or
+        $documentationScopes.Contains(($File.Name -replace '-compliance-contract\.instructions\.md$', ''))
     $definitions = [Collections.Generic.List[object]]::new()
     $used = @{}
     $groupComments = @{}
@@ -719,7 +788,10 @@ function Get-ReferenceLinkErrors {
     $expectedMarker = "<!-- $(Get-EofMarkerId $File) -->"
     foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
         $location = "${path}:$($node.Line + 1)"
-        if ($node -is [Markdig.Syntax.HtmlBlock]) {
+        if (($checkDocumentationLinks -or $isSkill) -and $node -is [Markdig.Syntax.ParagraphBlock]) {
+            Get-DocumentationReferenceErrors $location $File $Content $node $FamilySections $isSkill
+        }
+        elseif ($node -is [Markdig.Syntax.HtmlBlock]) {
             $comment = $node.Lines.ToString().Trim()
             if ($comment -ceq $expectedMarker) {
                 $eofMarker = $expectedMarker
@@ -811,7 +883,7 @@ function Get-ContractConsumers {
 
     foreach ($file in $Files) {
         $fileRelativePath = Get-NormalizedRelativePath -BasePath $RepoRoot -TargetPath $file.FullName
-        if ($fileRelativePath -eq $RelativeContractPath) {
+        if ($fileRelativePath -eq $RelativeContractPath -or $fileRelativePath -like '.github/rules/documentation/*') {
             continue
         }
 
@@ -939,6 +1011,7 @@ function Get-EofMarkerId {
     }
     if ($File.Name -eq 'SKILL.md') {
         $name = $File.Directory.Name
+        if ($name -eq 'provider-changelog') { return 'PROVIDER-CHANGELOG-SKILL-EOF' }
         $suffix = 'SKILL-EOF'
     }
     elseif ($File.Name -match '^(.+?)(?:-compliance)?-contract\.instructions\.md$') {
@@ -966,6 +1039,8 @@ function Get-EofErrors {
     $subject = switch ($File.Name) {
         'AGENTS.md' { 'file' }
         'SKILL.md' { 'skill' }
+        { $_ -clike 'DOCS-*.md' -and $File.BaseName -cin $groupedDocumentationFamilies } { 'rule file'; break }
+        { $_ -clike 'DOCS-*.md' } { 'rule' }
         default { 'guide' }
     }
     $requirement = 'this {0} to EOF and verify `{1}` as the final marker' -f $subject, $id
@@ -988,6 +1063,133 @@ function Test-ContractEofLoad {
     return $false
 }
 
+function Get-InlineContractRules {
+    param([System.IO.FileInfo]$ContractFile, [string[]]$Lines, [Markdig.Syntax.MarkdownDocument]$Document,
+          [hashtable]$RuleOwners, [Collections.Generic.List[string]]$Errors)
+
+    $anchors = @{}
+    foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        if ($node -is [Markdig.Syntax.Inlines.HtmlInline] -and $node.Tag -match ('^<a (?:name|id)="(' + $ruleIdPattern + ')">$')) {
+            $anchor = $Matches[1]
+            if ($anchors.ContainsKey($anchor)) {
+                $errors.Add("Duplicate rule anchor '$anchor' at line $($node.Line + 1)")
+            }
+            $anchors[$anchor] = $node.Line
+        }
+        if ($node -isnot [Markdig.Syntax.HeadingBlock] -or $node.Level -ne 3) { continue }
+        if ($lines[$node.Line] -cnotmatch "^### ($ruleIdPattern):") {
+            $errors.Add("Expected a rule ID at line $($node.Line + 1)")
+            continue
+        }
+        $id = $Matches[1]
+        if ($RuleOwners.ContainsKey($id)) {
+            $errors.Add("Duplicate rule ID '$id' already defined in $($RuleOwners[$id])")
+        }
+        $RuleOwners[$id] = $ContractFile.FullName
+        $anchor = $id.ToLowerInvariant()
+        $previous = $node.Line - 1
+        while ($previous -ge 0 -and -not $lines[$previous].Trim()) { $previous-- }
+        $expected = '<a name="{0}"></a>' -f $anchor
+        if ($previous -lt 0 -or $anchors[$anchor] -ne $previous -or $lines[$previous] -cne $expected) {
+            $errors.Add("Missing or misplaced anchor $expected before $id")
+        }
+        $ruleLines = @(for ($i = $node.Line + 1; $i -lt $lines.Count -and $lines[$i] -notmatch '^#{2,3}\s+'; $i++) {
+            $lines[$i]
+        })
+        [pscustomobject]@{ heading = $lines[$node.Line]; lines = $ruleLines }
+    }
+}
+
+function Get-IndexedDocumentationRules {
+    param([string]$RepoRoot, [System.IO.FileInfo]$ContractFile, [string[]]$Lines,
+          [Markdig.Syntax.MarkdownDocument]$Document, [hashtable]$RuleOwners,
+          [hashtable]$FamilySections, [hashtable]$RuleExamples, [string[]]$CompanionPaths, [Collections.Generic.List[string]]$Errors)
+
+    $family = $ContractFile.Name
+    if ($Lines -cmatch '^### ' -or !($Lines -match 'Read each applicable rule file to EOF and verify its final marker')) {
+        $Errors.Add("Expected an index with mandatory rule file reads in $family")
+    }
+    $indexedFiles = [ordered]@{}
+    $section = ''
+    foreach ($link in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($Document)) {
+        if ($link -is [Markdig.Syntax.HeadingBlock]) {
+            $section = ''
+            if ($link.Line -ge 2 -and $Lines[$link.Line - 2] -cmatch '^<a name="([^"]+)"></a>$') {
+                $section = $Matches[1]
+            }
+            continue
+        }
+        # Only the leading link in a descriptive list entry declares ownership.
+        if ($link -isnot [Markdig.Syntax.Inlines.LinkInline] -or !$link.Reference -or
+            $link.Column -ne 2 -or $Lines[$link.Line] -cnotmatch '^- \[(DOCS-[A-Z]+-\d{3}[A-Z]*)\] - (.*)$') { continue }
+        $id = $Matches[1]
+        $description = $Matches[2]
+        $anchor = $id.ToLowerInvariant()
+        $prefix = $id -replace '-\d{3}[A-Z]*$', ''
+        $name = if ($prefix -cin $groupedDocumentationFamilies) { $prefix } else { $id }
+        $path = ".github/rules/documentation/$name.md"
+        if ($description -cnotmatch '^\S' -or $link.Label -cne $id -or $link.Url -cne "../rules/documentation/$name.md#$anchor") {
+            $Errors.Add("Expected a descriptive index entry linking $id to $path")
+            continue
+        }
+        if ($RuleExamples.ContainsKey($id)) {
+            $Errors.Add("Duplicate rule ID '$id' in $family")
+            continue
+        }
+        $indexedFiles[$path] += @($id)
+        $RuleExamples[$id] = @()
+        $wildcard = "$prefix-*"
+        if (!$FamilySections.ContainsKey($wildcard)) {
+            $FamilySections[$wildcard] = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        }
+        [void]$FamilySections[$wildcard].Add("$($ContractFile.FullName)#$section")
+    }
+
+    foreach ($path in $indexedFiles.Keys) {
+        $file = Get-Item -LiteralPath (Join-Path $RepoRoot $path) -ErrorAction SilentlyContinue
+        if (!$file -or $file.PSIsContainer) {
+            $Errors.Add("Missing documentation rule: $path")
+            continue
+        }
+        $body = @(Get-Content -LiteralPath $file.FullName)
+        foreach ($message in (Get-EofErrors -File $file -Lines $body)) {
+            $Errors.Add("${path}: $message")
+        }
+        $ownerLink = [regex]::Escape("[owning contract](../../instructions/$family)")
+        if ($body -match '^\s*applyTo\s*:' -or !($body -cmatch $ownerLink)) {
+            $Errors.Add("Expected an unscoped rule owned by $family in $path")
+        }
+        $markdown = (ConvertFrom-Markdown -InputObject ($body -join "`n")).Tokens
+        $rules = @(Get-InlineContractRules $file $body $markdown $RuleOwners $Errors)
+        $expected = $indexedFiles[$path]
+        $id = $null
+        foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($markdown)) {
+            if ($node -is [Markdig.Syntax.HeadingBlock]) {
+                $id = $null
+                if ($body[$node.Line] -cnotmatch "^### ($ruleIdPattern): \S" -or $Matches[1] -cnotin $expected) {
+                    $Errors.Add("Unexpected or unindexed heading in ${path}: $($body[$node.Line])")
+                    continue
+                }
+                $id = $Matches[1]
+            }
+            if ($id -and $node -is [Markdig.Syntax.Inlines.LinkInline] -and !$node.IsImage -and $node.Reference -and
+                $node.Url -cmatch '^\.\./\.\./(companions/documentation/[^#]+\.md)#[a-z0-9-]+$') {
+                $target = ".github/$($Matches[1])"
+                if ($CompanionPaths -ccontains $target) { $RuleExamples[$id] += $target }
+            }
+        }
+        foreach ($id in $expected) {
+            if ($RuleOwners[$id] -cne $file.FullName) { $Errors.Add("Missing heading for $id in $path") }
+        }
+        foreach ($rule in $rules) {
+            if (!($rule.lines -cmatch '^- (?!Example:|\*\*(Scope|Evidence|Provenance)\*\*:)\S')) {
+                $Errors.Add("Missing requirements for $($rule.heading) in $path")
+            }
+            $rule
+        }
+    }
+}
+
 function Get-ContractReport {
     param(
         [Parameter(Mandatory = $true)]
@@ -998,7 +1200,9 @@ function Get-ContractReport {
 
         [System.IO.FileInfo[]]$GuidanceFiles,
 
-        [hashtable]$RuleOwners
+        [hashtable]$RuleOwners,
+
+        [hashtable]$FamilySections
     )
 
     $lines = @(Get-Content -LiteralPath $ContractFile.FullName)
@@ -1020,49 +1224,13 @@ function Get-ContractReport {
 
     # Exclude example headings inside fenced review templates from the rule index.
     $document = (ConvertFrom-Markdown -InputObject ($lines -join "`n")).Tokens
-    $anchors = @{}
     $ruleExamples = @{}
-    $currentRule = $null
-    $ruleHeadingIndexes = @(foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
-        if ($currentRule -and $node -is [Markdig.Syntax.Inlines.LinkInline] -and !$node.IsImage -and $node.Reference -and
-            $node.Url -cmatch '^\.\./(companions/documentation/[^#]+\.md)#[a-z0-9-]+$') {
-            $target = ".github/$($Matches[1])"
-            if ($companionInstructionPaths -ccontains $target) {
-                $ruleExamples[$currentRule] += @($target)
-            }
-        }
-        if ($node -is [Markdig.Syntax.Inlines.HtmlInline] -and $node.Tag -match ('^<a (?:name|id)="(' + $ruleIdPattern + ')">$')) {
-            $anchor = $Matches[1]
-            if ($anchors.ContainsKey($anchor)) {
-                $errors.Add("Duplicate rule anchor '$anchor' at line $($node.Line + 1)")
-            }
-            $anchors[$anchor] = $node.Line
-        }
-        if ($node -isnot [Markdig.Syntax.HeadingBlock] -or $node.Level -gt 3) { continue }
-        $currentRule = $null
-        if ($node.Level -ne 3) { continue }
-        if ($lines[$node.Line] -cnotmatch "^### ($ruleIdPattern):") {
-            $errors.Add("Expected a rule ID at line $($node.Line + 1)")
-            continue
-        }
-        $id = $Matches[1]
-        if ($isDocumentationContract) {
-            $currentRule = $id
-            $ruleExamples[$id] = @()
-        }
-        if ($RuleOwners.ContainsKey($id)) {
-            $errors.Add("Duplicate rule ID '$id' already defined in $($RuleOwners[$id])")
-        }
-        $RuleOwners[$id] = $ContractFile.FullName
-        $anchor = $id.ToLowerInvariant()
-        $previous = $node.Line - 1
-        while ($previous -ge 0 -and -not $lines[$previous].Trim()) { $previous-- }
-        $expected = '<a name="{0}"></a>' -f $anchor
-        if ($previous -lt 0 -or $anchors[$anchor] -ne $previous -or $lines[$previous] -cne $expected) {
-            $errors.Add("Missing or misplaced anchor $expected before $id")
-        }
-        $node.Line
+    $rules = @(if ($isDocumentationContract) {
+        Get-IndexedDocumentationRules $RepoRoot $ContractFile $lines $document $RuleOwners $FamilySections $ruleExamples $companionInstructionPaths $errors
+    } else {
+        Get-InlineContractRules $ContractFile $lines $document $RuleOwners $errors
     })
+    if ($isDocumentationContract -and !$rules.Count) { $errors.Add('No indexed documentation rules found') }
 
     foreach ($heading in $requiredContractHeadings) {
         if (-not ($lines -contains $heading)) {
@@ -1117,18 +1285,9 @@ function Get-ContractReport {
     $provenanceRuleCount = 0
     $rulesWithEvidenceCount = 0
 
-    foreach ($ruleIndex in $ruleHeadingIndexes) {
-        $ruleHeading = $lines[$ruleIndex]
-        $ruleId = $ruleHeading -replace '^###\s+', ''
-        $ruleLines = @()
-
-        for ($i = $ruleIndex + 1; $i -lt $lines.Count; $i++) {
-            if ($lines[$i] -match '^###\s+' -or $lines[$i] -match '^##\s+') {
-                break
-            }
-
-            $ruleLines += $lines[$i]
-        }
+    foreach ($rule in $rules) {
+        $ruleId = $rule.heading -replace '^###\s+', ''
+        $ruleLines = $rule.lines
 
         $provenanceLineIndex = -1
         $evidenceLineIndex = -1
@@ -1199,6 +1358,14 @@ function Get-ContractReport {
     $declaredConsumerPaths = @($declaredConsumers | ForEach-Object { $_.path })
     $eofLoadConsumerCount = @($declaredConsumers | Where-Object { $_.requiresEofLoad }).Count
 
+    if ($specialistRoutes.ContainsKey($relativePath)) {
+        foreach ($name in $specialistRoutes[$relativePath].skills) {
+            if ($declaredConsumerPaths -cnotcontains ".github/skills/$name/SKILL.md") {
+                $errors.Add("Missing specialist consumer: $name")
+            }
+        }
+    }
+
     foreach ($declaredConsumer in $declaredConsumers) {
         $declaredConsumerPath = $declaredConsumer.path
         $declaredConsumerFullPath = Join-Path $RepoRoot ($declaredConsumerPath.Replace('/', '\'))
@@ -1228,14 +1395,34 @@ function Get-ContractReport {
         }
     }
 
-    if ($relativePath -eq '.github/instructions/docs-review-presentation-compliance-contract.instructions.md') {
+    if ($relativePath -in '.github/instructions/docs-review-presentation-compliance-contract.instructions.md', '.github/instructions/review-presentation-compliance-contract.instructions.md') {
         $templates = @(foreach ($node in $document) {
             if ($node -is [Markdig.Syntax.FencedCodeBlock] -and $node.Info -ceq 'markdown') {
                 $node.Lines.ToString().Replace("`r`n", "`n")
             }
         })
-        $question = 'Do you want me to apply a patch?'
         $review = @($templates -cmatch '^# ')
+    }
+
+    if ($relativePath -eq '.github/instructions/review-presentation-compliance-contract.instructions.md') {
+        $headings = @($review -split "`n" -cmatch '^### ')
+        $expected = '### 🔍 **STANDARDS CHECK**|### 📝 **PROVIDER CHANGELOG**|### 🧰 **AZPROVIDERLINT**'
+        if ($review.Count -ne 1 -or @($headings -cmatch 'PROVIDER CHANGELOG').Count -ne 1 -or
+            -not ($headings -join '|').Contains($expected)) {
+            $errors.Add('REVIEW-PRESENT-004G requires one provider changelog section between standards and lint.')
+        }
+        $schema = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-presentation-input.schema.json') -Raw | ConvertFrom-Json -AsHashtable
+        $report = $schema['$defs']['changelogReport']
+        $statuses = 'Compliant', 'Not required', 'Valid placeholder', 'Unverified', 'Non-compliant'
+        if ($schema.required -cnotcontains 'changelogReport' -or $schema.properties['changelogReport']?['$ref'] -cne '#/$defs/changelogReport' -or
+            -not $report -or (Compare-Object @('required', 'reason', 'status') @($report['required']) -CaseSensitive) -or
+            (Compare-Object $statuses @($report['properties']?['status']?['enum']) -CaseSensitive)) {
+            $errors.Add('The presentation schema must require the five-status changelogReport with eligibility and reason.')
+        }
+    }
+
+    if ($relativePath -eq '.github/instructions/docs-review-presentation-compliance-contract.instructions.md') {
+        $question = 'Do you want me to apply a patch?'
         $withIssues = @($templates -cmatch '^\*\*Result:\*\* Needs Changes\n\n')
         if ($review.Count -ne 1 -or -not $review[0].EndsWith("**OVERALL ASSESSMENT**`n" + '${ending}')) {
             $errors.Add('DOCS-PRESENT-002 must end the report template with the conditional ending.')
@@ -1256,7 +1443,10 @@ function Get-ContractReport {
         if (Compare-Object $classes $handoff.properties.issueClasses.items.enum -CaseSensitive) {
             $errors.Add('Coverage matrix and handoff schemas must accept the same issue classes.')
         }
-        foreach ($class in 'raw-config-safety', 'default-mapping') {
+        if ($matrix.properties.PSObject.Properties.Name -cnotcontains 'changelogReport' -or $matrix.required -ccontains 'changelogReport') {
+            $errors.Add('The coverage matrix must accept a top-level changelogReport without requiring it during planning.')
+        }
+        foreach ($class in 'raw-config-safety', 'default-mapping', 'changelog-entry') {
             if ($classes -cnotcontains $class) {
                 $errors.Add("Coverage matrix does not support $class.")
             }
@@ -1282,6 +1472,10 @@ function Get-ContractReport {
 
             $consumerRawContent = (Get-Content -LiteralPath $consumerFullPath -Raw) -replace "(?m)^ {0,3}\[$ruleIdPattern\]:.*$", ''
 
+            if ($requirement.ruleIds -contains 'REVIEW-PRESENT-004G' -and $consumerPath -like '*/aztf-code-review-*/SKILL.md' -and
+                -not $consumerRawContent.Contains('`standardsCheckLines`, `changelogReport`, `linterReport`')) {
+                $errors.Add("Review payload must include changelogReport between standards and lint: $consumerPath")
+            }
             foreach ($ruleId in $requirement.ruleIds) {
                 if ($consumerRawContent -cnotmatch "\b$([regex]::Escape($ruleId))\b") {
                     $errors.Add("Consumer does not reference required contract rule ID '$ruleId': $consumerPath")
@@ -1332,7 +1526,7 @@ function Get-ContractReport {
         consumerCount = @($consumers).Count
         consumers = @($consumers)
         eofMarker = $lastNonEmptyLine
-        ruleCount = $ruleHeadingIndexes.Count
+        ruleCount = $rules.Count
         provenanceRuleCount = $provenanceRuleCount
         rulesWithEvidenceCount = $rulesWithEvidenceCount
         errors = @($errors)
@@ -1418,7 +1612,7 @@ $payload = & (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPa
 
 # An installed workspace owns its other instructions and skills, including its own AGENTS.md.
 if ($isToolkitSource) {
-    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions', '.github/companions') {
+    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions', '.github/companions', '.github/rules') {
         $folder = Join-Path $resolvedRootPath $directory
         if (Test-Path -LiteralPath $folder) {
             Get-ChildItem -LiteralPath $folder -Recurse -File
@@ -1427,7 +1621,7 @@ if ($isToolkitSource) {
 }
 else {
     $guidanceFiles = foreach ($path in $payload) {
-        if ($path -match '^\.github/(instructions|skills|prompts|companions)/') {
+        if ($path -match '^\.github/(instructions|skills|prompts|companions|rules)/') {
             Get-Item -LiteralPath (Join-Path $resolvedRootPath $path)
         }
     }
@@ -1440,8 +1634,9 @@ if ($contractFiles.Count -eq 0) {
 }
 
 $ruleOwners = @{}
+$familySections = @{}
 $reports = @(foreach ($contractFile in $contractFiles) {
-    Get-ContractReport -RepoRoot $resolvedRootPath -ContractFile $contractFile -GuidanceFiles $guidanceFiles -RuleOwners $ruleOwners
+    Get-ContractReport -RepoRoot $resolvedRootPath -ContractFile $contractFile -GuidanceFiles $guidanceFiles -RuleOwners $ruleOwners -FamilySections $familySections
 })
 
 $guidanceErrors = @(
@@ -1475,26 +1670,29 @@ $guidanceErrors = @(
     foreach ($file in $linkFiles) {
         $source = $documents[$file.FullName]
         if ($source) {
-            Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $ruleOwners -SectionOwners $sectionOwners @source
+            Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $ruleOwners -SectionOwners $sectionOwners -FamilySections $familySections @source
         }
     }
 
     $companions = @($reports | ForEach-Object { $_.companionInstructions })
-    $declaredGuides = @($companions -like '.github/companions/*')
-    $shippedGuides = @($payload -like '.github/companions/*')
+    $declaredGuides = @($companions -like '.github/companions/*') + @(foreach ($owner in ($ruleOwners.Values | Sort-Object -Unique)) {
+        if ($owner -like '*.instructions.md') { continue }
+        Get-NormalizedRelativePath $resolvedRootPath $owner
+    })
+    $shippedGuides = @($payload -match '^\.github/(companions|rules)/')
     $discoveredGuides = @(foreach ($file in $guidanceFiles) {
         $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
-        if ($path -like '.github/companions/*') { $path }
+        if ($path -match '^\.github/(companions|rules)/') { $path }
     })
     foreach ($path in ($declaredGuides + $shippedGuides + $discoveredGuides | Sort-Object -CaseSensitive -Unique)) {
         if (@($declaredGuides -ceq $path).Count -ne 1) {
-            "Expected exactly one contract declaration for companion: $path"
+            "Expected exactly one contract declaration for companion or rule: $path"
         }
         if (@($shippedGuides -ceq $path).Count -ne 1) {
-            "Expected exactly one active manifest entry for companion: $path"
+            "Expected exactly one active manifest entry for companion or rule: $path"
         }
         if ($discoveredGuides -cnotcontains $path) {
-            "Missing companion file: $path"
+            "Missing companion or rule file: $path"
         }
     }
     foreach ($file in $instructionFiles) {
@@ -1547,6 +1745,28 @@ $guidanceErrors = @(
             $entry = $line.Trim().Replace('\', '/') -replace '^\./', ''
             if ($maintainerSkills -contains $entry -or $entry -match '^(AGENTS\.md|docs/maintainers/.*|tools/((Test-)?LoggyPad\.ps1|config/loggypad\.json)|\.changelog/.*|CHANGELOG(-v\d+)?\.md)$') {
                 "Maintainer-only guidance must not be installed or retired: $line"
+            }
+        }
+    }
+    foreach ($contract in $specialistRoutes.Keys) {
+        $route = $specialistRoutes[$contract]
+        $targets = @($route.skills | ForEach-Object { ".github/skills/$_/SKILL.md" })
+        foreach ($path in @($contract, $route.path) + $targets) {
+            if ($payload -cnotcontains $path) {
+                "Missing specialist dependency in manifest: $path"
+            }
+        }
+        if ($payload -ccontains $route.path) {
+            $routerLines = Get-Content -LiteralPath (Join-Path $resolvedRootPath $route.path)
+            if ($routerLines[0..3] -cnotcontains ('applyTo: "{0}"' -f $route.scope)) {
+                "Unexpected scope for $($route.path): expected $($route.scope)"
+            }
+            foreach ($target in $targets) {
+                $id = Get-EofMarkerId (Get-Item -LiteralPath (Join-Path $resolvedRootPath $target))
+                $pattern = '[Rr]ead `{0}` to EOF and verify `{1}`' -f [regex]::Escape($target), $id
+                if (-not ($routerLines -cmatch $pattern)) {
+                    "$($route.path): Must read $target to EOF and verify $id"
+                }
             }
         }
     }
@@ -1698,7 +1918,10 @@ $guidanceErrors = @(
         }
 
         $prerequisites = @(switch -Wildcard ($file.Directory.Name) {
-            'resource-implementation' { Get-Item -LiteralPath (Join-Path $resolvedRootPath $functionWriter) }
+            'resource-implementation' {
+                Get-Item -LiteralPath (Join-Path $resolvedRootPath $functionWriter)
+                Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/unit-testing/SKILL.md')
+            }
             'aztf-code-review-*-changes' { $skills | Where-Object { $_.Directory.Name -like 'review-*' } }
             'aztf-code-review-docs' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/docs-review-presentation/SKILL.md') }
             'aztf-draft-pr-description' { Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/skills/pr-description/SKILL.md') }
@@ -1707,7 +1930,7 @@ $guidanceErrors = @(
                 Get-Item -LiteralPath (Join-Path $resolvedRootPath $migrationRenderer)
             }
             'resource-migration' {
-                $skills | Where-Object { $_.Directory.Name -in @('acceptance-testing', 'docs-writer', 'custom-poller-migration') }
+                $skills | Where-Object { $_.Directory.Name -in @('acceptance-testing', 'unit-testing', 'docs-writer', 'custom-poller-migration') }
             }
         })
         if ($maintainerSkills -ccontains $path) { $prerequisites += $agents }

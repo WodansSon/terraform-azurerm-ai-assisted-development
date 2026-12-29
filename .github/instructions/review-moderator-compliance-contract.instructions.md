@@ -191,6 +191,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 <a name="review-mod-005"></a>
 
 ### REVIEW-MOD-005: Final synthesis stays inside the downstream output contract
+- Rule: Reconcile the supplied `changelogReport` with surviving `changelog-entry` findings under `REVIEW-SCOPE-007` before freeze. Use the existing evidence, including later role notes. Preserve verified results and limitations even for an empty finding set. The report is not a finding.
 - Rule: The moderator may decide the final merged-and-normalized moderated finding set from the workflow records it received, but it must not render or restructure the final reader-visible review body.
 - Rule: The moderator must not add a new reader-visible section that the entry-point skill or downstream presentation renderer did not authorize.
 - Rule: Scope resolution, stage ordering, and final section names remain outside moderator authority even when moderation is enabled.

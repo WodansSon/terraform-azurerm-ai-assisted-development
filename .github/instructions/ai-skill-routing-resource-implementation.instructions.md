@@ -5,13 +5,15 @@ description: Keep explicit managed resource migrations with their executor and r
 
 # AI skill routing (resource implementation)
 
-When editing or generating code under `internal/**/*.go`, always follow the shared implementation contract:
+For `internal/**/*_test.go` edits, follow the [test router](./ai-skill-routing-tests.instructions.md). Test-only work and reading Go files for evidence do not start an implementation workflow. For mixed edits, apply each route to its own targets.
+
+When editing or generating non-test code under `internal/**/*.go`, follow the shared implementation contract:
 
 - `.github/instructions/implementation-compliance-contract.instructions.md`
 
 During an explicit `/aztf-migrate` invocation, `resource-migration` remains the sole implementation workflow. Return specialist results to that executor. Do not start `resource-implementation` or append the markers below. A Go file match never starts a migration.
 
-For all other Go edits, consult and follow this skill even without an explicit request:
+For ordinary non-test Go edits, consult and follow this skill even without an explicit request:
 
 - `.github/skills/resource-implementation/SKILL.md`
 

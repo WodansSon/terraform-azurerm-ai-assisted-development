@@ -28,6 +28,7 @@
   "expectedRules": [
     "REVIEW-FILE-004",
     "REVIEW-PRESENT-004E",
+    "REVIEW-PRESENT-004G",
     "REVIEW-EVID-*"
   ],
   "mustCatch": [
@@ -60,6 +61,7 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
+      "PROVIDER CHANGELOG",
       "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [

@@ -38,6 +38,7 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 
 - Select specialists from the authorized map before editing. Complete each selected preflight. Keep ownership of the migration and collect their results and limitations without separate reports. Return preflight status and the names of specialists actually used in first-use order to `/aztf-migrate` for its verification footer, separately from the frozen report. A file match does not start ordinary implementation or expand scope.
   - For acceptance test work, read `.github/skills/acceptance-testing/SKILL.md` to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF`.
+  - For unit test work, read `.github/skills/unit-testing/SKILL.md` to EOF and verify `UNIT-TESTING-SKILL-EOF`.
   - For authorized reference page edits, read `.github/skills/docs-writer/SKILL.md` to EOF and verify `DOCS-WRITER-SKILL-EOF`.
   - Only for an authorized legacy polling replacement, read `.github/skills/custom-poller-migration/SKILL.md` to EOF and verify `CUSTOM-POLLER-MIGRATION-SKILL-EOF`. Moving an existing wait does not request a replacement.
 - **Implement** the authorized map under [MIG-WF-003]. Update the implementation, registrations and affected callers together. If a prerequisite fails or work must stop after baseline starts, stop implementation and proceed to Report with the reason, actual changes and outstanding checks.

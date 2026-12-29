@@ -11,6 +11,7 @@
     "primaryChangesAnalysis",
     "recursionPreventionLines",
     "standardsCheckLines",
+    "changelogReport",
     "linterReport",
     "mustFix",
     "strengths",
@@ -64,6 +65,9 @@
     "standardsCheckLines": {
       "$ref": "#/$defs/nonEmptyStringArray"
     },
+    "changelogReport": {
+      "$ref": "#/$defs/changelogReport"
+    },
     "linterReport": {
       "$ref": "#/$defs/linterReport"
     },
@@ -115,6 +119,53 @@
     }
   },
   "$defs": {
+    "changelogReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "reason", "status"],
+      "properties": {
+        "required": { "enum": ["Yes", "No", "Unknown"] },
+        "reason": { "type": "string", "pattern": "\\S" },
+        "status": { "enum": ["Compliant", "Not required", "Valid placeholder", "Unverified", "Non-compliant"] },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pullRequest", "entry", "changeTypes", "validation"],
+          "properties": {
+            "pullRequest": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "enum": ["Pre-PR", "Unknown"] }] },
+            "entry": { "type": "string", "pattern": "\\S" },
+            "changeTypes": { "type": "array", "items": { "type": "string", "pattern": "\\S" } },
+            "validation": { "type": "string", "pattern": "\\S" }
+          }
+        }
+      },
+      "if": { "properties": { "status": { "const": "Not required" } } },
+      "then": { "properties": { "required": { "const": "No" } } },
+      "else": { "required": ["details"] },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "Compliant" } } },
+          "then": { "properties": { "required": { "const": "Yes" } } }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["Compliant", "Not required"] } } },
+          "then": {
+            "properties": {
+              "details": { "properties": { "pullRequest": { "type": "integer" }, "changeTypes": { "minItems": 1 } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "Valid placeholder" } } },
+          "then": {
+            "properties": {
+              "required": { "enum": ["Yes", "No"] },
+              "details": { "properties": { "pullRequest": { "const": "Pre-PR" }, "changeTypes": { "minItems": 1 } } }
+            }
+          }
+        }
+      ]
+    },
     "linterReport": {
       "type": "object",
       "additionalProperties": false,

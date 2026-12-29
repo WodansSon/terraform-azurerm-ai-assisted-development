@@ -463,7 +463,7 @@ As you type, Copilot suggests:
 | **implementation-guide** | Complete Go implementation patterns for typed and untyped resources |
 | **azure-patterns** | Azure-specific PATCH operations, CustomizeDiff patterns |
 | **testing-guidelines** | Test execution protocols and acceptance testing patterns |
-| [Documentation contracts](.github/instructions/documentation-shared-compliance-contract.instructions.md) | Writers and reviewers check applicable rules and provider behavior, consulting [worked examples](.github/companions/documentation/) only for clarification. |
+| [Documentation contracts](.github/instructions/documentation-shared-compliance-contract.instructions.md) | Writers and reviewers read the applicable contract indexes, follow links to the [required rules](.github/rules/documentation/), and verify provider behavior. They consult [worked examples](.github/companions/documentation/) only for clarification. |
 | **schema-patterns** | Schema design patterns and validation standards |
 | **error-patterns** | Error handling patterns and debugging guidelines |
 | **code-clarity-enforcement** | Code quality and comment policy standards |
@@ -492,13 +492,17 @@ For a read-only check, use `/aztf-migrate azurerm_example check eligibility only
 
 #### Automatic contributor skills
 
-Describe the work in chat. Copilot selects the relevant specialists automatically. These four skills no longer appear in the slash menu.
+Describe the work in chat. Copilot selects the relevant specialists automatically. They do not appear in the slash menu.
 
 - `acceptance-testing` - Write or troubleshoot AzureRM acceptance tests.
+- `unit-testing` - Check whether a unit test is justified, then write or repair focused coverage of provider behavior.
+- `provider-changelog` - Check eligibility and write, rename, or validate AzureRM `.changelog/*.hcl` entries against the checkout's `.changeloggy.hcl`.
 - `docs-writer` - Write resource, data source, upgrade guide and other non-function website pages. Resource and data source scaffolds support dry runs in `website_scaffold_tmp`.
 - `function-docs-writer` - Write function reference pages and standalone Terraform examples manually. A function call on another page stays with that page's writer.
 - `resource-implementation` - Implement or update AzureRM provider resources using provider patterns.
 - `custom-poller-migration` - Replace legacy polling logic with a custom poller.
+
+Unit tests alone do not start acceptance testing. Drafting a PR description reports changelog status without editing the entry.
 
 **Examples:**
 

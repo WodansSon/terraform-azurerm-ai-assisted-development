@@ -44,7 +44,7 @@ Use `-Case` for a globally unique ID or `-Group` for a folder relative to `cases
 .\regression.ps1 -Example -Case draft-pr-description-schema-output-contract -ShowFixture -ShowReview
 ```
 
-`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `resource-migration`, `acceptance-testing`, `docs-writer`, `function-docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes` and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
+`-Task` uses stable task IDs, not slash commands. The IDs are `resource-implementation`, `resource-migration`, `acceptance-testing`, `unit-testing`, `provider-changelog`, `docs-writer`, `function-docs-writer`, `draft-pr-description`, `code-review-docs`, `code-review-local-changes`, and `code-review-committed-changes`. `-CaseStatus` defaults to `adjudicated` for scoring. Both filters accept comma-separated lists. Task and status filters alone still produce a full report; add `-SuiteOnly` to avoid saving it.
 
 Use `function-docs-writer` for function pages and standalone examples. A call on another website page stays under `docs-writer`. For edits across both families, use the first writer as the task and list both markers in first-use order after one preflight line. See the [mixed-page case](cases/documentation/functions/skill-docs-writer-mixed-pages.json).
 

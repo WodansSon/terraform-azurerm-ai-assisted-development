@@ -27,6 +27,7 @@
   "expectedRules": [
     "REVIEW-SCOPE-004",
     "REVIEW-PRESENT-004E",
+    "REVIEW-PRESENT-004G",
     "REVIEW-OUT-*"
   ],
   "mustCatch": [
@@ -55,6 +56,7 @@
       "CHANGE SUMMARY",
       "FILES CHANGED",
       "DETAILED TECHNICAL REVIEW",
+      "PROVIDER CHANGELOG",
       "OVERALL ASSESSMENT"
     ],
     "mustIncludeMarkers": [

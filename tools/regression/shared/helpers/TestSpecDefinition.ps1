@@ -14,7 +14,9 @@ function Get-RegressionTestDefinition {
                 "function-docs-writer",
                 "resource-implementation",
                 "resource-migration",
-                "acceptance-testing"
+                "acceptance-testing",
+                "unit-testing",
+                "provider-changelog"
             )
             sourceKind = @("synthetic")
             originKind = @("real-pr", "local-diff", "maintainer-authored", "synthetic-design")

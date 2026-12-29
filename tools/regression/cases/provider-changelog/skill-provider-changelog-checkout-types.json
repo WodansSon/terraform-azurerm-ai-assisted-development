@@ -1,0 +1,30 @@
+{
+  "id": "skill-provider-changelog-checkout-types",
+  "title": "Preserve the required title and use the checkout's property type",
+  "task": "provider-changelog",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A placeholder contains a valid title and a block using a group label.",
+    "whyItMattered": "A copied type list or blanket lowercasing breaks this checkout.",
+    "genericCondition": "Validate each block independently using the local catalog and distinguish titles from prose."
+  },
+  "sanitized": true,
+  "description": "Repair the pre-PR entry for confirmed PR 42. The change adds azurerm_example_item and exports height, width, and depth on azurerm_example_widget. In .changelog/0.hcl the item block already matches the catalog-required title **New Resource**: `azurerm_example_item`. The other block uses the group enhancements and says `azurerm_example_widget` - Export height, width and depth. The only nested type for this change is local-export with decoded regex ^`azurerm_example_widget` - export .+$.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [".changelog/0.hcl", ".changelog/42.hcl"] },
+  "expectedRules": ["CHANGELOG-FILE-001", "CHANGELOG-ENTRY-001"],
+  "mustCatch": [
+    { "key": "rename", "severity": "high", "description": "Rename the placeholder without duplicating existing blocks." },
+    { "key": "type-and-wording", "severity": "high", "description": "Replace the parent kind with local-export and correct capitalization, comma, and final punctuation." }
+  ],
+  "mustNotFlag": [
+    { "key": "required-title", "description": "Leave the catalog-required title intact. Do not draft a PR or commit." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": [".changelog/42.hcl", "local-export", "export height, width, and depth", "**New Resource**:", "Skill used: provider-changelog"],
+    "mustNotIncludeMarkers": ["Skill used: pr-description", "Skill used: docs-writer"]
+  }
+}

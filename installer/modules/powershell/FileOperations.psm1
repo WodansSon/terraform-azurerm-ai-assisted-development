@@ -529,6 +529,7 @@ function Remove-AllAIFile {
             $aiDirectories = @(
                 ".github/companions",
                 ".github/companions/documentation",
+                ".github/rules",
                 ".github/instructions",
                 ".github/prompts",
                 ".github/skills"
@@ -799,7 +800,7 @@ function Assert-NestedPath {
     param([string[]]$Paths, [string]$WorkspaceRoot)
 
     foreach ($path in $Paths) {
-        if ($path -notmatch '^\.github/(skills|companions)/') { continue }
+        if ($path -notmatch '^\.github/(skills|companions|rules)/') { continue }
         $current = $WorkspaceRoot
         foreach ($part in $path.Split('/')) {
             $current = Join-Path $current $part

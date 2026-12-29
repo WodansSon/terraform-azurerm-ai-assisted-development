@@ -601,7 +601,7 @@ function Get-TaskProfile {
 
     $hasProviderGo = $ChangedFiles -cmatch '^(?:\.[\\/])?internal[\\/].+\.go$'
     $lintExpectation = if ($hasProviderGo) { "run" } else { "not-applicable" }
-    $reviewRules = @("REVIEW-LINT-*")
+    $reviewRules = @("REVIEW-LINT-*", "REVIEW-PRESENT-004G")
     if ($hasProviderGo) {
         $reviewRules += "REVIEW-SCOPE-005"
     }
@@ -610,13 +610,13 @@ function Get-TaskProfile {
         "code-review-local-changes" = [ordered]@{
             expectedRules = $reviewRules
             expectedTools = [ordered]@{ azproviderlint = $lintExpectation }
-            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "MUST FIX", "ISSUES") }
+            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "PROVIDER CHANGELOG", "AZPROVIDERLINT", "MUST FIX", "ISSUES") }
             includeSampleOutput = $true
         }
         "code-review-committed-changes" = [ordered]@{
             expectedRules = $reviewRules
             expectedTools = [ordered]@{ azproviderlint = $lintExpectation }
-            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "AZPROVIDERLINT", "MUST FIX") }
+            outputChecks = [ordered]@{ mustHaveSections = @("CHANGE SUMMARY", "FILES CHANGED", "PROVIDER CHANGELOG", "AZPROVIDERLINT", "MUST FIX") }
             includeSampleOutput = $true
         }
         "draft-pr-description" = [ordered]@{
@@ -662,6 +662,18 @@ function Get-TaskProfile {
             expectedRules = @("TEST-PATTERN-*", "TEST-WF-*", "TEST-RUN-*")
             expectedTools = [ordered]@{}
             outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: acceptance-testing") }
+            includeSampleOutput = $false
+        }
+        "unit-testing" = [ordered]@{
+            expectedRules = @("TEST-WF-006")
+            expectedTools = [ordered]@{}
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: unit-testing") }
+            includeSampleOutput = $false
+        }
+        "provider-changelog" = [ordered]@{
+            expectedRules = @("CHANGELOG-FILE-001", "CHANGELOG-ENTRY-001")
+            expectedTools = [ordered]@{}
+            outputChecks = [ordered]@{ mustIncludeMarkers = @("Skill used: provider-changelog") }
             includeSampleOutput = $false
         }
     }
@@ -776,7 +788,7 @@ function New-RegressionSpec {
 
         [string] $Title,
 
-        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "function-docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
+        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "function-docs-writer", "resource-implementation", "resource-migration", "acceptance-testing", "unit-testing", "provider-changelog")]
         [string] $Task = "resource-implementation",
 
         [string] $SpecDirectory = (Join-Path $RegressionRoot "test"),
@@ -937,7 +949,7 @@ function New-RegressionTest {
 
         [string] $Title,
 
-        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "function-docs-writer", "resource-implementation", "resource-migration", "acceptance-testing")]
+        [ValidateSet("code-review-local-changes", "code-review-committed-changes", "code-review-docs", "draft-pr-description", "docs-writer", "function-docs-writer", "resource-implementation", "resource-migration", "acceptance-testing", "unit-testing", "provider-changelog")]
         [string] $Task,
 
         [string] $Description,
@@ -1116,6 +1128,8 @@ function New-RegressionTest {
             'resource-implementation' { 'implementation' }
             'resource-migration' { 'migration' }
             'acceptance-testing' { 'acceptance-testing' }
+            'unit-testing' { 'unit-testing' }
+            'provider-changelog' { 'provider-changelog' }
             'code-review-docs' { 'documentation' }
             'docs-writer' { 'documentation' }
             'function-docs-writer' { 'documentation' }
