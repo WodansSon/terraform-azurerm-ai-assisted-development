@@ -1,6 +1,6 @@
 # Reference pages and upgrade entries
 
-This companion illustrates the [documentation contract](../../instructions/documentation-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation contract](../../contracts/documentation.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-UPGRADES-EOF` as the final marker. Stop if either check fails.
 
@@ -8,7 +8,7 @@ Read this guide to EOF and verify `DOCUMENTATION-UPGRADES-EOF` as the final mark
 
 ## A rename and a changed default
 
-Use [DOCS-DEPR-001] and [DOCS-DEPR-002] in the [docs contract](../../instructions/documentation-compliance-contract.instructions.md) for the current page and [DOCS-DEPR-003] and [DOCS-DEPR-004] for the migration.
+Use [DOCS-DEPR-001] and [DOCS-DEPR-002] in the [docs contract](../../contracts/documentation.md) for the current page and [DOCS-DEPR-003] and [DOCS-DEPR-004] for the migration.
 
 For example, suppose an optional boolean is renamed and both spellings work today. A separate `attempts` argument defaults to `3` today and `5` in the next major version. Use the replacement name without publishing the future default on the reference page.
 
@@ -50,6 +50,6 @@ For the implementation pattern, see [next-major feature flags][schema-feature-fl
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-feature-flags]: ../../instructions/schema-patterns.instructions.md#schema-feature-flags
+[schema-feature-flags]: ../implementation/schema-patterns.md#schema-feature-flags
 
 <!-- DOCUMENTATION-UPGRADES-EOF -->

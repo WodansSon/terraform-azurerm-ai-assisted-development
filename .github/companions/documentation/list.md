@@ -1,6 +1,6 @@
 # List resource documentation
 
-This companion illustrates the [documentation contract](../../instructions/documentation-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation contract](../../contracts/documentation.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-LIST-EOF` as the final marker. Stop if either check fails.
 

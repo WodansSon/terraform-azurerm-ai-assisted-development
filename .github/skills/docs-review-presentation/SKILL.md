@@ -7,7 +7,7 @@ user-invocable: false
 # Documentation review presentation
 
 Read this skill to EOF and verify `DOCS-REVIEW-PRESENTATION-SKILL-EOF` as the final marker.
-Read `.github/instructions/docs-review-presentation-compliance-contract.instructions.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
+Read `.github/contracts/docs-review-presentation.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
 Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF. Reuse complete verified reads from this invocation.
 
 ## Render the frozen audit
@@ -19,9 +19,9 @@ Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF. R
 
 <!-- Contract Rule References -->
 
-[DOCS-PRESENT-001]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-001
-[DOCS-PRESENT-002]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-002
-[DOCS-PRESENT-003]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-003
-[DOCS-PRESENT-004]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-004
+[DOCS-PRESENT-001]: ../../contracts/docs-review-presentation.md#docs-present-001
+[DOCS-PRESENT-002]: ../../contracts/docs-review-presentation.md#docs-present-002
+[DOCS-PRESENT-003]: ../../contracts/docs-review-presentation.md#docs-present-003
+[DOCS-PRESENT-004]: ../../contracts/docs-review-presentation.md#docs-present-004
 
 <!-- DOCS-REVIEW-PRESENTATION-SKILL-EOF -->

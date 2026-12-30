@@ -527,6 +527,7 @@ function Remove-AllAIFile {
 
             # AI directories that are safe to clean up
             $aiDirectories = @(
+                ".github/contracts",
                 ".github/companions",
                 ".github/companions/documentation",
                 ".github/rules",
@@ -800,7 +801,7 @@ function Assert-NestedPath {
     param([string[]]$Paths, [string]$WorkspaceRoot)
 
     foreach ($path in $Paths) {
-        if ($path -notmatch '^\.github/(skills|companions|rules)/') { continue }
+        if ($path -notmatch '^\.github/(skills|contracts|companions|rules)/') { continue }
         $current = $WorkspaceRoot
         foreach ($part in $path.Split('/')) {
             $current = Join-Path $current $part
@@ -1323,7 +1324,7 @@ function Invoke-InstallInfrastructure {
                 $nextSteps += "Review skipped files (already up-to-date)"
             }
             $nextSteps += "Start using GitHub Copilot with your new AI-assisted infrastructure"
-            $nextSteps += "Check the .github/instructions/ folder for detailed guidelines"
+            $nextSteps += "See .github/contracts/ for requirements and .github/companions/ for examples"
 
             # Get branch information for completion summary - use target branch passed in
             $currentBranch = if ($TargetBranch -and $TargetBranch -ne "Unknown") {

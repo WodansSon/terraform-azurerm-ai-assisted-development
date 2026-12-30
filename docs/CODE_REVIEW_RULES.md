@@ -21,21 +21,21 @@ The IDs are there to make the review explainable and deterministic. They are ref
 
 The main contract files are:
 
-- Generic code review contract: `.github/instructions/code-review-compliance-contract.instructions.md`
-- Generic review linter contract: `.github/instructions/review-linter-compliance-contract.instructions.md`
-- Advocate second-pass contract: `.github/instructions/review-advocate-compliance-contract.instructions.md`
-- Skeptic adversarial-pass contract: `.github/instructions/review-skeptic-compliance-contract.instructions.md`
-- Architect direction-pass contract: `.github/instructions/review-architect-compliance-contract.instructions.md`
-- Moderator synthesis-pass contract: `.github/instructions/review-moderator-compliance-contract.instructions.md`
-- Presentation render contract: `.github/instructions/review-presentation-compliance-contract.instructions.md`
-- PR description drafting contract: `.github/instructions/pr-description-compliance-contract.instructions.md`
-- Provider changelog contract: `.github/instructions/provider-changelog-compliance-contract.instructions.md`
-- Shared documentation rules: `.github/instructions/documentation-shared-compliance-contract.instructions.md`
-- Resource and upgrade rules: `.github/instructions/documentation-compliance-contract.instructions.md`
-- Function documentation rules: `.github/instructions/function-documentation-compliance-contract.instructions.md`
-- Standalone docs presentation contract: `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
-- Implementation contract: `.github/instructions/implementation-compliance-contract.instructions.md`
-- Testing contract: `.github/instructions/testing-compliance-contract.instructions.md`
+- Generic code review contract: `.github/contracts/code-review.md`
+- Generic review linter contract: `.github/contracts/review-linter.md`
+- Advocate second-pass contract: `.github/contracts/review-advocate.md`
+- Skeptic adversarial-pass contract: `.github/contracts/review-skeptic.md`
+- Architect direction-pass contract: `.github/contracts/review-architect.md`
+- Moderator synthesis-pass contract: `.github/contracts/review-moderator.md`
+- Presentation render contract: `.github/contracts/review-presentation.md`
+- PR description drafting contract: `.github/contracts/pr-description.md`
+- Provider changelog contract: `.github/contracts/provider-changelog.md`
+- Shared documentation rules: `.github/contracts/documentation-shared.md`
+- Resource and upgrade rules: `.github/contracts/documentation.md`
+- Function documentation rules: `.github/contracts/function-documentation.md`
+- Standalone docs presentation contract: `.github/contracts/docs-review-presentation.md`
+- Implementation contract: `.github/contracts/implementation.md`
+- Testing contract: `.github/contracts/testing.md`
 
 The entry-point skills, routed skills, and routing instructions consume those contracts:
 
@@ -144,7 +144,7 @@ Those provenance notes matter because not every useful rule is written down in u
 
 ## `REVIEW-*` Rule Areas
 
-These IDs come from `.github/instructions/code-review-compliance-contract.instructions.md` and are used by the local and committed review entry-point skills.
+These IDs come from `.github/contracts/code-review.md` and are used by the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -177,6 +177,9 @@ This means the review applied AI-customization-file checks because the change to
 
 - `.github/prompts/**`
 - `.github/instructions/**`
+- `.github/contracts/**`
+- `.github/rules/**`
+- `.github/companions/**`
 - `.github/skills/**`
 
 It usually signals that the reviewer checked determinism, precedence, and alignment with shared contracts.
@@ -254,7 +257,7 @@ Both review modes also check the [destination of a managed resource conversion][
 
 For new typed managed resources, conversions and flat typed moves, both reviews check the [split layout][impl-typed-resource] under `IMPL-WF-001E`. Even a small resource places its own root and nested state models before `ModelObject()` in `r_models.go`. A misplaced declaration is a toolkit policy Issue, not a claim that HashiCorp forbids smaller layouts or that Terraform state changed. Ordinary maintenance does not require reorganizing existing declarations.
 
-The [resource migration contract](../.github/instructions/resource-migration-compliance-contract.instructions.md) governs the migration executor only. Neither review mode uses `MIG-*` to require a contributor to run a command, produce a baseline or attach a migration report. Reviewers compare the actual implementations under the shared rules.
+The [resource migration contract](../.github/contracts/resource-migration.md) governs the migration executor only. Neither review mode uses `MIG-*` to require a contributor to run a command, produce a baseline or attach a migration report. Reviewers compare the actual implementations under the shared rules.
 
 When a PR **moves the resource itself**, the [before-and-after review walkthrough][migration-package-move] shows what to compare: a preserved validator in a different file is not a finding; losing its constraint is.
 
@@ -274,7 +277,7 @@ For [expansion][impl-collections] and [flattening][impl-flatten], follow shared 
 
 The [helper filenames][impl-helpers] are toolkit conventions for new split packages and explicit layout migrations, not upstream merge requirements or a reason to rearrange existing files during maintenance.
 
-For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explicit conversion. `IMPL-SCHEMA-018` covers upgrading persisted state, and `IMPL-SCHEMA-019` covers preserving current behavior during a next-major transition. Their test requirements live in `TEST-PATTERN-013` and `TEST-PATTERN-014`; the [migration guide](../.github/instructions/migration-guide.instructions.md) provides examples rather than additional review rules.
+For migrations, `IMPL-WF-001A` distinguishes routine maintenance from an explicit conversion. `IMPL-SCHEMA-018` covers upgrading persisted state, and `IMPL-SCHEMA-019` covers preserving current behavior during a next-major transition. Their test requirements live in `TEST-PATTERN-013` and `TEST-PATTERN-014`; the [migration guide](../.github/companions/implementation/migration-guide.md) provides examples rather than additional review rules.
 
 For a [renamed argument][schema-feature-flags] available under both names today, reviewers check that the replacement works **before** the major release as well as after it. They trace which value reaches the request and returns on refresh, including explicit `false`, and check that the compatibility configuration switches names instead of skipping the test.
 
@@ -375,7 +378,7 @@ For [new services][impl-new-service], distinguish registration for CI, API onboa
 
 ### `REVIEW-SCOPE-007`
 
-Every successful local and committed review shows **PROVIDER CHANGELOG** between **STANDARDS CHECK** and **AZPROVIDERLINT**. The [provider changelog contract](../.github/instructions/provider-changelog-compliance-contract.instructions.md) applies to the whole change. User-facing fixes and new functionality need an entry with or without tests. Testing-only changes, including test additions and helper maintenance, do not.
+Every successful local and committed review shows **PROVIDER CHANGELOG** between **STANDARDS CHECK** and **AZPROVIDERLINT**. The [provider changelog contract](../.github/contracts/provider-changelog.md) applies to the whole change. User-facing fixes and new functionality need an entry with or without tests. Testing-only changes, including test additions and helper maintenance, do not.
 
 | Status | What the reviewer verified |
 | --- | --- |
@@ -387,7 +390,7 @@ Every successful local and committed review shows **PROVIDER CHANGELOG** between
 
 A local review checks earlier branch commits before reporting an omission. An entry outside the incremental diff establishes presence, not validated contents. A committed review ignores working-tree-only entries. Neither review edits files or invokes the changelog writer.
 
-For changed entries, reviews check each block independently against the reviewed provider revision's type definitions and wording conventions. Preserve required titles and prefixes when checking prose. Two blocks of the same type can both be valid; a valid block does not excuse a malformed sibling. See the [companion guide](../.github/instructions/provider-changelog.instructions.md) for worked examples.
+For changed entries, reviews check each block independently against the reviewed provider revision's type definitions and wording conventions. Preserve required titles and prefixes when checking prose. Two blocks of the same type can both be valid; a valid block does not excuse a malformed sibling. See the [companion guide](../.github/companions/provider-changelog/provider-changelog.md) for worked examples.
 
 ### `REVIEW-COORD-*`
 
@@ -520,7 +523,7 @@ In practice, the review should:
 
 ### `REVIEW-LINT-*`
 
-These rules come from `.github/instructions/review-linter-compliance-contract.instructions.md` and explain how `azproviderlint` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
+These rules come from `.github/contracts/review-linter.md` and explain how `azproviderlint` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
 
 - Whether the selected diff contains eligible Go lines; docs-only reviews do not need WSL
 - Why a Windows review continued without lint coverage: WSL could not access the supported checkout, or WSL worked but the local driver had not been built
@@ -532,7 +535,7 @@ The contract-first model matters here too: the linter execution policy, status m
 
 ## `REVIEW-ADV-*` Rule Area
 
-These IDs come from `.github/instructions/review-advocate-compliance-contract.instructions.md` and govern the `review-advocate` commentary pass on the workflow finding set.
+These IDs come from `.github/contracts/review-advocate.md` and govern the `review-advocate` commentary pass on the workflow finding set.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -549,7 +552,7 @@ In practice, `REVIEW-ADV-*` rules explain things such as:
 
 ## `REVIEW-HANDOFF-*` Rule Area
 
-These IDs come from `.github/instructions/code-review-compliance-contract.instructions.md` and govern the shared intermediate finding shape used between the primary review pass, routed intermediate passes, advocate commentary, and final moderation. The concrete runtime schema for that shape lives at `.github/instructions/review-workflow-handoff.schema.json`.
+These IDs come from `.github/contracts/code-review.md` and govern the shared intermediate finding shape used between the primary review pass, routed intermediate passes, advocate commentary, and final moderation. The concrete runtime schema for that shape lives at `.github/instructions/review-workflow-handoff.schema.json`.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -565,7 +568,7 @@ In practice, `REVIEW-HANDOFF-*` rules explain things such as:
 
 ## `REVIEW-SKEP-*` Rule Area
 
-These IDs come from `.github/instructions/review-skeptic-compliance-contract.instructions.md` and are consumed by `review-skeptic` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
+These IDs come from `.github/contracts/review-skeptic.md` and are consumed by `review-skeptic` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -580,7 +583,7 @@ In practice, `REVIEW-SKEP-*` rules explain things such as:
 
 ## `REVIEW-ARCH-*` Rule Area
 
-These IDs come from `.github/instructions/review-architect-compliance-contract.instructions.md` and are consumed by `review-architect` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
+These IDs come from `.github/contracts/review-architect.md` and are consumed by `review-architect` as a workflow-governed intermediate pass inside the local and committed review entry-point skills.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -595,7 +598,7 @@ In practice, `REVIEW-ARCH-*` rules explain things such as:
 
 ## `REVIEW-MOD-*` Rule Area
 
-These IDs come from `.github/instructions/review-moderator-compliance-contract.instructions.md` and describe the moderator synthesis role that merges schema-conformant workflow findings after earlier passes have attached their findings and commentary.
+These IDs come from `.github/contracts/review-moderator.md` and describe the moderator synthesis role that merges schema-conformant workflow findings after earlier passes have attached their findings and commentary.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -610,7 +613,7 @@ In practice, `REVIEW-MOD-*` rules explain things such as:
 
 ## `REVIEW-PRESENT-*` Rule Area
 
-These IDs come from `.github/instructions/review-presentation-compliance-contract.instructions.md` and are consumed by `review-presentation`, which the local and committed review entry-point skills invoke as the render-only final step after moderation freezes the review data.
+These IDs come from `.github/contracts/review-presentation.md` and are consumed by `review-presentation`, which the local and committed review entry-point skills invoke as the render-only final step after moderation freezes the review data.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -626,7 +629,7 @@ In practice, `REVIEW-PRESENT-*` rules explain things such as:
 
 ## `PRDESC-*` Rule Areas
 
-These IDs come from `.github/instructions/pr-description-compliance-contract.instructions.md`. `/aztf-draft-pr-description` suggests a title and annotates the checked-out template; it does not author the contributor's PR description.
+These IDs come from `.github/contracts/pr-description.md`. `/aztf-draft-pr-description` suggests a title and annotates the checked-out template; it does not author the contributor's PR description.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -646,13 +649,13 @@ The hidden `pr-description` skill produces the handoff defined by `.github/instr
 
 ## `DOCS-PRESENT-*` Standalone Review Output
 
-The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.md) renders the frozen `/aztf-code-review-docs` audit. Its [presentation contract](../.github/instructions/docs-review-presentation-compliance-contract.instructions.md) covers the handoff (`001`), nine sections (`002`), severity-led Issue cards with one numbered fix each (`003`) and assessment with a patch question only when Issues exist (`004`). Each card uses the code review labels Impact, Evidence and Suggested Change. Evidence includes the location and supporting documentation rule IDs. Presentation IDs cannot justify documentation findings. Local and committed reviews retain `REVIEW-PRESENT-*`, even for documentation-only changes.
+The [documentation presenter](../.github/skills/docs-review-presentation/SKILL.md) renders the frozen `/aztf-code-review-docs` audit. Its [presentation contract](../.github/contracts/docs-review-presentation.md) covers the handoff (`001`), nine sections (`002`), severity-led Issue cards with one numbered fix each (`003`) and assessment with a patch question only when Issues exist (`004`). Each card uses the code review labels Impact, Evidence and Suggested Change. Evidence includes the location and supporting documentation rule IDs. Presentation IDs cannot justify documentation findings. Local and committed reviews retain `REVIEW-PRESENT-*`, even for documentation-only changes.
 
 ## `DOCS-*` Rule Areas
 
 Documentation writers and reviewers must recover any missing sections of required toolkit guidance before continuing. Finding the final marker alone is not enough. If they cannot verify a complete read, they stop rather than edit or report success.
 
-Each ID has one owner. Writers and reviewers use the [shared documentation contract](../.github/instructions/documentation-shared-compliance-contract.instructions.md) to select the [resource and upgrade contract](../.github/instructions/documentation-compliance-contract.instructions.md), the [function contract](../.github/instructions/function-documentation-compliance-contract.instructions.md), or both for mixed examples. Reviews do not invoke writers. Check a function call and a resource consuming its result independently. Standalone [function examples][DOCS-FUNC-004] do not require Markdown frontmatter or fences.
+Each ID has one owner. Writers and reviewers use the [shared documentation contract](../.github/contracts/documentation-shared.md) to select the [resource and upgrade contract](../.github/contracts/documentation.md), the [function contract](../.github/contracts/function-documentation.md), or both for mixed examples. Reviews do not invoke writers. Check a function call and a resource consuming its result independently. Standalone [function examples][DOCS-FUNC-004] do not require Markdown frontmatter or fences.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -677,7 +680,7 @@ Each ID has one owner. Writers and reviewers use the [shared documentation contr
 
 ## `IMPL-*` Rule Areas
 
-These IDs come from `.github/instructions/implementation-compliance-contract.instructions.md` and are primarily used by the implementation contract, Go routing, and the `resource-implementation` skill for `internal/**/*.go` work.
+These IDs come from `.github/contracts/implementation.md` and are primarily used by the implementation contract, Go routing, and the `resource-implementation` skill for `internal/**/*.go` work.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -691,7 +694,7 @@ These IDs come from `.github/instructions/implementation-compliance-contract.ins
 
 ## `TEST-*` Rule Areas
 
-These IDs come from `.github/instructions/testing-compliance-contract.instructions.md` and are primarily used by the testing contract, test routing, and the `acceptance-testing` skill for `internal/**/*_test.go` work.
+These IDs come from `.github/contracts/testing.md` and are primarily used by the testing contract, test routing, and the `acceptance-testing` skill for `internal/**/*_test.go` work.
 
 | Prefix | Meaning | What it usually tells the user |
 | ------ | ------- | ------------------------------ |
@@ -738,134 +741,134 @@ This reference is most useful when:
 [DOCS-FUNC-006]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-006
 [DOCS-PRIORITY-001]: ../.github/rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-WORD-005]: ../.github/rules/documentation/DOCS-WORD-005.md#docs-word-005
-[IMPL-EVID-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-evid-002
-[IMPL-PATCH-002]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-patch-002
-[IMPL-SCHEMA-007]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-007
-[IMPL-SCHEMA-008]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-008
-[IMPL-SCHEMA-013]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-schema-013
-[IMPL-WF-001C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-001c
-[IMPL-WF-004A]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-004a
-[IMPL-WF-005]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-005
-[IMPL-WF-007]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007
-[IMPL-WF-007A]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007a
-[IMPL-WF-007B]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007b
-[IMPL-WF-007C]: ../.github/instructions/implementation-compliance-contract.instructions.md#impl-wf-007c
-[REVIEW-CLASS-002C]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-class-002c
-[REVIEW-EVID-001]: ../.github/instructions/code-review-compliance-contract.instructions.md#review-evid-001
-[REVIEW-PRESENT-004BC]: ../.github/instructions/review-presentation-compliance-contract.instructions.md#review-present-004bc
+[IMPL-EVID-002]: ../.github/contracts/implementation.md#impl-evid-002
+[IMPL-PATCH-002]: ../.github/contracts/implementation.md#impl-patch-002
+[IMPL-SCHEMA-007]: ../.github/contracts/implementation.md#impl-schema-007
+[IMPL-SCHEMA-008]: ../.github/contracts/implementation.md#impl-schema-008
+[IMPL-SCHEMA-013]: ../.github/contracts/implementation.md#impl-schema-013
+[IMPL-WF-001C]: ../.github/contracts/implementation.md#impl-wf-001c
+[IMPL-WF-004A]: ../.github/contracts/implementation.md#impl-wf-004a
+[IMPL-WF-005]: ../.github/contracts/implementation.md#impl-wf-005
+[IMPL-WF-007]: ../.github/contracts/implementation.md#impl-wf-007
+[IMPL-WF-007A]: ../.github/contracts/implementation.md#impl-wf-007a
+[IMPL-WF-007B]: ../.github/contracts/implementation.md#impl-wf-007b
+[IMPL-WF-007C]: ../.github/contracts/implementation.md#impl-wf-007c
+[REVIEW-CLASS-002C]: ../.github/contracts/code-review.md#review-class-002c
+[REVIEW-EVID-001]: ../.github/contracts/code-review.md#review-evid-001
+[REVIEW-PRESENT-004BC]: ../.github/contracts/review-presentation.md#review-present-004bc
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-flatten-example]: ../.github/instructions/azure-patterns.instructions.md#azure-flatten-example
-[azure-update-method]: ../.github/instructions/azure-patterns.instructions.md#azure-update-method
+[azure-flatten-example]: ../.github/companions/implementation/azure-patterns.md#azure-flatten-example
+[azure-update-method]: ../.github/companions/implementation/azure-patterns.md#azure-update-method
 [docs-functions]: ../.github/companions/documentation/functions.md#docs-functions
 [docs-lookup-example]: ../.github/companions/documentation/lookup.md#docs-lookup-example
 [docs-resource-example]: ../.github/companions/documentation/resource.md#docs-resource-example
-[errors-operation]: ../.github/instructions/error-patterns.instructions.md#errors-operation
-[impl-actions]: ../.github/instructions/implementation-guide.instructions.md#impl-actions
-[impl-associations]: ../.github/instructions/implementation-guide.instructions.md#impl-associations
-[impl-callback-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-callback-identity
-[impl-clients]: ../.github/instructions/implementation-guide.instructions.md#impl-clients
-[impl-collections]: ../.github/instructions/implementation-guide.instructions.md#impl-collections
-[impl-create-handoff]: ../.github/instructions/implementation-guide.instructions.md#impl-create-handoff
-[impl-create-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-create-inputs
-[impl-create-presence]: ../.github/instructions/implementation-guide.instructions.md#impl-create-presence
-[impl-create-readiness]: ../.github/instructions/implementation-guide.instructions.md#impl-create-readiness
-[impl-create-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-create-scope
-[impl-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-create-timeout
-[impl-data-source-id]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-id
-[impl-data-source-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-inputs
-[impl-data-source-lookup]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-lookup
-[impl-data-source-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-scope
-[impl-data-source-selection]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-selection
-[impl-data-source-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-data-source-timeout
-[impl-data-sources]: ../.github/instructions/implementation-guide.instructions.md#impl-data-sources
-[impl-delete]: ../.github/instructions/implementation-guide.instructions.md#impl-delete
-[impl-delete-completion]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-completion
-[impl-delete-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-inputs
-[impl-delete-protections]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-protections
-[impl-delete-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-delete-timeout
-[impl-ephemeral]: ../.github/instructions/implementation-guide.instructions.md#impl-ephemeral
-[impl-existing-service]: ../.github/instructions/implementation-guide.instructions.md#impl-existing-service
-[impl-flatten]: ../.github/instructions/implementation-guide.instructions.md#impl-flatten
-[impl-functions]: ../.github/instructions/implementation-guide.instructions.md#impl-functions
-[impl-generation]: ../.github/instructions/implementation-guide.instructions.md#impl-generation
-[impl-helpers]: ../.github/instructions/implementation-guide.instructions.md#impl-helpers
-[impl-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-identity
-[impl-ids]: ../.github/instructions/implementation-guide.instructions.md#impl-ids
-[impl-import-checks]: ../.github/instructions/implementation-guide.instructions.md#impl-import-checks
-[impl-list-binding]: ../.github/instructions/implementation-guide.instructions.md#impl-list-binding
-[impl-list-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-list-scope
-[impl-list-support]: ../.github/instructions/implementation-guide.instructions.md#impl-list-support
-[impl-mapping]: ../.github/instructions/implementation-guide.instructions.md#impl-mapping
-[impl-model]: ../.github/instructions/implementation-guide.instructions.md#impl-model
-[impl-new-service]: ../.github/instructions/implementation-guide.instructions.md#impl-new-service
-[impl-read-absence]: ../.github/instructions/implementation-guide.instructions.md#impl-read-absence
-[impl-read-identity]: ../.github/instructions/implementation-guide.instructions.md#impl-read-identity
-[impl-read-ownership]: ../.github/instructions/implementation-guide.instructions.md#impl-read-ownership
-[impl-read-scope]: ../.github/instructions/implementation-guide.instructions.md#impl-read-scope
-[impl-read-state]: ../.github/instructions/implementation-guide.instructions.md#impl-read-state
-[impl-read-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-read-timeout
-[impl-registration]: ../.github/instructions/implementation-guide.instructions.md#impl-registration
-[impl-replacement]: ../.github/instructions/implementation-guide.instructions.md#impl-replacement
-[impl-typed-resource]: ../.github/instructions/implementation-guide.instructions.md#impl-typed-resource
-[impl-untyped-create-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-untyped-create-timeout
-[impl-update-absence]: ../.github/instructions/implementation-guide.instructions.md#impl-update-absence
-[impl-update-changes]: ../.github/instructions/implementation-guide.instructions.md#impl-update-changes
-[impl-update-completion]: ../.github/instructions/implementation-guide.instructions.md#impl-update-completion
-[impl-update-handoff]: ../.github/instructions/implementation-guide.instructions.md#impl-update-handoff
-[impl-update-inputs]: ../.github/instructions/implementation-guide.instructions.md#impl-update-inputs
-[impl-update-payload]: ../.github/instructions/implementation-guide.instructions.md#impl-update-payload
-[impl-update-sequence]: ../.github/instructions/implementation-guide.instructions.md#impl-update-sequence
-[impl-update-support]: ../.github/instructions/implementation-guide.instructions.md#impl-update-support
-[impl-update-timeout]: ../.github/instructions/implementation-guide.instructions.md#impl-update-timeout
-[migration-package-move]: ../.github/instructions/migration-guide.instructions.md#migration-package-move
-[migration-registration]: ../.github/instructions/migration-guide.instructions.md#migration-registration
-[migration-target]: ../.github/instructions/migration-guide.instructions.md#migration-target
-[perf-caching]: ../.github/instructions/performance-optimization.instructions.md#perf-caching
-[perf-dependencies]: ../.github/instructions/performance-optimization.instructions.md#perf-dependencies
-[perf-memory]: ../.github/instructions/performance-optimization.instructions.md#perf-memory
-[perf-parallelism]: ../.github/instructions/performance-optimization.instructions.md#perf-parallelism
-[schema-boundary]: ../.github/instructions/schema-patterns.instructions.md#schema-boundary
-[schema-capabilities]: ../.github/instructions/schema-patterns.instructions.md#schema-capabilities
-[schema-cardinality]: ../.github/instructions/schema-patterns.instructions.md#schema-cardinality
-[schema-collections]: ../.github/instructions/schema-patterns.instructions.md#schema-collections
-[schema-consistency]: ../.github/instructions/schema-patterns.instructions.md#schema-consistency
-[schema-enums]: ../.github/instructions/schema-patterns.instructions.md#schema-enums
-[schema-feature-flags]: ../.github/instructions/schema-patterns.instructions.md#schema-feature-flags
-[schema-names]: ../.github/instructions/schema-patterns.instructions.md#schema-names
-[schema-none-conversion]: ../.github/instructions/schema-patterns.instructions.md#schema-none-conversion
-[schema-optional-computed]: ../.github/instructions/schema-patterns.instructions.md#schema-optional-computed
-[schema-portal]: ../.github/instructions/schema-patterns.instructions.md#schema-portal
-[schema-sensitive]: ../.github/instructions/schema-patterns.instructions.md#schema-sensitive
-[schema-sku]: ../.github/instructions/schema-patterns.instructions.md#schema-sku
-[schema-write-only]: ../.github/instructions/schema-patterns.instructions.md#schema-write-only
-[security-compliance-checks]: ../.github/instructions/security-compliance.instructions.md#security-compliance-checks
-[security-encryption]: ../.github/instructions/security-compliance.instructions.md#security-encryption
-[security-environment]: ../.github/instructions/security-compliance.instructions.md#security-environment
-[security-network]: ../.github/instructions/security-compliance.instructions.md#security-network
-[security-paths]: ../.github/instructions/security-compliance.instructions.md#security-paths
-[security-residency]: ../.github/instructions/security-compliance.instructions.md#security-residency
-[security-sensitive-data]: ../.github/instructions/security-compliance.instructions.md#security-sensitive-data
-[tests-basic]: ../.github/instructions/testing-guidelines.instructions.md#tests-basic
-[tests-cleanup]: ../.github/instructions/testing-guidelines.instructions.md#tests-cleanup
-[tests-complete]: ../.github/instructions/testing-guidelines.instructions.md#tests-complete
-[tests-detach]: ../.github/instructions/testing-guidelines.instructions.md#tests-detach
-[tests-feature-flags]: ../.github/instructions/testing-guidelines.instructions.md#tests-feature-flags
-[tests-identity]: ../.github/instructions/testing-guidelines.instructions.md#tests-identity
-[tests-in-place]: ../.github/instructions/testing-guidelines.instructions.md#tests-in-place
-[tests-lookup]: ../.github/instructions/testing-guidelines.instructions.md#tests-lookup
-[tests-migrations]: ../.github/instructions/testing-guidelines.instructions.md#tests-migrations
-[tests-precheck]: ../.github/instructions/testing-guidelines.instructions.md#tests-precheck
-[tests-refresh]: ../.github/instructions/testing-guidelines.instructions.md#tests-refresh
-[tests-replacement]: ../.github/instructions/testing-guidelines.instructions.md#tests-replacement
-[tests-requires-import]: ../.github/instructions/testing-guidelines.instructions.md#tests-requires-import
-[tests-rolling]: ../.github/instructions/testing-guidelines.instructions.md#tests-rolling
-[tests-round-trip]: ../.github/instructions/testing-guidelines.instructions.md#tests-round-trip
-[tests-runners]: ../.github/instructions/testing-guidelines.instructions.md#tests-runners
-[tests-scenarios]: ../.github/instructions/testing-guidelines.instructions.md#tests-scenarios
-[tests-sequential]: ../.github/instructions/testing-guidelines.instructions.md#tests-sequential
-[tests-specialized]: ../.github/instructions/testing-guidelines.instructions.md#tests-specialized
-[tests-unit]: ../.github/instructions/testing-guidelines.instructions.md#tests-unit
-[tests-write-only]: ../.github/instructions/testing-guidelines.instructions.md#tests-write-only
-[troubleshoot-provider]: ../.github/instructions/troubleshooting-decision-trees.instructions.md#troubleshoot-provider
+[errors-operation]: ../.github/companions/implementation/error-patterns.md#errors-operation
+[impl-actions]: ../.github/companions/implementation/implementation-guide.md#impl-actions
+[impl-associations]: ../.github/companions/implementation/implementation-guide.md#impl-associations
+[impl-callback-identity]: ../.github/companions/implementation/implementation-guide.md#impl-callback-identity
+[impl-clients]: ../.github/companions/implementation/implementation-guide.md#impl-clients
+[impl-collections]: ../.github/companions/implementation/implementation-guide.md#impl-collections
+[impl-create-handoff]: ../.github/companions/implementation/implementation-guide.md#impl-create-handoff
+[impl-create-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-create-inputs
+[impl-create-presence]: ../.github/companions/implementation/implementation-guide.md#impl-create-presence
+[impl-create-readiness]: ../.github/companions/implementation/implementation-guide.md#impl-create-readiness
+[impl-create-scope]: ../.github/companions/implementation/implementation-guide.md#impl-create-scope
+[impl-create-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-create-timeout
+[impl-data-source-id]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-id
+[impl-data-source-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-inputs
+[impl-data-source-lookup]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-lookup
+[impl-data-source-scope]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-scope
+[impl-data-source-selection]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-selection
+[impl-data-source-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-timeout
+[impl-data-sources]: ../.github/companions/implementation/implementation-guide.md#impl-data-sources
+[impl-delete]: ../.github/companions/implementation/implementation-guide.md#impl-delete
+[impl-delete-completion]: ../.github/companions/implementation/implementation-guide.md#impl-delete-completion
+[impl-delete-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-delete-inputs
+[impl-delete-protections]: ../.github/companions/implementation/implementation-guide.md#impl-delete-protections
+[impl-delete-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-delete-timeout
+[impl-ephemeral]: ../.github/companions/implementation/implementation-guide.md#impl-ephemeral
+[impl-existing-service]: ../.github/companions/implementation/implementation-guide.md#impl-existing-service
+[impl-flatten]: ../.github/companions/implementation/implementation-guide.md#impl-flatten
+[impl-functions]: ../.github/companions/implementation/implementation-guide.md#impl-functions
+[impl-generation]: ../.github/companions/implementation/implementation-guide.md#impl-generation
+[impl-helpers]: ../.github/companions/implementation/implementation-guide.md#impl-helpers
+[impl-identity]: ../.github/companions/implementation/implementation-guide.md#impl-identity
+[impl-ids]: ../.github/companions/implementation/implementation-guide.md#impl-ids
+[impl-import-checks]: ../.github/companions/implementation/implementation-guide.md#impl-import-checks
+[impl-list-binding]: ../.github/companions/implementation/implementation-guide.md#impl-list-binding
+[impl-list-scope]: ../.github/companions/implementation/implementation-guide.md#impl-list-scope
+[impl-list-support]: ../.github/companions/implementation/implementation-guide.md#impl-list-support
+[impl-mapping]: ../.github/companions/implementation/implementation-guide.md#impl-mapping
+[impl-model]: ../.github/companions/implementation/implementation-guide.md#impl-model
+[impl-new-service]: ../.github/companions/implementation/implementation-guide.md#impl-new-service
+[impl-read-absence]: ../.github/companions/implementation/implementation-guide.md#impl-read-absence
+[impl-read-identity]: ../.github/companions/implementation/implementation-guide.md#impl-read-identity
+[impl-read-ownership]: ../.github/companions/implementation/implementation-guide.md#impl-read-ownership
+[impl-read-scope]: ../.github/companions/implementation/implementation-guide.md#impl-read-scope
+[impl-read-state]: ../.github/companions/implementation/implementation-guide.md#impl-read-state
+[impl-read-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-read-timeout
+[impl-registration]: ../.github/companions/implementation/implementation-guide.md#impl-registration
+[impl-replacement]: ../.github/companions/implementation/implementation-guide.md#impl-replacement
+[impl-typed-resource]: ../.github/companions/implementation/implementation-guide.md#impl-typed-resource
+[impl-untyped-create-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-untyped-create-timeout
+[impl-update-absence]: ../.github/companions/implementation/implementation-guide.md#impl-update-absence
+[impl-update-changes]: ../.github/companions/implementation/implementation-guide.md#impl-update-changes
+[impl-update-completion]: ../.github/companions/implementation/implementation-guide.md#impl-update-completion
+[impl-update-handoff]: ../.github/companions/implementation/implementation-guide.md#impl-update-handoff
+[impl-update-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-update-inputs
+[impl-update-payload]: ../.github/companions/implementation/implementation-guide.md#impl-update-payload
+[impl-update-sequence]: ../.github/companions/implementation/implementation-guide.md#impl-update-sequence
+[impl-update-support]: ../.github/companions/implementation/implementation-guide.md#impl-update-support
+[impl-update-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-update-timeout
+[migration-package-move]: ../.github/companions/implementation/migration-guide.md#migration-package-move
+[migration-registration]: ../.github/companions/implementation/migration-guide.md#migration-registration
+[migration-target]: ../.github/companions/implementation/migration-guide.md#migration-target
+[perf-caching]: ../.github/companions/implementation/performance-optimization.md#perf-caching
+[perf-dependencies]: ../.github/companions/implementation/performance-optimization.md#perf-dependencies
+[perf-memory]: ../.github/companions/implementation/performance-optimization.md#perf-memory
+[perf-parallelism]: ../.github/companions/implementation/performance-optimization.md#perf-parallelism
+[schema-boundary]: ../.github/companions/implementation/schema-patterns.md#schema-boundary
+[schema-capabilities]: ../.github/companions/implementation/schema-patterns.md#schema-capabilities
+[schema-cardinality]: ../.github/companions/implementation/schema-patterns.md#schema-cardinality
+[schema-collections]: ../.github/companions/implementation/schema-patterns.md#schema-collections
+[schema-consistency]: ../.github/companions/implementation/schema-patterns.md#schema-consistency
+[schema-enums]: ../.github/companions/implementation/schema-patterns.md#schema-enums
+[schema-feature-flags]: ../.github/companions/implementation/schema-patterns.md#schema-feature-flags
+[schema-names]: ../.github/companions/implementation/schema-patterns.md#schema-names
+[schema-none-conversion]: ../.github/companions/implementation/schema-patterns.md#schema-none-conversion
+[schema-optional-computed]: ../.github/companions/implementation/schema-patterns.md#schema-optional-computed
+[schema-portal]: ../.github/companions/implementation/schema-patterns.md#schema-portal
+[schema-sensitive]: ../.github/companions/implementation/schema-patterns.md#schema-sensitive
+[schema-sku]: ../.github/companions/implementation/schema-patterns.md#schema-sku
+[schema-write-only]: ../.github/companions/implementation/schema-patterns.md#schema-write-only
+[security-compliance-checks]: ../.github/companions/implementation/security-compliance.md#security-compliance-checks
+[security-encryption]: ../.github/companions/implementation/security-compliance.md#security-encryption
+[security-environment]: ../.github/companions/implementation/security-compliance.md#security-environment
+[security-network]: ../.github/companions/implementation/security-compliance.md#security-network
+[security-paths]: ../.github/companions/implementation/security-compliance.md#security-paths
+[security-residency]: ../.github/companions/implementation/security-compliance.md#security-residency
+[security-sensitive-data]: ../.github/companions/implementation/security-compliance.md#security-sensitive-data
+[tests-basic]: ../.github/companions/testing/testing-guidelines.md#tests-basic
+[tests-cleanup]: ../.github/companions/testing/testing-guidelines.md#tests-cleanup
+[tests-complete]: ../.github/companions/testing/testing-guidelines.md#tests-complete
+[tests-detach]: ../.github/companions/testing/testing-guidelines.md#tests-detach
+[tests-feature-flags]: ../.github/companions/testing/testing-guidelines.md#tests-feature-flags
+[tests-identity]: ../.github/companions/testing/testing-guidelines.md#tests-identity
+[tests-in-place]: ../.github/companions/testing/testing-guidelines.md#tests-in-place
+[tests-lookup]: ../.github/companions/testing/testing-guidelines.md#tests-lookup
+[tests-migrations]: ../.github/companions/testing/testing-guidelines.md#tests-migrations
+[tests-precheck]: ../.github/companions/testing/testing-guidelines.md#tests-precheck
+[tests-refresh]: ../.github/companions/testing/testing-guidelines.md#tests-refresh
+[tests-replacement]: ../.github/companions/testing/testing-guidelines.md#tests-replacement
+[tests-requires-import]: ../.github/companions/testing/testing-guidelines.md#tests-requires-import
+[tests-rolling]: ../.github/companions/testing/testing-guidelines.md#tests-rolling
+[tests-round-trip]: ../.github/companions/testing/testing-guidelines.md#tests-round-trip
+[tests-runners]: ../.github/companions/testing/testing-guidelines.md#tests-runners
+[tests-scenarios]: ../.github/companions/testing/testing-guidelines.md#tests-scenarios
+[tests-sequential]: ../.github/companions/testing/testing-guidelines.md#tests-sequential
+[tests-specialized]: ../.github/companions/testing/testing-guidelines.md#tests-specialized
+[tests-unit]: ../.github/companions/testing/testing-guidelines.md#tests-unit
+[tests-write-only]: ../.github/companions/testing/testing-guidelines.md#tests-write-only
+[troubleshoot-provider]: ../.github/companions/implementation/troubleshooting-decision-trees.md#troubleshoot-provider

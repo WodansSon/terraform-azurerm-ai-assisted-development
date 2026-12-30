@@ -7,7 +7,7 @@ user-invocable: false
 # Migration presentation
 
 Read this skill to EOF and verify `MIGRATION-PRESENTATION-SKILL-EOF` as the final marker.
-Read `.github/instructions/migration-presentation-compliance-contract.instructions.md` to EOF and verify `MIGRATION-PRESENTATION-CONTRACT-EOF`.
+Read `.github/contracts/migration-presentation.md` to EOF and verify `MIGRATION-PRESENTATION-CONTRACT-EOF`.
 Read `.github/instructions/migration-presentation-input.schema.json` to EOF. Reuse complete verified reads from this invocation.
 
 - Accept only the migration executor's frozen payload from the entry point under [MIG-PRESENT-001]. Reject direct invocation, classification previews and no-ops.
@@ -17,11 +17,11 @@ Read `.github/instructions/migration-presentation-input.schema.json` to EOF. Reu
 
 <!-- Contract Rule References -->
 
-[MIG-PRESENT-001]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-001
-[MIG-PRESENT-002]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-002
-[MIG-PRESENT-003]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-003
-[MIG-PRESENT-004]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-004
-[MIG-PRESENT-005]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-005
-[MIG-PRESENT-006]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-006
+[MIG-PRESENT-001]: ../../contracts/migration-presentation.md#mig-present-001
+[MIG-PRESENT-002]: ../../contracts/migration-presentation.md#mig-present-002
+[MIG-PRESENT-003]: ../../contracts/migration-presentation.md#mig-present-003
+[MIG-PRESENT-004]: ../../contracts/migration-presentation.md#mig-present-004
+[MIG-PRESENT-005]: ../../contracts/migration-presentation.md#mig-present-005
+[MIG-PRESENT-006]: ../../contracts/migration-presentation.md#mig-present-006
 
 <!-- MIGRATION-PRESENTATION-SKILL-EOF -->

@@ -11,13 +11,13 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 ## Preflight
 
 - Read this skill to EOF and verify `RESOURCE-MIGRATION-SKILL-EOF` as the final marker.
-- Read `.github/instructions/resource-migration-compliance-contract.instructions.md` to EOF and verify `RESOURCE-MIGRATION-CONTRACT-EOF`.
-- Read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
-- Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.
+- Read `.github/contracts/resource-migration.md` to EOF and verify `RESOURCE-MIGRATION-CONTRACT-EOF`.
+- Read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
+- Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.
 - Read each selected companion to EOF and verify its final marker. Always select:
-  - `.github/instructions/resource-migration.instructions.md` (`RESOURCE-MIGRATION-EOF`)
-  - `.github/instructions/migration-guide.instructions.md` (`MIGRATION-GUIDE-EOF`)
-  - `.github/instructions/implementation-guide.instructions.md` (`IMPLEMENTATION-GUIDE-EOF`)
+  - `.github/companions/resource-migration/resource-migration.md` (`RESOURCE-MIGRATION-EOF`)
+  - `.github/companions/implementation/migration-guide.md` (`MIGRATION-GUIDE-EOF`)
+  - `.github/companions/implementation/implementation-guide.md` (`IMPLEMENTATION-GUIDE-EOF`)
 - Select additional companions only for affected behavior. Reuse verified reads from this invocation only. Stop and return the missing path or incorrect marker to the caller on any preflight failure.
 
 ## Before editing
@@ -27,7 +27,7 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 
 ## Prepare the migration
 
-- Read `.github/instructions/migration-presentation-compliance-contract.instructions.md` to EOF and verify `MIGRATION-PRESENTATION-CONTRACT-EOF`.
+- Read `.github/contracts/migration-presentation.md` to EOF and verify `MIGRATION-PRESENTATION-CONTRACT-EOF`.
 - Read `.github/instructions/migration-presentation-input.schema.json` to EOF. Stop before baseline and report a failed read or marker mismatch to the caller.
 - **Baseline and inventory** under [MIG-WF-002]. Record the starting revision and relevant worktree changes. Trace the original implementation and its callers, including consumers of code the migration may supersede. In both modes, follow each Azure operation to its configured client under [IMPL-WF-006A]. Keep a working comparison for each applicable outcome: input, original path and result, dependent callers, destination and check. Capture original evidence before moving files.
 - Record List and Resource Identity support, including enumeration evidence if no List exists.
@@ -50,22 +50,22 @@ Accept only the target and scope routed by an explicit `/aztf-migrate` invocatio
 
 <!-- Contract Rule References -->
 
-[IMPL-SCHEMA-006B]: ../../instructions/implementation-compliance-contract.instructions.md#impl-schema-006b
-[IMPL-TEST-002]: ../../instructions/implementation-compliance-contract.instructions.md#impl-test-002
-[IMPL-WF-001B]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
-[IMPL-WF-001D]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001d
-[IMPL-WF-001E]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-001e
-[IMPL-WF-006A]: ../../instructions/implementation-compliance-contract.instructions.md#impl-wf-006a
-[MIG-PRESENT-001]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-001
-[MIG-PRESENT-003]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-003
-[MIG-PRESENT-004]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-004
-[MIG-PRESENT-005]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-005
-[MIG-PRESENT-006]: ../../instructions/migration-presentation-compliance-contract.instructions.md#mig-present-006
-[MIG-WF-001]: ../../instructions/resource-migration-compliance-contract.instructions.md#mig-wf-001
-[MIG-WF-002]: ../../instructions/resource-migration-compliance-contract.instructions.md#mig-wf-002
-[MIG-WF-003]: ../../instructions/resource-migration-compliance-contract.instructions.md#mig-wf-003
-[MIG-WF-004]: ../../instructions/resource-migration-compliance-contract.instructions.md#mig-wf-004
-[MIG-WF-005]: ../../instructions/resource-migration-compliance-contract.instructions.md#mig-wf-005
-[TEST-RUN-001]: ../../instructions/testing-compliance-contract.instructions.md#test-run-001
+[IMPL-SCHEMA-006B]: ../../contracts/implementation.md#impl-schema-006b
+[IMPL-TEST-002]: ../../contracts/implementation.md#impl-test-002
+[IMPL-WF-001B]: ../../contracts/implementation.md#impl-wf-001b
+[IMPL-WF-001D]: ../../contracts/implementation.md#impl-wf-001d
+[IMPL-WF-001E]: ../../contracts/implementation.md#impl-wf-001e
+[IMPL-WF-006A]: ../../contracts/implementation.md#impl-wf-006a
+[MIG-PRESENT-001]: ../../contracts/migration-presentation.md#mig-present-001
+[MIG-PRESENT-003]: ../../contracts/migration-presentation.md#mig-present-003
+[MIG-PRESENT-004]: ../../contracts/migration-presentation.md#mig-present-004
+[MIG-PRESENT-005]: ../../contracts/migration-presentation.md#mig-present-005
+[MIG-PRESENT-006]: ../../contracts/migration-presentation.md#mig-present-006
+[MIG-WF-001]: ../../contracts/resource-migration.md#mig-wf-001
+[MIG-WF-002]: ../../contracts/resource-migration.md#mig-wf-002
+[MIG-WF-003]: ../../contracts/resource-migration.md#mig-wf-003
+[MIG-WF-004]: ../../contracts/resource-migration.md#mig-wf-004
+[MIG-WF-005]: ../../contracts/resource-migration.md#mig-wf-005
+[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
 
 <!-- RESOURCE-MIGRATION-SKILL-EOF -->

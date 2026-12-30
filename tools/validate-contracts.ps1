@@ -38,12 +38,12 @@ $markerPrefixes = @{
 }
 $companionLoadPattern = 'read each selected companion to EOF and verif(?:y|ied) its final marker'
 $specialistRoutes = @{
-    '.github/instructions/testing-compliance-contract.instructions.md' = @{
+    '.github/contracts/testing.md' = @{
         path = '.github/instructions/ai-skill-routing-tests.instructions.md'
         scope = 'internal/**/*_test.go'
         skills = @('unit-testing', 'acceptance-testing')
     }
-    '.github/instructions/provider-changelog-compliance-contract.instructions.md' = @{
+    '.github/contracts/provider-changelog.md' = @{
         path = '.github/instructions/ai-skill-routing-provider-changelog.instructions.md'
         scope = '.changelog/*.hcl'
         skills = @('provider-changelog')
@@ -65,13 +65,13 @@ $referenceGroupComments = [ordered]@{
     external = '<!-- External Sources and Examples -->'
 }
 $consumerRuleReferenceRequirements = @{
-    '.github/instructions/provider-changelog-compliance-contract.instructions.md' = @(
+    '.github/contracts/provider-changelog.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/provider-changelog/SKILL.md'
             ruleIds = @('CHANGELOG-FILE-001', 'CHANGELOG-ENTRY-001')
         }
     )
-    '.github/instructions/migration-presentation-compliance-contract.instructions.md' = @(
+    '.github/contracts/migration-presentation.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/resource-migration/SKILL.md'
             ruleIds = @('MIG-PRESENT-001', 'MIG-PRESENT-003', 'MIG-PRESENT-004', 'MIG-PRESENT-005', 'MIG-PRESENT-006')
@@ -81,13 +81,13 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('MIG-PRESENT-001', 'MIG-PRESENT-002', 'MIG-PRESENT-003', 'MIG-PRESENT-004', 'MIG-PRESENT-005', 'MIG-PRESENT-006')
         }
     )
-    '.github/instructions/resource-migration-compliance-contract.instructions.md' = @(
+    '.github/contracts/resource-migration.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/resource-migration/SKILL.md'
             ruleIds = @('MIG-WF-001', 'MIG-WF-002', 'MIG-WF-003', 'MIG-WF-004', 'MIG-WF-005')
         }
     )
-    '.github/instructions/testing-compliance-contract.instructions.md' = @(
+    '.github/contracts/testing.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/unit-testing/SKILL.md'
             ruleIds = @('TEST-WF-005', 'TEST-WF-006', 'TEST-PATTERN-005', 'TEST-RUN-001')
@@ -95,8 +95,8 @@ $consumerRuleReferenceRequirements = @{
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/instructions/testing-guidelines.instructions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/companions/testing/testing-guidelines.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -105,8 +105,8 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
-            '.github/instructions/testing-guidelines.instructions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/companions/testing/testing-guidelines.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -115,9 +115,9 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
-            '.github/instructions/security-compliance.instructions.md'
-            '.github/instructions/testing-guidelines.instructions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/companions/implementation/security-compliance.md'
+            '.github/companions/testing/testing-guidelines.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -127,7 +127,7 @@ $consumerRuleReferenceRequirements = @{
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -136,7 +136,7 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/instructions/implementation-compliance-contract.instructions.md'
+            '.github/contracts/implementation.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -144,7 +144,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/instructions/implementation-compliance-contract.instructions.md'
+            path = '.github/contracts/implementation.md'
             ruleIds = @('TEST-PATTERN-011', 'TEST-PATTERN-015', 'TEST-PATTERN-019')
         }
         [PSCustomObject]@{
@@ -152,11 +152,11 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('TEST-PATTERN-015')
         }
     )
-    '.github/instructions/documentation-shared-compliance-contract.instructions.md' = @(
+    '.github/contracts/documentation-shared.md' = @(
         foreach ($path in @(
             '.github/skills/aztf-code-review-docs/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
-            '.github/instructions/review-moderator-compliance-contract.instructions.md'
+            '.github/contracts/review-moderator.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -181,7 +181,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
     )
-    '.github/instructions/documentation-compliance-contract.instructions.md' = @(
+    '.github/contracts/documentation.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/function-docs-writer/SKILL.md'
             ruleIds = @('DOCS-EVID-002')
@@ -197,7 +197,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/instructions/code-review-compliance-contract.instructions.md'
+            path = '.github/contracts/code-review.md'
             ruleIds = @('DOCS-EX-003', 'DOCS-EX-022')
         }
         foreach ($guide in ([ordered]@{
@@ -218,7 +218,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
     )
-    '.github/instructions/function-documentation-compliance-contract.instructions.md' = @(
+    '.github/contracts/function-documentation.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/docs-writer/SKILL.md'
             ruleIds = @('DOCS-FUNC-001')
@@ -228,7 +228,7 @@ $consumerRuleReferenceRequirements = @{
             '.github/skills/aztf-code-review-docs/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
             '.github/companions/documentation/functions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -236,7 +236,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
     )
-    '.github/instructions/docs-review-presentation-compliance-contract.instructions.md' = @(
+    '.github/contracts/docs-review-presentation.md' = @(
         foreach ($skill in 'aztf-code-review-docs', 'docs-review-presentation') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
@@ -244,13 +244,13 @@ $consumerRuleReferenceRequirements = @{
             }
         }
     )
-    '.github/instructions/implementation-compliance-contract.instructions.md' = @(
+    '.github/contracts/implementation.md' = @(
         [PSCustomObject]@{
-            path = '.github/instructions/resource-migration-compliance-contract.instructions.md'
+            path = '.github/contracts/resource-migration.md'
             ruleIds = @('IMPL-WF-002', 'IMPL-WF-002A', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-007', 'IMPL-WF-007A', 'IMPL-WF-007B')
         }
         foreach ($path in @(
-            '.github/instructions/resource-migration-compliance-contract.instructions.md'
+            '.github/contracts/resource-migration.md'
             '.github/skills/resource-migration/SKILL.md'
         )) {
             [PSCustomObject]@{
@@ -261,7 +261,7 @@ $consumerRuleReferenceRequirements = @{
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -269,8 +269,8 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         foreach ($path in @(
-            '.github/instructions/error-patterns.instructions.md'
-            '.github/instructions/troubleshooting-decision-trees.instructions.md'
+            '.github/companions/implementation/error-patterns.md'
+            '.github/companions/implementation/troubleshooting-decision-trees.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -278,7 +278,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/instructions/troubleshooting-decision-trees.instructions.md'
+            path = '.github/companions/implementation/troubleshooting-decision-trees.md'
             ruleIds = @('IMPL-EVID-003')
         }
         [PSCustomObject]@{
@@ -286,16 +286,16 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('IMPL-ERR-001', 'IMPL-WF-001A', 'IMPL-WF-001D', 'IMPL-WF-002C', 'IMPL-WF-002D', 'IMPL-WF-002G', 'IMPL-WF-002H', 'IMPL-WF-007', 'IMPL-WF-007A', 'IMPL-WF-007B', 'IMPL-WF-007C', 'IMPL-SCHEMA-006B', 'IMPL-SCHEMA-006C')
         }
         [PSCustomObject]@{
-            path = '.github/instructions/error-patterns.instructions.md'
+            path = '.github/companions/implementation/error-patterns.md'
             ruleIds = @('IMPL-WF-002G')
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
-            '.github/instructions/implementation-guide.instructions.md'
-            '.github/instructions/provider-guidelines.instructions.md'
-            '.github/instructions/azure-patterns.instructions.md'
+            '.github/contracts/code-review.md'
+            '.github/companions/implementation/implementation-guide.md'
+            '.github/companions/implementation/provider-guidelines.md'
+            '.github/companions/implementation/azure-patterns.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -303,25 +303,25 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/instructions/schema-patterns.instructions.md'
+            path = '.github/companions/implementation/schema-patterns.md'
             ruleIds = @('IMPL-SCHEMA-002', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-007', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-009', 'IMPL-SCHEMA-009A', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-012', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014', 'IMPL-SCHEMA-015')
         }
         [PSCustomObject]@{
-            path = '.github/instructions/azure-patterns.instructions.md'
+            path = '.github/companions/implementation/azure-patterns.md'
             ruleIds = @('IMPL-SCHEMA-008', 'IMPL-SCHEMA-011', 'IMPL-SCHEMA-015')
         }
         [PSCustomObject]@{
-            path = '.github/instructions/migration-guide.instructions.md'
+            path = '.github/companions/implementation/migration-guide.md'
             ruleIds = @('IMPL-SCHEMA-006B', 'IMPL-SCHEMA-020', 'IMPL-WF-001D', 'IMPL-WF-001E')
         }
         [PSCustomObject]@{
-            path = '.github/instructions/implementation-guide.instructions.md'
+            path = '.github/companions/implementation/implementation-guide.md'
             ruleIds = @('IMPL-CODE-001', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-009A')
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/instructions/implementation-guide.instructions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/companions/implementation/implementation-guide.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -329,7 +329,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         foreach ($path in @(
-            '.github/instructions/schema-patterns.instructions.md'
+            '.github/companions/implementation/schema-patterns.md'
             '.github/skills/review-reviewer/SKILL.md'
         )) {
             [PSCustomObject]@{
@@ -338,17 +338,17 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/instructions/performance-optimization.instructions.md'
+            path = '.github/companions/implementation/performance-optimization.md'
             ruleIds = @('IMPL-WF-001C', 'IMPL-WF-007', 'IMPL-WF-008', 'IMPL-WF-009', 'IMPL-WF-010', 'IMPL-WF-011')
         }
         [PSCustomObject]@{
-            path = '.github/instructions/security-compliance.instructions.md'
+            path = '.github/companions/implementation/security-compliance.md'
             ruleIds = @('IMPL-SCHEMA-001', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-008', 'IMPL-PATCH-002')
         }
         foreach ($path in @(
-            '.github/instructions/implementation-guide.instructions.md'
-            '.github/instructions/azure-patterns.instructions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/companions/implementation/implementation-guide.md'
+            '.github/companions/implementation/azure-patterns.md'
+            '.github/contracts/code-review.md'
             '.github/skills/resource-implementation/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
         )) {
@@ -359,7 +359,7 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/review-reviewer/SKILL.md'
-            '.github/instructions/migration-guide.instructions.md'
+            '.github/companions/implementation/migration-guide.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -367,7 +367,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         foreach ($path in @(
-            '.github/instructions/schema-patterns.instructions.md'
+            '.github/companions/implementation/schema-patterns.md'
             '.github/skills/review-architect/SKILL.md'
         )) {
             [PSCustomObject]@{
@@ -377,7 +377,7 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
+            '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -386,10 +386,10 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/instructions/implementation-guide.instructions.md'
-            '.github/instructions/migration-guide.instructions.md'
-            '.github/instructions/code-review-compliance-contract.instructions.md'
-            '.github/instructions/provider-guidelines.instructions.md'
+            '.github/companions/implementation/implementation-guide.md'
+            '.github/companions/implementation/migration-guide.md'
+            '.github/contracts/code-review.md'
+            '.github/companions/implementation/provider-guidelines.md'
             '.github/skills/review-reviewer/SKILL.md'
             '.github/skills/review-architect/SKILL.md'
         )) {
@@ -399,7 +399,7 @@ $consumerRuleReferenceRequirements = @{
             }
         }
     )
-    '.github/instructions/code-review-compliance-contract.instructions.md' = @(
+    '.github/contracts/code-review.md' = @(
         [PSCustomObject]@{
             path = '.github/skills/review-coordinator/SKILL.md'
             ruleIds = @('REVIEW-HANDOFF-006A', 'REVIEW-COORD-002', 'REVIEW-COORD-003A', 'REVIEW-COORD-004', 'REVIEW-COORD-006B', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-SCOPE-007', 'REVIEW-TEST-001')
@@ -417,7 +417,7 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('REVIEW-CLASS-001C', 'REVIEW-CLASS-002C', 'REVIEW-COORD-004', 'REVIEW-HANDOFF-006A', 'REVIEW-SCOPE-004B', 'REVIEW-SCOPE-005', 'REVIEW-SCOPE-005F', 'REVIEW-SCOPE-005G', 'REVIEW-SCOPE-005H', 'REVIEW-SCOPE-005I', 'REVIEW-SCOPE-005J', 'REVIEW-SCOPE-007', 'REVIEW-TEST-001', 'REVIEW-TEST-002', 'REVIEW-TEST-002A', 'REVIEW-TEST-004', 'REVIEW-TEST-005', 'REVIEW-TEST-006', 'REVIEW-TEST-007', 'REVIEW-TEST-008', 'REVIEW-TEST-009')
         }
     )
-    '.github/instructions/review-presentation-compliance-contract.instructions.md' = @(
+    '.github/contracts/review-presentation.md' = @(
         foreach ($skill in 'aztf-code-review-local-changes', 'aztf-code-review-committed-changes', 'review-presentation') {
             [PSCustomObject]@{
                 path = ".github/skills/$skill/SKILL.md"
@@ -780,7 +780,7 @@ function Get-ReferenceLinkErrors {
     $path = Get-NormalizedRelativePath $RepoRoot $File.FullName
     $isSkill = $path -like '.github/skills/*/SKILL.md'
     $checkDocumentationLinks = $path -match '^\.github/(rules|companions)/documentation/' -or
-        $documentationScopes.Contains(($File.Name -replace '-compliance-contract\.instructions\.md$', ''))
+        ($path -clike '.github/contracts/*' -and $documentationScopes.Contains($File.BaseName))
     $definitions = [Collections.Generic.List[object]]::new()
     $used = @{}
     $groupComments = @{}
@@ -842,7 +842,7 @@ function Get-ReferenceLinkErrors {
                     "${location}: Incorrect rule reference '$text' for [$($node.Label)]"
                 }
             }
-            elseif ($text -match "^$ruleIdPattern$" -or $node.Url -match "(?:-contract\.instructions\.md|^)#$ruleIdPattern\b") {
+            elseif ($text -match "^$ruleIdPattern$" -or $node.Url -match "(?:\.md|^)#$ruleIdPattern\b") {
                 "${location}: Use a local rule reference definition instead of '$($node.Url)'"
             }
             elseif (!$node.Reference -and $node.Url -match $sectionUrlPattern) {
@@ -952,9 +952,6 @@ function Get-DeclaredConsumers {
 function Get-CompanionInstructionPaths {
     param(
         [Parameter(Mandatory = $true)]
-        [string]$RelativeContractPath,
-
-        [Parameter(Mandatory = $true)]
         [AllowEmptyString()]
         [string[]]$CanonicalSourceSection,
 
@@ -963,27 +960,11 @@ function Get-CompanionInstructionPaths {
         [string[]]$DetailedCompanionSection = @()
     )
 
-    $companionPaths = New-Object 'System.Collections.Generic.HashSet[string]'
-
-    foreach ($line in $CanonicalSourceSection) {
+    foreach ($line in (@($CanonicalSourceSection) + @($DetailedCompanionSection))) {
         if ($line -cmatch '^- `(\.github/companions/(?:[a-z0-9-]+/)+[a-z0-9-]+\.md)`') {
             $Matches[1]
         }
     }
-
-    $sourceLines = @($CanonicalSourceSection) + @($DetailedCompanionSection)
-
-    foreach ($line in $sourceLines) {
-        if ($line -match '^\-\s+.*(`)?(\.github\/instructions\/[A-Za-z0-9_./-]+\.instructions\.md)(`)?') {
-            $candidatePath = $Matches[2]
-
-            if ($candidatePath -ne $RelativeContractPath -and $candidatePath -notmatch '\/.*-contract\.instructions\.md$') {
-                [void]$companionPaths.Add($candidatePath)
-            }
-        }
-    }
-
-    return @($companionPaths | Sort-Object)
 }
 
 function Get-LastNonEmptyLine {
@@ -1014,8 +995,8 @@ function Get-EofMarkerId {
         if ($name -eq 'provider-changelog') { return 'PROVIDER-CHANGELOG-SKILL-EOF' }
         $suffix = 'SKILL-EOF'
     }
-    elseif ($File.Name -match '^(.+?)(?:-compliance)?-contract\.instructions\.md$') {
-        $name = $Matches[1]
+    elseif ($File.DirectoryName -match '[\\/]\.github[\\/]contracts$') {
+        $name = $File.BaseName
         $suffix = 'CONTRACT-EOF'
     }
     else {
@@ -1035,7 +1016,7 @@ function Get-EofErrors {
         "Expected exactly one EOF marker, with <!-- $id --> as the last non-empty line"
     }
 
-    if ($File.Name -like '*-contract.instructions.md') { return }
+    if ($File.DirectoryName -match '[\\/]\.github[\\/]contracts$') { return }
     $subject = switch ($File.Name) {
         'AGENTS.md' { 'file' }
         'SKILL.md' { 'skill' }
@@ -1155,7 +1136,7 @@ function Get-IndexedDocumentationRules {
         foreach ($message in (Get-EofErrors -File $file -Lines $body)) {
             $Errors.Add("${path}: $message")
         }
-        $ownerLink = [regex]::Escape("[owning contract](../../instructions/$family)")
+        $ownerLink = [regex]::Escape("[owning contract](../../contracts/$family)")
         if ($body -match '^\s*applyTo\s*:' -or !($body -cmatch $ownerLink)) {
             $Errors.Add("Expected an unscoped rule owned by $family in $path")
         }
@@ -1219,8 +1200,11 @@ function Get-ContractReport {
 
     $errors = New-Object 'System.Collections.Generic.List[string]'
     $warnings = New-Object 'System.Collections.Generic.List[string]'
-    $companionInstructionPaths = @(Get-CompanionInstructionPaths -RelativeContractPath $relativePath -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
-    $isDocumentationContract = $documentationScopes.Contains(($ContractFile.Name -replace '-compliance-contract\.instructions\.md$', ''))
+    $companionInstructionPaths = @(Get-CompanionInstructionPaths -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
+    $isDocumentationContract = $documentationScopes.Contains($ContractFile.BaseName)
+    if ($lines -match '^\s*applyTo\s*:') {
+        $errors.Add("Explicit contract must not declare applyTo: $relativePath")
+    }
 
     # Exclude example headings inside fenced review templates from the rule index.
     $document = (ConvertFrom-Markdown -InputObject ($lines -join "`n")).Tokens
@@ -1395,7 +1379,7 @@ function Get-ContractReport {
         }
     }
 
-    if ($relativePath -in '.github/instructions/docs-review-presentation-compliance-contract.instructions.md', '.github/instructions/review-presentation-compliance-contract.instructions.md') {
+    if ($relativePath -in '.github/contracts/docs-review-presentation.md', '.github/contracts/review-presentation.md') {
         $templates = @(foreach ($node in $document) {
             if ($node -is [Markdig.Syntax.FencedCodeBlock] -and $node.Info -ceq 'markdown') {
                 $node.Lines.ToString().Replace("`r`n", "`n")
@@ -1404,14 +1388,14 @@ function Get-ContractReport {
         $review = @($templates -cmatch '^# ')
     }
 
-    if ($relativePath -eq '.github/instructions/review-presentation-compliance-contract.instructions.md') {
+    if ($relativePath -eq '.github/contracts/review-presentation.md') {
         $headings = @($review -split "`n" -cmatch '^### ')
         $expected = '### 🔍 **STANDARDS CHECK**|### 📝 **PROVIDER CHANGELOG**|### 🧰 **AZPROVIDERLINT**'
         if ($review.Count -ne 1 -or @($headings -cmatch 'PROVIDER CHANGELOG').Count -ne 1 -or
             -not ($headings -join '|').Contains($expected)) {
             $errors.Add('REVIEW-PRESENT-004G requires one provider changelog section between standards and lint.')
         }
-        $schema = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-presentation-input.schema.json') -Raw | ConvertFrom-Json -AsHashtable
+        $schema = Get-Content -LiteralPath (Join-Path $RepoRoot '.github/instructions/review-presentation-input.schema.json') -Raw | ConvertFrom-Json -AsHashtable
         $report = $schema['$defs']['changelogReport']
         $statuses = 'Compliant', 'Not required', 'Valid placeholder', 'Unverified', 'Non-compliant'
         if ($schema.required -cnotcontains 'changelogReport' -or $schema.properties['changelogReport']?['$ref'] -cne '#/$defs/changelogReport' -or
@@ -1421,7 +1405,7 @@ function Get-ContractReport {
         }
     }
 
-    if ($relativePath -eq '.github/instructions/docs-review-presentation-compliance-contract.instructions.md') {
+    if ($relativePath -eq '.github/contracts/docs-review-presentation.md') {
         $question = 'Do you want me to apply a patch?'
         $withIssues = @($templates -cmatch '^\*\*Result:\*\* Needs Changes\n\n')
         if ($review.Count -ne 1 -or -not $review[0].EndsWith("**OVERALL ASSESSMENT**`n" + '${ending}')) {
@@ -1436,9 +1420,9 @@ function Get-ContractReport {
         }
     }
 
-    if ($relativePath -eq '.github/instructions/code-review-compliance-contract.instructions.md') {
-        $matrix = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-coverage-matrix.schema.json') -Raw | ConvertFrom-Json
-        $handoff = Get-Content -LiteralPath (Join-Path $ContractFile.DirectoryName 'review-workflow-handoff.schema.json') -Raw | ConvertFrom-Json
+    if ($relativePath -eq '.github/contracts/code-review.md') {
+        $matrix = Get-Content -LiteralPath (Join-Path $RepoRoot '.github/instructions/review-coverage-matrix.schema.json') -Raw | ConvertFrom-Json
+        $handoff = Get-Content -LiteralPath (Join-Path $RepoRoot '.github/instructions/review-workflow-handoff.schema.json') -Raw | ConvertFrom-Json
         $classes = $matrix.'$defs'.issueClass.enum
         if (Compare-Object $classes $handoff.properties.issueClasses.items.enum -CaseSensitive) {
             $errors.Add('Coverage matrix and handoff schemas must accept the same issue classes.')
@@ -1480,7 +1464,7 @@ function Get-ContractReport {
                 if ($consumerRawContent -cnotmatch "\b$([regex]::Escape($ruleId))\b") {
                     $errors.Add("Consumer does not reference required contract rule ID '$ruleId': $consumerPath")
                 }
-                if ($consumerPath -clike '.github/companions/*' -and $ruleExamples[$ruleId] -cnotcontains $consumerPath) {
+                if ($isDocumentationContract -and $consumerPath -clike '.github/companions/documentation/*' -and $ruleExamples[$ruleId] -cnotcontains $consumerPath) {
                     $errors.Add("$ruleId must link to its example in $consumerPath")
                 }
             }
@@ -1612,7 +1596,7 @@ $payload = & (Join-Path $PSScriptRoot 'Get-RuntimePayloadFiles.ps1') -ManifestPa
 
 # An installed workspace owns its other instructions and skills, including its own AGENTS.md.
 if ($isToolkitSource) {
-    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions', '.github/companions', '.github/rules') {
+    $guidanceFiles = foreach ($directory in '.github/prompts', '.github/skills', '.github/instructions', '.github/contracts', '.github/companions', '.github/rules') {
         $folder = Join-Path $resolvedRootPath $directory
         if (Test-Path -LiteralPath $folder) {
             Get-ChildItem -LiteralPath $folder -Recurse -File
@@ -1621,16 +1605,16 @@ if ($isToolkitSource) {
 }
 else {
     $guidanceFiles = foreach ($path in $payload) {
-        if ($path -match '^\.github/(instructions|skills|prompts|companions|rules)/') {
+        if ($path -match '^\.github/(instructions|contracts|skills|prompts|companions|rules)/') {
             Get-Item -LiteralPath (Join-Path $resolvedRootPath $path)
         }
     }
 }
 $instructionFiles = $guidanceFiles | Where-Object Name -Like '*.instructions.md' | Sort-Object FullName
-$contractFiles = @($instructionFiles | Where-Object Name -Like '*-contract.instructions.md')
+$contractFiles = @($guidanceFiles | Where-Object { $_.DirectoryName -match '[\\/]\.github[\\/]contracts$' -and $_.Extension -ceq '.md' } | Sort-Object FullName)
 
 if ($contractFiles.Count -eq 0) {
-    throw 'No contract instruction files were found under .github/instructions'
+    throw 'No contracts were found under .github/contracts'
 }
 
 $ruleOwners = @{}
@@ -1675,31 +1659,30 @@ $guidanceErrors = @(
     }
 
     $companions = @($reports | ForEach-Object { $_.companionInstructions })
-    $declaredGuides = @($companions -like '.github/companions/*') + @(foreach ($owner in ($ruleOwners.Values | Sort-Object -Unique)) {
-        if ($owner -like '*.instructions.md') { continue }
+    $declaredGuides = @($reports.path) + $companions + @(foreach ($owner in ($ruleOwners.Values | Sort-Object -Unique)) {
+        if ($owner -match '[\\/]\.github[\\/]contracts[\\/]') { continue }
         Get-NormalizedRelativePath $resolvedRootPath $owner
     })
-    $shippedGuides = @($payload -match '^\.github/(companions|rules)/')
+    $shippedGuides = @($payload -match '^\.github/(contracts|companions|rules)/')
     $discoveredGuides = @(foreach ($file in $guidanceFiles) {
         $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
-        if ($path -match '^\.github/(companions|rules)/') { $path }
+        if ($path -match '^\.github/(contracts|companions|rules)/') { $path }
     })
     foreach ($path in ($declaredGuides + $shippedGuides + $discoveredGuides | Sort-Object -CaseSensitive -Unique)) {
         if (@($declaredGuides -ceq $path).Count -ne 1) {
-            "Expected exactly one contract declaration for companion or rule: $path"
+            "Expected exactly one owner for contract, companion or rule: $path"
         }
         if (@($shippedGuides -ceq $path).Count -ne 1) {
-            "Expected exactly one active manifest entry for companion or rule: $path"
+            "Expected exactly one active manifest entry for contract, companion or rule: $path"
         }
         if ($discoveredGuides -cnotcontains $path) {
-            "Missing companion or rule file: $path"
+            "Missing contract, companion or rule file: $path"
         }
     }
     foreach ($file in $instructionFiles) {
-        if ($file.Name -like '*-contract.instructions.md' -or $file.Name -like 'ai-skill-routing-*') { continue }
         $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
-        if ($companions -cnotcontains $path) {
-            "No contract declares companion: $path"
+        if ($path -cnotmatch '^\.github/instructions/ai-skill-routing-[a-z-]+\.instructions\.md$' -or $payload -cnotcontains $path) {
+            "Only shipped routing files belong in instruction discovery: $path"
         }
     }
 
@@ -1771,18 +1754,10 @@ $guidanceErrors = @(
         }
     }
     foreach ($family in $documentationScopes.Keys) {
-        $scope = 'applyTo: "{0}"' -f $documentationScopes[$family]
-        $path = ".github/instructions/$family-compliance-contract.instructions.md"
+        $path = ".github/contracts/$family.md"
         if ($payload -cnotcontains $path) {
             "Missing documentation dependency in manifest: $path"
             continue
-        }
-        $header = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -TotalCount 4
-        if ($header -cnotcontains $scope) {
-            "Unexpected documentation scope in ${path}: expected $scope"
-        }
-        if ($payload -contains ".github/instructions/$family-guidelines.instructions.md") {
-            "Retired documentation guide must not be active: $family-guidelines.instructions.md"
         }
     }
     $docsRouter = '.github/instructions/ai-skill-routing-docs.instructions.md'
@@ -1809,11 +1784,11 @@ $guidanceErrors = @(
     $migrationEntry = '.github/skills/aztf-migrate/SKILL.md'
     $migrationSkill = '.github/skills/resource-migration/SKILL.md'
     $migrationRenderer = '.github/skills/migration-presentation/SKILL.md'
-    $migrationPresentation = '.github/instructions/migration-presentation-compliance-contract.instructions.md'
+    $migrationPresentation = '.github/contracts/migration-presentation.md'
     $migrationSchema = '.github/instructions/migration-presentation-input.schema.json'
     foreach ($path in @(
-        '.github/instructions/resource-migration-compliance-contract.instructions.md'
-        '.github/instructions/resource-migration.instructions.md'
+        '.github/contracts/resource-migration.md'
+        '.github/companions/resource-migration/resource-migration.md'
         $migrationEntry
         $migrationSkill
         $migrationRenderer
@@ -1824,24 +1799,13 @@ $guidanceErrors = @(
             "Missing resource migration dependency in manifest: $path"
             continue
         }
-        $content = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -Raw
         if ($path -ceq $migrationSchema) {
-            $null = $content | ConvertFrom-Json
-            continue
-        }
-        if ($path -like '*/SKILL.md') { continue }
-        $frontmatter = ($content -split '(?m)^---\r?$', 3)
-        $required = switch ($path) {
-            $migrationPresentation { "applyTo: `"$migrationSkill,$migrationRenderer`"" }
-            default { "applyTo: `"$migrationSkill`"" }
-        }
-        if ($frontmatter.Count -ne 3 -or $frontmatter[0] -ne '' -or ($frontmatter[1] -split '\r?\n') -cnotcontains $required) {
-            "${path}: Expected resource migration frontmatter: $required"
+            $null = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path) -Raw | ConvertFrom-Json
         }
     }
     $docsSchema = '.github/instructions/docs-review-presentation-input.schema.json'
     foreach ($path in @(
-        '.github/instructions/docs-review-presentation-compliance-contract.instructions.md'
+        '.github/contracts/docs-review-presentation.md'
         $docsSchema
         '.github/skills/docs-review-presentation/SKILL.md'
     )) {
@@ -1860,8 +1824,8 @@ $guidanceErrors = @(
         if ($content -match 'AGENTS-EOF|UPSTREAM_RECONCILIATION-EOF|UPSTREAM_RECONCILIATION\.md') {
             "Runtime guidance must not depend on toolkit maintainer guidance: $path"
         }
-        if ($content -match 'documentation(-shared)?-guidelines\.instructions\.md') {
-            "Runtime guidance still references a retired documentation guide: $path"
+        if ($content -match '(?<![\w-])(?!ai-skill-routing-)[a-z][a-z0-9-]*\.instructions\.md') {
+            "Runtime guidance still references a retired instruction: $path"
         }
         if ($path -like '.github/skills/*' -and
             $content -match '(?m)(?:^\s*(?:- (?:\[ \] )?)?(?:I have )?|Always )(?:read|load|select|include) .*companions/documentation/') {
@@ -1872,8 +1836,8 @@ $guidanceErrors = @(
     foreach ($file in @($guidanceFiles) + $main) {
         $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
         if ($path -in @($migrationPresentation,
-                         '.github/instructions/review-presentation-compliance-contract.instructions.md',
-                         '.github/instructions/docs-review-presentation-compliance-contract.instructions.md')) { continue }
+                         '.github/contracts/review-presentation.md',
+                         '.github/contracts/docs-review-presentation.md')) { continue }
         foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji) {
             if (($path -ceq $migrationEntry -or $path -match '^\.github/skills/aztf-code-review-(local|committed)-changes/SKILL\.md$') -and
                 $hit.Line -cmatch '^\s*- `\u2620\uFE0F Argh! .+ \u2620\uFE0F`$') { continue }

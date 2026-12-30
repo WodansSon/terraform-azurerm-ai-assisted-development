@@ -1,6 +1,6 @@
 # Working Terraform examples
 
-This companion illustrates the [documentation shared contract](../../../instructions/documentation-shared-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation shared contract](../../../contracts/documentation-shared.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-DEPENDENCIES-EOF` as the final marker. Stop if either check fails.
 

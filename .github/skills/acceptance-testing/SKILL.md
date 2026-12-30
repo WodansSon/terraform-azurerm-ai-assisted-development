@@ -8,7 +8,7 @@ description: Write and troubleshoot terraform-provider-azurerm acceptance tests 
 
 ## Canonical sources of truth (contract-driven)
 
-When writing or troubleshooting acceptance tests under `internal/**/*_test.go`, use `.github/instructions/testing-compliance-contract.instructions.md` as the single source of truth for:
+When writing or troubleshooting acceptance tests under `internal/**/*_test.go`, use `.github/contracts/testing.md` as the single source of truth for:
 
 - canonical sources and precedence
 - testing compliance requirements
@@ -24,9 +24,9 @@ Read this skill to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF` as the final ma
 
 Before editing tests with this skill, complete this checklist:
 
-- [ ] I have read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verified `TESTING-CONTRACT-EOF` before applying the relevant `TEST-*` rules.
+- [ ] I have read `.github/contracts/testing.md` to EOF and verified `TESTING-CONTRACT-EOF` before applying the relevant `TEST-*` rules.
 - [ ] I have identified the closest same-service `_test.go` pattern under `internal/**`.
-- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`).
+- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.md`, followed by `-EOF`).
 
 If preflight is incomplete, do not proceed with acceptance-test work.
 
@@ -34,7 +34,7 @@ If preflight is incomplete, do not proceed with acceptance-test work.
 
 Select this guide only when the task needs worked examples or specialized testing guidance:
 
-- `.github/instructions/testing-guidelines.instructions.md`
+- `.github/companions/testing/testing-guidelines.md`
 
 ## Verification (assistant response only)
 
@@ -182,31 +182,31 @@ Produce focused tests for the requested surface under `TEST-WF-*`. For a new man
 
 <!-- Cross-Document Section Anchors -->
 
-[security-environment]: ../../instructions/security-compliance.instructions.md#security-environment
-[tests-basic]: ../../instructions/testing-guidelines.instructions.md#tests-basic
-[tests-cleanup]: ../../instructions/testing-guidelines.instructions.md#tests-cleanup
-[tests-complete]: ../../instructions/testing-guidelines.instructions.md#tests-complete
-[tests-detach]: ../../instructions/testing-guidelines.instructions.md#tests-detach
-[tests-existence]: ../../instructions/testing-guidelines.instructions.md#tests-existence
-[tests-feature-flags]: ../../instructions/testing-guidelines.instructions.md#tests-feature-flags
-[tests-fixtures]: ../../instructions/testing-guidelines.instructions.md#tests-fixtures
-[tests-identity]: ../../instructions/testing-guidelines.instructions.md#tests-identity
-[tests-in-place]: ../../instructions/testing-guidelines.instructions.md#tests-in-place
-[tests-lookup]: ../../instructions/testing-guidelines.instructions.md#tests-lookup
-[tests-migrations]: ../../instructions/testing-guidelines.instructions.md#tests-migrations
-[tests-precheck]: ../../instructions/testing-guidelines.instructions.md#tests-precheck
-[tests-refresh]: ../../instructions/testing-guidelines.instructions.md#tests-refresh
-[tests-replacement]: ../../instructions/testing-guidelines.instructions.md#tests-replacement
-[tests-requires-import]: ../../instructions/testing-guidelines.instructions.md#tests-requires-import
-[tests-rolling]: ../../instructions/testing-guidelines.instructions.md#tests-rolling
-[tests-round-trip]: ../../instructions/testing-guidelines.instructions.md#tests-round-trip
-[tests-runners]: ../../instructions/testing-guidelines.instructions.md#tests-runners
-[tests-scenarios]: ../../instructions/testing-guidelines.instructions.md#tests-scenarios
-[tests-sequential]: ../../instructions/testing-guidelines.instructions.md#tests-sequential
-[tests-specialized]: ../../instructions/testing-guidelines.instructions.md#tests-specialized
-[tests-transitions]: ../../instructions/testing-guidelines.instructions.md#tests-transitions
-[tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit
-[tests-update]: ../../instructions/testing-guidelines.instructions.md#tests-update
-[tests-write-only]: ../../instructions/testing-guidelines.instructions.md#tests-write-only
+[security-environment]: ../../companions/implementation/security-compliance.md#security-environment
+[tests-basic]: ../../companions/testing/testing-guidelines.md#tests-basic
+[tests-cleanup]: ../../companions/testing/testing-guidelines.md#tests-cleanup
+[tests-complete]: ../../companions/testing/testing-guidelines.md#tests-complete
+[tests-detach]: ../../companions/testing/testing-guidelines.md#tests-detach
+[tests-existence]: ../../companions/testing/testing-guidelines.md#tests-existence
+[tests-feature-flags]: ../../companions/testing/testing-guidelines.md#tests-feature-flags
+[tests-fixtures]: ../../companions/testing/testing-guidelines.md#tests-fixtures
+[tests-identity]: ../../companions/testing/testing-guidelines.md#tests-identity
+[tests-in-place]: ../../companions/testing/testing-guidelines.md#tests-in-place
+[tests-lookup]: ../../companions/testing/testing-guidelines.md#tests-lookup
+[tests-migrations]: ../../companions/testing/testing-guidelines.md#tests-migrations
+[tests-precheck]: ../../companions/testing/testing-guidelines.md#tests-precheck
+[tests-refresh]: ../../companions/testing/testing-guidelines.md#tests-refresh
+[tests-replacement]: ../../companions/testing/testing-guidelines.md#tests-replacement
+[tests-requires-import]: ../../companions/testing/testing-guidelines.md#tests-requires-import
+[tests-rolling]: ../../companions/testing/testing-guidelines.md#tests-rolling
+[tests-round-trip]: ../../companions/testing/testing-guidelines.md#tests-round-trip
+[tests-runners]: ../../companions/testing/testing-guidelines.md#tests-runners
+[tests-scenarios]: ../../companions/testing/testing-guidelines.md#tests-scenarios
+[tests-sequential]: ../../companions/testing/testing-guidelines.md#tests-sequential
+[tests-specialized]: ../../companions/testing/testing-guidelines.md#tests-specialized
+[tests-transitions]: ../../companions/testing/testing-guidelines.md#tests-transitions
+[tests-unit]: ../../companions/testing/testing-guidelines.md#tests-unit
+[tests-update]: ../../companions/testing/testing-guidelines.md#tests-update
+[tests-write-only]: ../../companions/testing/testing-guidelines.md#tests-write-only
 
 <!-- ACCEPTANCE-TESTING-SKILL-EOF -->

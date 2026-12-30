@@ -60,11 +60,11 @@ Do not emit a preamble that asks permission or waits for approval before running
 ## Mandatory procedure
 
 ### 0) Load the shared review contracts
-- Read `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and verify `REVIEW-CONTRACT-EOF`.
-- Read `.github/instructions/review-linter-compliance-contract.instructions.md` to EOF and verify `REVIEW-LINT-CONTRACT-EOF`.
+- Read `.github/contracts/code-review.md` to EOF and verify `REVIEW-CONTRACT-EOF`.
+- Read `.github/contracts/review-linter.md` to EOF and verify `REVIEW-LINT-CONTRACT-EOF`.
 - Apply both contracts, including `REVIEW-EVID-011` for all subsequent guidance reads.
 - If either contract is not fully loaded, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: review contracts not fully loaded. Load .github/instructions/code-review-compliance-contract.instructions.md and .github/instructions/review-linter-compliance-contract.instructions.md to EOF and run /aztf-code-review-committed-changes again.`
+  - `Cannot run aztf-code-review-committed-changes: review contracts not fully loaded. Load .github/contracts/code-review.md and .github/contracts/review-linter.md to EOF and run /aztf-code-review-committed-changes again.`
 
 ### 0A) Load the review coverage matrix schema
 - Read and apply `.github/instructions/review-coverage-matrix.schema.json` to EOF before Step 2A.
@@ -75,20 +75,20 @@ Do not emit a preamble that asks permission or waits for approval before running
 - Before Step 1, load and verify the following prerequisites without invoking the stages:
   - Read `.github/skills/review-coordinator/SKILL.md` to EOF and verify `REVIEW-COORD-SKILL-EOF`.
   - Read `.github/skills/review-architect/SKILL.md` to EOF and verify `REVIEW-ARCH-SKILL-EOF`.
-  - Read `.github/instructions/review-architect-compliance-contract.instructions.md` to EOF and verify `REVIEW-ARCH-CONTRACT-EOF`.
+  - Read `.github/contracts/review-architect.md` to EOF and verify `REVIEW-ARCH-CONTRACT-EOF`.
   - Read `.github/skills/review-skeptic/SKILL.md` to EOF and verify `REVIEW-SKEP-SKILL-EOF`.
-  - Read `.github/instructions/review-skeptic-compliance-contract.instructions.md` to EOF and verify `REVIEW-SKEP-CONTRACT-EOF`.
+  - Read `.github/contracts/review-skeptic.md` to EOF and verify `REVIEW-SKEP-CONTRACT-EOF`.
   - Read `.github/skills/review-advocate/SKILL.md` to EOF and verify `REVIEW-ADV-SKILL-EOF`.
-  - Read `.github/instructions/review-advocate-compliance-contract.instructions.md` to EOF and verify `REVIEW-ADV-CONTRACT-EOF`.
+  - Read `.github/contracts/review-advocate.md` to EOF and verify `REVIEW-ADV-CONTRACT-EOF`.
   - Read `.github/skills/review-moderator/SKILL.md` to EOF and verify `REVIEW-MOD-SKILL-EOF`.
-  - Read `.github/instructions/review-moderator-compliance-contract.instructions.md` to EOF and verify `REVIEW-MOD-CONTRACT-EOF`.
+  - Read `.github/contracts/review-moderator.md` to EOF and verify `REVIEW-MOD-CONTRACT-EOF`.
   - Read `.github/skills/review-presentation/SKILL.md` to EOF and verify `REVIEW-PRESENT-SKILL-EOF`.
-  - Read `.github/instructions/review-presentation-compliance-contract.instructions.md` to EOF and verify `REVIEW-PRESENT-CONTRACT-EOF`.
+  - Read `.github/contracts/review-presentation.md` to EOF and verify `REVIEW-PRESENT-CONTRACT-EOF`.
 - Read `.github/instructions/review-workflow-handoff.schema.json` and `.github/instructions/review-presentation-input.schema.json` to EOF. Neither uses a Markdown marker. Use the routed workflow hard stop below for an unreadable presentation schema. If the handoff schema is unreadable or the loaded schemas lack Concern record or card support, stop with `Cannot run aztf-code-review-committed-changes: review schemas are incomplete or stale. Refresh the workflow handoff and presentation schemas.`
 - Require matrix support for `changelogReport`, its required presentation field and five-status definition, and `REVIEW-PRESENT-004G` in the presentation contract. If stale, use the routed workflow hard stop below. Supply the loaded definition to the reviewer and coordinator.
 - Do not defer routed-skill, routed-contract, or presentation-path availability checks until after findings are drafted or frozen.
 - If any routed workflow skill, routed contract, presentation contract, or presentation schema cannot be loaded to EOF in this preflight phase, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: the routed review workflow is incomplete or stale in this workspace. Refresh the AI toolkit files, then confirm these exact files are present and readable end-to-end: .github/skills/review-coordinator/SKILL.md; .github/skills/review-architect/SKILL.md; .github/instructions/review-architect-compliance-contract.instructions.md; .github/skills/review-skeptic/SKILL.md; .github/instructions/review-skeptic-compliance-contract.instructions.md; .github/skills/review-advocate/SKILL.md; .github/instructions/review-advocate-compliance-contract.instructions.md; .github/skills/review-moderator/SKILL.md; .github/instructions/review-moderator-compliance-contract.instructions.md; .github/skills/review-presentation/SKILL.md; .github/instructions/review-presentation-compliance-contract.instructions.md; .github/instructions/review-presentation-input.schema.json.`
+  - `Cannot run aztf-code-review-committed-changes: the routed review workflow is incomplete or stale in this workspace. Refresh the AI toolkit files, then confirm these exact files are present and readable end-to-end: .github/skills/review-coordinator/SKILL.md; .github/skills/review-architect/SKILL.md; .github/contracts/review-architect.md; .github/skills/review-skeptic/SKILL.md; .github/contracts/review-skeptic.md; .github/skills/review-advocate/SKILL.md; .github/contracts/review-advocate.md; .github/skills/review-moderator/SKILL.md; .github/contracts/review-moderator.md; .github/skills/review-presentation/SKILL.md; .github/contracts/review-presentation.md; .github/instructions/review-presentation-input.schema.json.`
 
 ### 1) Gather the committed change-set
 Use GitHub-backed pull request tools for PR metadata and changed-file scope resolution whenever they can provide the authoritative PR payload.
@@ -161,14 +161,14 @@ Rules:
 - Check `CONTRIBUTING.md` and `contributing/README.md`, then read the applicable file(s) that exist.
 - When reviewing a `terraform-provider-azurerm` style workspace, treat `contributing/README.md` as the repo-level contributor guide when present.
 - Read `.github/pull_request_template.md` when present.
-- For AzureRM, read `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF and verify `CHANGELOG-CONTRACT-EOF` even when no entry changed. Apply `REVIEW-SCOPE-007` using the reviewed revision's guidance and, for changed entries, its type configuration.
+- For AzureRM, read `.github/contracts/provider-changelog.md` to EOF and verify `CHANGELOG-CONTRACT-EOF` even when no entry changed. Apply `REVIEW-SCOPE-007` using the reviewed revision's guidance and, for changed entries, its type configuration.
 - Read any file-scoped instructions or skills that directly govern the changed files.
-- For `internal/**/*.go`, provider generation changes under `REVIEW-SCOPE-005J` or SDK dependency changes affecting managed targets under `REVIEW-SCOPE-005G` even without a Go diff, read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
-- For `internal/**/*_test.go` or any testing assessment selected by `REVIEW-SCOPE-005` without a test diff, read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply the exact `TEST-*` rules.
+- For `internal/**/*.go`, provider generation changes under `REVIEW-SCOPE-005J` or SDK dependency changes affecting managed targets under `REVIEW-SCOPE-005G` even without a Go diff, read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
+- For `internal/**/*_test.go` or any testing assessment selected by `REVIEW-SCOPE-005` without a test diff, read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply the exact `TEST-*` rules.
 - For `website/docs/**/*.html.markdown`, function or example changes under `REVIEW-SCOPE-004A`, or a possible migration under `REVIEW-SCOPE-004B` even without changed pages, check companions at the reviewed head, not in the working tree. Select guidance under `REVIEW-SCOPE-004A`, including both families for mixed work:
-  - Read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
-  - For schema-backed objects or migrations, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`.
-  - For functions, read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verify `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
+  - Read `.github/contracts/documentation-shared.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+  - For schema-backed objects or migrations, read `.github/contracts/documentation.md` to EOF and verify `DOCS-CONTRACT-EOF`.
+  - For functions, read `.github/contracts/function-documentation.md` to EOF and verify `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
 - Include all guides required by `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-005`. Read each selected companion to EOF and verify its final marker under `REVIEW-EVID-011`.
 - If any required toolkit guidance is incomplete, stop before Step 3A with `Cannot run aztf-code-review-committed-changes: scoped guidance not fully loaded: {{PATH}}.` Substitute the first incomplete file's repository-relative path.
 - If provider contributor guidance exists in the current workspace or is explicitly fetched as evidence, apply it only where relevant.
@@ -209,46 +209,46 @@ Rules:
 ### 5A) Architect evaluation (internal design-direction pass)
 - This step is mandatory after Step 5 has gathered the change-set evidence, even when the primary review pass is otherwise about to conclude with no findings.
 - Do not start this step unless the structured coverage matrix validated in Step 3A is complete.
-- Invoke the `review-architect` skill (`.github/skills/review-architect/SKILL.md`), read it to EOF, and have it load and apply `.github/instructions/review-architect-compliance-contract.instructions.md` (the `REVIEW-ARCH-*` rules) to evaluate structural fit, naming direction, and maintainability.
+- Invoke the `review-architect` skill (`.github/skills/review-architect/SKILL.md`), read it to EOF, and have it load and apply `.github/contracts/review-architect.md` (the `REVIEW-ARCH-*` rules) to evaluate structural fit, naming direction, and maintainability.
 - Transport architect findings under `REVIEW-HANDOFF-002`. The pass must not emit its own section, freeze outcomes or change the final review template.
 - Treat this execution order as a determinism choice owned by the entry-point skill, not as an authority ranking between roles.
 - Observable proof requirement: when this step runs, `review-architect` is an actually-used skill, so the Step 5 verification footer MUST include a `Skill used: review-architect` line before any later routed-skill entries.
 - If the `review-architect` skill or its contract cannot be loaded to EOF, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: review-architect skill or contract not fully loaded. Load .github/skills/review-architect/SKILL.md and .github/instructions/review-architect-compliance-contract.instructions.md to EOF and run /aztf-code-review-committed-changes again.`
+  - `Cannot run aztf-code-review-committed-changes: review-architect skill or contract not fully loaded. Load .github/skills/review-architect/SKILL.md and .github/contracts/review-architect.md to EOF and run /aztf-code-review-committed-changes again.`
 
 ### 5B) Skeptic evaluation (internal adversarial pass)
 - This step is mandatory after the architect pass has completed and before the advocate pass, even when the primary review pass is otherwise about to conclude with no findings.
 - Do not start this step unless the structured coverage matrix validated in Step 3A is complete.
-- Invoke the `review-skeptic` skill (`.github/skills/review-skeptic/SKILL.md`), read it to EOF, and have it load and apply `.github/instructions/review-skeptic-compliance-contract.instructions.md` (the `REVIEW-SKEP-*` rules) to attack the diff for missed defects and weakly-supported reasoning.
+- Invoke the `review-skeptic` skill (`.github/skills/review-skeptic/SKILL.md`), read it to EOF, and have it load and apply `.github/contracts/review-skeptic.md` (the `REVIEW-SKEP-*` rules) to attack the diff for missed defects and weakly-supported reasoning.
 - Any skeptic finding added or strengthened at this step must use the same schema-backed `REVIEW-HANDOFF-*` intermediate record shape; enrich existing records when the concern already exists.
 - Transport new or strengthened skeptic findings under `REVIEW-HANDOFF-002`. The pass must not emit its own section, freeze outcomes or change the final review template.
 - Observable proof requirement: when this step runs, `review-skeptic` is an actually-used skill, so the Step 5 verification footer MUST include a `Skill used: review-skeptic` line before any later adjudication or moderation entries.
 - If the `review-skeptic` skill or its contract cannot be loaded to EOF, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: review-skeptic skill or contract not fully loaded. Load .github/skills/review-skeptic/SKILL.md and .github/instructions/review-skeptic-compliance-contract.instructions.md to EOF and run /aztf-code-review-committed-changes again.`
+  - `Cannot run aztf-code-review-committed-changes: review-skeptic skill or contract not fully loaded. Load .github/skills/review-skeptic/SKILL.md and .github/contracts/review-skeptic.md to EOF and run /aztf-code-review-committed-changes again.`
 
 ### 6) Advocate commentary pass (binding: advocate)
 - This step is mandatory on every normal successful routed review path after Step 5 and any prior routed intermediate passes; it must not be skipped, summarized, deferred, or simulated.
 - Do not start this step unless the structured coverage matrix validated in Step 3A is complete.
 - The advocate pass for this workflow is `review-advocate`.
-- Invoke the `review-advocate` skill (`.github/skills/review-advocate/SKILL.md`), read it to EOF, and have it load and apply `.github/instructions/review-advocate-compliance-contract.instructions.md` (the `REVIEW-ADV-*` rules) to challenge the existing findings set.
+- Invoke the `review-advocate` skill (`.github/skills/review-advocate/SKILL.md`), read it to EOF, and have it load and apply `.github/contracts/review-advocate.md` (the `REVIEW-ADV-*` rules) to challenge the existing findings set.
 - If the primary review pass plus the routed architect and skeptic passes produced no findings, invoke the advocate pass with an explicit empty structured finding set and treat the result as a deterministic no-op rather than skipping the stage.
 - Consume the full schema-conformant `REVIEW-HANDOFF-*` intermediate record set, preserve the shared fields, and add advocate `roleNotes`, evidence, or reasoning where the defense is supported.
 - Do not add a separate advocate section to the review body; this routed pass is invisible machinery that only enriches the shared finding set before moderation.
 - Observable proof requirement: because this step now runs on every normal successful routed review path, `review-advocate` is an actually-used skill and the Step 5 verification footer MUST include a `Skill used: review-advocate` line before the final `Skill used: review-moderator` entry.
 - If the `review-advocate` skill or its contract cannot be loaded to EOF, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: review-advocate skill or contract not fully loaded. Load .github/skills/review-advocate/SKILL.md and .github/instructions/review-advocate-compliance-contract.instructions.md to EOF and run /aztf-code-review-committed-changes again.`
+  - `Cannot run aztf-code-review-committed-changes: review-advocate skill or contract not fully loaded. Load .github/skills/review-advocate/SKILL.md and .github/contracts/review-advocate.md to EOF and run /aztf-code-review-committed-changes again.`
 
 ### 7) Final moderation owner (binding: moderator)
 - This step is mandatory on every normal successful review path after Step 5 and any routed adjudication steps; it must not be skipped, summarized, deferred, or simulated.
 - Do not start this step unless the structured coverage matrix validated in Step 3A is complete.
 - The final moderation owner for this workflow is `review-moderator`.
-- Invoke the `review-moderator` skill (`.github/skills/review-moderator/SKILL.md`), read it to EOF, and have it load and apply `.github/instructions/review-moderator-compliance-contract.instructions.md` (the `REVIEW-MOD-*` rules) to merge duplicates, normalize surviving records, and produce the final moderated finding set for presentation.
+- Invoke the `review-moderator` skill (`.github/skills/review-moderator/SKILL.md`), read it to EOF, and have it load and apply `.github/contracts/review-moderator.md` (the `REVIEW-MOD-*` rules) to merge duplicates, normalize surviving records, and produce the final moderated finding set for presentation.
 - Consume the schema-conformant `REVIEW-HANDOFF-*` intermediate record set for the run, including the explicit empty-record-set case, preserve record identity and core semantics when records exist, and use moderation only for duplicate merge, wording normalization, severity normalization, final `classification`, final `visible`, and presentation readiness.
 - Pass the matrix `changelogReport` alongside the records, even for an empty set. Freeze the reconciled report and findings together after `REVIEW-MOD-005`.
 - Do not add a separate moderation section. The moderator owns the final visible findings.
 - Observable proof requirement: because this step now runs on every normal successful routed review path, `review-moderator` is an actually-used skill and the Step 5 verification footer MUST include a `Skill used: review-moderator` line. Because the moderator pass runs last, that line MUST be the final `Skill used:` entry and the last non-empty line of the response.
 - If the `review-moderator` skill or its contract cannot be loaded to EOF, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: review-moderator skill or contract not fully loaded. Load .github/skills/review-moderator/SKILL.md and .github/instructions/review-moderator-compliance-contract.instructions.md to EOF and run /aztf-code-review-committed-changes again.`
+  - `Cannot run aztf-code-review-committed-changes: review-moderator skill or contract not fully loaded. Load .github/skills/review-moderator/SKILL.md and .github/contracts/review-moderator.md to EOF and run /aztf-code-review-committed-changes again.`
 - If earlier steps produced no schema-conformant intermediate findings, invoke moderator with an explicit empty record set and freeze a deterministic zero-findings result instead of skipping this step.
 
 ### 8) Final presentation renderer
@@ -274,12 +274,12 @@ Rules:
 - If any visible finding lacks required fields or violates its classification's schema, hard-stop and output exactly this one line and nothing else:
   - `Cannot run aztf-code-review-committed-changes: final moderated findings are not presentation-complete under the current review-presentation contract. Rebuild the moderated finding set with structured presentation fields and run /aztf-code-review-committed-changes again.`
 - Do not derive or invent `summary`, `reviewType`, `impact`, `evidence`, `suggestedChange`, `currentCode`, `correctedCode`, `codeLanguage`, or any other rich-display semantics in this skill.
-- Invoke the `review-presentation` skill (`.github/skills/review-presentation/SKILL.md`), read it to EOF, confirm that `.github/instructions/review-presentation-compliance-contract.instructions.md` and `.github/instructions/review-presentation-input.schema.json` were both explicitly loaded to EOF in the current run, and only then render the final review body.
+- Invoke the `review-presentation` skill (`.github/skills/review-presentation/SKILL.md`), read it to EOF, confirm that `.github/contracts/review-presentation.md` and `.github/instructions/review-presentation-input.schema.json` were both explicitly loaded to EOF in the current run, and only then render the final review body.
 - The presentation skill is render-only. It must not change findings, severity, classification, recommendations, or verdict semantics.
 - The presentation skill owns the normal successful review body. After this step begins, emit exactly the rendered review body and nothing else.
 - When `verificationFooter` is present, preserve the supplied routed-skill order and do not add `review-presentation` to `skillsUsed`.
 - If the `review-presentation` skill, contract, or schema cannot be loaded to EOF, hard-stop and output exactly this one line and nothing else:
-  - `Cannot run aztf-code-review-committed-changes: review-presentation skill, contract, or schema not fully loaded. Load .github/skills/review-presentation/SKILL.md, .github/instructions/review-presentation-compliance-contract.instructions.md, and .github/instructions/review-presentation-input.schema.json to EOF and run /aztf-code-review-committed-changes again.`
+  - `Cannot run aztf-code-review-committed-changes: review-presentation skill, contract, or schema not fully loaded. Load .github/skills/review-presentation/SKILL.md, .github/contracts/review-presentation.md, and .github/instructions/review-presentation-input.schema.json to EOF and run /aztf-code-review-committed-changes again.`
 - Before emitting, silently verify the unchanged frozen `changelogReport` and its single section under `REVIEW-PRESENT-004G`, one card per visible finding in its moderated section, the callout and investigations under `REVIEW-PRESENT-004BC`, and the assessment under `REVIEW-OUT-008`. Check that neither payload nor rendered body adds finding semantics or contains forbidden local-link markers.
 - If any of those checks fail, abort the normal output path, silently rebuild the current-run payload or findings once when possible, and re-run the final presentation step.
 - If exact presentation compliance still cannot be satisfied after that silent retry, hard-stop and output exactly this one line and nothing else:

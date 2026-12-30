@@ -130,7 +130,7 @@ function Get-RegressionGuidanceImpact {
         elseif ($path -cmatch '^\.github/rules/documentation/(DOCS-[A-Z]+-\d{3}[A-Z]*)\.md$') {
             $keys = @($Matches[1])
         }
-        elseif ($path -like '*-compliance-contract.instructions.md' -or $path -cmatch '^\.github/rules/documentation/DOCS-[A-Z]+\.md$') {
+        elseif ($path -clike '.github/contracts/*.md' -or $path -cmatch '^\.github/rules/documentation/DOCS-[A-Z]+\.md$') {
             $before = @{}
             if ($status[$path] -ne 'A') {
                 $old = & git -C $RepoRoot show "${base}:$path"

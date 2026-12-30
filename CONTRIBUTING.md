@@ -22,7 +22,7 @@ When in doubt, keep changes scoped and easy to review.
 ### What to change (common areas)
 
 - **Installer**: [installer/](installer/) and [installer/modules/](installer/modules/)
-- **AI instructions**: [.github/instructions/](.github/instructions/)
+- **AI guidance**: [Routers and schemas](.github/instructions/), [contracts](.github/contracts/), [rules](.github/rules/), and [companion guides](.github/companions/)
 - **AI skills**: [.github/skills/](.github/skills/)
 - **CI workflows**: [.github/workflows/](.github/workflows/)
 

@@ -8,7 +8,7 @@ description: Read-only workflow coordinator for code reviews — build a determi
 
 ## Canonical sources of truth (contract-driven)
 
-When running the review-coordinator pass, use `.github/instructions/code-review-compliance-contract.instructions.md` as the single source of truth for:
+When running the review-coordinator pass, use `.github/contracts/code-review.md` as the single source of truth for:
 
 - the deterministic coverage-routing requirements
 - the structured coverage-matrix requirements
@@ -30,7 +30,7 @@ Read this skill to EOF and verify `REVIEW-COORD-SKILL-EOF` as the final marker. 
 
 Before running the review-coordinator pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and verified `REVIEW-CONTRACT-EOF` before applying the relevant `REVIEW-COORD-*` rules.
+- [ ] I have read `.github/contracts/code-review.md` to EOF and verified `REVIEW-CONTRACT-EOF` before applying the relevant `REVIEW-COORD-*` rules.
 - [ ] I have loaded `.github/instructions/review-coverage-matrix.schema.json` to EOF.
 - [ ] The entry-point skill has already resolved authoritative changed-file scope for the current invocation.
 - [ ] I am building a read-only coverage matrix, not classifying or freezing findings.

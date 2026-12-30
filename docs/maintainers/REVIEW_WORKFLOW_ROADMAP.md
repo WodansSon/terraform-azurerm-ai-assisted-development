@@ -19,11 +19,11 @@ Load docs/maintainers/REVIEW_WORKFLOW_ROADMAP.md into working memory and use it 
 ## Current State
 
 - The local and committed review entry-point skills resolve scope, invoke the review stages in order, and hand the final payload to `review-presentation`.
-- `review-advocate` already functions as a governed second-pass role through `.github/skills/review-advocate/SKILL.md` and its companion contract `.github/instructions/review-advocate-compliance-contract.instructions.md`.
+- `review-advocate` already functions as a governed second-pass role through `.github/skills/review-advocate/SKILL.md` and its companion contract `.github/contracts/review-advocate.md`.
 - Additional routed roles now exist in the active single-workflow design: `review-architect` and `review-skeptic`.
 - The workflow now has a concrete shared handoff schema at `.github/instructions/review-workflow-handoff.schema.json` so routed findings move through one stable JSON-backed transport.
 - Both entry-point skills route findings to `review-advocate` for commentary and to `review-moderator` for final classification.
-- `review-moderator` is now a routed part of the generic review workflow through `.github/skills/review-moderator/SKILL.md` and `.github/instructions/review-moderator-compliance-contract.instructions.md`.
+- `review-moderator` is now a routed part of the generic review workflow through `.github/skills/review-moderator/SKILL.md` and `.github/contracts/review-moderator.md`.
 - Regression coverage now exists for schema-preserving routed-role handoff, moderator-owned duplicate merge, zero-findings moderation, deterministic issue-class coverage, and mixed-scope review preservation where evidence-backed concerns from one applicable issue class are not silently dropped behind stronger findings from another.
 
 ### Current Entry-Point Responsibilities
@@ -45,8 +45,8 @@ The immediate goal is to make the current single-workflow review pipeline correc
 1. Land the role-addition change set that introduces `review-architect` and `review-skeptic`. That change set should introduce the following review artifacts:
 	- `.github/skills/review-architect/SKILL.md`
 	- `.github/skills/review-skeptic/SKILL.md`
-	- `.github/instructions/review-architect-compliance-contract.instructions.md`
-	- `.github/instructions/review-skeptic-compliance-contract.instructions.md`
+	- `.github/contracts/review-architect.md`
+	- `.github/contracts/review-skeptic.md`
 2. Complete the remaining stabilization work around role boundaries, deterministic issue-class coverage, and user-facing documentation so the routed workflow semantics are fully aligned across entry-point skills, contracts, routed skills, and repo-only docs.
 3. Run the stabilized single-workflow design for a period of time and refine it through regression coverage and real usage.
 4. Revisit whether `review-advocate` should remain a distinct false-positive-defense role or be simplified further now that `review-moderator` owns final synthesis.
@@ -333,15 +333,15 @@ Use the current branch contents and git history to decide which phase applies:
 - If the following artifacts exist on the current branch, treat **Phase 1** as complete and begin from **Phase 2**:
 	- `.github/skills/review-architect/SKILL.md`
 	- `.github/skills/review-skeptic/SKILL.md`
-	- `.github/instructions/review-architect-compliance-contract.instructions.md`
-	- `.github/instructions/review-skeptic-compliance-contract.instructions.md`
+	- `.github/contracts/review-architect.md`
+	- `.github/contracts/review-skeptic.md`
 
 Do not assume the roadmap is at the same time-state as when it was first written. Always anchor the next step to the actual git state of the repository.
 
 If the current branch also contains the following staged artifacts, treat **Phase 2** as already partially implemented:
 
 - `.github/instructions/review-workflow-handoff.schema.json`
-- `.github/instructions/review-moderator-compliance-contract.instructions.md`
+- `.github/contracts/review-moderator.md`
 - `.github/skills/review-moderator/SKILL.md`
 - `tools/regression/cases/review/advocate/review-local-handoff-schema-preserved-through-advocate.json`
 - `tools/regression/cases/review/moderation/review-local-moderator-duplicate-merge-ready.json`

@@ -27,8 +27,8 @@ Help the contributor write their own PR description using the checked-out AzureR
 ## Phase 1: Load And Inspect
 
 - Load these files concurrently, checking each Markdown marker on the last non-empty line:
-  - Read `.github/instructions/pr-description-compliance-contract.instructions.md` to EOF and verify `PRDESC-CONTRACT-EOF`.
-  - Read `.github/instructions/provider-changelog-compliance-contract.instructions.md` to EOF and verify `CHANGELOG-CONTRACT-EOF`.
+  - Read `.github/contracts/pr-description.md` to EOF and verify `PRDESC-CONTRACT-EOF`.
+  - Read `.github/contracts/provider-changelog.md` to EOF and verify `CHANGELOG-CONTRACT-EOF`.
   - Read `.github/skills/pr-description/SKILL.md` to EOF and verify `PRDESC-SKILL-EOF`.
   - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
 - Read each selected companion to EOF and verify its final marker. Do not load the provider changelog examples for a file-status check.

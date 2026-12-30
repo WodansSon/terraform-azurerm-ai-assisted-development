@@ -1,4 +1,4 @@
-Part of the [owning contract](../../instructions/documentation-compliance-contract.instructions.md). Read this rule to EOF and verify `DOCS-ARG-001-EOF` as the final marker.
+Part of the [owning contract](../../contracts/documentation.md). Read this rule to EOF and verify `DOCS-ARG-001-EOF` as the final marker.
 
 <a name="docs-arg-001"></a>
 
@@ -10,7 +10,7 @@ Part of the [owning contract](../../instructions/documentation-compliance-contra
 <!-- Cross-Document Section Anchors -->
 
 [docs-behavior]: ../../companions/documentation/behavior.md#docs-behavior
-[docs-depr-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-depr-rules
+[docs-depr-rules]: ../../contracts/documentation.md#docs-depr-rules
 [docs-field-order]: ../../companions/documentation/fields.md#docs-field-order
 
 <!-- DOCS-ARG-001-EOF -->

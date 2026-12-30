@@ -8,8 +8,8 @@ Runtime behavior is owned by:
 
 - `.github/skills/aztf-draft-pr-description/SKILL.md`
 - `.github/skills/pr-description/SKILL.md`
-- `.github/instructions/pr-description-compliance-contract.instructions.md`
-- [Provider changelog compliance contract](../../.github/instructions/provider-changelog-compliance-contract.instructions.md)
+- `.github/contracts/pr-description.md`
+- [Provider changelog compliance contract](../../.github/contracts/provider-changelog.md)
 - `.github/instructions/pr-description-draft.schema.json`
 
 ## Product Goal

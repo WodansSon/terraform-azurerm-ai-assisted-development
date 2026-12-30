@@ -62,23 +62,23 @@ The equivalent evidence command is `pwsh -NoProfile -File ./tools/check-upstream
 
 The current contract-driven domains are:
 
-- `.github/instructions/provider-changelog-compliance-contract.instructions.md`
-- `.github/instructions/code-review-compliance-contract.instructions.md`
-- `.github/instructions/documentation-compliance-contract.instructions.md`
-- `.github/instructions/documentation-shared-compliance-contract.instructions.md`
-- `.github/instructions/function-documentation-compliance-contract.instructions.md`
-- `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`
-- `.github/instructions/implementation-compliance-contract.instructions.md`
-- `.github/instructions/migration-presentation-compliance-contract.instructions.md`
-- `.github/instructions/pr-description-compliance-contract.instructions.md`
-- `.github/instructions/resource-migration-compliance-contract.instructions.md`
-- `.github/instructions/review-linter-compliance-contract.instructions.md`
-- `.github/instructions/review-architect-compliance-contract.instructions.md`
-- `.github/instructions/review-advocate-compliance-contract.instructions.md`
-- `.github/instructions/review-moderator-compliance-contract.instructions.md`
-- `.github/instructions/review-presentation-compliance-contract.instructions.md`
-- `.github/instructions/review-skeptic-compliance-contract.instructions.md`
-- `.github/instructions/testing-compliance-contract.instructions.md`
+- `.github/contracts/provider-changelog.md`
+- `.github/contracts/code-review.md`
+- `.github/contracts/documentation.md`
+- `.github/contracts/documentation-shared.md`
+- `.github/contracts/function-documentation.md`
+- `.github/contracts/docs-review-presentation.md`
+- `.github/contracts/implementation.md`
+- `.github/contracts/migration-presentation.md`
+- `.github/contracts/pr-description.md`
+- `.github/contracts/resource-migration.md`
+- `.github/contracts/review-linter.md`
+- `.github/contracts/review-architect.md`
+- `.github/contracts/review-advocate.md`
+- `.github/contracts/review-moderator.md`
+- `.github/contracts/review-presentation.md`
+- `.github/contracts/review-skeptic.md`
+- `.github/contracts/testing.md`
 
 ## Current High-Signal Implementation Rule
 
@@ -96,7 +96,7 @@ For the [v4 contract layout][contract-layout], check that each `<family>.md` des
 
 For each changed or new contract, confirm it still has:
 
-- Scoped frontmatter while the contract is an instruction file; no `applyTo` in `.github/contracts/<family>.md`
+- A plain Markdown file under `.github/contracts/<family>.md` without `applyTo`
 - `## Consumers`
 - `## Canonical sources of truth (precedence)`
 - `Conflict resolution:`
@@ -107,15 +107,16 @@ For each changed or new contract, confirm it still has:
 
 ### 1A. Guidance loading is complete and scoped
 
+- Before extraction, [check each proposed grouping][rule-grouping] against the owning contract and its consumers. Identify a task that requires the whole family and check whether another task needs only one member. Verify that a navigation link does not broaden the required reads.
 - For each documentation index, check one descriptive entry per rule pointing to its exact heading and anchor in the individual or grouped rule file. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
 - In documentation indexes, rules and companions, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Check documentation references in consuming skills the same way. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
 - Verify that missing content selects its required rule. Exercise missing, partial and wrong-marker applicable rules as preflight failures and confirm unrelated rules are not prerequisites. A link, index entry or marker search does not count as a full rule read.
-- Check `applyTo` on every shipped instruction. Use a provider file glob only when the guidance applies throughout that scope. For workflow contracts, [match the scope to the declared skill paths][workflow-scope] and keep the skills' explicit reads.
+- Check `applyTo` on every shipped router. Keep contracts and companions outside instruction discovery. [Match explicit reads to the declared consumers][workflow-scope].
 - Trace automatic selection and mandatory reads together. Check that a broad selector or preflight does not pull every implementation path into a single task. Apply the [complete-read standard][guidance-loading] to each selected file and reuse verified reads within the same run. A marker alone does not prove a complete read.
 - Match each skill name to its directory. Shipped `aztf-` commands require `disable-model-invocation: true`. Automatic specialists and workflow stages use unprefixed names and `user-invocable: false`. Repo-only `aztf-maintainer-` commands support both invocation modes.
 - In the toolkit source root only, every declared maintainer skill must read [AGENTS.md](../../AGENTS.md) to EOF and verify `AGENTS-EOF`. Skills marked for upstream reconciliation must also read [the reconciliation guide](UPSTREAM_RECONCILIATION.md) to EOF and verify `UPSTREAM_RECONCILIATION-EOF` before assessing drift. Keep both documents and all maintainer skills out of every installer section, including retired files. Never impose these checks on a provider checkout.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
-- For new files uppercase the guide filename without `.instructions.md`, the skill directory, or the contract family without `-compliance-contract.instructions.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the published abbreviations in [the validator](../../tools/validate-contracts.ps1).
+- For new files uppercase the guide filename without `.md`, the skill directory, or the contract family without `.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the documentation guide prefix and published abbreviations in [the validator](../../tools/validate-contracts.ps1).
 - Keep JSON schemas valid JSON. Read required schemas end-to-end without inserting Markdown markers.
 
 If the contract uses provenance, only use supported labels:
@@ -144,7 +145,7 @@ For every declared consumer in a contract:
 - The file references the contract using its repository-relative path or a Markdown link resolved from the referencing file. A section fragment does not change which contract is referenced.
 - Declare `Requires EOF Load: yes` for each consuming skill. Only routing pointers that delegate preflight to a skill may declare `no`.
 - Check that unit tests, acceptance tests, and provider entries select `unit-testing`, `acceptance-testing`, and `provider-changelog` respectively. Verify the selected skill and contract reads, including a missing or incorrect marker stop. Check mixed work and first-use footer order. Test-only edits do not start resource implementation and evidence-only reads do not start authoring.
-- Bind each required read to its own marker on the same line, for example ``Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
+- Bind each required read to its own marker on the same line, for example ``Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
 - Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
 - For documentation, check the shared contract and all applicable resource and function contracts. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone. Check that direct evidence suffices without a companion, a clarification loads only the needed example, and missing checkout evidence stays explicit. Exercise missing, truncated and wrong-marker selected files, including mid-task.
 
@@ -171,7 +172,7 @@ For review changes, verify that the coordinator can schedule checks before the r
 
 ### 3. Companion guidance points back to the contract
 
-Declare each instruction guide and on-demand companion in its owning contract. Both the contract and its full-load consumers must say `Read each selected companion to EOF and verify its final marker` (or `verified` in a checklist). Only select guides required for the task, including any workflow minimum. Each companion file should:
+Declare each guide under `.github/companions/<domain>/` in its owning contract. Both the contract and its full-load consumers must say `Read each selected companion to EOF and verify its final marker` (or `verified` in a checklist). Only select guides required for the task, including any workflow minimum. Each companion file should:
 
 - Explicitly state that it is companion guidance
 - Link to the owning contract in the introduction without repeating the path after the link. The validator uses the same reference check as consumer discovery and also accepts existing repository-relative paths.
@@ -192,7 +193,7 @@ Apply the [mandatory completion gate][mandatory-completion-gate] by behavior, no
 
 ### 3A. Runtime guidance examples stay generic
 
-For runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, `.github/rules/`, `.github/companions/`, and `.github/skills/`:
+For runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, `.github/contracts/`, `.github/rules/`, `.github/companions/`, and `.github/skills/`:
 
 - Prefer generic placeholders such as `{{RESOURCE_NAME}}`, `{{FIELD_NAME}}`, and `{{SERVICE_NAME}}` for broad rules and worked patterns
 - Avoid concrete resource-specific examples when the rule is meant to generalize across the provider
@@ -227,9 +228,10 @@ Runtime toolkit payload belongs in `installer/file-manifest.config` if it must b
 Typical runtime payload files:
 
 - `.github/copilot-instructions.md`
-- Manifest-listed instructions and schemas under `.github/instructions/`
+- Manifest-listed routers and schemas under `.github/instructions/`
+- Manifest-listed contracts under `.github/contracts/`
 - Manifest-listed rule files under `.github/rules/documentation/`
-- Manifest-listed on-demand examples under `.github/companions/`
+- Manifest-listed companion guides under `.github/companions/`
 - Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`
 
@@ -399,7 +401,7 @@ When the runtime payload changes, confirm bootstrap/install copies the expected 
 At a minimum, verify that:
 
 - New runtime contracts are copied
-- On-demand companions are copied with their directory structure, links resolve in the target, and upgrades remove the retired instruction guides
+- Contracts and companions are copied with their directory structure, links resolve in the target, and upgrades remove only retired paths after successful installation
 - New or updated routing instructions are copied
 - Updated skills are copied
 - Maintenance-only scripts are not copied into target repositories
@@ -465,10 +467,11 @@ Report mechanical validation, upstream alignment and observed workflow behavior 
 [changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow
 [contract-layout]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#contract-layout
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
-[impl-ids]: ../../.github/instructions/implementation-guide.instructions.md#impl-ids
+[impl-ids]: ../../.github/companions/implementation/implementation-guide.md#impl-ids
 [mandatory-completion-gate]: ../../AGENTS.md#mandatory-completion-gate
 [markdown-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#markdown-links
 [preferred-model]: ../../CONTRIBUTING.md#preferred-model
+[rule-grouping]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-grouping
 [rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
 [section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
 [toolkit-baseline]: ../../AGENTS.md#toolkit-baseline

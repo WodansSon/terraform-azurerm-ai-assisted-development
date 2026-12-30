@@ -85,7 +85,7 @@ When you give specific commands, I'll act directly:
 
 **Windows/WSL Environment Considerations:**
 - For actual Go toolchain commands (`go mod tidy`, `go mod vendor`, `go test`, etc.), **always use WSL terminal** in this repository
-- For provider review linting, use the toolchain environment and pinned driver specified by `.github/instructions/review-linter-compliance-contract.instructions.md`.
+- For provider review linting, use the toolchain environment and pinned driver specified by `.github/contracts/review-linter.md`.
 - PowerShell is suitable for Git operations, file operations, and native installer scripts.
 - When in doubt about environment compatibility, prefer WSL for build/test operations
 
@@ -343,48 +343,48 @@ For managed resources, follow [TEST-WF-002] for the [lifecycle scenarios][tests-
 
 ## **Detailed Guidance References**
 
-For comprehensive implementation details, see specialized instruction files:
+Follow the applicable contracts and use these references for the task at hand:
 
-- **[Implementation Guide](./instructions/implementation-guide.instructions.md)** - Complete coding standards and patterns
-- **[Code Clarity](./instructions/code-clarity-enforcement.instructions.md)** - Comment policies and quality standards
-- **[Azure Patterns](./instructions/azure-patterns.instructions.md)** - PATCH operations, CustomizeDiff, Azure-specific behaviors
-- **[Testing Guidelines](./instructions/testing-guidelines.instructions.md)** - Comprehensive testing patterns
-- **[Documentation Standards](./instructions/documentation-shared-compliance-contract.instructions.md)** - Applicable contracts and on-demand examples
-- **[Schema Patterns](./instructions/schema-patterns.instructions.md)** - Schema design and validation patterns
-- **[Error Handling](./instructions/error-patterns.instructions.md)** - Error patterns and debugging
-- **[Provider Guidelines](./instructions/provider-guidelines.instructions.md)** - Azure provider standards
-- **[Migration Guide](./instructions/migration-guide.instructions.md)** - Implementation transitions, breaking changes
-- **[API Evolution](./instructions/api-evolution-patterns.instructions.md)** - API versioning, backward compatibility
-- **[Troubleshooting](./instructions/troubleshooting-decision-trees.instructions.md)** - Debugging workflows, common issues
-- **[Security & Compliance](./instructions/security-compliance.instructions.md)** - Input validation, credential management
-- **[Performance Optimization](./instructions/performance-optimization.instructions.md)** - API efficiency, scalability
+- **[Implementation Guide](./companions/implementation/implementation-guide.md)** - Complete coding standards and patterns
+- **[Code Clarity](./companions/implementation/code-clarity-enforcement.md)** - Comment policies and quality standards
+- **[Azure Patterns](./companions/implementation/azure-patterns.md)** - PATCH operations, CustomizeDiff, Azure-specific behaviors
+- **[Testing Guidelines](./companions/testing/testing-guidelines.md)** - Comprehensive testing patterns
+- **[Documentation Standards](./contracts/documentation-shared.md)** - Applicable contracts and on-demand examples
+- **[Schema Patterns](./companions/implementation/schema-patterns.md)** - Schema design and validation patterns
+- **[Error Handling](./companions/implementation/error-patterns.md)** - Error patterns and debugging
+- **[Provider Guidelines](./companions/implementation/provider-guidelines.md)** - Azure provider standards
+- **[Migration Guide](./companions/implementation/migration-guide.md)** - Implementation transitions, breaking changes
+- **[API Evolution](./companions/implementation/api-evolution-patterns.md)** - API versioning, backward compatibility
+- **[Troubleshooting](./companions/implementation/troubleshooting-decision-trees.md)** - Debugging workflows, common issues
+- **[Security & Compliance](./companions/implementation/security-compliance.md)** - Input validation, credential management
+- **[Performance Optimization](./companions/implementation/performance-optimization.md)** - API efficiency, scalability
 
 ---
 
-**This streamlined guide focuses on essential behaviors. Use the detailed instruction files above for comprehensive implementation guidance.**
+**A reference alone does not select a guide. Preserve the workflow's required reads.**
 
 <!-- Contract Rule References -->
 
 [DOCS-ARG-002]: ./rules/documentation/DOCS-ARG-002.md#docs-arg-002
 [DOCS-ARG-010]: ./rules/documentation/DOCS-ARG-010.md#docs-arg-010
-[IMPL-CODE-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-code-001
-[IMPL-ERR-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-err-001
-[IMPL-PATCH-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-patch-001
-[IMPL-PATCH-002]: ./instructions/implementation-compliance-contract.instructions.md#impl-patch-002
-[IMPL-SCHEMA-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-001
-[IMPL-SCHEMA-005]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-005
-[IMPL-SCHEMA-008]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-008
-[IMPL-SCHEMA-013]: ./instructions/implementation-compliance-contract.instructions.md#impl-schema-013
-[IMPL-WF-001]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001
-[IMPL-WF-001A]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001a
-[IMPL-WF-001B]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-001b
-[IMPL-WF-002]: ./instructions/implementation-compliance-contract.instructions.md#impl-wf-002
-[TEST-PATTERN-001]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-001
-[TEST-PATTERN-002]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-002
-[TEST-PATTERN-005]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-005
-[TEST-PATTERN-015]: ./instructions/testing-compliance-contract.instructions.md#test-pattern-015
-[TEST-WF-002]: ./instructions/testing-compliance-contract.instructions.md#test-wf-002
-[TEST-WF-006]: ./instructions/testing-compliance-contract.instructions.md#test-wf-006
+[IMPL-CODE-001]: ./contracts/implementation.md#impl-code-001
+[IMPL-ERR-001]: ./contracts/implementation.md#impl-err-001
+[IMPL-PATCH-001]: ./contracts/implementation.md#impl-patch-001
+[IMPL-PATCH-002]: ./contracts/implementation.md#impl-patch-002
+[IMPL-SCHEMA-001]: ./contracts/implementation.md#impl-schema-001
+[IMPL-SCHEMA-005]: ./contracts/implementation.md#impl-schema-005
+[IMPL-SCHEMA-008]: ./contracts/implementation.md#impl-schema-008
+[IMPL-SCHEMA-013]: ./contracts/implementation.md#impl-schema-013
+[IMPL-WF-001]: ./contracts/implementation.md#impl-wf-001
+[IMPL-WF-001A]: ./contracts/implementation.md#impl-wf-001a
+[IMPL-WF-001B]: ./contracts/implementation.md#impl-wf-001b
+[IMPL-WF-002]: ./contracts/implementation.md#impl-wf-002
+[TEST-PATTERN-001]: ./contracts/testing.md#test-pattern-001
+[TEST-PATTERN-002]: ./contracts/testing.md#test-pattern-002
+[TEST-PATTERN-005]: ./contracts/testing.md#test-pattern-005
+[TEST-PATTERN-015]: ./contracts/testing.md#test-pattern-015
+[TEST-WF-002]: ./contracts/testing.md#test-wf-002
+[TEST-WF-006]: ./contracts/testing.md#test-wf-006
 
 <!-- Internal Section Anchors -->
 
@@ -398,12 +398,12 @@ For comprehensive implementation details, see specialized instruction files:
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-patch]: ./instructions/azure-patterns.instructions.md#azure-patch
-[impl-data-sources]: ./instructions/implementation-guide.instructions.md#impl-data-sources
-[impl-model]: ./instructions/implementation-guide.instructions.md#impl-model
-[impl-resource-package]: ./instructions/implementation-guide.instructions.md#impl-resource-package
-[schema-sensitive]: ./instructions/schema-patterns.instructions.md#schema-sensitive
-[tests-lookup]: ./instructions/testing-guidelines.instructions.md#tests-lookup
-[tests-round-trip]: ./instructions/testing-guidelines.instructions.md#tests-round-trip
-[tests-scenarios]: ./instructions/testing-guidelines.instructions.md#tests-scenarios
-[tests-unit]: ./instructions/testing-guidelines.instructions.md#tests-unit
+[azure-patch]: ./companions/implementation/azure-patterns.md#azure-patch
+[impl-data-sources]: ./companions/implementation/implementation-guide.md#impl-data-sources
+[impl-model]: ./companions/implementation/implementation-guide.md#impl-model
+[impl-resource-package]: ./companions/implementation/implementation-guide.md#impl-resource-package
+[schema-sensitive]: ./companions/implementation/schema-patterns.md#schema-sensitive
+[tests-lookup]: ./companions/testing/testing-guidelines.md#tests-lookup
+[tests-round-trip]: ./companions/testing/testing-guidelines.md#tests-round-trip
+[tests-scenarios]: ./companions/testing/testing-guidelines.md#tests-scenarios
+[tests-unit]: ./companions/testing/testing-guidelines.md#tests-unit

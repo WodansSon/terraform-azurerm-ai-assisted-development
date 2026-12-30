@@ -1,6 +1,6 @@
 # Evidence and reader impact
 
-This companion illustrates the [documentation shared contract](../../../instructions/documentation-shared-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation shared contract](../../../contracts/documentation-shared.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-EVIDENCE-REVIEW-EOF` as the final marker. Stop if either check fails.
 
@@ -63,6 +63,6 @@ Suppose a migration note tells readers to delete a policy to detach it while ret
 [DOCS-NOTE-004]: ../../../rules/documentation/DOCS-NOTE-004.md#docs-note-004
 [DOCS-PRIORITY-001]: ../../../rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-WORD-005]: ../../../rules/documentation/DOCS-WORD-005.md#docs-word-005
-[REVIEW-EVID-001]: ../../../instructions/code-review-compliance-contract.instructions.md#review-evid-001
+[REVIEW-EVID-001]: ../../../contracts/code-review.md#review-evid-001
 
 <!-- DOCUMENTATION-EVIDENCE-REVIEW-EOF -->

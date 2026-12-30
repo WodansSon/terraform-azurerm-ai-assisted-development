@@ -1,4 +1,4 @@
-Part of the [owning contract](../../instructions/documentation-compliance-contract.instructions.md). Read this rule file to EOF and verify `DOCS-DEPR-EOF` as the final marker.
+Part of the [owning contract](../../contracts/documentation.md). Read this rule file to EOF and verify `DOCS-DEPR-EOF` as the final marker.
 
 <a name="docs-depr-001"></a>
 

@@ -8,7 +8,7 @@ description: Adversarial workflow-governed review pass for code reviews — atta
 
 ## Canonical sources of truth (contract-driven)
 
-When running the skeptic pass, use `.github/instructions/review-skeptic-compliance-contract.instructions.md` as the single source of truth for:
+When running the skeptic pass, use `.github/contracts/review-skeptic.md` as the single source of truth for:
 
 - when the skeptic pass is allowed to run
 - the adversarial attack surface it must consider
@@ -28,7 +28,7 @@ Read this skill to EOF and verify `REVIEW-SKEP-SKILL-EOF` as the final marker. A
 
 Before running a skeptic pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/review-skeptic-compliance-contract.instructions.md` to EOF and verified `REVIEW-SKEP-CONTRACT-EOF` before applying the relevant `REVIEW-SKEP-*` rules.
+- [ ] I have read `.github/contracts/review-skeptic.md` to EOF and verified `REVIEW-SKEP-CONTRACT-EOF` before applying the relevant `REVIEW-SKEP-*` rules.
 - [ ] The primary review pass has gathered the change-set and its evidence, and the review workflow has routed this governed skeptic pass (otherwise this skill does not run).
 - [ ] I am proposing net-new findings from evidence, not restating existing findings.
 

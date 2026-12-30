@@ -8,7 +8,7 @@ description: Assist in migrating legacy pluginsdk.Retry() and pluginsdk.StateCha
 
 ## Canonical sources of truth (contract-driven)
 
-When migrating polling logic under `internal/**`, use `.github/instructions/implementation-compliance-contract.instructions.md` as the single source of truth for:
+When migrating polling logic under `internal/**`, use `.github/contracts/implementation.md` as the single source of truth for:
 
 - canonical sources and precedence
 - implementation compliance requirements
@@ -26,8 +26,8 @@ Read this skill to EOF and verify `CUSTOM-POLLER-MIGRATION-SKILL-EOF` as the fin
 
 Before editing polling logic with this skill, complete this checklist:
 
-- [ ] I have read `.github/instructions/implementation-compliance-contract.instructions.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
-- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.instructions.md`, followed by `-EOF`). Reuse complete reads from this invocation.
+- [ ] I have read `.github/contracts/implementation.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
+- [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.md`, followed by `-EOF`). Reuse complete reads from this invocation.
 - [ ] I have confirmed the task is a polling migration rather than a normal CRUD/schema change.
 - [ ] I have identified the exact legacy polling behavior that must be preserved.
 
@@ -161,7 +161,7 @@ When asked to perform a polling migration, provide:
 
 <!-- Cross-Document Section Anchors -->
 
-[errors-retries]: ../../instructions/error-patterns.instructions.md#errors-retries
-[errors-timeouts]: ../../instructions/error-patterns.instructions.md#errors-timeouts
+[errors-retries]: ../../companions/implementation/error-patterns.md#errors-retries
+[errors-timeouts]: ../../companions/implementation/error-patterns.md#errors-timeouts
 
 <!-- CUSTOM-POLLER-MIGRATION-SKILL-EOF -->

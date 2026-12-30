@@ -19,10 +19,10 @@ Read this skill to EOF and verify `DOCS-WRITER-SKILL-EOF` as the final marker. A
 Before editing, follow the [documentation router](../../instructions/ai-skill-routing-docs.instructions.md) and complete this checklist for the assigned pages.
 
 Checklist:
-- [ ] I have read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+- [ ] I have read `.github/contracts/documentation-shared.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
 - [ ] I have selected guidance for the target and supporting examples under the shared contract. For mixed work, complete both family checks. Repeat selection when new evidence changes the scope.
-- [ ] If resource or upgrade guidance applies, I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF`.
-- [ ] If function guidance applies, I have read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
+- [ ] If resource or upgrade guidance applies, I have read `.github/contracts/documentation.md` to EOF and verified `DOCS-CONTRACT-EOF`.
+- [ ] If function guidance applies, I have read `.github/contracts/function-documentation.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
 - [ ] I have read each selected companion to EOF and verified its final marker. Select examples only for clarification under the shared contract. Apply this check whenever a guide is needed, including later in the task.
 - [ ] I have located applicable example naming and validation rules for schema-backed objects ([DOCS-EX-007], [DOCS-EX-015], [DOCS-EX-016]) and shared Markdown fence rules for pages ([DOCS-FMT-003], [DOCS-EX-001], [DOCS-EX-002]).
 

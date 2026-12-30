@@ -41,7 +41,7 @@ If this is a breaking change, explain the user impact, why it is necessary, and 
 - [ ] Installer
 - [ ] Bash
 - [ ] PowerShell
-- [ ] AI instructions (`.github/instructions/`)
+- [ ] AI guidance (`.github/instructions/`, `.github/contracts/`, `.github/rules/`, `.github/companions/`)
 - [ ] AI skills (`.github/skills/`)
 - [ ] GitHub Actions
 

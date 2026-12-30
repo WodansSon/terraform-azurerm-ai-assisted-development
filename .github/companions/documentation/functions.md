@@ -1,6 +1,6 @@
 # Function pages and standalone examples
 
-This companion illustrates the [function documentation contract](../../instructions/function-documentation-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [function documentation contract](../../contracts/function-documentation.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-FUNCTIONS-EOF` as the final marker. Stop if either check fails.
 
@@ -90,6 +90,6 @@ For a checkout predating the format change, use `page_title: "Azure Resource Man
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-functions]: ../../instructions/implementation-guide.instructions.md#impl-functions
+[impl-functions]: ../implementation/implementation-guide.md#impl-functions
 
 <!-- DOCUMENTATION-FUNCTIONS-EOF -->

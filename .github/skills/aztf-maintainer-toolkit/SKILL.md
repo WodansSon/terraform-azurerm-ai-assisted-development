@@ -70,8 +70,8 @@ When the maintainer selects a document or section, explain only that change. Use
 
 - Use titled subsections plus bullets for AI-toolkit prose.
 - Let heading order and bullet indentation convey sequence.
-- Avoid fragile ordered-list structures in `.github/skills/` and `.github/instructions/`.
-- In runtime guidance under `.github/copilot-instructions.md`, `.github/instructions/`, and `.github/skills/`, prefer generic placeholders such as `{{RESOURCE_NAME}}`, `{{FIELD_NAME}}`, and `{{SERVICE_NAME}}` for broad rules and worked patterns. Reserve concrete resource-specific examples for dedicated example docs, regression fixtures, or evidence that truly depends on the real upstream incident.
+- Avoid fragile ordered-list structures in runtime guidance.
+- In runtime guidance, prefer generic placeholders such as `{{RESOURCE_NAME}}`, `{{FIELD_NAME}}`, and `{{SERVICE_NAME}}` for broad rules and worked patterns. Reserve concrete resource-specific examples for dedicated example docs, regression fixtures, or evidence that truly depends on the real upstream incident.
 
 ## Upstream maintenance rules
 
@@ -85,7 +85,7 @@ When the maintainer selects a document or section, explain only that change. Use
 
 ### MAINT-UPSTREAM-002: Distinguish provider PR entries from the toolkit release log
 
-- Rule: Keep AzureRM entry requirements in `.github/instructions/provider-changelog-compliance-contract.instructions.md` and worked examples in its companion guide. `REVIEW-SCOPE-007` owns review findings; `PRDESC-CHANGELOG-001` owns drafting annotations. Neither governs this toolkit's own `CHANGELOG.md`.
+- Rule: Keep AzureRM entry requirements in `.github/contracts/provider-changelog.md` and worked examples in its companion guide. `REVIEW-SCOPE-007` owns review findings; `PRDESC-CHANGELOG-001` owns drafting annotations. Neither governs this toolkit's own `CHANGELOG.md`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The [toolkit architecture standard][upstream-authority] establishes this ownership split. The provider guides below establish the source-branch entry requirement, not the toolkit's file layout.

@@ -9,7 +9,7 @@ description: Decide whether AzureRM unit coverage is warranted, write focused Go
 ## Preflight
 
 - Read this skill to EOF and verify `UNIT-TESTING-SKILL-EOF` as the final marker.
-- Read `.github/instructions/testing-compliance-contract.instructions.md` to EOF and verify `TESTING-CONTRACT-EOF`.
+- Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.
 - Read each selected companion to EOF and verify its final marker. Use the [unit examples][tests-unit] or [function example][tests-specialized] only for clarification.
 - Reuse complete verified reads from this invocation. Recover any truncated sections. If a required read or marker cannot be verified, stop before editing and report the path.
 
@@ -29,15 +29,15 @@ Skill used: unit-testing
 
 <!-- Contract Rule References -->
 
-[TEST-PATTERN-005]: ../../instructions/testing-compliance-contract.instructions.md#test-pattern-005
-[TEST-PATTERN-011]: ../../instructions/testing-compliance-contract.instructions.md#test-pattern-011
-[TEST-RUN-001]: ../../instructions/testing-compliance-contract.instructions.md#test-run-001
-[TEST-WF-005]: ../../instructions/testing-compliance-contract.instructions.md#test-wf-005
-[TEST-WF-006]: ../../instructions/testing-compliance-contract.instructions.md#test-wf-006
+[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
+[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
+[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
+[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
+[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
 
 <!-- Cross-Document Section Anchors -->
 
-[tests-specialized]: ../../instructions/testing-guidelines.instructions.md#tests-specialized
-[tests-unit]: ../../instructions/testing-guidelines.instructions.md#tests-unit
+[tests-specialized]: ../../companions/testing/testing-guidelines.md#tests-specialized
+[tests-unit]: ../../companions/testing/testing-guidelines.md#tests-unit
 
 <!-- UNIT-TESTING-SKILL-EOF -->

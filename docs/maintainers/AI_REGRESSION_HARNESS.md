@@ -364,7 +364,7 @@ Snapshots live under `results/history/<year>/<month>/`. `-History` reads monthly
 
 <!-- Contract Rule References -->
 
-[REVIEW-LINT-003]: ../../.github/instructions/review-linter-compliance-contract.instructions.md#review-lint-003
+[REVIEW-LINT-003]: ../../.github/contracts/review-linter.md#review-lint-003
 
 <!-- Cross-Document Section Anchors -->
 

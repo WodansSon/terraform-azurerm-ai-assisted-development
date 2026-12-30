@@ -1,4 +1,4 @@
-Part of the [owning contract](../../instructions/documentation-shared-compliance-contract.instructions.md). Read this rule to EOF and verify `DOCS-FM-006-EOF` as the final marker.
+Part of the [owning contract](../../contracts/documentation-shared.md). Read this rule to EOF and verify `DOCS-FM-006-EOF` as the final marker.
 
 <a name="docs-fm-006"></a>
 

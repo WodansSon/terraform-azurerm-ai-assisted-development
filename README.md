@@ -456,14 +456,16 @@ As you type, Copilot suggests:
 
 ## 📚 What's Included?
 
-### 🎓 Instruction Files (Comprehensive Guidelines)
+### 🎓 Contracts and Companion Guides
+
+Only the four [routing instructions](.github/instructions/) use file patterns to select authoring workflows. Skills read the applicable [contracts](.github/contracts/) and required [guides](.github/companions/) explicitly. Opening a Go file to verify documentation does not start an implementation task.
 
 | File | Purpose |
 | ---- | ------- |
 | **implementation-guide** | Complete Go implementation patterns for typed and untyped resources |
 | **azure-patterns** | Azure-specific PATCH operations, CustomizeDiff patterns |
 | **testing-guidelines** | Test execution protocols and acceptance testing patterns |
-| [Documentation contracts](.github/instructions/documentation-shared-compliance-contract.instructions.md) | Writers and reviewers read the applicable contract indexes, follow links to the [required rules](.github/rules/documentation/), and verify provider behavior. They consult [worked examples](.github/companions/documentation/) only for clarification. |
+| [Documentation contracts](.github/contracts/documentation-shared.md) | Writers and reviewers read the applicable contract indexes, follow links to the [required rules](.github/rules/documentation/), and verify provider behavior. They consult [worked examples](.github/companions/documentation/) only for clarification. |
 | **schema-patterns** | Schema design patterns and validation standards |
 | **error-patterns** | Error handling patterns and debugging guidelines |
 | **code-clarity-enforcement** | Code quality and comment policy standards |

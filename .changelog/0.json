@@ -2,7 +2,7 @@
   {
     "section": "Notes",
     "tag": "Major Version",
-    "body": "All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts, skills and documentation contract. Open a new chat and type `/aztf-` to find the five contributor commands. Ask for implementation, acceptance testing, documentation or custom poller work in plain language. These specialists and internal workflow stages no longer appear in the slash menu."
+    "body": "All user-facing slash commands in the toolkit now start with `/aztf-`. Upgrade with the latest installer to replace the old prompts and skills and move contracts and guides out of automatic instruction discovery. Open a new chat and type `/aztf-` to find the five contributor commands. Ask for implementation, acceptance testing, documentation or custom poller work in plain language. These specialists and internal workflow stages no longer appear in the slash menu."
   },
   {
     "section": "Features",
@@ -317,7 +317,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Skill Routing",
-    "body": "Keep review and PR drafting instructions out of unrelated Copilot chats while preserving the required checks when those workflows run."
+    "body": "Load contracts and guides for the task rather than every file opened as evidence. Checking Go code for a documentation change no longer automatically loads the implementation guides. Reviews and PR drafts retain their required checks."
   },
   {
     "section": "Enhancements",

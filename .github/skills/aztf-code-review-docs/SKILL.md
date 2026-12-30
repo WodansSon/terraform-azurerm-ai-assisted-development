@@ -31,9 +31,9 @@ Audit the **currently-open** documentation page under `website/docs/**` for:
 - parity with the registered implementation under `internal/**`.
 
 When reviewing documentation standards, treat the **canonical sources + precedence** as defined by:
-- `.github/instructions/documentation-shared-compliance-contract.instructions.md` for common checks
-- `.github/instructions/documentation-compliance-contract.instructions.md` for schema-backed objects and upgrade entries
-- `.github/instructions/function-documentation-compliance-contract.instructions.md` for functions
+- `.github/contracts/documentation-shared.md` for common checks
+- `.github/contracts/documentation.md` for schema-backed objects and upgrade entries
+- `.github/contracts/function-documentation.md` for functions
 
 Use the contracts directly. Do not invoke either documentation writer for an audit or treat its procedure as a rules source.
 
@@ -88,22 +88,22 @@ Rules (mandatory):
 
 ### 0) Load canonical standards
 
-- Read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
-  - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: shared docs compliance contract not fully loaded. Load .github/instructions/documentation-shared-compliance-contract.instructions.md to EOF and run /aztf-code-review-docs again.`
+- Read `.github/contracts/documentation-shared.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+  - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: shared docs compliance contract not fully loaded. Load .github/contracts/documentation-shared.md to EOF and run /aztf-code-review-docs again.`
 - Select guidance under the shared contract using the active path and examples. Load both families for mixed content. Skip checks for unselected families throughout the audit. Return to this step if supporting evidence brings another family into scope.
-- If function guidance applies, read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verify `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
-  - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: function docs compliance contract not fully loaded. Load .github/instructions/function-documentation-compliance-contract.instructions.md to EOF and run /aztf-code-review-docs again.`
-- If resource or upgrade guidance applies, read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verify `DOCS-CONTRACT-EOF`.
+- If function guidance applies, read `.github/contracts/function-documentation.md` to EOF and verify `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
+  - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: function docs compliance contract not fully loaded. Load .github/contracts/function-documentation.md to EOF and run /aztf-code-review-docs again.`
+- If resource or upgrade guidance applies, read `.github/contracts/documentation.md` to EOF and verify `DOCS-CONTRACT-EOF`.
   - For resources and data sources, read `contributing/topics/reference-documentation-standards.md` when present and apply it within its published scope.
   - Hard-stop: if you cannot load the contract file to EOF (for example due to partial context), do not proceed with the audit.
   - In that case, exact failure output (mandatory):
     - Output exactly this one line and nothing else:
-      - `Cannot run aztf-code-review-docs: docs compliance contract not fully loaded. Load `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and run /aztf-code-review-docs again.`
+      - `Cannot run aztf-code-review-docs: docs compliance contract not fully loaded. Load `.github/contracts/documentation.md` to EOF and run /aztf-code-review-docs again.`
 - Select worked examples only for clarification under the shared contract. Read each selected companion to EOF and verify its final marker, including when needed later. Inspect the actual page and implementation regardless of companion use.
 - If the skill or any selected guide is incomplete, hard-stop with exactly: `Cannot run aztf-code-review-docs: skill or documentation guide not fully loaded.`
 - Do not narrate preflight. Complete the audit or hard-stop with the applicable exact failure text.
 
-- Read `.github/instructions/docs-review-presentation-compliance-contract.instructions.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
+- Read `.github/contracts/docs-review-presentation.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
 - Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF.
 - Read `.github/skills/docs-review-presentation/SKILL.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-SKILL-EOF`.
 - If any presentation prerequisite, payload check or rendering step fails, stop with exactly: `Cannot run aztf-code-review-docs: documentation review presentation is incomplete.` Do not substitute a generic review.
@@ -292,9 +292,9 @@ Output rules (keep compact; no snippets):
 [DOCS-NOTE-002]: ../../rules/documentation/DOCS-NOTE-002.md#docs-note-002
 [DOCS-NOTE-003]: ../../rules/documentation/DOCS-NOTE-003.md#docs-note-003
 [DOCS-NOTE-009]: ../../rules/documentation/DOCS-NOTE-009.md#docs-note-009
-[DOCS-PRESENT-001]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-001
-[DOCS-PRESENT-003]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-003
-[DOCS-PRESENT-004]: ../../instructions/docs-review-presentation-compliance-contract.instructions.md#docs-present-004
+[DOCS-PRESENT-001]: ../../contracts/docs-review-presentation.md#docs-present-001
+[DOCS-PRESENT-003]: ../../contracts/docs-review-presentation.md#docs-present-003
+[DOCS-PRESENT-004]: ../../contracts/docs-review-presentation.md#docs-present-004
 [DOCS-PRIORITY-001]: ../../rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-SEC-001]: ../../rules/documentation/DOCS-SEC-001.md#docs-sec-001
 [DOCS-SHAPE-001]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-001
@@ -305,20 +305,20 @@ Output rules (keep compact; no snippets):
 [DOCS-SHAPE-006]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-006
 [DOCS-TIMEOUT-001]: ../../rules/documentation/DOCS-TIMEOUT.md#docs-timeout-001
 [DOCS-WORD-005]: ../../rules/documentation/DOCS-WORD-005.md#docs-word-005
-[REVIEW-EVID-001]: ../../instructions/code-review-compliance-contract.instructions.md#review-evid-001
+[REVIEW-EVID-001]: ../../contracts/code-review.md#review-evid-001
 
 <!-- Cross-Document Section Anchors -->
 
-[docs-imp-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-imp-rules
-[docs-resource-ex-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-ex-rules
-[docs-resource-fm-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-fm-rules
-[docs-resource-note-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-note-rules
-[docs-resource-word-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-word-rules
-[docs-shared-ex-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-ex-rules
-[docs-shared-fm-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-fm-rules
-[docs-shared-note-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-note-rules
-[docs-shared-word-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-word-rules
-[docs-struct-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-struct-rules
-[docs-timeout-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-timeout-rules
+[docs-imp-rules]: ../../contracts/documentation.md#docs-imp-rules
+[docs-resource-ex-rules]: ../../contracts/documentation.md#docs-resource-ex-rules
+[docs-resource-fm-rules]: ../../contracts/documentation.md#docs-resource-fm-rules
+[docs-resource-note-rules]: ../../contracts/documentation.md#docs-resource-note-rules
+[docs-resource-word-rules]: ../../contracts/documentation.md#docs-resource-word-rules
+[docs-shared-ex-rules]: ../../contracts/documentation-shared.md#docs-shared-ex-rules
+[docs-shared-fm-rules]: ../../contracts/documentation-shared.md#docs-shared-fm-rules
+[docs-shared-note-rules]: ../../contracts/documentation-shared.md#docs-shared-note-rules
+[docs-shared-word-rules]: ../../contracts/documentation-shared.md#docs-shared-word-rules
+[docs-struct-rules]: ../../contracts/documentation.md#docs-struct-rules
+[docs-timeout-rules]: ../../contracts/documentation.md#docs-timeout-rules
 
 <!-- AZTF-CODE-REVIEW-DOCS-SKILL-EOF -->

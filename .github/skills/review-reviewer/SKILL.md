@@ -10,13 +10,13 @@ description: Primary review pass for code reviews — inspect the in-scope chang
 
 When running the reviewer pass, use these sources in this order:
 
-- `.github/instructions/code-review-compliance-contract.instructions.md`
+- `.github/contracts/code-review.md`
   - authoritative for review flow, classification, evidence handling, handoff requirements, and mandatory issue-class behavior
-- `.github/instructions/review-linter-compliance-contract.instructions.md`
+- `.github/contracts/review-linter.md`
   - authoritative when Step 4 produced linter scope or linter findings for provider Go or test files
-- `.github/instructions/documentation-shared-compliance-contract.instructions.md` plus the selected `.github/instructions/documentation-compliance-contract.instructions.md` or `.github/instructions/function-documentation-compliance-contract.instructions.md` (both for mixed work)
+- `.github/contracts/documentation-shared.md` plus the selected `.github/contracts/documentation.md` or `.github/contracts/function-documentation.md` (both for mixed work)
   - reuse the entry point's verified reads under `REVIEW-SCOPE-004A` and `REVIEW-SCOPE-004B`, including Go-only transitions. Return newly identified guidance needs to Step 3 before continuing.
-- `.github/instructions/testing-compliance-contract.instructions.md`
+- `.github/contracts/testing.md`
   - authoritative for testing compliance whenever `REVIEW-SCOPE-005` selects testing guidance, including implementation-only changes
 - `.github/instructions/review-coverage-matrix.schema.json`
   - authoritative for the coverage matrix shape and linkage-state containers the primary pass must keep current
@@ -34,7 +34,7 @@ Read this skill to EOF and verify `REVIEW-REVIEWER-SKILL-EOF` as the final marke
 
 Before running the reviewer pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/code-review-compliance-contract.instructions.md` to EOF and verified `REVIEW-CONTRACT-EOF` before applying the relevant `REVIEW-*` rules.
+- [ ] I have read `.github/contracts/code-review.md` to EOF and verified `REVIEW-CONTRACT-EOF` before applying the relevant `REVIEW-*` rules.
 - [ ] I have the resolved review scope and a schema-conformant coverage matrix that has already passed the coordinator's completion gate.
 - [ ] If provider Go or test files are in scope, the linter applicability decision for this run is already known from the entry-point skill's linter step.
 - [ ] The entry point verified the scoped contracts and guides under `REVIEW-EVID-011` before coverage validation. Use those current-run reads to apply `IMPL-*`, `DOCS-*`, and `TEST-*` only to the applicable files.

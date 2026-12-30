@@ -1,6 +1,6 @@
 # Field descriptions and ordering
 
-This companion illustrates the [documentation contract](../../instructions/documentation-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation contract](../../contracts/documentation.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-FIELDS-EOF` as the final marker. Stop if either check fails.
 
@@ -8,7 +8,7 @@ Read this guide to EOF and verify `DOCUMENTATION-FIELDS-EOF` as the final marker
 
 ## Field ordering
 
-For top-level resource and data source arguments, use [DOCS-ARG-002] for the order and [DOCS-ARG-010] for the evidence in the [docs contract](../../instructions/documentation-compliance-contract.instructions.md). Trace the ID used by Create or Read back to its schema arguments. A related resource's ID is not necessarily part of this object's ID.
+For top-level resource and data source arguments, use [DOCS-ARG-002] for the order and [DOCS-ARG-010] for the evidence in the [docs contract](../../contracts/documentation.md). Trace the ID used by Create or Read back to its schema arguments. A related resource's ID is not necessarily part of this object's ID.
 
 These hypothetical paths omit fixed prefixes. The braces identify the actual input arguments, not the Go parameter names.
 

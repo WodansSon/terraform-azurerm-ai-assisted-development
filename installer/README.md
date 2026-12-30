@@ -397,22 +397,9 @@ The installer sets up a complete AI development environment:
 
 ### 📄 Core AI Instructions
 - `.github/copilot-instructions.md` - Main Copilot configuration
-- `.github/instructions/` - Specialized instructions include:
-  - `implementation-guide.instructions.md` - Complete coding standards
-  - `azure-patterns.instructions.md` - Azure-specific patterns
-  - `testing-guidelines.instructions.md` - Testing requirements
-  - `documentation-shared-compliance-contract.instructions.md` - Shared documentation rules
-  - `documentation-compliance-contract.instructions.md` - Resource, data source, list, ephemeral, and upgrade guide rules
-  - `function-documentation-compliance-contract.instructions.md` - Function page and standalone Terraform example rules
-  - `error-patterns.instructions.md` - Error handling
-  - `migration-guide.instructions.md` - Version migration
-  - `provider-guidelines.instructions.md` - Provider patterns
-  - `schema-patterns.instructions.md` - Schema design
-  - `code-clarity-enforcement.instructions.md` - Code quality
-  - `performance-optimization.instructions.md` - Performance
-  - `security-compliance.instructions.md` - Security patterns
-  - `troubleshooting-decision-trees.instructions.md` - Debugging
-  - `api-evolution-patterns.instructions.md` - API versioning
+- `.github/instructions/` - Four scoped routing instructions and six JSON schemas.
+- `.github/contracts/` - Seventeen compliance contracts loaded explicitly by their consumers.
+- `.github/companions/` - Implementation, testing, provider changelog, and resource migration examples. Each workflow selects its required guides.
 - `.github/rules/documentation/` - Individual and grouped rules linked from the three documentation indexes. Install every file; writers and reviewers read each selected file once.
 - `.github/companions/documentation/` - Fifteen Markdown guides, including shared examples under `shared/`. Writers and reviewers load them only for clarification.
 
@@ -734,7 +721,7 @@ Run the latest installer as usual. PowerShell and Bash install the new commands 
 
 Save any edits to those retired files elsewhere before upgrading. Other files in the same skill directories are left alone. In a new Copilot chat, add `aztf-` after the slash, for example `/aztf-code-review-local-changes`.
 
-The same upgrade installs `documentation-compliance-contract.instructions.md` and removes the former `docs-compliance-contract.instructions.md` from `.github/instructions/`. Only the exact instruction paths listed in `RETIRED_INSTRUCTION_FILES` are retired.
+The same upgrade installs contracts and guides under `.github/contracts/` and `.github/companions/` before removing the previous copies from `.github/instructions/`. Only the exact paths listed in `RETIRED_INSTRUCTION_FILES` are retired.
 
 To uninstall instead of upgrading, run `-Clean` (Bash: `-clean`). It removes the listed legacy files even if their replacements were never installed, and leaves unrelated workspace files alone.
 
@@ -781,7 +768,7 @@ Include a specific review request after the slash command:
 
 ```
 # Comprehensive development review
-/aztf-code-review-local-changes AND ensure the code follows Azure patterns from .github/instructions/
+/aztf-code-review-local-changes AND check the Azure patterns in .github/companions/implementation/azure-patterns.md
 ```
 
 ## 🔍 Usage Examples

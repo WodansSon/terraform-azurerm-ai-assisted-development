@@ -8,7 +8,7 @@ description: Render frozen code review data into the standard final review templ
 
 ## Canonical sources of truth (contract-driven)
 
-When running the presentation pass, use `.github/instructions/review-presentation-compliance-contract.instructions.md` as the single source of truth for:
+When running the presentation pass, use `.github/contracts/review-presentation.md` as the single source of truth for:
 
 - the output template and section order
 - the expanded finding-card format, including priority mapping and review-type emoji mapping
@@ -27,7 +27,7 @@ Read this skill to EOF and verify `REVIEW-PRESENT-SKILL-EOF` as the final marker
 
 Before running the presentation pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/review-presentation-compliance-contract.instructions.md` to EOF and verified `REVIEW-PRESENT-CONTRACT-EOF` before applying the relevant `REVIEW-PRESENT-*` rules.
+- [ ] I have read `.github/contracts/review-presentation.md` to EOF and verified `REVIEW-PRESENT-CONTRACT-EOF` before applying the relevant `REVIEW-PRESENT-*` rules.
 - [ ] I have explicitly loaded `.github/instructions/review-presentation-input.schema.json` to EOF in the current run and am not inferring schema knowledge from the contract, entry-point instructions, or earlier summaries.
 - [ ] The findings set is already frozen and no more review reasoning remains to be done.
 

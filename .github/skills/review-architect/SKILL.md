@@ -8,7 +8,7 @@ description: Assess structural fit, schema, naming and maintainability in code r
 
 ## Canonical sources of truth (contract-driven)
 
-When running the architect pass, use `.github/instructions/review-architect-compliance-contract.instructions.md` as the single source of truth for:
+When running the architect pass, use `.github/contracts/review-architect.md` as the single source of truth for:
 
 - when the architect pass is allowed to run
 - the direction areas it must consider
@@ -28,7 +28,7 @@ Read this skill to EOF and verify `REVIEW-ARCH-SKILL-EOF` as the final marker. A
 
 Before running an architect pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/review-architect-compliance-contract.instructions.md` to EOF and verified `REVIEW-ARCH-CONTRACT-EOF` before applying the relevant `REVIEW-ARCH-*` rules.
+- [ ] I have read `.github/contracts/review-architect.md` to EOF and verified `REVIEW-ARCH-CONTRACT-EOF` before applying the relevant `REVIEW-ARCH-*` rules.
 - [ ] The primary review pass has gathered the change-set and its evidence, and the review workflow has routed this governed architect pass (otherwise this skill does not run).
 - [ ] I am evaluating design direction and structural fit, not line-level correctness defects.
 

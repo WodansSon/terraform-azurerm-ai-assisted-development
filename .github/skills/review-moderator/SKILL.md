@@ -8,7 +8,7 @@ description: Final moderation and synthesis pass for code reviews — merge sche
 
 ## Canonical sources of truth (contract-driven)
 
-When running the moderator pass, use `.github/instructions/review-moderator-compliance-contract.instructions.md` as the single source of truth for:
+When running the moderator pass, use `.github/contracts/review-moderator.md` as the single source of truth for:
 
 - when the moderator pass is allowed to run
 - what moderation may change versus what remains entry-point-owned
@@ -26,7 +26,7 @@ Read this skill to EOF and verify `REVIEW-MOD-SKILL-EOF` as the final marker. A 
 
 Before running a moderator pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/review-moderator-compliance-contract.instructions.md` to EOF and verified `REVIEW-MOD-CONTRACT-EOF` before applying the relevant `REVIEW-MOD-*` rules.
+- [ ] I have read `.github/contracts/review-moderator.md` to EOF and verified `REVIEW-MOD-CONTRACT-EOF` before applying the relevant `REVIEW-MOD-*` rules.
 - [ ] The workflow already has schema-conformant intermediate findings that satisfy `.github/instructions/review-workflow-handoff.schema.json`.
 - [ ] I am synthesizing existing workflow findings, not generating a fresh independent review.
 

@@ -1,4 +1,4 @@
-Part of the [owning contract](../../instructions/documentation-shared-compliance-contract.instructions.md). Read this rule to EOF and verify `DOCS-PRIORITY-001-EOF` as the final marker.
+Part of the [owning contract](../../contracts/documentation-shared.md). Read this rule to EOF and verify `DOCS-PRIORITY-001-EOF` as the final marker.
 
 <a name="docs-priority-001"></a>
 
@@ -18,7 +18,7 @@ Part of the [owning contract](../../instructions/documentation-shared-compliance
 
 [DOCS-EVID-001]: ./DOCS-EVID-001.md#docs-evid-001
 [DOCS-NOTE-001]: ./DOCS-NOTE-001.md#docs-note-001
-[REVIEW-MOD-004A]: ../../instructions/review-moderator-compliance-contract.instructions.md#review-mod-004a
+[REVIEW-MOD-004A]: ../../contracts/review-moderator.md#review-mod-004a
 
 <!-- Cross-Document Section Anchors -->
 

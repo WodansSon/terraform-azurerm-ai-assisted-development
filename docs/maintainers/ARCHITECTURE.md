@@ -47,28 +47,17 @@
 │  │  │   │  │  │   ├── review-moderator/SKILL.md          │  │  │ │
 │  │  │   │  │  │   ├── review-presentation/SKILL.md       │  │  │ │
 │  │  │   │  │  │   └── review-skeptic/SKILL.md            │  │  │ │
-│  │  │   │  │  ├── companions/documentation/              │  │  │ │
+│  │  │   │  │  ├── contracts/ (17 families)               │  │  │ │
+│  │  │   │  │  ├── companions/ (five domains)             │  │  │ │
 │  │  │   │  │  ├── rules/documentation/                   │  │  │ │
 │  │  │   │  │  └── instructions/                          │  │  │ │
-│  │  │   │  │      ├── code-review-compliance-contract... │  │  │ │
-│  │  │   │  │      ├── implementation-compliance-contr... │  │  │ │
-│  │  │   │  │      ├── documentation-compliance-contr...  │  │  │ │
-│  │  │   │  │      ├── docs-review-presentation-contr...  │  │  │ │
-│  │  │   │  │      ├── docs-review-presentation-input...  │  │  │ │
-│  │  │   │  │      ├── migration-presentation-contr...    │  │  │ │
-│  │  │   │  │      ├── migration-presentation-input...    │  │  │ │
-│  │  │   │  │      ├── pr-description-compliance...       │  │  │ │
+│  │  │   │  │      ├── docs-review-presentation-input.... │  │  │ │
+│  │  │   │  │      ├── migration-presentation-input.sc... │  │  │ │
 │  │  │   │  │      ├── pr-description-draft.schema.json   │  │  │ │
-│  │  │   │  │      ├── resource-migration-compliance...   │  │  │ │
-│  │  │   │  │      ├── resource-migration.instructions.md │  │  │ │
-│  │  │   │  │      ├── review-advocate-compliance...      │  │  │ │
-│  │  │   │  │      ├── review-moderator-compliance...     │  │  │ │
-│  │  │   │  │      ├── review-presentation-compliance...  │  │  │ │
+│  │  │   │  │      ├── review-coverage-matrix.schema.json │  │  │ │
 │  │  │   │  │      ├── review-presentation-input.schem... │  │  │ │
-│  │  │   │  │      ├── review-workflow-handoff.schema...  │  │  │ │
-│  │  │   │  │      ├── testing-compliance-contract...     │  │  │ │
-│  │  │   │  │      ├── ai-skill-routing-*.instructions... │  │  │ │
-│  │  │   │  │      └── [40 instruction/schema files]      │  │  │ │
+│  │  │   │  │      ├── review-workflow-handoff.schema.... │  │  │ │
+│  │  │   │  │      └── ai-skill-routing-*.instructions.md │  │  │ │
 │  │  │   │  └── .vscode/settings.json                     │  │  │ │
 │  │  │   └────────────────────────────────────────────────┘  │  │ │
 │  │  └───────────────────────────────────────────────────────┘  │ │
@@ -131,31 +120,17 @@
 │  (offline, no GitHub/raw downloads at runtime):                  │
 │                                                                  │
 │  ├── .github/copilot-instructions.md                             │
-│  ├── .github/companions/documentation/ [15 examples]             │
+│  ├── .github/contracts/ [17 families]                            │
+│  ├── .github/companions/ [29 guides in five domains]             │
 │  ├── .github/rules/documentation/ [109 rules]                    │
 │  ├── .github/instructions/                                       │
-│  │   ├── code-review-compliance-contract.instructions.md         │
-│  │   ├── review-linter-compliance-contract.instructions.md       │
-│  │   ├── implementation-compliance-contract.instructions.md      │
-│  │   ├── documentation-compliance-contract.instructions.md       │
-│  │   ├── documentation-shared-compliance-contract.instr...       │
-│  │   ├── function-documentation-compliance-contract.instr...     │
-│  │   ├── docs-review-presentation-compliance-contract.instr...   │
 │  │   ├── docs-review-presentation-input.schema.json              │
-│  │   ├── migration-presentation-compliance-contract.instr...     │
 │  │   ├── migration-presentation-input.schema.json                │
-│  │   ├── pr-description-compliance-contract.instructions.md      │
 │  │   ├── pr-description-draft.schema.json                        │
-│  │   ├── resource-migration-compliance-contract.instructions.md  │
-│  │   ├── resource-migration.instructions.md                      │
-│  │   ├── review-advocate-compliance-contract.instructions.md     │
-│  │   ├── review-moderator-compliance-contract.instructions.md    │
-│  │   ├── review-presentation-compliance-contract.instructions.md │
+│  │   ├── review-coverage-matrix.schema.json                      │
 │  │   ├── review-presentation-input.schema.json                   │
 │  │   ├── review-workflow-handoff.schema.json                     │
-│  │   ├── testing-compliance-contract.instructions.md             │
-│  │   ├── ai-skill-routing-*.instructions.md                      │
-│  │   └── [40 instruction/schema files total]                     │
+│  │   └── ai-skill-routing-*.instructions.md                      │
 │  ├── .github/skills/                                             │
 │  │   ├── aztf-code-review-local-changes/SKILL.md                 │
 │  │   ├── aztf-code-review-committed-changes/SKILL.md             │
@@ -252,10 +227,9 @@
 │                                                                      │
 │     Matches file pattern: internal/**/*.go                           │
 │     Loads: copilot-instructions.md                                   │
-│     Loads: .github/instructions/azure-patterns.instructions.md       │
-│     Loads: .github/instructions/implementation-guide.instructions.md │
-│     Loads: .github/instructions/error-patterns.instructions.md       │
-│     Loads: .github/skills/*/SKILL.md (when invoked)                  │
+│     Matches: resource implementation router                          │
+│     Evidence only: stay in the current workflow                      │
+│     Implementation task: skill reads its contract and selects guides │
 └────────────────────────────┬─────────────────────────────────────────┘
                              │
                              ▼
@@ -288,22 +262,11 @@
 └── Core Development Patterns
     │
     ▼
-instructions/*.instructions.md (Specialized - Applied by file pattern)
-│
-├── *-compliance-contract.instructions.md
-│   └── Shared rule authority and stable rule IDs
-│
-├── ai-skill-routing-*.instructions.md
-│   └── Route authoring tasks to the applicable specialists
-│
-├── implementation/testing/provider changelog companion guides
-│   └── Examples, heuristics, and companion patterns
-│
-└── See installer/file-manifest.config for the shipped inventory
+instructions/ai-skill-routing-*.instructions.md (By file pattern)
     │
+    ├── contracts/ (explicit compliance requirements and indexes)
     ├── rules/documentation/ (required when applicable)
-    ├── companions/documentation/ (clarification only)
-    │   └── Worked examples linked from documentation rules
+    ├── companions/ (workflow minimums and clarification)
     ▼
 skills/*/SKILL.md (Slash commands and automatically routed skills)
 │
@@ -361,48 +324,25 @@ terraform-azurerm-ai-assisted-development/
 ├── .github/
 │   ├── .markdownlint.json
 │   ├── copilot-instructions.md
+│   ├── contracts/ (one Markdown file per family)
 │   ├── companions/
-│   │   └── documentation/
-│   │       ├── shared/ (common examples)
-│   │       └── Topic guides for pages, fields and upgrades
+│   │   ├── documentation/
+│   │   ├── implementation/
+│   │   ├── provider-changelog/
+│   │   ├── resource-migration/
+│   │   └── testing/
 │   ├── rules/documentation/ (individual and grouped rules)
 │   ├── instructions/
 │   │   ├── ai-skill-routing-docs.instructions.md
 │   │   ├── ai-skill-routing-provider-changelog.instructions.md
 │   │   ├── ai-skill-routing-resource-implementation.instructions.md
 │   │   ├── ai-skill-routing-tests.instructions.md
-│   │   ├── api-evolution-patterns.instructions.md
-│   │   ├── azure-patterns.instructions.md
-│   │   ├── code-clarity-enforcement.instructions.md
-│   │   ├── code-review-compliance-contract.instructions.md
-│   │   ├── review-linter-compliance-contract.instructions.md
-│   │   ├── documentation-compliance-contract.instructions.md
-│   │   ├── docs-review-presentation-compliance-contract.instructions.md
 │   │   ├── docs-review-presentation-input.schema.json
-│   │   ├── documentation-shared-compliance-contract.instructions.md
-│   │   ├── function-documentation-compliance-contract.instructions.md
-│   │   ├── error-patterns.instructions.md
-│   │   ├── implementation-compliance-contract.instructions.md
-│   │   ├── implementation-guide.instructions.md
-│   │   ├── migration-guide.instructions.md
-│   │   ├── migration-presentation-compliance-contract.instructions.md
 │   │   ├── migration-presentation-input.schema.json
-│   │   ├── performance-optimization.instructions.md
-│   │   ├── provider-changelog-compliance-contract.instructions.md
-│   │   ├── provider-changelog.instructions.md
-│   │   ├── provider-guidelines.instructions.md
-│   │   ├── resource-migration-compliance-contract.instructions.md
-│   │   ├── resource-migration.instructions.md
-│   │   ├── review-advocate-compliance-contract.instructions.md
-│   │   ├── review-architect-compliance-contract.instructions.md
-│   │   ├── review-moderator-compliance-contract.instructions.md
-│   │   ├── review-skeptic-compliance-contract.instructions.md
-│   │   ├── review-workflow-handoff.schema.json
-│   │   ├── schema-patterns.instructions.md
-│   │   ├── security-compliance.instructions.md
-│   │   ├── testing-compliance-contract.instructions.md
-│   │   ├── testing-guidelines.instructions.md
-│   │   └── troubleshooting-decision-trees.instructions.md
+│   │   ├── pr-description-draft.schema.json
+│   │   ├── review-coverage-matrix.schema.json
+│   │   ├── review-presentation-input.schema.json
+│   │   └── review-workflow-handoff.schema.json
 │   │
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md
@@ -532,7 +472,7 @@ terraform-azurerm-ai-assisted-development/
 The repository contains both shipped runtime guidance and repo-only maintainer tooling.
 
 - Runtime payload is defined by `installer/file-manifest.config` and installed into target repositories.
-- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed instructions, schemas and skills, and `.vscode/settings.json`.
+- Runtime payload includes `.github/copilot-instructions.md`, manifest-listed routers, contracts, rules, companions, schemas and skills, and `.vscode/settings.json`.
 - The shipped `pr-description` workflow is a four-phase local drafting shortcut: two canonical one-line direct-Git evidence batches issued once each, one concurrent direct-read plan that extracts a concise material behavior inventory from changed paths, one skill draft that represents each user-facing behavior once while preserving immutable template lines verbatim, an in-memory schema conformance check, and one cheap final `HEAD` and status check. The behavior inventory covers meaningful scope, lifecycle, ownership guards, computed outputs, list behavior, and state normalization without performing correctness assessment or defect discovery. When a stale named main ref produces an implausibly broad scope, one bounded local first-parent metadata pass and one replacement scope pass can isolate a narrower contributor stack; the second parent of the newest clear mainline integration merge takes precedence over the linear contributor-boundary fallback so merged mainline history is not drafted as PR content. Unsuccessful recovery retains the original scope for dependency analysis. Cross-service Resources and shared helpers remain one intent when direct evidence connects them, and only multiple independent user-facing intents that cannot share one honest title hard-stop. It does not retry Git batches in alternate syntax, search for known changed paths, enumerate tests merely to prove authored coverage, regenerate template prose or URLs, generate terminal scripts, fetch, search GitHub, reload upstream policy, run tests, scan alternate environments, or compute full-content fingerprints.
 - Repo-only maintenance surfaces stay in this repository and are not installed into target repos.
 - Repo-only surfaces include maintainer skills such as `aztf-maintainer-toolkit` and `aztf-maintainer-changelog`, the `docs/` architecture and alignment references, and the validation and regression tooling under `tools/`.
@@ -556,12 +496,12 @@ The current repository architecture includes deterministic validation and benchm
 
 The three review commands, `/aztf-draft-pr-description` and `/aztf-migrate` are explicitly invoked skills, not automatically selected workflows. `/aztf-migrate` first requests read-only classification from `resource-migration`. An eligibility-only request stops there. The pirate response is reserved for a confirmed no-op.
 
-For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../../.github/instructions/migration-presentation-compliance-contract.instructions.md) without running a review or changing the assessment.
+For a supported migration, the command resumes the same executor with the original scope. The executor compares against the starting worktree, including local changes. It checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. File routing keeps the migration in charge and specialists return evidence to it. For work that reaches baseline, including stopped and partial work, the executor freezes the comparisons, List and Resource Identity status, focused checks and remaining work against the [migration input schema](../../.github/instructions/migration-presentation-input.schema.json). The command passes that evidence once to `migration-presentation`, which formats it under the [presentation contract](../../.github/contracts/migration-presentation.md) without running a review or changing the assessment.
 
 Docs components (quick links):
-- [Shared contract](../../.github/instructions/documentation-shared-compliance-contract.instructions.md) and [shared examples](../../.github/companions/documentation/shared/)
-- [Resource and upgrade contract](../../.github/instructions/documentation-compliance-contract.instructions.md) and [worked examples](../../.github/companions/documentation/)
-- [Function contract](../../.github/instructions/function-documentation-compliance-contract.instructions.md) and [function examples](../../.github/companions/documentation/functions.md)
+- [Shared contract](../../.github/contracts/documentation-shared.md) and [shared examples](../../.github/companions/documentation/shared/)
+- [Resource and upgrade contract](../../.github/contracts/documentation.md) and [worked examples](../../.github/companions/documentation/)
+- [Function contract](../../.github/contracts/function-documentation.md) and [function examples](../../.github/companions/documentation/functions.md)
 - Auditor skill: `.github/skills/aztf-code-review-docs/SKILL.md`
 - [Documentation router](../../.github/instructions/ai-skill-routing-docs.instructions.md), [website writer](../../.github/skills/docs-writer/SKILL.md) and [function writer](../../.github/skills/function-docs-writer/SKILL.md)
 - Rule reference: `docs/CODE_REVIEW_RULES.md`
@@ -590,7 +530,7 @@ This repository intentionally separates docs *rules* from docs *workflows*:
   - Does not run repo tooling; derives findings from static workspace evidence.
   - Freezes the verdict, evidence and fixes against `.github/instructions/docs-review-presentation-input.schema.json`.
 - **Skill (renderer)**: `.github/skills/docs-review-presentation/SKILL.md`
-  - Renders that frozen audit using `.github/instructions/docs-review-presentation-compliance-contract.instructions.md`. No separate user command is needed.
+  - Renders that frozen audit using `.github/contracts/docs-review-presentation.md`. No separate user command is needed.
 - **Writers**: One router selects the writer by edit target, not by the contents of an example.
   - `function-docs-writer` edits function pages and standalone Terraform examples manually, including handoffs from `resource-implementation`.
   - `docs-writer` edits all other website pages, including upgrade guides. Only managed resource and data source pages support scaffolding.
@@ -603,10 +543,10 @@ This repository intentionally separates docs *rules* from docs *workflows*:
 - Context-aware suggestions based on file type and location
 - Allows for custom overrides and extensions
 
-### 2. Modular Instruction Files
-- Each instruction file focuses on specific domain
-- Files can be independently updated
-- `applyTo` patterns ensure correct context
+### 2. Modular Guidance
+- Only routers use `applyTo` patterns.
+- Skills read their applicable contracts and required guides explicitly.
+- The installer preserves the relative paths between guidance files.
 
 ### 3. Cross-Platform Compatibility
 - PowerShell Core works on all platforms

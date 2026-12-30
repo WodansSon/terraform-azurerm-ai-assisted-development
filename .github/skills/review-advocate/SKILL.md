@@ -8,7 +8,7 @@ description: Workflow false-positive-defense pass for code reviews — challenge
 
 ## Canonical sources of truth (contract-driven)
 
-When running the advocate pass, use `.github/instructions/review-advocate-compliance-contract.instructions.md` as the single source of truth for:
+When running the advocate pass, use `.github/contracts/review-advocate.md` as the single source of truth for:
 
 - when the advocate pass is allowed to run
 - what it evaluates and what counts as a valid defense
@@ -26,7 +26,7 @@ Read this skill to EOF and verify `REVIEW-ADV-SKILL-EOF` as the final marker. A 
 
 Before running an advocate pass, complete this checklist:
 
-- [ ] I have read `.github/instructions/review-advocate-compliance-contract.instructions.md` to EOF and verified `REVIEW-ADV-CONTRACT-EOF` before applying the relevant `REVIEW-ADV-*` rules.
+- [ ] I have read `.github/contracts/review-advocate.md` to EOF and verified `REVIEW-ADV-CONTRACT-EOF` before applying the relevant `REVIEW-ADV-*` rules.
 - [ ] The review workflow has already produced a schema-conformant findings set or an explicit empty record set from the earlier routed passes.
 - [ ] I am evaluating existing findings only, not strengths or positive observations.
 

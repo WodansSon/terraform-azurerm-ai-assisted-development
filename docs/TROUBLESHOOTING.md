@@ -264,7 +264,7 @@ gh auth login -h github.com -w
 After running `-Clean` / `-clean`, missing files and directories are expected.
 
 If you want to confirm cleanup, check that:
-- `.github/instructions/`, `.github/prompts/`, and `.github/skills/` are removed when empty.
+- The installer removes empty managed directories for instructions, contracts, companions, rules, prompts, and skills. Unrelated files stay in place.
 - `.vscode/` remains (repository-standard), but `.vscode/settings.json` is removed.
 
 ---
@@ -376,13 +376,13 @@ You have existing Copilot instructions. The installer creates backups automatica
 **Check 1**: Verify Installation
 ```powershell
 # Windows
-dir $env:USERPROFILE\.vscode\copilot\instructions
+Get-ChildItem .github\instructions, .github\contracts, .github\companions
 
 # macOS/Linux
-ls -la ~/.vscode/copilot/instructions
+ls -la .github/instructions .github/contracts .github/companions
 ```
 
-You should see multiple `.instructions.md` files.
+Run these commands in the target checkout. Expect four toolkit routing files with the `.instructions.md` suffix. Contracts and companion guides are plain Markdown, not automatically discovered instructions.
 
 **Check 2**: Restart VS Code
 Close and reopen VS Code completely (not just reload window).
@@ -401,14 +401,14 @@ Make sure you're in a workspace that contains Go files in the `internal/` direct
 
 **Issue**: Instructions work in some files but not others
 
-**Solution**: Check the `applyTo` pattern in `copilot-instructions.md`:
+**Solution**: Check the `applyTo` pattern in the matching router under `.github/instructions/`. For example, the implementation router uses:
 ```yaml
 ---
 applyTo: "internal/**/*.go"
 ---
 ```
 
-This applies instructions only to Go files in the `internal/` directory.
+This selects the router for Go files in `internal/`. The task determines which skill and contracts apply. Reading Go code as evidence does not start implementation.
 
 ---
 
@@ -431,7 +431,7 @@ This applies instructions only to Go files in the `internal/` directory.
 
 3. **Open relevant files**:
    - Open examples of similar resources
-   - Open instruction files from `.github/instructions/` directory
+   - Open the applicable contract in `.github/contracts/` or guide in `.github/companions/`
    - Open skill files from `.github/skills/` directory
    - Copilot uses open files for context
 

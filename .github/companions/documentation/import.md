@@ -1,6 +1,6 @@
 # Import evidence
 
-This companion illustrates the [documentation contract](../../instructions/documentation-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation contract](../../contracts/documentation.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-IMPORT-EOF` as the final marker. Stop if either check fails.
 
@@ -8,7 +8,7 @@ Read this guide to EOF and verify `DOCUMENTATION-IMPORT-EOF` as the final marker
 
 ## Follow the registered importer
 
-To apply [DOCS-IMP-001] in the [docs contract](../../instructions/documentation-compliance-contract.instructions.md), trace the **string passed on the command line** in the target checkout:
+To apply [DOCS-IMP-001] in the [docs contract](../../contracts/documentation.md), trace the **string passed on the command line** in the target checkout:
 
 - **Untyped resource:** Follow the registered `Importer:` helper or state callback to the parser, validator, or ID type it uses. If it validates Resource Identity, follow the branch for a non-empty ID string, not the branch for structured identity fields.
 - **Typed resource (`internal/sdk`):** Follow the resource wrapper rather than looking for an `Importer:` field on the resource. The default importer calls `IDValidationFunc()`. When the wrapper selects the `ResourceWithIdentity` importer instead, the CLI parser uses the ID type returned by `Identity()`. On either path, follow `CustomImporter()` if implemented: it can further restrict the input or transform it before Read.

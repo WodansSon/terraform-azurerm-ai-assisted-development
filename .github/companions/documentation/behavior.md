@@ -1,6 +1,6 @@
 # Public values and state
 
-This companion illustrates the [documentation contract](../../instructions/documentation-compliance-contract.instructions.md). The contract owns the requirements.
+This companion illustrates the [documentation contract](../../contracts/documentation.md). The contract owns the requirements.
 
 Read this guide to EOF and verify `DOCUMENTATION-BEHAVIOR-EOF` as the final marker. Stop if either check fails.
 
@@ -64,7 +64,7 @@ For example, if only one managed resource supports `Premium`, only its page shou
 <!-- Cross-Document Section Anchors -->
 
 [docs-migrations]: upgrades.md#docs-migrations
-[docs-resource-note-rules]: ../../instructions/documentation-compliance-contract.instructions.md#docs-resource-note-rules
-[docs-shared-note-rules]: ../../instructions/documentation-shared-compliance-contract.instructions.md#docs-shared-note-rules
+[docs-resource-note-rules]: ../../contracts/documentation.md#docs-resource-note-rules
+[docs-shared-note-rules]: ../../contracts/documentation-shared.md#docs-shared-note-rules
 
 <!-- DOCUMENTATION-BEHAVIOR-EOF -->

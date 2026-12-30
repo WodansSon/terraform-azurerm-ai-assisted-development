@@ -15,7 +15,7 @@ This skill turns one compact local evidence set into one draft. It does not perf
 ## Required sources
 
 - Read this skill to EOF and verify `PRDESC-SKILL-EOF` as the final marker. Return an incomplete preflight to the entry point on any partial read or incorrect final HTML comment.
-- Read `.github/instructions/pr-description-compliance-contract.instructions.md` to EOF and verify `PRDESC-CONTRACT-EOF`. Reuse the entry point's verified reads from this invocation.
+- Read `.github/contracts/pr-description.md` to EOF and verify `PRDESC-CONTRACT-EOF`. Reuse the entry point's verified reads from this invocation.
 - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
 - Use only evidence collected by this invocation of `/aztf-draft-pr-description`.
 - Apply relevant `PRDESC-*` rules from the contract.

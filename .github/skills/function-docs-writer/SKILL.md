@@ -13,9 +13,9 @@ Use the [documentation router](../../instructions/ai-skill-routing-docs.instruct
 
 Read this skill to EOF and verify `FUNCTION-DOCS-WRITER-SKILL-EOF` as the final marker. Complete these checks silently before editing, even for a single example:
 
-- [ ] I have read `.github/instructions/documentation-shared-compliance-contract.instructions.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
-- [ ] I have read `.github/instructions/function-documentation-compliance-contract.instructions.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
-- [ ] Only for supporting schema-backed objects, I have read `.github/instructions/documentation-compliance-contract.instructions.md` to EOF and verified `DOCS-CONTRACT-EOF`.
+- [ ] I have read `.github/contracts/documentation-shared.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+- [ ] I have read `.github/contracts/function-documentation.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
+- [ ] Only for supporting schema-backed objects, I have read `.github/contracts/documentation.md` to EOF and verified `DOCS-CONTRACT-EOF`.
 - [ ] I have read each selected companion to EOF and verified its final marker. Select examples only for clarification under the shared contract. Repeat preflight when new evidence changes scope or a guide is needed later.
 
 If a required read is partial, unavailable or has the wrong marker, stop without proposing or making edits. Return exactly these two lines and nothing else:

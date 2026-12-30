@@ -9,7 +9,7 @@ For `internal/**/*_test.go` edits, follow the [test router](./ai-skill-routing-t
 
 When editing or generating non-test code under `internal/**/*.go`, follow the shared implementation contract:
 
-- `.github/instructions/implementation-compliance-contract.instructions.md`
+- `.github/contracts/implementation.md`
 
 During an explicit `/aztf-migrate` invocation, `resource-migration` remains the sole implementation workflow. Return specialist results to that executor. Do not start `resource-implementation` or append the markers below. A Go file match never starts a migration.
 
