@@ -10,7 +10,7 @@ description: Determine whether an AzureRM change needs a file-based changelog en
 
 - Read this skill to EOF and verify `PROVIDER-CHANGELOG-SKILL-EOF` as the final marker.
 - Read `.github/contracts/provider-changelog.md` to EOF and verify `CHANGELOG-CONTRACT-EOF`.
-- Read each selected companion to EOF and verify its final marker. Consult the [worked entries and commands](../../companions/provider-changelog/provider-changelog.md) only for clarification.
+- Read each selected companion to EOF and verify its final marker. Consult the [worked entries][changelog-entries] and [commands][changelog-commands] only for clarification.
 - Reuse complete verified reads from this invocation. Recover any truncated sections. If a required read or marker cannot be verified, stop before editing and report the path.
 
 ## Determine scope
@@ -34,5 +34,10 @@ Skill used: provider-changelog
 
 [CHANGELOG-ENTRY-001]: ../../contracts/provider-changelog.md#changelog-entry-001
 [CHANGELOG-FILE-001]: ../../contracts/provider-changelog.md#changelog-file-001
+
+<!-- Cross-Document Section Anchors -->
+
+[changelog-commands]: ../../companions/provider-changelog/provider-changelog.md#changelog-commands
+[changelog-entries]: ../../companions/provider-changelog/provider-changelog.md#changelog-entries
 
 <!-- PROVIDER-CHANGELOG-SKILL-EOF -->

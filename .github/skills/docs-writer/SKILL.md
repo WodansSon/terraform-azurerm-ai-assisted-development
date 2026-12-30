@@ -28,7 +28,7 @@ Checklist:
 
 Hard-stop rule:
 - If preflight is not complete, do not audit and do not propose edits.
-- If preflight is not complete, return EXACTLY the following two lines to the caller (no additional text before or after). When called by `resource-migration`, return them internally so the executor can report the failure:
+- If preflight is not complete, return EXACTLY the following two lines to the caller (no additional text before or after). When called by [`resource-migration`](../resource-migration/SKILL.md), return them internally so the executor can report the failure:
    - `Preflight complete: no (skill/contract file not fully loaded to EOF; load missing context, then retry the documentation request)`
    - `Skill used: docs-writer`
 
@@ -83,8 +83,8 @@ If an edit fails to apply, reopen the affected section, retry and verify the res
 
 Deterministic audit boundary:
 
-- `.github/skills/aztf-code-review-docs/SKILL.md` remains the explicit deterministic auditor when the user asks for audit-style output or when parity with the dedicated docs auditor is the point of the task
-- do not require a separate `/aztf-code-review-docs` invocation when this skill can complete the requested edit directly
+- [`.github/skills/aztf-code-review-docs/SKILL.md`](../aztf-code-review-docs/SKILL.md) remains the explicit deterministic auditor when the user asks for audit-style output or when parity with the dedicated docs auditor is the point of the task
+- do not require a separate [`/aztf-code-review-docs`](../aztf-code-review-docs/SKILL.md) invocation when this skill can complete the requested edit directly
 
 ## Contract compliance (mandatory; prevents drift)
 
@@ -97,12 +97,12 @@ Evidence hierarchy reminder (mandatory):
 - Do not use Azure docs (or any web source) to infer provider-required arguments, validation rules (`ValidateFunc`), import ID shapes, or example values.
 
 Auditor independence:
-- Do not require the `/aztf-code-review-docs` structured output format when operating under this skill.
+- Do not require the [`/aztf-code-review-docs`](../aztf-code-review-docs/SKILL.md) structured output format when operating under this skill.
 - This skill may still produce brief audit notes, but contract compliance must be enforced.
 
 ## Evidence extraction procedures (mandatory; drift prevention)
 
-These procedures exist to keep `docs-writer` aligned with `/aztf-code-review-docs` and prevent run-to-run drift.
+These procedures exist to keep [`docs-writer`](./SKILL.md) aligned with [`/aztf-code-review-docs`](../aztf-code-review-docs/SKILL.md) and prevent run-to-run drift.
 
 ### Match the documented behavior before drafting
 
@@ -168,7 +168,7 @@ In testing mode:
   - Diff tip (data source): `git diff --no-index website_scaffold_tmp/docs/d/<name>.html.markdown website/docs/d/<name>.html.markdown`
 
 ## Verification (assistant response only)
-When called by `resource-migration`, return the documentation changes and outstanding requirements to the executor without a footer. Otherwise follow [documentation verification][docs-verification]. For this writer alone, end with:
+When called by [`resource-migration`](../resource-migration/SKILL.md), return the documentation changes and outstanding requirements to the executor without a footer. Otherwise follow [documentation verification][docs-verification]. For this writer alone, end with:
 
 Preflight complete: yes
 Skill used: docs-writer

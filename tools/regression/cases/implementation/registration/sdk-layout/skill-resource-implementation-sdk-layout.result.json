@@ -11,7 +11,7 @@
   "severityChecks": { "matched": 4, "total": 4 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": {},
-  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: implement sdk.DataSource in resources/example_item/data_source.go and resources/example_items/data_source.go, each with data_source_test.go. Complete sdk.TypedServiceRegistration on the existing Registration with example_item.DataSource{} and example_items.DataSource{} in DataSources() and an empty Resources(). Add example.Registration{} once to SupportedTypedServices() in internal/provider/services.go. Keep SupportedUntypedServices() and the managed item in SupportedResources(). The example_items package is lookup-only. Extend example_legacy_data_source.go and example_legacy_data_source_test.go in place, retaining SupportedDataSources().\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: implement sdk.DataSource in resources/example_item/data_source.go and resources/example_items/data_source.go, each with data_source_test.go. Complete sdk.TypedServiceRegistration on the existing Registration with example_item.DataSource{} and example_items.DataSource{} in DataSources() and an empty Resources(). Add example.Registration{} once to SupportedTypedServices() in internal/provider/services.go. Keep SupportedUntypedServices() and the managed item in SupportedResources(). The example_items package is lookup-only. Stop only for azurerm_example_legacy because the lookup is flat. Leave it, its tests and SupportedDataSources() alone.\nSkill used: resource-implementation"
 }

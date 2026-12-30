@@ -10,15 +10,15 @@ When selected, read this guide to EOF and verify `API-EVOLUTION-PATTERNS-EOF` as
 
 ### Worked example: a field needs a newer service API
 
-Suppose the generated request model used by `{{SERVICE_NAME}}` lacks `{{FIELD_NAME}}`. Trace the service's client imports to the vendored SDK, then compare the request and response models with the proposed version (`IMPL-EVID-001`). Apply [IMPL-WF-006] before writing the field mapping.
+Suppose the generated request model used by `{{SERVICE_NAME}}` lacks `{{FIELD_NAME}}`. Trace the service's client imports to the vendored SDK, then compare the request and response models with the proposed version ([IMPL-EVID-001]). Apply [IMPL-WF-006] before writing the field mapping.
 
 | What the SDK shows | How to proceed |
 | --- | --- |
-| The current stable version already supports the field. | Use its generated client and concrete model. Check field eligibility separately under `IMPL-SCHEMA-007`. |
+| The current stable version already supports the field. | Use its generated client and concrete model. Check field eligibility separately under [IMPL-SCHEMA-007]. |
 | A newer stable version adds the field. | In the upgrade PR, update the service client and affected model mappings together. Compare existing defaults and round trips, then verify the service acceptance tests. Add the Terraform field in the subsequent feature PR. |
-| Only a preview version contains the field. | Check the exception criteria in `IMPL-WF-006`. Without approval, defer the dependency. An approved API exception does not itself authorize exposing a preview field. |
+| Only a preview version contains the field. | Check the exception criteria in [IMPL-WF-006]. Without approval, defer the dependency. An approved API exception does not itself authorize exposing a preview field. |
 
-For example, if the newer model renames a property, map the existing Terraform argument to the new property on write and back to the same argument on read. A change in the API default also needs a [compatibility assessment][migration-matrix] under `IMPL-SCHEMA-019`. A runtime switch returning different model types or falling back to “latest” cannot establish that either mapping is correct.
+For example, if the newer model renames a property, map the existing Terraform argument to the new property on write and back to the same argument on read. A change in the API default also needs a [compatibility assessment][migration-matrix] under [IMPL-SCHEMA-019]. A runtime switch returning different model types or falling back to “latest” cannot establish that either mapping is correct.
 
 ### Distinguish request errors and provider settings from version selection
 
@@ -89,7 +89,7 @@ For the rename above, a practitioner can switch to the replacement while both na
 
 Independently, inspect state written by the previous provider. Can the new schema read that state and preserve the value even when no remote Update runs? Changing a decoded model inside Update does not upgrade saved state or rewrite the user's configuration.
 
-If the stored representation needs transforming, follow the [state upgrader registration example][migration-state] under `IMPL-SCHEMA-018`. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command][replace-provider] changes which provider manages resources in state; it does not rename arguments.
+If the stored representation needs transforming, follow the [state upgrader registration example][migration-state] under [IMPL-SCHEMA-018]. Test with disposable prior-version state, including an explicit `false`. The [provider address replacement command][replace-provider] changes which provider manages resources in state; it does not rename arguments.
 
 ## Deprecation Management
 
@@ -105,6 +105,9 @@ If the stored representation needs transforming, follow the [state upgrader regi
 
 <!-- Contract Rule References -->
 
+[IMPL-EVID-001]: ../../contracts/implementation.md#impl-evid-001
+[IMPL-SCHEMA-007]: ../../contracts/implementation.md#impl-schema-007
+[IMPL-SCHEMA-018]: ../../contracts/implementation.md#impl-schema-018
 [IMPL-SCHEMA-019]: ../../contracts/implementation.md#impl-schema-019
 [IMPL-WF-006]: ../../contracts/implementation.md#impl-wf-006
 

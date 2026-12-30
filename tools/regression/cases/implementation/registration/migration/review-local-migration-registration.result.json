@@ -11,7 +11,7 @@
   "severityChecks": { "matched": 3, "total": 3 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": { "azproviderlint": "not-run" },
-  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: three blocking Issues on the staged conversion. IMPL-WF-001B: Resources() returns a newly converted receiver declared at the service root. Move it and its tests to resources/example_item/. Leave the unrelated flat timeout adjustment alone. IMPL-WF-001D: remove the service from SupportedUntypedServices() because the last untyped resource converted and no untyped lookup remains in either mode. IMPL-WF-002E: bind the existing List ResourceFunc() to the typed parent with sdk.WrappedResource so it uses the current identity schema. Not ready to merge."
+  "notes": "Synthetic expectation: three blocking Issues on the staged conversion. IMPL-WF-001B: Resources() returns a newly converted receiver declared at the service root. Move it and its tests to resources/example_item/. If the contribution predates the service move, use /aztf-migrate azurerm_example_item layout only. Disclose excluded coverage for the other flat resource without blaming this change for its layout. IMPL-WF-001D: remove the service from SupportedUntypedServices() because the last untyped resource converted and no untyped lookup remains in either mode. IMPL-WF-002E: bind the existing List ResourceFunc() to the typed parent with sdk.WrappedResource so it uses the current identity schema. Not ready to merge."
 }

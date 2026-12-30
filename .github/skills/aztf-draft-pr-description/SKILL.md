@@ -29,7 +29,7 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Load these files concurrently, checking each Markdown marker on the last non-empty line:
   - Read `.github/contracts/pr-description.md` to EOF and verify `PRDESC-CONTRACT-EOF`.
   - Read `.github/contracts/provider-changelog.md` to EOF and verify `CHANGELOG-CONTRACT-EOF`.
-  - Read `.github/skills/pr-description/SKILL.md` to EOF and verify `PRDESC-SKILL-EOF`.
+  - Read [`.github/skills/pr-description/SKILL.md`](../pr-description/SKILL.md) to EOF and verify `PRDESC-SKILL-EOF`.
   - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
 - Read each selected companion to EOF and verify its final marker. Do not load the provider changelog examples for a file-status check.
 - If a prerequisite is missing or incomplete, hard-stop with exactly:
@@ -46,7 +46,7 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Do not retry or reformat the batch. If merge base or path inventory output is incomplete, hard-stop with exactly:
   - `Cannot run aztf-draft-pr-description: the fixed repository change-scope batch returned incomplete output. Run /aztf-draft-pr-description again in a fresh terminal.`
 - Treat the union of committed, working-tree, and non-ignored untracked paths as the complete change scope.
-- Retain which inventory and status supplied each changed changelog path for `PRDESC-CHANGELOG-001`; a flattened filename list loses the distinction between committed and local-only work.
+- Retain which inventory and status supplied each changed changelog path for [PRDESC-CHANGELOG-001]; a flattened filename list loses the distinction between committed and local-only work.
 - Classify whether the initial inventory is implausibly broad across service packages, commit subjects, or unrelated path families while keeping generated, vendored, test, documentation, registration, Resource Identity, and List Resource paths subordinate.
 - Treat breadth only as a possible stale-base signal. Do not classify cross-package scope as unrelated before material evidence is read.
 - If the initial inventory is implausibly broad enough to suggest incorporated history, run one `[Read-only] Local branch boundary evidence` batch with exactly this one-line command after substituting only the selected literal ref for `{{BASE_REFERENCE}}`:
@@ -101,7 +101,7 @@ Help the contributor write their own PR description using the checked-out AzureR
 
 ## Phase 3: Draft Once
 
-- Route the collected evidence through `.github/skills/pr-description/SKILL.md` once.
+- Route the collected evidence through [`.github/skills/pr-description/SKILL.md`](../pr-description/SKILL.md) once.
 - Require the helper comments to represent every material user-facing behavior from the compact inventory once.
 - Draft only from the atomic behavior records. Expand every grouped subject, lifecycle-path list, and conjunction into individual claims before finalizing prose or changelog lines; require an exact owner, path, behavior kind, and outcome record for every expanded claim.
 - When combining surfaces or lifecycle paths, state only the intersection of atomic claims proven for every named surface and path. Keep every non-shared retry, wait, validation, guard, clear, normalization, or outcome separately attributed.
@@ -110,12 +110,12 @@ Help the contributor write their own PR description using the checked-out AzureR
 - Do not claim new compatibility, support, or association behavior for an existing surface without changed enabling implementation evidence on that surface.
 - Suppress routine client wiring, registration, helper names, generated code, vendoring, and SDK plumbing when they only support those behaviors.
 - Do not add review findings, correctness judgments, missing-work analysis, recommendations, or field-by-field implementation narration.
-- Require one schema-conformant payload with repository identity, a suggested title, and the annotated template assembled from the loaded original under `PRDESC-BODY-*`.
+- Require one schema-conformant payload with repository identity, a suggested title, and the annotated template assembled from the loaded original under [PRDESC-BODY-*][prdesc-body-rules].
 - Preserve conservative claims:
   - Do not claim tests ran without observed current-run output or explicit developer-provided results.
   - Determine whether tests and documentation exist from changed-file evidence independently from whether tests ran.
-  - Apply `PRDESC-CHECK-*` to separate objective evidence from personal attestations.
-- Apply `PRDESC-ISSUE-001` without replacing the existing issue placeholder.
+  - Apply [PRDESC-CHECK-*][prdesc-check-rules] to separate objective evidence from personal attestations.
+- Apply [PRDESC-ISSUE-001] without replacing the existing issue placeholder.
 - Do not run duplicate pull request or potential issue searches.
 
 ## Phase 4: Check And Render
@@ -124,8 +124,8 @@ Help the contributor write their own PR description using the checked-out AzureR
   - `git rev-parse HEAD; git status --porcelain=v1 --untracked-files=all`
 - Compare the final `HEAD` and status output with Phase 1. If either differs, hard-stop with exactly:
   - `Cannot run aztf-draft-pr-description: repository state changed during drafting. Stop concurrent edits and run /aztf-draft-pr-description again.`
-- Apply the `PRDESC-BODY-001` round-trip check against the already-loaded template. Verify the inserted comments contain evidence rather than submission prose and that each changed checkbox is justified by its entire wording.
-- Check the Change Log annotation against `PRDESC-CHANGELOG-001`: in a file-based template it describes the observed file status, not proposed entry text. Only check line formatting for a legacy body-entry template.
+- Apply the [PRDESC-BODY-001] round-trip check against the already-loaded template. Verify the inserted comments contain evidence rather than submission prose and that each changed checkbox is justified by its entire wording.
+- Check the Change Log annotation against [PRDESC-CHANGELOG-001]: in a file-based template it describes the observed file status, not proposed entry text. Only check line formatting for a legacy body-entry template.
 - Re-expand grouped description and changelog wording into atomic claims and remove or narrow any claim without a matching owner, lifecycle path, behavior kind, and observable outcome record.
 - Correct annotation or template mismatches against the original in memory. If exact restoration or the evidence checks cannot be verified, do not render; use the invalid-payload hard stop below.
 - Check the payload against the already-loaded `.github/instructions/pr-description-draft.schema.json`; do not convert or render a legacy body.
@@ -151,7 +151,19 @@ Help the contributor write their own PR description using the checked-out AzureR
   Skill used: pr-description
   ````
 
-- Size the template's outer Markdown fence under `PRDESC-OUT-002`.
+- Size the template's outer Markdown fence under [PRDESC-OUT-002].
 - Emit no alternate titles, process narration, search section, or text after `Skill used: pr-description`.
+
+<!-- Contract Rule References -->
+
+[PRDESC-BODY-001]: ../../contracts/pr-description.md#prdesc-body-001
+[PRDESC-CHANGELOG-001]: ../../contracts/pr-description.md#prdesc-changelog-001
+[PRDESC-ISSUE-001]: ../../contracts/pr-description.md#prdesc-issue-001
+[PRDESC-OUT-002]: ../../contracts/pr-description.md#prdesc-out-002
+
+<!-- Cross-Document Section Anchors -->
+
+[prdesc-body-rules]: ../../contracts/pr-description.md#prdesc-body-rules
+[prdesc-check-rules]: ../../contracts/pr-description.md#prdesc-check-rules
 
 <!-- AZTF-DRAFT-PR-DESCRIPTION-SKILL-EOF -->

@@ -30,10 +30,10 @@ Use these sources with the following roles:
 
 - The shared code review contract: `.github/contracts/code-review.md`
   - Authoritative for overall review flow, evidence handling, finding classification, and output shape.
-  - This advocate contract refines how existing findings are challenged before output is frozen; it must not weaken or override the `REVIEW-CLASS-*` or `REVIEW-HANDOFF-*` semantics.
+  - This advocate contract refines how existing findings are challenged before output is frozen; it must not weaken or override the [REVIEW-CLASS-*][review-class-rules] or [REVIEW-HANDOFF-*][review-handoff-rules] semantics.
 - This contract: `.github/contracts/review-advocate.md`
   - Authoritative for the advocate second-pass deterministic rules in this repository.
-- The advocate skill: `.github/skills/review-advocate/SKILL.md`
+- The advocate skill: [`.github/skills/review-advocate/SKILL.md`](../skills/review-advocate/SKILL.md)
   - Reusable advocate method: how to challenge findings, search for design intent, and inspect trust boundaries.
 
 Conflict resolution:
@@ -42,7 +42,7 @@ Conflict resolution:
 - The shared code review contract remains authoritative for overall review flow, evidence handling, classification semantics, and output shape.
 - The shared code review contract remains authoritative for the intermediate handoff shape and the allowed workflow fields that exist before and after advocate commentary.
 - `.github/instructions/review-workflow-handoff.schema.json` is the concrete runtime schema artifact for that handoff shape.
-- If this contract would contradict `REVIEW-CLASS-004` (one finding, one classification), `REVIEW-CLASS-004` wins and the advocate must narrow or clarify its commentary rather than creating a second conflicting classification.
+- If this contract would contradict [REVIEW-CLASS-004] (one finding, one classification), [REVIEW-CLASS-004] wins and the advocate must narrow or clarify its commentary rather than creating a second conflicting classification.
 
 ## Rule IDs
 
@@ -68,6 +68,8 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 
 # Contract Rules
 
+<a name="review-adv-rules"></a>
+
 ## Advocate second-pass evaluation
 
 <a name="review-adv-001"></a>
@@ -78,7 +80,7 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 - Rule: If the primary pass and any routed intermediate passes produced no findings, the advocate pass still runs against an explicit empty structured finding set and returns a deterministic no-op result.
 - Rule: The advocate pass must not invent new findings merely because it was invoked with an empty set.
 - Rule: The advocate pass runs before the review output is frozen, never after.
-- Rule: The advocate consumes the structured workflow finding set defined by `REVIEW-HANDOFF-*` and `.github/instructions/review-workflow-handoff.schema.json`; it must not bypass that shared handoff shape with ad hoc prose-only reasoning.
+- Rule: The advocate consumes the structured workflow finding set defined by [REVIEW-HANDOFF-*][review-handoff-rules] and `.github/instructions/review-workflow-handoff.schema.json`; it must not bypass that shared handoff shape with ad hoc prose-only reasoning.
 
 <a name="review-adv-002"></a>
 
@@ -104,7 +106,7 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 
 ### REVIEW-ADV-005: Advocate records commentary, not outcomes
 - Rule: The advocate preserves every finding record's shared fields and communicates through `roleNotes`, added evidence, or clarified reasoning.
-- Rule: Recommend narrower severity, reclassification under `REVIEW-CLASS-*` or a duplicate merge only through evidence-backed `roleNotes`. Challenge a Concern's failure mechanism and proposed investigation on that record. Do not change classification, visibility, investigation or merge lineage directly.
+- Rule: Recommend narrower severity, reclassification under [REVIEW-CLASS-*][review-class-rules] or a duplicate merge only through evidence-backed `roleNotes`. Challenge a Concern's failure mechanism and proposed investigation on that record. Do not change classification, visibility, investigation or merge lineage directly.
 - Rule: The advocate does not merge, combine, or rewrite multiple records.
 
 <a name="review-adv-006"></a>
@@ -126,6 +128,8 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 - Rule: Do not present advocate inference as proven design intent when the evidence does not establish it.
 - Rule: Do not merge duplicate records, combine role attribution across multiple records, or rewrite several concerns into one final concern; those actions are outside advocate scope.
 
+<a name="review-adv-output"></a>
+
 ## Output integration
 
 <a name="review-adv-009"></a>
@@ -133,5 +137,14 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 ### REVIEW-ADV-009: The advocate pass produces no separate output section
 - Rule: The advocate pass is invisible machinery; it must not emit its own heading or section in the review body.
 - Rule: The advocate pass must not narrate its evaluation process in the review output.
+
+<!-- Contract Rule References -->
+
+[REVIEW-CLASS-004]: ./code-review.md#review-class-004
+
+<!-- Cross-Document Section Anchors -->
+
+[review-class-rules]: ./code-review.md#review-class-rules
+[review-handoff-rules]: ./code-review.md#review-handoff-rules
 
 <!-- REVIEW-ADV-CONTRACT-EOF -->

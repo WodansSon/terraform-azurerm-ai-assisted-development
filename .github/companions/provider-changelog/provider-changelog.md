@@ -17,6 +17,8 @@ When selected, read this guide to EOF and verify `PROVIDER-CHANGELOG-EOF` as the
 | Deprecate a field without another user-facing change | Write the next major upgrade guide entry instead. |
 | A test-only change also supplies an entry with an unknown type | No entry was required, but the submitted block is invalid. |
 
+<a name="changelog-entries"></a>
+
 ## One PR file with several entries
 
 Suppose a PR adds a `size` property and fixes two distinct bugs. Its numbered HCL file could look like this:
@@ -52,6 +54,8 @@ change "new-property" {
 ```
 
 Do not shorten the names to `azurerm_example_*`.
+
+<a name="changelog-commands"></a>
 
 ## Finding a type and adding an entry
 

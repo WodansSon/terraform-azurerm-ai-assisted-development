@@ -75,6 +75,8 @@ When the maintainer selects a document or section, explain only that change. Use
 
 ## Upstream maintenance rules
 
+<a name="maint-upstream-001"></a>
+
 ### MAINT-UPSTREAM-001: Review upstream PR workflow guidance before changing local maintainer workflow
 
 - Rule: When local AI guidance changes contributor or maintainer PR workflow expectations, review upstream `guide-opening-a-pr.md` first and keep local workflow guidance aligned unless there is a deliberate repo-only reason to be stricter.
@@ -83,14 +85,18 @@ When the maintainer selects a document or section, explain only that change. Use
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/guide-opening-a-pr.md` under `Process` and `What makes a good PR?`
   - That guidance defines the baseline PR process, checklist, testing expectations, and title/body expectations that local maintainer workflow should not drift away from casually
 
+<a name="maint-upstream-002"></a>
+
 ### MAINT-UPSTREAM-002: Distinguish provider PR entries from the toolkit release log
 
-- Rule: Keep AzureRM entry requirements in `.github/contracts/provider-changelog.md` and worked examples in its companion guide. `REVIEW-SCOPE-007` owns review findings; `PRDESC-CHANGELOG-001` owns drafting annotations. Neither governs this toolkit's own `CHANGELOG.md`.
+- Rule: Keep AzureRM entry requirements in `.github/contracts/provider-changelog.md` and worked examples in its companion guide. [REVIEW-SCOPE-007] owns review findings; [PRDESC-CHANGELOG-001] owns drafting annotations. Neither governs this toolkit's own `CHANGELOG.md`.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The [toolkit architecture standard][upstream-authority] establishes this ownership split. The provider guides below establish the source-branch entry requirement, not the toolkit's file layout.
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-opening-a-pr.md`
   - `https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/maintainer-merging.md`
+
+<a name="maint-upstream-003"></a>
 
 ### MAINT-UPSTREAM-003: Treat the drift checker as deterministic detection, then use AI for semantic review
 
@@ -104,6 +110,8 @@ When the maintainer selects a document or section, explain only that change. Use
   - Added because pure logic can prove exact references and exact drift states, but cannot prove semantic equivalence or meaning-preserving upstream rewrites
   - The repo-only maintainer workflow needs an explicit handoff from deterministic detection to AI-assisted semantic review rather than heuristic auto-mapping
 
+<a name="maint-upstream-004"></a>
+
 ### MAINT-UPSTREAM-004: Keep contributor merge-conflict guidance aligned with upstream FAQ expectations
 
 - Rule: Do not broadly tell contributors to rebase or merge from `main` just because a pull request is stale or conflicted; prefer that only after a maintainer has reviewed the PR and explicitly requested it.
@@ -112,12 +120,14 @@ When the maintainer selects a document or section, explain only that change. Use
   - Upstream contributor guidance in `hashicorp/terraform-provider-azurerm/contributing/topics/frequently-asked-questions.md` says contributors should generally rebase or merge from `main` only once a maintainer has taken a look through the PR and explicitly requested it
   - That guidance is relevant when local maintainer workflow or AI suggestions discuss how contributors should resolve merge conflicts on open PRs
 
+<a name="maint-upstream-005"></a>
+
 ### MAINT-UPSTREAM-005: Review upstream pull request template drift against the drafting workflow
 
 - Rule: Track HashiCorp's `.github/pull_request_template.md` as a non-catalog upstream maintenance source with an explicit canonical reference URL.
 - Rule: When its hash changes, review heading order, checklist wording, required disclosure sections, and section semantics against the mapped `PRDESC-*` rules before updating the tracked baseline.
 - Rule: Update the PR description contract first when drafting policy changes. Update the skill when procedure changes, the schema when handoff shape changes, and regression fixtures when expected output changes.
-- Rule: Do not make `/aztf-draft-pr-description` fetch the remote template; runtime continues to read the current checkout's template only.
+- Rule: Do not make [`/aztf-draft-pr-description`](../aztf-draft-pr-description/SKILL.md) fetch the remote template; runtime continues to read the current checkout's template only.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - `https://github.com/hashicorp/terraform-provider-azurerm/blob/main/.github/pull_request_template.md`
@@ -141,7 +151,7 @@ When the maintainer selects a document or section, explain only that change. Use
 
 - Use focused checks between related edits. Run `pwsh -NoProfile -File ./tools/validate-contracts.ps1` after contract or consumer changes and lint affected Markdown. Run `pwsh -NoProfile -File ./tools/validate-ai-toolkit.ps1` when the batch is ready, not after every intermediate edit.
 - For implementation and routing work, use the checklist's applicable authoring, local review, committed review and migration cases. Compare both the selected guidance and the resulting decisions. Check that reducing context did not reduce coverage.
-- Apply `MAINT-UPSTREAM-003` when upstream alignment is in scope. Use the checklist for catalog exceptions and source mapping, including sources without explicit local references.
+- Apply [MAINT-UPSTREAM-003] when upstream alignment is in scope. Use the checklist for catalog exceptions and source mapping, including sources without explicit local references.
 
 ## Output expectation
 
@@ -158,6 +168,12 @@ Skill used: aztf-maintainer-toolkit
 Rules:
 - Do NOT write this marker into any repository file.
 - Do NOT emit the marker in intermediate/progress updates; only in the final response.
+
+<!-- Contract Rule References -->
+
+[MAINT-UPSTREAM-003]: ./SKILL.md#maint-upstream-003
+[PRDESC-CHANGELOG-001]: ../../contracts/pr-description.md#prdesc-changelog-001
+[REVIEW-SCOPE-007]: ../../contracts/code-review.md#review-scope-007
 
 <!-- Cross-Document Section Anchors -->
 

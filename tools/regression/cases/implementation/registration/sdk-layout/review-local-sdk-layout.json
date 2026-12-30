@@ -21,9 +21,9 @@
     { "key": "wrong-lookup-package", "severity": "high", "description": "Separate Issue under IMPL-WF-001B: move the typed items lookup and tests to resources/example_items/ and update its registration." }
   ],
   "mustNotFlag": [
-    { "key": "legacy-conversion", "description": "Do not flag the legacy lookup or change the existing item managed resource." },
+    { "key": "legacy-conversion", "description": "Disclose excluded flat lookup coverage without blaming its pre-existing layout. Do not recommend a managed migration for either lookup or change the existing item managed resource." },
     { "key": "missing-managed-resource", "description": "Do not require a managed items resource or treat the wrong package as a helper placement preference." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "IMPL-WF-001D", "SupportedTypedServices()", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "IMPL-WF-001D", "SupportedTypedServices()", "Not ready to merge"], "mustNotIncludeMarkers": ["/aztf-migrate"] }
 }

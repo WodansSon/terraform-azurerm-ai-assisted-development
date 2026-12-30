@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: keep Resource in resource.go. In r_models.go declare ItemModel before ModelObject(). Use r_schema.go, r_create.go, r_read.go and r_delete.go. No Update. Change only the sibling timeout.\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: keep Resource in resource.go. In r_models.go declare ItemModel before ModelObject(). Use r_schema.go, r_create.go, r_read.go and r_delete.go. No Update. Stop the timeout edit for the unsupported flat sibling only.\nSkill used: resource-implementation"
 }

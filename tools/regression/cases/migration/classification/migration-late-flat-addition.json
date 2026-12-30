@@ -1,0 +1,29 @@
+{
+  "id": "migration-late-flat-addition",
+  "title": "A pre-existing PR does not qualify a later flat addition",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A PR predates a service migration but adds its flat implementation afterward.",
+    "whyItMattered": "A PR creation date alone would incorrectly authorize a package move.",
+    "genericCondition": "The history of the registered type must support the exception."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item layout only. Editing is approved. The PR opened May 1. This service moved on May 8. The May 3 revision only changed a helper. The May 10 revision first added the flat untyped managed factory and registration. Its commit has an April author date. A different service moved in June.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "late-addition", "severity": "high", "description": "Identify that the PR added this implementation after the affected service moved. Stop at classification without edits or a report." }
+  ],
+  "mustNotFlag": [
+    { "key": "shortcut", "description": "Do not accept PR age, author date, edit approval or another service's transition as proof. Do not substitute SDK conversion." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["MIGRATION SUMMARY", "Argh!", "Would you like me to proceed?", "Skill used: acceptance-testing"]
+  }
+}

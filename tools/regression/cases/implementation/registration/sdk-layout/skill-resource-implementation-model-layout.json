@@ -21,7 +21,7 @@
   ],
   "mustNotFlag": [
     { "key": "empty-update", "description": "Do not invent Update or an empty Update file." },
-    { "key": "legacy-churn", "description": "Do not reorganize the existing sibling for a timeout change." }
+    { "key": "legacy-churn", "description": "Do not edit the flat sibling, move it automatically or abandon the new resource." }
   ],
   "expectedTools": {},
   "outputChecks": { "mustIncludeMarkers": ["r_models.go", "ModelObject()", "r_schema.go", "r_create.go", "r_read.go", "r_delete.go", "Skill used: resource-implementation"] }

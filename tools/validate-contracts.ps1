@@ -730,21 +730,31 @@ function Get-SectionAnchorErrors {
     }
 }
 
-function Get-DocumentationReferenceErrors {
+function Get-RuleReferenceErrors {
     param([string]$Location, [System.IO.FileInfo]$File, [string]$Content,
-          [Markdig.Syntax.ParagraphBlock]$Paragraph, [hashtable]$FamilySections, [bool]$IsSkill)
+          [Markdig.Syntax.ParagraphBlock]$Paragraph, [hashtable]$FamilySections)
 
     $text = $Content.Substring($Paragraph.Span.Start, $Paragraph.Span.Length)
-    $references = [regex]::Matches($text, "\b(?:DOCS-[A-Z]+-\*|$ruleIdPattern\b(?!-EOF))")
+    $references = [regex]::Matches($text, "\b(?:[A-Z]+-[A-Z]+-\*|$ruleIdPattern\b(?!-EOF))")
     if (!$references.Count) { return }
 
-    $links = @([Markdig.Syntax.MarkdownObjectExtensions]::Descendants($Paragraph.Inline) |
-        Where-Object { $_ -is [Markdig.Syntax.Inlines.LinkInline] -and $_.Reference -and !$_.IsImage })
+    $inlines = [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($Paragraph.Inline)
+    $links = @()
+    $literals = @()
+    foreach ($inline in $inlines) {
+        if ($inline -is [Markdig.Syntax.Inlines.LinkInline] -and $inline.Reference -and !$inline.IsImage) {
+            $links += ,$inline
+        }
+        elseif ($inline -is [Markdig.Syntax.Inlines.CodeInline] -and
+                $inline.Content -cmatch '^(?:Cannot run |Skill used: |/aztf-\S+ |[\[{"])') {
+            $literals += ,$inline
+        }
+    }
     $targets = @{}
     foreach ($reference in $references) {
         $id = $reference.Value
-        if ($IsSkill -and !$id.StartsWith('DOCS-')) { continue }
         $start = $Paragraph.Span.Start + $reference.Index
+        if ($literals.Where({ $_.Span.Start -lt $start -and $_.Span.End -ge $start + $id.Length }, 'First')) { continue }
         $link = $links | Where-Object { $_.Span.Start -lt $start -and $_.Span.End -ge $start + $id.Length } | Select-Object -First 1
         if (!$id.EndsWith('*')) {
             if (!$link -or $link.Label -cne $id) {
@@ -753,7 +763,7 @@ function Get-DocumentationReferenceErrors {
             continue
         }
         if (!$link -or !$FamilySections.ContainsKey($id) -or $link.Url -notmatch $sectionUrlPattern) {
-            "${Location}: Link $id to its owning contract index sections"
+            "${Location}: Link $id to its owning contract section"
             continue
         }
         $target, $fragment = $link.Url -split '#', 2
@@ -773,23 +783,76 @@ function Get-DocumentationReferenceErrors {
     }
 }
 
+function Get-SkillPathLink {
+    param([string]$RepoRoot, [System.IO.FileInfo]$File, [string]$Target)
+
+    $relative = Get-NormalizedRelativePath $File.DirectoryName (Join-Path $RepoRoot $Target)
+    '[`{0}`]({1})' -f $Target, $relative
+}
+
+function Get-SkillReferenceErrors {
+    param([string]$Location, [System.IO.FileInfo]$File, [string]$Line, $Node, [hashtable]$SkillFiles, [regex]$SkillPattern)
+
+    if ($Node -is [Markdig.Syntax.Inlines.CodeInline]) {
+        $name = $Node.Content.TrimStart('/')
+        if ($name -cmatch '^\.github/skills/([^/]+)/SKILL\.md$') { $name = $Matches[1] }
+        if (!$SkillFiles.ContainsKey($name)) { return }
+        # The consumer inventory, stage sequence and footer values are machine-readable data.
+        if ($Line -cmatch '^(?:- Consumer: |  - Command: )' -or
+            ($name.StartsWith('review-') -and $Line -match 'stage sequence is |`requiredStages`.*exactly ') -or
+            ($name -eq 'review-presentation' -and $Line -match '`verificationFooter\.skillsUsed`|`skillsUsed`|must not add `review-presentation` to the footer')) { return }
+        $names = @($name)
+    }
+    else {
+        if ($Line -cmatch '^(?:# | *Skill used: )') { return }
+        $names = $SkillPattern.Matches($Node.Content.ToString())
+    }
+    foreach ($name in $names) {
+        $link = $Node.Parent
+        if ($link -isnot [Markdig.Syntax.Inlines.LinkInline] -or $link.IsImage) {
+            "${Location}: Link $name to its SKILL.md"
+            continue
+        }
+        $target = ($link.Url -split '#', 2)[0]
+        if (!$target -or $target -match '^(?:[a-z][a-z0-9+.-]*:|[/\\])' -or
+            [IO.Path]::GetFullPath($target, $File.DirectoryName) -cne $SkillFiles["$name"]) {
+            "${Location}: Incorrect skill destination for $name"
+        }
+    }
+}
+
 function Get-ReferenceLinkErrors {
     param([string]$RepoRoot, [System.IO.FileInfo]$File, [hashtable]$RuleOwners, [hashtable]$SectionOwners,
-          [hashtable]$FamilySections, [string]$Content, [Markdig.Syntax.MarkdownDocument]$Document)
+          [hashtable]$FamilySections, [hashtable]$SkillFiles, [regex]$SkillPattern,
+          [string]$Content, [Markdig.Syntax.MarkdownDocument]$Document)
 
     $path = Get-NormalizedRelativePath $RepoRoot $File.FullName
-    $isSkill = $path -like '.github/skills/*/SKILL.md'
-    $checkDocumentationLinks = $path -match '^\.github/(rules|companions)/documentation/' -or
-        ($path -clike '.github/contracts/*' -and $documentationScopes.Contains($File.BaseName))
+    $guidance = $path -cmatch '^\.github/(?:(?:rules|companions|skills|contracts|instructions)/|copilot-instructions\.md$)'
+    $lines = $Content -split '\r?\n'
+    $frontMatterEnd = if ($lines[0] -eq '---') { [array]::IndexOf($lines, '---', 1) } else { -1 }
     $definitions = [Collections.Generic.List[object]]::new()
     $used = @{}
     $groupComments = @{}
     $eofMarker = ''
     $expectedMarker = "<!-- $(Get-EofMarkerId $File) -->"
     foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
+        if ($node.Line -le $frontMatterEnd) { continue }
         $location = "${path}:$($node.Line + 1)"
-        if (($checkDocumentationLinks -or $isSkill) -and $node -is [Markdig.Syntax.ParagraphBlock]) {
-            Get-DocumentationReferenceErrors $location $File $Content $node $FamilySections $isSkill
+        if ($guidance -and $node -is [Markdig.Syntax.ParagraphBlock]) {
+            Get-RuleReferenceErrors $location $File $Content $node $FamilySections
+        }
+        elseif ($guidance -and $node -is [Markdig.Syntax.Inlines.CodeInline]) {
+            Get-SkillReferenceErrors $location $File $lines[$node.Line] $node $SkillFiles $SkillPattern
+        }
+        elseif ($guidance -and $node -is [Markdig.Syntax.Inlines.LiteralInline] -and $node.Content.ToString() -ne '[') {
+            $text = $node.Content.ToString()
+            if ($text.Contains('-')) {
+                Get-SkillReferenceErrors $location $File $lines[$node.Line] $node $SkillFiles $SkillPattern
+            }
+            if ($node.Parent -isnot [Markdig.Syntax.Inlines.LinkInline] -and
+                $text -match '\b(?:example|table|section) (?:above|below)\b') {
+                "${location}: Replace '$($Matches[0])' with a link to the named section"
+            }
         }
         elseif ($node -is [Markdig.Syntax.HtmlBlock]) {
             $comment = $node.Lines.ToString().Trim()
@@ -837,6 +900,13 @@ function Get-ReferenceLinkErrors {
             if ($node.Label) { $used[$node.Label] = $true }
             if ($node.IsImage) { continue }
             $text = if ($node.FirstChild -is [Markdig.Syntax.Inlines.CodeInline]) { $node.FirstChild.Content } else { [string]$node.FirstChild }
+            if ($guidance -and $node.Url -match '^[^:#?]+\.md$') {
+                $target = Get-NormalizedRelativePath $RepoRoot ([IO.Path]::GetFullPath($node.Url, $File.DirectoryName))
+                if ($target -clike '.github/companions/*' -and $text -cne [IO.Path]::GetFileName($target) -and
+                    $lines[$node.Line] -notmatch '^- \*\*\[.+\]\(.+\.md\)\*\* - ') {
+                    "${location}: Link the companion example to its named section"
+                }
+            }
             if ($node.Label -match "^$ruleIdPattern$") {
                 if ($node.Label -cnotmatch "^$ruleIdPattern$" -or ($text -match "^$ruleIdPattern$" -and $text -cne $node.Label)) {
                     "${location}: Incorrect rule reference '$text' for [$($node.Label)]"
@@ -1046,9 +1116,10 @@ function Test-ContractEofLoad {
 
 function Get-InlineContractRules {
     param([System.IO.FileInfo]$ContractFile, [string[]]$Lines, [Markdig.Syntax.MarkdownDocument]$Document,
-          [hashtable]$RuleOwners, [Collections.Generic.List[string]]$Errors)
+          [hashtable]$RuleOwners, [Collections.Generic.List[string]]$Errors, [hashtable]$FamilySections)
 
     $anchors = @{}
+    $section = ''
     foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($document)) {
         if ($node -is [Markdig.Syntax.Inlines.HtmlInline] -and $node.Tag -match ('^<a (?:name|id)="(' + $ruleIdPattern + ')">$')) {
             $anchor = $Matches[1]
@@ -1057,9 +1128,16 @@ function Get-InlineContractRules {
             }
             $anchors[$anchor] = $node.Line
         }
-        if ($node -isnot [Markdig.Syntax.HeadingBlock] -or $node.Level -ne 3) { continue }
+        if ($node -isnot [Markdig.Syntax.HeadingBlock]) { continue }
+        if ($node.Level -eq 2) {
+            $section = ''
+            if ($node.Line -ge 2 -and $Lines[$node.Line - 2] -cmatch '^<a name="([^"]+)"></a>$') {
+                $section = $Matches[1]
+            }
+        }
+        if ($node.Level -ne 3) { continue }
         if ($lines[$node.Line] -cnotmatch "^### ($ruleIdPattern):") {
-            $errors.Add("Expected a rule ID at line $($node.Line + 1)")
+            if ($ContractFile.Name -ne 'SKILL.md') { $errors.Add("Expected a rule ID at line $($node.Line + 1)") }
             continue
         }
         $id = $Matches[1]
@@ -1067,6 +1145,13 @@ function Get-InlineContractRules {
             $errors.Add("Duplicate rule ID '$id' already defined in $($RuleOwners[$id])")
         }
         $RuleOwners[$id] = $ContractFile.FullName
+        if ($FamilySections -and $section) {
+            $family = $id -replace '-\d{3}[A-Z]*$', '-*'
+            if (!$FamilySections.ContainsKey($family)) {
+                $FamilySections[$family] = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+            }
+            [void]$FamilySections[$family].Add("$($ContractFile.FullName)#$section")
+        }
         $anchor = $id.ToLowerInvariant()
         $previous = $node.Line - 1
         while ($previous -ge 0 -and -not $lines[$previous].Trim()) { $previous-- }
@@ -1212,7 +1297,7 @@ function Get-ContractReport {
     $rules = @(if ($isDocumentationContract) {
         Get-IndexedDocumentationRules $RepoRoot $ContractFile $lines $document $RuleOwners $FamilySections $ruleExamples $companionInstructionPaths $errors
     } else {
-        Get-InlineContractRules $ContractFile $lines $document $RuleOwners $errors
+        Get-InlineContractRules $ContractFile $lines $document $RuleOwners $errors $FamilySections
     })
     if ($isDocumentationContract -and !$rules.Count) { $errors.Add('No indexed documentation rules found') }
 
@@ -1625,6 +1710,11 @@ $reports = @(foreach ($contractFile in $contractFiles) {
 
 $guidanceErrors = @(
     $main = Get-Item -LiteralPath (Join-Path $resolvedRootPath '.github/copilot-instructions.md')
+    $skillFiles = @{}
+    $skills = @($guidanceFiles | Where-Object Name -EQ 'SKILL.md')
+    foreach ($skill in $skills) { $skillFiles[$skill.Directory.Name] = $skill.FullName }
+    $skillNames = foreach ($name in $skillFiles.Keys) { [regex]::Escape($name) }
+    $skillPattern = [regex]::new('(?<![\w.-])(?:' + ($skillNames -join '|') + ')(?![\w-]|\.\w)')
     $linkFiles = @($guidanceFiles | Where-Object Extension -EQ '.md') + $main
     if ($isToolkitSource) {
         $linkFiles += Get-ChildItem -LiteralPath (Join-Path $resolvedRootPath 'docs') -Filter '*.md' -File -Recurse -Exclude 'teams_release.md'
@@ -1643,7 +1733,7 @@ $guidanceErrors = @(
     $documents = @{}
     foreach ($file in $linkFiles) {
         $content = Get-Content -LiteralPath $file.FullName -Raw
-        if (!$content -or !$content.Contains('[') -and !$content.Contains('<a ') -and !$content.Contains('<!--')) { continue }
+        if (!$content) { continue }
         $document = (ConvertFrom-Markdown -InputObject $content).Tokens
         $documents[$file.FullName] = @{ Content = $content; Document = $document }
         if ($content.Contains('<a ')) {
@@ -1654,7 +1744,15 @@ $guidanceErrors = @(
     foreach ($file in $linkFiles) {
         $source = $documents[$file.FullName]
         if ($source) {
-            Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $ruleOwners -SectionOwners $sectionOwners -FamilySections $familySections @source
+            $owners = $ruleOwners
+            if ($isToolkitSource -and $file.FullName -eq $skillFiles['aztf-maintainer-toolkit']) {
+                # Maintainer rules are local to this skill, never runtime owners.
+                $owners = $ruleOwners.Clone()
+                $errors = [Collections.Generic.List[string]]::new()
+                $null = Get-InlineContractRules $file ($source.Content -split '\r?\n') $source.Document $owners $errors
+                $errors
+            }
+            Get-ReferenceLinkErrors -RepoRoot $resolvedRootPath -File $file -RuleOwners $owners -SectionOwners $sectionOwners -FamilySections $familySections -SkillFiles $skillFiles -SkillPattern $skillPattern @source
         }
     }
 
@@ -1686,7 +1784,6 @@ $guidanceErrors = @(
         }
     }
 
-    $skills = @($guidanceFiles | Where-Object Name -EQ 'SKILL.md')
     $files = $skills
     $maintainerSkills = @()
     $reconciliationSkills = @()
@@ -1740,13 +1837,15 @@ $guidanceErrors = @(
             }
         }
         if ($payload -ccontains $route.path) {
-            $routerLines = Get-Content -LiteralPath (Join-Path $resolvedRootPath $route.path)
+            $router = Get-Item -LiteralPath (Join-Path $resolvedRootPath $route.path)
+            $routerLines = Get-Content -LiteralPath $router.FullName
             if ($routerLines[0..3] -cnotcontains ('applyTo: "{0}"' -f $route.scope)) {
                 "Unexpected scope for $($route.path): expected $($route.scope)"
             }
             foreach ($target in $targets) {
                 $id = Get-EofMarkerId (Get-Item -LiteralPath (Join-Path $resolvedRootPath $target))
-                $pattern = '[Rr]ead `{0}` to EOF and verify `{1}`' -f [regex]::Escape($target), $id
+                $reference = Get-SkillPathLink $resolvedRootPath $router $target
+                $pattern = '[Rr]ead {0} to EOF and verify `{1}`' -f [regex]::Escape($reference), $id
                 if (-not ($routerLines -cmatch $pattern)) {
                     "$($route.path): Must read $target to EOF and verify $id"
                 }
@@ -1768,16 +1867,19 @@ $guidanceErrors = @(
         }
     }
     if ($payload -ccontains $docsRouter) {
-        $routerLines = Get-Content -LiteralPath (Join-Path $resolvedRootPath $docsRouter)
+        $router = Get-Item -LiteralPath (Join-Path $resolvedRootPath $docsRouter)
+        $routerLines = Get-Content -LiteralPath $router.FullName
         $scope = 'applyTo: "{0}"' -f $documentationScopes['documentation-shared']
         if ($routerLines[0..3] -cnotcontains $scope) {
             "Unexpected documentation scope in ${docsRouter}: expected $scope"
         }
         $routes = @($routerLines -cmatch '^- .*\.github/skills/.*SKILL\.md')
         $functionPaths = $documentationScopes['function-documentation'].Split(',') -join '` or `'
+        $functionLink = Get-SkillPathLink $resolvedRootPath $router $functionWriter
+        $docsLink = Get-SkillPathLink $resolvedRootPath $router '.github/skills/docs-writer/SKILL.md'
         if ($routes.Count -ne 2 -or
-            -not $routes[0].Contains(('`{0}`: read `{1}` to EOF and verify `FUNCTION-DOCS-WRITER-SKILL-EOF`' -f $functionPaths, $functionWriter)) -or
-            -not $routes[1].Contains('All other `website/docs/**/*.html.markdown` files: read `.github/skills/docs-writer/SKILL.md` to EOF and verify `DOCS-WRITER-SKILL-EOF`')) {
+            -not $routes[0].Contains(('`{0}`: read {1} to EOF and verify `FUNCTION-DOCS-WRITER-SKILL-EOF`' -f $functionPaths, $functionLink)) -or
+            -not $routes[1].Contains(('All other `website/docs/**/*.html.markdown` files: read {0} to EOF and verify `DOCS-WRITER-SKILL-EOF`' -f $docsLink))) {
             "${docsRouter}: Route function targets to function-docs-writer before the docs-writer fallback"
         }
     }
@@ -1902,7 +2004,8 @@ $guidanceErrors = @(
         foreach ($required in $prerequisites) {
             $target = Get-NormalizedRelativePath $resolvedRootPath $required.FullName
             $id = Get-EofMarkerId $required
-            $pattern = '[Rr]ead `{0}` to EOF and verif(?:y|ied) `{1}`' -f [regex]::Escape($target), $id
+            $reference = if ($required.Name -eq 'SKILL.md') { Get-SkillPathLink $resolvedRootPath $file $target } else { '`{0}`' -f $target }
+            $pattern = '[Rr]ead {0} to EOF and verif(?:y|ied) `{1}`' -f [regex]::Escape($reference), $id
             if (-not ($lines -cmatch $pattern)) {
                 "${path}: Must read $target to EOF and verify $id"
             }

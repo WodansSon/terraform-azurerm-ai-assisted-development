@@ -25,11 +25,11 @@ If connection reuse is in question, trace that client's construction and the tra
 
 ### Parallel Processing Patterns
 
-**Acceptance tests are a separate scheduling problem.** If tests cannot overlap because they compete for a singleton, quota, parent or rate limit, follow `TEST-WF-008` and the [sequential acceptance suite][tests-sequential]. Run the competing cases one at a time through one `acceptance.RunTestsInSequence` entry point. Even one worker per provider call would let two tests run at once.
+**Acceptance tests are a separate scheduling problem.** If tests cannot overlap because they compete for a singleton, quota, parent or rate limit, follow [TEST-WF-008] and the [sequential acceptance suite][tests-sequential]. Run the competing cases one at a time through one `acceptance.RunTestsInSequence` entry point. Even one worker per provider call would let two tests run at once.
 
 **Inside one provider operation**, the following example is only for independent work. If requests themselves cannot overlap, issue them sequentially and check each result before proceeding.
 
-Under `IMPL-WF-011`, first check whether the work can overlap. Two independent lookups can differ from two writes to a [shared parent][perf-dependencies]. Putting a semaphore **inside** one goroutine per input limits concurrent calls, not the number of waiting goroutines.
+Under [IMPL-WF-011], first check whether the work can overlap. Two independent lookups can differ from two writes to a [shared parent][perf-dependencies]. Putting a semaphore **inside** one goroutine per input limits concurrent calls, not the number of waiting goroutines.
 
 For independent checks that stop at the first failure, suppose `check` is safe to call concurrently, observes the context and returns a contextual error. This Go 1.25+ example assigns disjoint input positions to a bounded number of workers. The caller supplies a verified positive limit, not an Azure-wide default.
 
@@ -93,7 +93,7 @@ func (r ServiceResource) Read() sdk.ResourceFunc {
 
 ### Memory Optimization
 
-Compare allocations and retained memory at the same input size (`IMPL-WF-010`). For example, when exactly one result is produced per input, `make([]Result, len(items))` pairs with indexed assignment. Appending to that slice instead leaves empty entries before the real results. For filtered output, `make([]Result, 0, len(items))` starts empty but still reserves space for every input.
+Compare allocations and retained memory at the same input size ([IMPL-WF-010]). For example, when exactly one result is produced per input, `make([]Result, len(items))` pairs with indexed assignment. Appending to that slice instead leaves empty entries before the real results. For filtered output, `make([]Result, 0, len(items))` starts empty but still reserves space for every input.
 
 If a returned slice refers to a scratch buffer, returning the buffer to a pool lets the next caller overwrite the first result. Keep the result independently owned. A pool is not a cache or a substitute for measuring allocation costs.
 
@@ -101,11 +101,11 @@ If a returned slice refers to a scratch buffer, returning the buffer to a pool l
 
 ### Caching Strategies
 
-Under `IMPL-WF-008`, distinguish reusing the [configured client][perf-clients] from reusing a previous response. A lock protects the map, not the accuracy of its contents.
+Under [IMPL-WF-008], distinguish reusing the [configured client][perf-clients] from reusing a previous response. A lock protects the map, not the accuracy of its contents.
 
 | Example | Which result can the caller use? |
 | --- | --- |
-| List returns every field needed to flatten an item | Pass that item to the shared flattener (`IMPL-WF-001C`). A later Read is a separate observation. |
+| List returns every field needed to flatten an item | Pass that item to the shared flattener ([IMPL-WF-001C]). A later Read is a separate observation. |
 | Update reads a model, changes a tag, and writes it | The pre-write model is not the result of the post-write Read. Refresh from the service even if the cache entry has not expired. |
 | Another client deletes the object | Invalidating only on local writes misses this change. A confirmed absence can remove a managed object from state, while a lookup requiring an existing object reports not found. A failed request is not proof of deletion. |
 | A readiness check requires consecutive successes | Each poll needs a new observation. Replaying one success can hide an intervening not-found response that should restart the count. |
@@ -116,7 +116,7 @@ For a separate metadata cache, consider two configured clients looking up the sa
 
 ### Timing a Slow Lookup
 
-If existing logs do not isolate a slow lookup (`IMPL-CODE-002`), time the call itself rather than issuing a second GET. Replace only the `client.Get` line in the [typed Read example][impl-typed-crud]. Use this diagnostic only when the parsed ID is suitable for logging and measurements support an operation-specific `slowLookupThreshold` (`time.Duration`). Without a baseline, collect timings in a debugger rather than guessing a threshold.
+If existing logs do not isolate a slow lookup ([IMPL-CODE-002]), time the call itself rather than issuing a second GET. Replace only the `client.Get` line in the [typed Read example][impl-typed-crud]. Use this diagnostic only when the parsed ID is suitable for logging and measurements support an operation-specific `slowLookupThreshold` (`time.Duration`). Without a baseline, collect timings in a debugger rather than guessing a threshold.
 
 ```go
 start := time.Now()
@@ -130,7 +130,7 @@ Continue with the existing `resp` and `err` handling, including the not-found br
 
 ### Metrics Collection
 
-For example, a lookup that succeeds after one retry is one successful lookup and two HTTP attempts, not two resource operations. Compare the same unit and scope before tuning. Use existing approved instrumentation when available; a timing question alone does not justify adding a telemetry destination or including identifiers in labels (`IMPL-CODE-002`, `IMPL-ERR-001`).
+For example, a lookup that succeeds after one retry is one successful lookup and two HTTP attempts, not two resource operations. Compare the same unit and scope before tuning. Use existing approved instrumentation when available; a timing question alone does not justify adding a telemetry destination or including identifiers in labels ([IMPL-CODE-002], [IMPL-ERR-001]).
 
 ## Scalability Patterns
 
@@ -138,7 +138,7 @@ For example, a lookup that succeeds after one retry is one successful lookup and
 
 ### Resource Dependency Optimization
 
-Under `IMPL-WF-009`, distinguish Terraform's graph from the API calls inside a provider operation. For example, a consumer may require a permission grant to exist without reading any of its attributes. This minimal HCL models that hidden dependency using Terraform's built-in resources:
+Under [IMPL-WF-009], distinguish Terraform's graph from the API calls inside a provider operation. For example, a consumer may require a permission grant to exist without reading any of its attributes. This minimal HCL models that hidden dependency using Terraform's built-in resources:
 
 ```hcl
 resource "terraform_data" "grant" {}
@@ -153,7 +153,7 @@ When creating both, Terraform completes `grant` before starting `consumer`. When
 | Example | Who orders the work? |
 | --- | --- |
 | A standalone child references its parent's name | Terraform infers the dependency from the expression, not from matching name strings. No additional `depends_on` is needed for that dependency. The parent callback does not create the standalone child. |
-| An inline setting uses a separate endpoint that requires the parent to exist | The provider completes the parent write and checks its result before applying the configured setting. If polling fails, return the error without starting the dependent request (`IMPL-WF-007`). |
+| An inline setting uses a separate endpoint that requires the parent to exist | The provider completes the parent write and checks its result before applying the configured setting. If polling fails, return the error without starting the dependent request ([IMPL-WF-007]). |
 | Two associations reference the same parent but write different fields through its full PUT | Terraform can schedule both. If both read the original model, the second payload can omit the first change. Where the provider coordinates writers with a shared lock, read the current model under that lock and keep it through the write. Locking only the PUT leaves the stale read intact. |
 
 For an inline collection with a standalone alternative, compare a parent-only tag update with explicit removal. In a schema where omission leaves the collection unmanaged and `[]` requests removal, the tag update preserves the remote collection and the explicit clear sends an empty collection. Verify those semantics for the target; `Optional` + `Computed` alone does not establish them. Ordering two competing owners with `depends_on` does not resolve the conflict.
@@ -196,7 +196,7 @@ Five IDs at size two produce three calls and two waits for a positive gap. No ca
 
 ### Memory-Efficient Data Processing
 
-Under `IMPL-WF-010`, trace where the results accumulate. Suppose the first page contains A, an empty second page links to a third, and the last page contains B and C. An unfiltered query for all items returns A, B, and C. If the third request fails, A alone is not a successful answer.
+Under [IMPL-WF-010], trace where the results accumulate. Suppose the first page contains A, an empty second page links to a third, and the last page contains B and C. An unfiltered query for all items returns A, B, and C. If the third request fails, A alone is not a successful answer.
 
 | Observed interface | How to handle the result |
 | --- | --- |
@@ -246,6 +246,18 @@ Pass `listCtx` to those requests. Deriving it from the cancelled context would c
 Compare heap profiles at the same query scope and result size before changing buffering. `runtime.GC()` blocks the caller and cannot reclaim a slice the iterator still needs.
 
 ---
+
+<!-- Contract Rule References -->
+
+[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
+[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
+[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
+[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[IMPL-WF-008]: ../../contracts/implementation.md#impl-wf-008
+[IMPL-WF-009]: ../../contracts/implementation.md#impl-wf-009
+[IMPL-WF-010]: ../../contracts/implementation.md#impl-wf-010
+[IMPL-WF-011]: ../../contracts/implementation.md#impl-wf-011
+[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
 
 <!-- Internal Section Anchors -->
 

@@ -6,7 +6,7 @@ This companion illustrates the [testing contract](../../contracts/testing.md).
 When selected, read this guide to EOF and verify `TESTING-GUIDELINES-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for testing patterns and Azure-specific testing heuristics.
-Use the `acceptance-testing` skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
+Use the [`acceptance-testing`](../../skills/acceptance-testing/SKILL.md) skill for acceptance-test execution workflow, environment prerequisites, and failure triage.
 If this guide conflicts with the testing contract, follow the testing contract and update this guide to re-align.
 
 
@@ -18,7 +18,7 @@ If this guide conflicts with the testing contract, follow the testing contract a
 
 ### Import round trips and expected values
 
-For ordinary lifecycle tests, choose checks by the object under test, even when both blocks share a Terraform type and label. See `TEST-PATTERN-002` and `TEST-PATTERN-015` in the [testing contract](../../contracts/testing.md). [Release comparisons][tests-rolling] use different steps.
+For ordinary lifecycle tests, choose checks by the object under test, even when both blocks share a Terraform type and label. See [TEST-PATTERN-002] and [TEST-PATTERN-015] in the [testing contract](../../contracts/testing.md). [Release comparisons][tests-rolling] use different steps.
 
 | Successful step | What the test checks |
 | --- | --- |
@@ -51,7 +51,7 @@ func TestAcc{{RESOURCE_NAME}}_basic(t *testing.T) {
 
 ### Checking state after standalone refresh
 
-Under `TEST-PATTERN-002`, keep the [ordinary apply and import sequence][tests-round-trip] unless the scenario needs more evidence. In the current `ResourceTest` runner, the apply step's `Check` runs before the follow-up plans. With an ordinary successful apply followed by import, the harness also runs a refresh-only apply before import. Import then compares against the refreshed state, not a snapshot saved by the earlier `Check`.
+Under [TEST-PATTERN-002], keep the [ordinary apply and import sequence][tests-round-trip] unless the scenario needs more evidence. In the current `ResourceTest` runner, the apply step's `Check` runs before the follow-up plans. With an ordinary successful apply followed by import, the harness also runs a refresh-only apply before import. Import then compares against the refreshed state, not a snapshot saved by the earlier `Check`.
 
 **Focused regression.** Suppose a test must prove that a non-sensitive, creation-only `receipt` stays populated and that Read reports the service-selected `effective_mode` of `Standard` for this configuration. Fresh import cannot recover `receipt` and no other key shares its prefix. With no equivalent check, use these steps:
 
@@ -97,7 +97,7 @@ The explicit refresh replaces the automatic refresh-only apply here. Its `Check`
 
 ### Hand-built acceptance tests
 
-Under `TEST-WF-007` in the [testing contract](../../contracts/testing.md), the deciding call is the one that runs the case. The [basic test][tests-round-trip] already uses `data.ResourceTest`. The examples below instead build a `resource.TestCase` by hand. Each `steps` variable holds the scenario's existing `[]resource.TestStep`.
+Under [TEST-WF-007] in the [testing contract](../../contracts/testing.md), the deciding call is the one that runs the case. The [basic test][tests-round-trip] already uses `data.ResourceTest`. The examples below instead build a `resource.TestCase` by hand. Each `steps` variable holds the scenario's existing `[]resource.TestStep`.
 
 **Parallel write-only test.** For [rotation and source switching][tests-write-only], replace the direct `resource.ParallelTest` call and its explicit AzureRM `ProtoV5ProviderFactories` initializer together. Keep the Terraform 1.11 gate on each case:
 
@@ -131,17 +131,17 @@ Use the linked tests for the indicated steps, not as templates for unrelated sur
 
 | Surface | Worked path |
 | --- | --- |
-| List, new or retrofit (`TEST-WF-003`) | The [base and filtered queries][list-filter] provision three objects, then use `Query: true` and `QueryResultChecks` on Terraform 1.14. The subscription can contain other objects; the group created by the test has exactly three. If testing exclusion, also put an object outside the filter so ignoring it fails. |
+| List, new or retrofit ([TEST-WF-003]) | The [base and filtered queries][list-filter] provision three objects, then use `Query: true` and `QueryResultChecks` on Terraform 1.14. The subscription can contain other objects; the group created by the test has exactly three. If testing exclusion, also put an object outside the filter so ignoring it fails. |
 | List with required scope | With a [required group][list-schema] and no optional filter, the [group query][list-parent] is the base case. An empty scope is invalid. If the test promises a particular member, compare its [identity fields][list-identity] with the expected values; length alone could accept three different objects. |
-| Ephemeral (`TEST-WF-004`) | Follow the [Terraform 1.10 case][ephemeral-check] through the [configuration][ephemeral-config]. The ephemeral result feeds the `echo` provider. `ExpectKnownValue` checks `echo.test` at `data["value"]`, not persisted ephemeral state. |
-| Action (`IMPL-WF-004A`) | In the [Terraform 1.14 case][action-create], applying the triggering resource reaches `after_create`. Declaring the Action alone would not invoke it. The [Terraform 1.16 case][action-destroy] actually destroys the caller to reach `before_destroy`. `caller` and `on_failure` also require 1.16. Invocation alone does not prove a specific remote effect. |
-| Function (`TEST-WF-005`, `TEST-WF-006`) | The [Terraform 1.8 unit test][function-check] starts only the Framework provider with `resource.UnitTest`. Trace the [public call][function-call] to its checked outputs. Include the reason in a new test file, for example `// A nested ID must return the leaf name rather than its parent.` |
+| Ephemeral ([TEST-WF-004]) | Follow the [Terraform 1.10 case][ephemeral-check] through the [configuration][ephemeral-config]. The ephemeral result feeds the `echo` provider. `ExpectKnownValue` checks `echo.test` at `data["value"]`, not persisted ephemeral state. |
+| Action ([IMPL-WF-004A]) | In the [Terraform 1.14 case][action-create], applying the triggering resource reaches `after_create`. Declaring the Action alone would not invoke it. The [Terraform 1.16 case][action-destroy] actually destroys the caller to reach `before_destroy`. `caller` and `on_failure` also require 1.16. Invocation alone does not prove a specific remote effect. |
+| Function ([TEST-WF-005], [TEST-WF-006]) | The [Terraform 1.8 unit test][function-check] starts only the Framework provider with `resource.UnitTest`. Trace the [public call][function-call] to its checked outputs. Include the reason in a new test file, for example `// A nested ID must return the leaf name rather than its parent.` |
 
 <a name="tests-sequential"></a>
 
 ### Sequential acceptance suites
 
-Suppose the developer wants the child cases to run in the parent's existing sequence. Under `TEST-WF-008` in the [testing contract](../../contracts/testing.md), extend the suite in the **parent's** test package. The registration and runners are the same whether the parent has a documented quota or the developer supplied no reason. For a single resource's own sequence, use its `resource_test.go`.
+Suppose the developer wants the child cases to run in the parent's existing sequence. Under [TEST-WF-008] in the [testing contract](../../contracts/testing.md), extend the suite in the **parent's** test package. The registration and runners are the same whether the parent has a documented quota or the developer supplied no reason. For a single resource's own sequence, use its `resource_test.go`.
 
 ```go
 func TestAccParent_sequential(t *testing.T) {
@@ -198,7 +198,7 @@ func testAccChildDataSource_basic(t *testing.T) {
 
 ### Rolling release comparisons
 
-Under `TEST-PATTERN-018`, compare the same configuration across providers, not two configurations applied by the local build. For an unconstrained resource:
+Under [TEST-PATTERN-018], compare the same configuration across providers, not two configurations applied by the local build. For an unconstrained resource:
 
 ```go
 func TestAccExample_regressionTest(t *testing.T) {
@@ -218,7 +218,7 @@ Suppose `complete` now sets `mode`. If only the release lacks that new argument,
 
 ### Pinned state migrations
 
-For `TEST-PATTERN-013`, suppose release `4.12.0` was the last to store a lowercase computed `mode` in schema version 0. The example's `basicV0` and `basic` configure the same object without setting `mode`. The old builder avoids an argument introduced later. In a split package the example lives in `resource_v0_to_v1_test.go`; the flat layout uses `example_resource_v0_to_v1_test.go`.
+For [TEST-PATTERN-013], suppose release `4.12.0` was the last to store a lowercase computed `mode` in schema version 0. The example's `basicV0` and `basic` configure the same object without setting `mode`. The old builder avoids an argument introduced later. The example lives in the resource package in `resource_v0_to_v1_test.go`.
 
 ```go
 // Version 4.12.0 was the last release to store lowercase mode.
@@ -317,7 +317,7 @@ The second released apply forgets `setup` without deleting the object and import
 
 ### Next-major compatibility
 
-Under `TEST-PATTERN-014`, compare the [rename builder][schema-feature-flags] with [whole-surface retirement][migration-removal]. For a rename the compatibility test still runs in both modes, switching only the argument. For retirement, check absence in removal mode and keep the current-mode test while Azure still provisions the object. If provisioning has ended, remove that obsolete scenario.
+Under [TEST-PATTERN-014], compare the [rename builder][schema-feature-flags] with [whole-surface retirement][migration-removal]. For a rename the compatibility test still runs in both modes, switching only the argument. For retirement, check absence in removal mode and keep the current-mode test while Azure still provisions the object. If provisioning has ended, remove that obsolete scenario.
 
 ### Naming Conventions
 
@@ -361,11 +361,11 @@ resource "azurerm_example" "test" {
 }
 ```
 
-If only `Standard` supports the feature under test, use that tier. A verified provisioning-time advantage can also justify it. The password is synthetic; a scenario testing generation instead supplies the generated result. Under `TEST-PATTERN-007`, `r.template(data)` above needs no local. In the migration example `target` does: both the transfer and local step consume exactly the same configuration.
+If only `Standard` supports the feature under test, use that tier. A verified provisioning-time advantage can also justify it. The password is synthetic; a scenario testing generation instead supplies the generated result. Under [TEST-PATTERN-007], `r.template(data)` above needs no local. In the migration example `target` does: both the transfer and local step consume exactly the same configuration.
 
 ### Embedded Terraform Formatting
 
-Under `TEST-PATTERN-010`, the Go tab before `return` is outside the string. Inside the Terraform block, `tags` is indented two spaces and `environment` four.
+Under [TEST-PATTERN-010], the Go tab before `return` is outside the string. Inside the Terraform block, `tags` is indented two spaces and `environment` four.
 
 **Recommended Pattern:**
 ```go
@@ -407,7 +407,7 @@ resource "azurerm_example" "test" {
 
 ### Generated Resource Identity tests
 
-Under `TEST-PATTERN-019`, compare the runtime keys with what the test generator can infer from the file containing the directive. For example, a split package with `SubscriptionId`, `ResourceGroupName` and `ExampleName` in its default ID can use this directive below the imports in `resource.go`:
+Under [TEST-PATTERN-019], compare the runtime keys with what the test generator can infer from the file containing the directive. For example, a split package with `SubscriptionId`, `ResourceGroupName` and `ExampleName` in its default ID can use this directive below the imports in `resource.go`:
 
 ```go
 //go:generate go run ../../../../tools/generator-tests resourceidentity
@@ -437,13 +437,13 @@ For authoring in the example package, `go generate -run 'generator-tests resourc
 
 ### Helper Struct Naming
 
-Suppose generation for `azurerm_example_frontdoor` emits `r := ExampleFrontdoorResource{}` but the handwritten tests declare `ExampleFrontDoorResource`. Under `TEST-PATTERN-008`, rename the handwritten type, receivers and constructors, including List uses, to `ExampleFrontdoorResource`. Regenerate narrowly and confirm a second run leaves the output unchanged. In review compare those names without running generation. An alias could hide the mismatch at compile time. An established helper already used consistently needs no cosmetic rename. A new lookup of the same name has its own `ExampleFrontdoorDataSource`.
+Suppose generation for `azurerm_example_frontdoor` emits `r := ExampleFrontdoorResource{}` but the handwritten tests declare `ExampleFrontDoorResource`. Under [TEST-PATTERN-008], rename the handwritten type, receivers and constructors, including List uses, to `ExampleFrontdoorResource`. Regenerate narrowly and confirm a second run leaves the output unchanged. In review compare those names without running generation. An alias could hide the mismatch at compile time. An established helper already used consistently needs no cosmetic rename. A new lookup of the same name has its own `ExampleFrontdoorDataSource`.
 
 <a name="tests-unit"></a>
 
 ### Go Testing Patterns
 
-Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](../../contracts/testing.md), start with the behavior, not an assertion library.
+Under [TEST-WF-006] and [TEST-PATTERN-005] in the [testing contract](../../contracts/testing.md), start with the behavior, not an assertion library.
 
 | Change | What would the test prove? |
 | --- | --- |
@@ -476,7 +476,7 @@ func TestStatusCodeRange_Ordering(t *testing.T) {
 }
 ```
 
-The example uses the package's ordinary Go test style. For a provider-defined function, `TEST-WF-005` instead exercises the function through `resource.UnitTest`. For Azure lifecycle behavior, use the [acceptance harness][tests-round-trip], not a mocked client replaying fixed API bodies.
+The example uses the package's ordinary Go test style. For a provider-defined function, [TEST-WF-005] instead exercises the function through `resource.UnitTest`. For Azure lifecycle behavior, use the [acceptance harness][tests-round-trip], not a mocked client replaying fixed API bodies.
 
 ---
 
@@ -519,7 +519,7 @@ For duplicate creation, use the [requiresImport test and configuration builder][
 
 ## CustomizeDiff Testing
 
-Suppose the provider requires `configuration` when `enabled` is true, even though Azure accepts omission. The [single-field validator][tests-unit] cannot prove that plan decision. Under `TEST-PATTERN-006`, start with an otherwise valid configuration, enable the feature and omit only `configuration`. Match the field and constraint so an unrelated error fails the test.
+Suppose the provider requires `configuration` when `enabled` is true, even though Azure accepts omission. The [single-field validator][tests-unit] cannot prove that plan decision. Under [TEST-PATTERN-006], start with an otherwise valid configuration, enable the feature and omit only `configuration`. Match the field and constraint so an unrelated error fails the test.
 
 ```go
 func TestAccExample_customizeDiffValidation(t *testing.T) {
@@ -541,7 +541,7 @@ Credit `basic` when disabled without configuration and `complete` when enabled w
 
 ### Provider Feature-Flagged CRUD Branch Coverage
 
-Under `TEST-PATTERN-011`, start with what changed. A new resource using the standard overwrite guard still needs its applicable [duplicate Create test][tests-requires-import], not a separate overwrite scenario just for using the guard. A successful Create followed by import looks the same whether the early-ID callback ran or only the completion write ran.
+Under [TEST-PATTERN-011], start with what changed. A new resource using the standard overwrite guard still needs its applicable [duplicate Create test][tests-requires-import], not a separate overwrite scenario just for using the guard. A successful Create followed by import looks the same whether the early-ID callback ran or only the completion write ran.
 
 **New setting: provider configuration.** Suppose `example.recover_soft_deleted` preserves automatic recovery by default. Extend the omitted, enabled and disabled cases in `TestExpandFeatures` and the service table. This focused service example shows why explicit `false` matters:
 
@@ -611,7 +611,11 @@ func TestAccExample_retryWithOverwrite(t *testing.T) {
 
 If the first request was rejected before creation, the retry could succeed without overwrite. If Terraform already tracks the object, trace the planned action before counting the retry as Create coverage. Do not introduce a failure just to exercise an unchanged feature.
 
-**Direct client setup.** When a prerequisite supplies the parent ID, create a test-owned child outside Terraform with a distinguishable initial value. Apply the configuration against that same child and check the changed field. Trace cleanup even if adoption fails.
+<a name="tests-client-setup"></a>
+
+#### Direct client setup
+
+When a prerequisite supplies the parent ID, create a test-owned child outside Terraform with a distinguishable initial value. Apply the configuration against that same child and check the changed field. Trace cleanup even if adoption fails.
 
 ```go
 func TestAcc{{RESOURCE_NAME}}_featureFlaggedBranch(t *testing.T) {
@@ -673,9 +677,9 @@ Use the helper variants this way:
 - use `CheckWithClientWithoutResource(...)` when no Terraform state object is needed; its callback receives `nil` state, so use inputs captured by the callback instead
 - use `CheckWithClient(...)` when the main resource is already in state and you are mutating a related remote object, not when proving a create-time pre-existing-remote-object branch
 
-**Troubleshooting callback failures** (see `TEST-PATTERN-012` in the [testing contract](../../contracts/testing.md)):
+**Troubleshooting callback failures** (see [TEST-PATTERN-012] in the [testing contract](../../contracts/testing.md)):
 
-- **Missing deadline:** In the example above, `client.CreateOrUpdateThenPoll(ctx, id, payload)` would pass the unbounded callback context through if the provider did not supply a deadline. Passing `pollCtx` instead adds a deadline without losing parent cancellation or extending an earlier deadline.
+- **Missing deadline:** In the [client setup example][tests-client-setup], `client.CreateOrUpdateThenPoll(ctx, id, payload)` would pass the unbounded callback context through if the provider did not supply a deadline. Passing `pollCtx` instead adds a deadline without losing parent cancellation or extending an earlier deadline.
 - **Subscription quota exhausted:** A longer timeout does not free capacity. When tests compete for the same quota, use a [shared sequential suite][tests-sequential]. `-parallel=1` affects one test binary and `-p=1` limits packages for one invocation. Neither changes suite ownership or coordinates independent jobs.
 
 Unlike [duplicate Create][tests-requires-import], an overwrite test expects the second operation to succeed. Keep one managed owner for the target.
@@ -684,7 +688,7 @@ Unlike [duplicate Create][tests-requires-import], an overwrite test expects the 
 
 ### Replacement checks
 
-Compare the [field removal test][schema-removal] with the [in-place update][tests-in-place] under `TEST-PATTERN-002`:
+Compare the [field removal test][schema-removal] with the [in-place update][tests-in-place] under [TEST-PATTERN-002]:
 
 - `ResourceTest` replaces `ConfigPlanChecks` on configured, non-plan-only steps with a guard against replacement of `data.ResourceName`. Adding a positive replacement check to that step does not override the runner.
 - `ResourceTestIgnoreRecreate` preserves the supplied checks for the whole test and retains destroy verification. The runner permits replacement; the `PreApply` check on the transition requires it. In a mixed test, use `ResourceActionUpdate` for a step expected to update the object in place.
@@ -698,7 +702,7 @@ Compare the [field removal test][schema-removal] with the [in-place update][test
 
 ### Basic Resource Test
 
-In the [basic existence and import example][tests-round-trip], `r.basic(data)` supplies only required arguments and blocks (`TEST-PATTERN-001`). For example, if only `name` and `location` are required, omit optional `tags` and leave `mode` unset even if its default is known. The test can still assert the default.
+In the [basic existence and import example][tests-round-trip], `r.basic(data)` supplies only required arguments and blocks ([TEST-PATTERN-001]). For example, if only `name` and `location` are required, omit optional `tags` and leave `mode` unset even if its default is known. The test can still assert the default.
 
 Suppose the resource requires `name` and exactly one of `content` or `source_url`. `description` is optional. A required choice is not an optional feature. The prerequisite configuration returned by `r.template(data)` is separate from the resource under test.
 
@@ -721,7 +725,7 @@ If an extra block is required only when opting into `Premium`, leave both the mo
 
 ### Complete Create and equivalent coverage
 
-For the same document, the other source selects a different Create path. Here `r.template(data)` provides a reachable, test-owned source. Add the compatible optional description without also setting `content` (`TEST-PATTERN-003`).
+For the same document, the other source selects a different Create path. Here `r.template(data)` provides a reachable, test-owned source. Add the compatible optional description without also setting `content` ([TEST-PATTERN-003]).
 
 ```go
 func TestAccDocument_complete(t *testing.T) {
@@ -783,7 +787,7 @@ resource "azurerm_document" "test" {
 }
 ```
 
-Under `TEST-WF-002` and `TEST-PATTERN-002`, the ordinary `ResourceTest` sequence above is sufficient. Its guard rules out replacement; the change from `initial` to `revised` is what exercises Update. Existence and import can also pass when nothing changes.
+Under [TEST-WF-002] and [TEST-PATTERN-002], the ordinary `ResourceTest` sequence above is sufficient. Its guard rules out replacement; the change from `initial` to `revised` is what exercises Update. Existence and import can also pass when nothing changes.
 
 | Variation | What the test exercises |
 | --- | --- |
@@ -823,7 +827,7 @@ Putting these checks on ordinary `ResourceTest` steps would overwrite both with 
 
 ### Focused Update test for a promised reset
 
-Use the **reset** case in the [Optional + Computed example][schema-optional-computed] under `TEST-PATTERN-002`. The [configuration helpers][schema-helpers] keep the address, name and tier fixed. The first `basic` checks the Create default. `Enhanced` to `Premium` checks an explicit update. Returning to `basic` removes only `mode` and checks that the provider restores `Standard`.
+Use the **reset** case in the [Optional + Computed example][schema-optional-computed] under [TEST-PATTERN-002]. The [configuration helpers][schema-helpers] keep the address, name and tier fixed. The first `basic` checks the Create default. `Enhanced` to `Premium` checks an explicit update. Returning to `basic` removes only `mode` and checks that the provider restores `Standard`.
 
 If the plan instead retains `Premium`, refresh and import can agree and the next plan can be empty. The final `HasValue` catches the failed reset. For intentional retention, expect `Premium` instead. Use `DoesNotExist()` only when the key should actually disappear from state.
 
@@ -873,7 +877,7 @@ func TestAccResource_modeUpdate(t *testing.T) {
 
 ### Write-only rotation and source switching
 
-Under `TEST-PATTERN-017` in the [testing contract](../../contracts/testing.md), compare the generated inputs for the [two-source schema][schema-write-only]. Here `r.ordinary(data)` sets `password` only. `r.writeOnly(data, secret, version)` instead uses `acceptance.WriteOnlyKeyVaultSecretTemplate(data, secret)` with `azurerm_resource_group.test` supplied by the surrounding configuration. For version `1` its target resource contains these arguments:
+Under [TEST-PATTERN-017] in the [testing contract](../../contracts/testing.md), compare the generated inputs for the [two-source schema][schema-write-only]. Here `r.ordinary(data)` sets `password` only. `r.writeOnly(data, secret, version)` instead uses `acceptance.WriteOnlyKeyVaultSecretTemplate(data, secret)` with `azurerm_resource_group.test` supplied by the surrounding configuration. For version `1` its target resource contains these arguments:
 
 ```hcl
   password_wo         = ephemeral.azurerm_key_vault_secret.test.value
@@ -951,7 +955,7 @@ An update plan and a saved trigger do not prove the service received the new val
 
 ### Duplicate Create requires import
 
-Under `TEST-PATTERN-004`, suppose Create checks for an existing child by parent ID and name. Here `r.basic(data)` configures `azurerm_child.test` with those two arguments and leaves overwrite disabled. `ApplyStep` checks that address in Azure. The second configuration keeps it and adds `azurerm_child.import`:
+Under [TEST-PATTERN-004], suppose Create checks for an existing child by parent ID and name. Here `r.basic(data)` configures `azurerm_child.test` with those two arguments and leaves overwrite disabled. `ApplyStep` checks that address in Azure. The second configuration keeps it and adds `azurerm_child.import`:
 
 ```go
 func TestAccChild_requiresImport(t *testing.T) {
@@ -1019,7 +1023,7 @@ resource "azurerm_binding" "duplicate" {
 
 ### Data source lookup and state
 
-The managed resource supplies the test data. The data source is the object being checked (`TEST-PATTERN-009` and `TEST-PATTERN-015`). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label. An existing helper that adds `data.` before the assertion already checks the right address.
+The managed resource supplies the test data. The data source is the object being checked ([TEST-PATTERN-009] and [TEST-PATTERN-015]). `BuildTestData` joins the supplied type and label with a dot. Without `data.`, a test can pass by reading the managed resource when both blocks share a type and label. An existing helper that adds `data.` before the assertion already checks the right address.
 
 Suppose `complete(data)` configures the primary location and one endpoint named `primary`. The lookup needs only `name` and `resource_group_name`. It normalizes the location and returns `endpoints` as a list of objects. Leave the optional endpoint filter out of `basic`: filtering to `primary` could hide a defect in the unfiltered query. Exercise the filter separately with distinguishable results. If the lookup instead requires either a full ID or the name and group together, one valid alternative satisfies the minimum.
 
@@ -1122,7 +1126,7 @@ step := acceptance.TestStep{
 
 ### Selecting managed-resource scenarios
 
-Apply `TEST-WF-002` to each scenario, not the file name or number of functions. For example:
+Apply [TEST-WF-002] to each scenario, not the file name or number of functions. For example:
 
 | Verified inputs and behavior | Decision |
 | --- | --- |
@@ -1183,7 +1187,7 @@ func TestAccLink_basic(t *testing.T) {
 
 #### Verifying independent detachment or configuration reset
 
-Under `TEST-PATTERN-002`, use an ordinary apply to remove only the resource at the root address `data.ResourceName`. `Destroy: true` would tear down the parent and pass the **old** state to `Check`. The two examples below share the same steps. In each, `r.withoutStandalone` keeps the parent and unrelated configuration unchanged.
+Under [TEST-PATTERN-002], use an ordinary apply to remove only the resource at the root address `data.ResourceName`. `Destroy: true` would tear down the parent and pass the **old** state to `Check`. The two examples below share the same steps. In each, `r.withoutStandalone` keeps the parent and unrelated configuration unchanged.
 
 **Detachment.** Remove only the `blue` association while both endpoints stay configured. Here `r.memberKeys` uses the supplied client and parent ID to read the complete, case-sensitive Azure membership list. It returns an error on a missing parent, failed GET or incomplete response. The parent has no membership attribute in Terraform.
 
@@ -1281,7 +1285,7 @@ An explicit 30-day override would match today but would not follow a later paren
 
 ### Shared and scenario-specific prerequisites
 
-Under `TEST-WF-002A`, both tests below look up a shared DNS zone. Only the certificate case also consumes a supplied subdomain and certificate. Without those two settings the basic case can still run. Neither test checks global authentication or locations.
+Under [TEST-WF-002A], both tests below look up a shared DNS zone. Only the certificate case also consumes a supplied subdomain and certificate. Without those two settings the basic case can still run. Neither test checks global authentication or locations.
 
 ```go
 func TestAccDomain_basic(t *testing.T) {
@@ -1344,7 +1348,7 @@ When changing an unrelated assertion in an older test, leave a working `r.preChe
 
 ### Cross-Implementation Consistency Requirements
 
-Compare outcomes for [shared and variant-specific behavior][impl-variants]. Under `TEST-WF-001` and `TEST-PATTERN-006`, target changed behavior not already covered.
+Compare outcomes for [shared and variant-specific behavior][impl-variants]. Under [TEST-WF-001] and [TEST-PATTERN-006], target changed behavior not already covered.
 
 For example, if only one variant supports `Premium`, test its conditional requirement there. On a variant that rejects `Premium` outright, the same configuration would exercise the tier validator, not the conditional requirement.
 
@@ -1356,7 +1360,7 @@ For example, if only one variant supports `Premium`, test its conditional requir
 
 ### Resource Existence Checks
 
-The [basic test][tests-round-trip] passes `r` to `ExistsInAzure`. Whether the managed resource is typed or untyped, the harness calls the same `Exists` method on that test helper (`TEST-PATTERN-001`). It supplies a deadline and the resource's primary Terraform state.
+The [basic test][tests-round-trip] passes `r` to `ExistsInAzure`. Whether the managed resource is typed or untyped, the harness calls the same `Exists` method on that test helper ([TEST-PATTERN-001]). It supplies a deadline and the resource's primary Terraform state.
 
 Here `serviceclient` represents the service's `client` package and `examples` its generated SDK package. The ID comes from canonical Terraform state, not an Azure response. Use the resource's actual parser (which may be in `commonids`) and check whether its `Get` requires options.
 
@@ -1382,7 +1386,7 @@ This lookup uses a returned model as proof of existence. Where the service repor
 
 ### Azure Test Cleanup Issues
 
-Use `TEST-PATTERN-016` in the [testing contract](../../contracts/testing.md) to separate Terraform destroy from the check that follows it.
+Use [TEST-PATTERN-016] in the [testing contract](../../contracts/testing.md) to separate Terraform destroy from the check that follows it.
 
 **Ordinary teardown.** The [basic resource test][tests-round-trip] ends after import. With nonempty state the framework attempts destroy, then `ResourceTest` checks the tested object using its pre-destroy state and `Exists`. No manual Delete call is missing. In the [lookup example][tests-lookup], Terraform destroys the managed setup, not the object merely read by the data source.
 
@@ -1411,13 +1415,13 @@ Here the original object alone stores `data.RandomString` as a recovery marker. 
 
 **Exceptional cleanup.** A callback creates a child outside state. If deleting the managed parent also removes that child, identify where that behavior is established. If the parent only detaches the child, the test needs another cleanup path. An existence check on the parent cannot distinguish those outcomes. Conversely, if Delete deliberately leaves a built-in policy in place, skipping the policy's absence check can be correct without skipping Terraform destroy.
 
-**Failure triage.** A post-test warning may mean destroy failed or the absence check failed after destroy. Inspect the underlying error before a rerun (`TEST-RUN-001`). For example, a service may already default to purge on deletion but prohibit purging protected objects. Setting the flag to `true` again cannot fix that failure.
+**Failure triage.** A post-test warning may mean destroy failed or the absence check failed after destroy. Inspect the underlying error before a rerun ([TEST-RUN-001]). For example, a service may already default to purge on deletion but prohibit purging protected objects. Setting the flag to `true` again cannot fix that failure.
 
 ---
 
 ## Related Specialized Guidance
 
-Use the `acceptance-testing` skill for:
+Use the [`acceptance-testing`](../../skills/acceptance-testing/SKILL.md) skill for:
 
 - acceptance-test execution workflow
 - environment prerequisites and narrow rerun commands
@@ -1438,10 +1442,44 @@ Other specialized references:
 - **API Evolution**: [api-evolution-patterns.md](../implementation/api-evolution-patterns.md) - Testing API changes, version compatibility
 ---
 
+<!-- Contract Rule References -->
+
+[IMPL-WF-004A]: ../../contracts/implementation.md#impl-wf-004a
+[TEST-PATTERN-001]: ../../contracts/testing.md#test-pattern-001
+[TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
+[TEST-PATTERN-003]: ../../contracts/testing.md#test-pattern-003
+[TEST-PATTERN-004]: ../../contracts/testing.md#test-pattern-004
+[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
+[TEST-PATTERN-006]: ../../contracts/testing.md#test-pattern-006
+[TEST-PATTERN-007]: ../../contracts/testing.md#test-pattern-007
+[TEST-PATTERN-008]: ../../contracts/testing.md#test-pattern-008
+[TEST-PATTERN-009]: ../../contracts/testing.md#test-pattern-009
+[TEST-PATTERN-010]: ../../contracts/testing.md#test-pattern-010
+[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
+[TEST-PATTERN-012]: ../../contracts/testing.md#test-pattern-012
+[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
+[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
+[TEST-PATTERN-015]: ../../contracts/testing.md#test-pattern-015
+[TEST-PATTERN-016]: ../../contracts/testing.md#test-pattern-016
+[TEST-PATTERN-017]: ../../contracts/testing.md#test-pattern-017
+[TEST-PATTERN-018]: ../../contracts/testing.md#test-pattern-018
+[TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
+[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
+[TEST-WF-001]: ../../contracts/testing.md#test-wf-001
+[TEST-WF-002]: ../../contracts/testing.md#test-wf-002
+[TEST-WF-002A]: ../../contracts/testing.md#test-wf-002a
+[TEST-WF-003]: ../../contracts/testing.md#test-wf-003
+[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
+[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
+[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
+[TEST-WF-007]: ../../contracts/testing.md#test-wf-007
+[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+
 <!-- Internal Section Anchors -->
 
 [tests-basic]: #tests-basic
 [tests-cleanup]: #tests-cleanup
+[tests-client-setup]: #tests-client-setup
 [tests-complete]: #tests-complete
 [tests-diff]: #tests-diff
 [tests-in-place]: #tests-in-place

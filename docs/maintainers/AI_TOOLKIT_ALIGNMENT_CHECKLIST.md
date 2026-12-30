@@ -107,6 +107,9 @@ For each changed or new contract, confirm it still has:
 
 ### 1A. Guidance loading is complete and scoped
 
+- Compare the [contextual selection target][guidance-selection] with each workflow's actual preflight. Confirm that every participating authoring and review route explicitly requires universal guidance once per run, including test-only work. An unrelated conversation must not load it. Check review-only obligations in both review modes, not in authoring.
+- For each applicable index, verify that selection considers every entry, including required dependencies and absent artifacts. Test an uncertain condition that requires reading the rule to decide. Check that a newly discovered caller triggers any additional required reads before work continues, without repeating verified reads.
+- For on-demand guidance, compare the same decision with clear evidence and with a mapping that needs clarification. Only the latter should load the relevant example. Both must gather the required evidence. Record outstanding differences from the target; do not drop existing workflow minimums to pass this check.
 - Before extraction, [check each proposed grouping][rule-grouping] against the owning contract and its consumers. Identify a task that requires the whole family and check whether another task needs only one member. Verify that a navigation link does not broaden the required reads.
 - For each documentation index, check one descriptive entry per rule pointing to its exact heading and anchor in the individual or grouped rule file. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
 - In documentation indexes, rules and companions, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Check documentation references in consuming skills the same way. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
@@ -147,6 +150,7 @@ For every declared consumer in a contract:
 - Check that unit tests, acceptance tests, and provider entries select `unit-testing`, `acceptance-testing`, and `provider-changelog` respectively. Verify the selected skill and contract reads, including a missing or incorrect marker stop. Check mixed work and first-use footer order. Test-only edits do not start resource implementation and evidence-only reads do not start authoring.
 - Bind each required read to its own marker on the same line, for example ``Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.`` A relative Markdown link is also valid. Checklist wording may use `read ... to EOF and verified ...`.
 - Keep conditional loads conditional. Verify routed skills at their load step and stop if required guidance is missing, truncated, or has a different marker.
+- Check [navigation at each use][rule-links], not just definitions. Remove one repeated link, substitute another valid rule or skill, omit a family section and drop an example fragment. Verify each fails validation. Check that the linked example actually demonstrates the decision and that inventories, literal outputs and required reads are unchanged.
 - For documentation, check the shared contract and all applicable resource and function contracts. Test standalone function examples, both upgrade guide locations, mixed examples in both directions, and reviews triggered by Go changes alone. Check that direct evidence suffices without a companion, a clarification loads only the needed example, and missing checkout evidence stays explicit. Exercise missing, truncated and wrong-marker selected files, including mid-task.
 
 ### 2A. Implementation and review select the same rules
@@ -155,6 +159,8 @@ For changes to routing or implementation guidance, use the applicable cases belo
 
 | Case | What to verify |
 | --- | --- |
+| Header-only change or new test file | Check applicability against the selected revision even without header text. Distinguish a missing required header, an accepted older year and an excluded file. Do not start implementation for test-only work. |
+| Refresh switched to an unchanged cache | Select freshness from the caller. Distinguish stale absence from reuse within one valid snapshot. Do not select unrelated pagination or worker guidance. |
 | New ordinary resource or data source | Select packaged typed guidance even beside an untyped counterpart. Check SDK and layout independently. |
 | Packaged maintenance | Follow registration to the factory or receiver. Preserve the existing SDK. Service-root registration alone is not a flat implementation. |
 | Specialized Framework surface | Select the specific surface. A List does not change the managed parent's SDK. |
@@ -467,6 +473,7 @@ Report mechanical validation, upstream alignment and observed workflow behavior 
 [changelog-workflow]: ../../CONTRIBUTING.md#changelog-workflow
 [contract-layout]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#contract-layout
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
+[guidance-selection]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-selection
 [impl-ids]: ../../.github/companions/implementation/implementation-guide.md#impl-ids
 [mandatory-completion-gate]: ../../AGENTS.md#mandatory-completion-gate
 [markdown-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#markdown-links

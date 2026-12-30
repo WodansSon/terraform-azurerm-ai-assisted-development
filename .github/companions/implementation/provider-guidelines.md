@@ -20,26 +20,26 @@ If this guide conflicts with the implementation contract, follow the contract an
 
 ### Implementation Approach Guidelines
 
-Use `IMPL-WF-001` for new ordinary resources and data sources. For maintenance and migrations, identify the [registered implementation][impl-model] separately from the package layout.
+Use [IMPL-WF-001] for new ordinary resources and data sources. For maintenance and migrations, identify the [registered implementation][impl-model] separately from the package layout.
 
 **AzureRM Typed SDK:**
 - Use type-safe model structures with `tfschema` tags for Azure resource properties
 - Leverage `metadata.Client` for Azure SDK client access and structured logging
 - Implement proper resource ID validation with Azure-specific parsing utilities
-- Use `metadata.Decode()` and `metadata.Encode()` for model fields. For [mixed state writes][impl-state-writes], check the final value under `IMPL-WF-001C`.
+- Use `metadata.Decode()` and `metadata.Encode()` for model fields. For [mixed state writes][impl-state-writes], check the final value under [IMPL-WF-001C].
 - See the [typed Create example][impl-typed-crud] for import conflict detection; `metadata.MarkAsGone()` handles a missing managed object during Read
 
 **Untyped Implementation (Maintenance Only):**
 - Use direct schema manipulation with proper Azure resource validation
-- Use the [configured service client][impl-untyped-clients] under `IMPL-WF-006A`
+- Use the [configured service client][impl-untyped-clients] under [IMPL-WF-006A]
 - Handle Azure resource state using `d.Set()` and `d.Get()` patterns
 - See the [untyped Create example][impl-untyped-resource] for the corresponding import check
 - Implement Azure resource cleanup with proper error handling
 
 **Common Azure Requirements (Both Approaches):**
-- Follow the operations for the registered kind under `IMPL-WF-001A`: data sources implement Read; managed resources implement Create, Read, Delete and, when supported, Update
+- Follow the operations for the registered kind under [IMPL-WF-001A]: data sources implement Read; managed resources implement Create, Read, Delete and, when supported, Update
 - Implement proper state management and drift detection for Azure resources
-- Distinguish [conditional replacement][impl-replacement] from invalid combinations and in-place updates under `IMPL-SCHEMA-020`
+- Distinguish [conditional replacement][impl-replacement] from invalid combinations and in-place updates under [IMPL-SCHEMA-020]
 - Implement proper timeout configurations for Azure long-running operations
 - Use appropriate validation functions for Azure resource properties
 - Handle nested Azure resource configurations properly using `TypeSet`, `TypeList`, and `TypeMap`
@@ -71,7 +71,7 @@ See [Boolean Comparison Best Practices in CustomizeDiff][azure-diff-booleans] fo
 - Use `ExpectError: regexp.MustCompile()` to verify specific error messages
 - Test all possible combinations of field values that trigger different validation paths
 
-For comprehensive `CustomizeDiff` testing examples, see [`testing-guidelines.md`](../testing/testing-guidelines.md).
+See the [CustomizeDiff testing examples][tests-diff].
 
 ---
 
@@ -97,7 +97,7 @@ Apply [IMPL-SCHEMA-011] to the inputs users can control, not just the number of 
 - **Test Configuration**: Test configurations must use only valid Azure service values
 - **Error Messages**: Validation errors should reference only valid values for the specific service
 
-Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset][schema-enums]. An SDK constant from another service or discriminator branch is not evidence that this operation accepts it.
+Under [IMPL-SCHEMA-004], compare the [full enum and supported subset][schema-enums]. An SDK constant from another service or discriminator branch is not evidence that this operation accepts it.
 
 ## Related Implementation Guidance (On-Demand)
 
@@ -117,7 +117,13 @@ Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset][schema-enu
 
 <!-- Contract Rule References -->
 
+[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
 [IMPL-SCHEMA-011]: ../../contracts/implementation.md#impl-schema-011
+[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
+[IMPL-WF-001]: ../../contracts/implementation.md#impl-wf-001
+[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
+[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
+[IMPL-WF-006A]: ../../contracts/implementation.md#impl-wf-006a
 
 <!-- Cross-Document Section Anchors -->
 
@@ -132,5 +138,6 @@ Under `IMPL-SCHEMA-004`, compare the [full enum and supported subset][schema-enu
 [impl-untyped-clients]: ./implementation-guide.md#impl-untyped-clients
 [impl-untyped-resource]: ./implementation-guide.md#impl-untyped-resource
 [schema-enums]: ./schema-patterns.md#schema-enums
+[tests-diff]: ../testing/testing-guidelines.md#tests-diff
 
 <!-- PROVIDER-GUIDELINES-EOF -->

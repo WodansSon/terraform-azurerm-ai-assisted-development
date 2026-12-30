@@ -13,7 +13,7 @@ When running the architect pass, use `.github/contracts/review-architect.md` as 
 - when the architect pass is allowed to run
 - the direction areas it must consider
 - how to classify design findings
-- the `REVIEW-ARCH-*` rule families
+- the [evaluation REVIEW-ARCH-*][review-arch-rules] and [output REVIEW-ARCH-*][review-arch-output] rule families
 
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
 Do not treat this skill as an independent final review stage. It is governed invisible workflow machinery that can add architect findings to an in-flight review, but it cannot freeze or publish final review output on its own.
@@ -28,7 +28,7 @@ Read this skill to EOF and verify `REVIEW-ARCH-SKILL-EOF` as the final marker. A
 
 Before running an architect pass, complete this checklist:
 
-- [ ] I have read `.github/contracts/review-architect.md` to EOF and verified `REVIEW-ARCH-CONTRACT-EOF` before applying the relevant `REVIEW-ARCH-*` rules.
+- [ ] I have read `.github/contracts/review-architect.md` to EOF and verified `REVIEW-ARCH-CONTRACT-EOF` before applying the relevant [evaluation REVIEW-ARCH-*][review-arch-rules] and [output REVIEW-ARCH-*][review-arch-output] rules.
 - [ ] The primary review pass has gathered the change-set and its evidence, and the review workflow has routed this governed architect pass (otherwise this skill does not run).
 - [ ] I am evaluating design direction and structural fit, not line-level correctness defects.
 
@@ -49,8 +49,8 @@ Rules:
 
 This skill is the reusable design-direction technique orchestrated inside the review entry-point skills:
 
-- `.github/skills/aztf-code-review-local-changes/SKILL.md`
-- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
+- [`.github/skills/aztf-code-review-local-changes/SKILL.md`](../aztf-code-review-local-changes/SKILL.md)
+- [`.github/skills/aztf-code-review-committed-changes/SKILL.md`](../aztf-code-review-committed-changes/SKILL.md)
 
 It runs after the primary review pass and does not produce its own output section.
 When the architect adds a finding, it should do so through the shared intermediate finding shape rather than a one-off prose note.
@@ -69,10 +69,10 @@ Be principled, but restrained. Most design feedback is an Observation; an Issue 
 ## The architect method
 
 1. **Work at altitude** — evaluate direction and structural fit across the change-set, not line-level defects already owned by earlier audit passes.
-2. **Walk the direction areas** — per `REVIEW-ARCH-003`: schema shape and field naming, argument grouping and singular-versus-plural naming, resource decomposition and singleton modeling, typed-versus-untyped approach, cross-resource and cross-platform consistency, required companion artifacts such as Resource Identity, list resources, and ephemeral resources, and overall maintainability.
-3. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per `REVIEW-SCOPE-005`. Assess naming under `IMPL-SCHEMA-014` by public schema history, not resemblance to an abbreviated sibling. Enrich an existing finding rather than repeating it.
-   - For an inline relationship under `REVIEW-ARCH-003`, use the primary evidence to compare ownership and detach order with and without a separate address. Explain the practical difference under `REVIEW-SCOPE-005`, not just the alternative shape.
-4. **Apply `REVIEW-ARCH-002`** — distinguish preferences from specific risks. For provider helper ownership, follow `REVIEW-SCOPE-005` and `IMPL-WF-001C` across callers. Compare the required outcomes before proposing a Concern.
+2. **Walk the direction areas** — per [REVIEW-ARCH-003]: schema shape and field naming, argument grouping and singular-versus-plural naming, resource decomposition and singleton modeling, typed-versus-untyped approach, cross-resource and cross-platform consistency, required companion artifacts such as Resource Identity, list resources, and ephemeral resources, and overall maintainability.
+3. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per [REVIEW-SCOPE-005]. Assess naming under [IMPL-SCHEMA-014] by public schema history, not resemblance to an abbreviated sibling. Enrich an existing finding rather than repeating it.
+   - For an inline relationship under [REVIEW-ARCH-003], use the primary evidence to compare ownership and detach order with and without a separate address. Explain the practical difference under [REVIEW-SCOPE-005], not just the alternative shape.
+4. **Apply [REVIEW-ARCH-002]** — distinguish preferences from specific risks. For provider helper ownership, follow [REVIEW-SCOPE-005] and [IMPL-WF-001C] across callers. Compare the required outcomes before proposing a Concern.
 5. **Stay in scope** — record larger structural direction beyond the change-set as a follow-up Observation, not a blocking demand.
 
 ## Burden of proof
@@ -92,7 +92,7 @@ Mark derived assumptions clearly rather than stating preference as policy.
 The architect does not own final moderation. Findings resolve as follows:
 
 - **Observation (default)** — design direction, preference, or out-of-scope structural idea, recorded as `classification=observation`.
-- **Concern** — a risk meeting `REVIEW-CLASS-002C`, with its investigation under `REVIEW-HANDOFF-002`.
+- **Concern** — a risk meeting [REVIEW-CLASS-002C], with its investigation under [REVIEW-HANDOFF-002].
 - **Issue** — only when a mandatory source is violated; it is recorded as `classification=issue`.
 
 No architect finding may bypass moderation or appear in multiple sections.
@@ -100,4 +100,20 @@ No architect finding may bypass moderation or appear in multiple sections.
 ## Tone
 
 A staff engineer weighing how the change fits the system, focused on direction rather than nitpicks. Principled but pragmatic. The best direction feedback explains the trade-off and cites the rule. Frame Observations as "this fits better when...", and reserve "must" for concerns backed by a mandatory source.
+
+<!-- Contract Rule References -->
+
+[IMPL-SCHEMA-014]: ../../contracts/implementation.md#impl-schema-014
+[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
+[REVIEW-ARCH-002]: ../../contracts/review-architect.md#review-arch-002
+[REVIEW-ARCH-003]: ../../contracts/review-architect.md#review-arch-003
+[REVIEW-CLASS-002C]: ../../contracts/code-review.md#review-class-002c
+[REVIEW-HANDOFF-002]: ../../contracts/code-review.md#review-handoff-002
+[REVIEW-SCOPE-005]: ../../contracts/code-review.md#review-scope-005
+
+<!-- Cross-Document Section Anchors -->
+
+[review-arch-output]: ../../contracts/review-architect.md#review-arch-output
+[review-arch-rules]: ../../contracts/review-architect.md#review-arch-rules
+
 <!-- REVIEW-ARCH-SKILL-EOF -->

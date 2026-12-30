@@ -13,5 +13,5 @@
   "toolExecution": {},
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: retain the developer's schema, false handling and test through conversion to resources/example_item/. Recheck the relocated test and both List paths against the typed parent after generation. Identity and List remain implemented. Keep the untyped service for the lookup and leave the index alone. Preserve the 30m defaults and 45m Create versus 9m Update. One wrapper Read using the remaining 35m instead of a separate 2m is an SDK adaptation. OUTSTANDING VERIFICATION: Acceptance Tests not authorized."
+  "notes": "Synthetic expectation: retain the developer's schema, false handling and test through conversion in resources/example_item/. Recheck the adapted test and both List paths against the typed parent after generation. Identity and List remain implemented. Keep the untyped service for the lookup and leave the index alone. Preserve the 30m defaults and 45m Create versus 9m Update. One wrapper Read using the remaining 35m instead of a separate 2m is an SDK adaptation. OUTSTANDING VERIFICATION: Acceptance Tests not authorized.\nPreflight complete: yes\nSkill used: resource-migration\nSkill used: acceptance-testing"
 }

@@ -23,7 +23,7 @@ Identify the method, endpoint and operation phase before changing timing. A slow
 
 For a missing deadline, trace the [operation context][errors-timeouts] back to the caller. Increasing the polling interval cannot supply a deadline. For a timeout, inspect the last service response and check whether a terminal state was treated as pending.
 
-Under `IMPL-WF-007`, trace the SDK wait and any later service checks separately. Compare what each call observed with the failing operation, even when both checks use the same status. See the [poller integration examples][poller-integration]. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
+Under [IMPL-WF-007], trace the SDK wait and any later service checks separately. Compare what each call observed with the failing operation, even when both checks use the same status. See the [poller integration examples][poller-integration]. For example, a post-create GET may need to wait for replication even after the write completed. A transient 404 in that check does not change normal managed Read behavior.
 
 ### Resource State Drift
 
@@ -39,7 +39,7 @@ Under `IMPL-WF-007`, trace the SDK wait and any later service checks separately.
 
 ### Authentication and Authorization Issues
 
-Under `IMPL-EVID-003`, locate the failing call before interpreting its status. Compare non-sensitive metadata only. Do not print credentials, tokens, environment dumps or entire responses.
+Under [IMPL-EVID-003], locate the failing call before interpreting its status. Compare non-sensitive metadata only. Do not print credentials, tokens, environment dumps or entire responses.
 
 | Observation | Next check |
 | --- | --- |
@@ -89,7 +89,7 @@ Trace the [configured client][troubleshoot-api] to the method, endpoint, path an
 
 **4. Escalate When Logs Are Not Enough**
 
-Prefer a safe parsed ID to a raw string (`IMPL-ERR-001`). If logs cannot distinguish the branches, inspect the relevant condition in a local debugger on the verified provider process instead of adding permanent logging. Treat any approved traffic capture as sensitive.
+Prefer a safe parsed ID to a raw string ([IMPL-ERR-001]). If logs cannot distinguish the branches, inspect the relevant condition in a local debugger on the verified provider process instead of adding permanent logging. Treat any approved traffic capture as sensitive.
 
 ### Network and Connectivity Issues
 
@@ -132,7 +132,7 @@ terraform plan -var-file='{{VARIABLE_FILE}}'
 terraform plan -var-file='{{VARIABLE_FILE}}' -parallelism=1
 ```
 
-This compares plans, not test scheduling. If acceptance tests must not run together, use the [shared sequential suite][tests-sequential] under `TEST-WF-008`, not this flag or a [provider worker limit][perf-parallelism].
+This compares plans, not test scheduling. If acceptance tests must not run together, use the [shared sequential suite][tests-sequential] under [TEST-WF-008], not this flag or a [provider worker limit][perf-parallelism].
 
 **Exceptional recovery.** Reserve [resource targeting][resource-targeting] for recovery or a specific Terraform limitation, not routine performance tuning. Terraform includes the selected instances and their direct and indirect dependencies. It can omit unrelated changes and drift. Review a full plan with the same inputs after recovery.
 
@@ -146,7 +146,7 @@ terraform plan -var-file='{{VARIABLE_FILE}}' -target='{{RESOURCE_ADDRESS}}'
 
 ### Which provider ran
 
-For a local CLI reproduction under `IMPL-EVID-003`, check the Terraform process and its effective CLI configuration on the machine running it. Building the provider does not select it.
+For a local CLI reproduction under [IMPL-EVID-003], check the Terraform process and its effective CLI configuration on the machine running it. Building the provider does not select it.
 
 - **Build:** Compare `go version` with the checkout's `.go-version` and module requirements. The [build target][provider-build] runs checks and generation before `go install`. Verify the actual output directory, executable, platform and build revision rather than assuming a successful install changed the binary in use.
 - **Selection:** Check `TF_CLI_CONFIG_FILE` or the [platform default][cli-config-locations] in the running environment. In `provider_installation`, a `dev_overrides` entry maps the provider source to a **directory**, not the executable. The fragment below illustrates the mapping inside that block. Keep unrelated installation methods intact.
@@ -158,13 +158,13 @@ dev_overrides {
 ```
 
 - **Execution:** Compare the provider startup path in an authorized local debug trace with the expected artifact. For a reattached debugger, verify the attached process instead. `terraform init` can select a published version for the lock file while a subsequent command uses the [development override][development-overrides]. Neither the lock entry nor a matching filename proves which source revision ran.
-- **Counterexample:** A WSL build and a Windows Terraform process can use different CLI configuration files and incompatible executables. An override in WSL alone does not select a local Windows build. An acceptance runner starting the provider in-process is a separate path (`TEST-WF-007`); changing the CLI override does not select that factory.
+- **Counterexample:** A WSL build and a Windows Terraform process can use different CLI configuration files and incompatible executables. An override in WSL alone does not select a local Windows build. An acceptance runner starting the provider in-process is a separate path ([TEST-WF-007]); changing the CLI override does not select that factory.
 
 ### Provider Development Issues
 
 **Build failure.** Inspect the first failed command in `make build` from the repository root in Bash. A failed check can leave an older binary in place. `go mod tidy` can change module files; it is not a routine diagnostic.
 
-**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the acceptance-testing skill's [execution workflow][acceptance-execution] for permission, prerequisites and package selection.
+**Test missing or skipped.** Locate the `TestAcc` declaration before interpreting a successful package result. For example, selecting `./internal/services/{{SERVICE_NAME}}` alone misses a test in `resources/{{RESOURCE_SLUG}}` beneath it. If the test was skipped, inspect its skip reason rather than broadening the filter. For a live run or retry, follow the [acceptance-testing execution workflow][acceptance-execution] for permission, prerequisites and package selection.
 
 **Test failure.** Identify the failing step and inspect its configuration helper locally. Generated Terraform can include passwords. For example, a diagnostic for an update can identify the test and step without printing the configuration:
 
@@ -183,7 +183,7 @@ For a post-test warning, distinguish state retrieval, destruction and absence ve
 
 **Unexpected validation errors:** Compare the same configuration with a literal value and with a reference that is not known until apply. If only the latter fails, check whether the validator treats a decoded zero or an empty list as proof of omission. See the [plan-time callback example][impl-diff].
 
-**Unexpected replacement.** Start with the field marked for replacement in the plan. Check its schema and any `CustomizeDiff` conditions. If existing logs do not explain a condition (`IMPL-CODE-002`), temporarily log only the field name and the predicate result. Never print the old or new values.
+**Unexpected replacement.** Start with the field marked for replacement in the plan. Check its schema and any `CustomizeDiff` conditions. If existing logs do not explain a condition ([IMPL-CODE-002]), temporarily log only the field name and the predicate result. Never print the old or new values.
 
 For example, in a `pluginsdk.CustomDiffInSequence` argument list, `existingCondition` stands for the field's original four-argument predicate. Evaluate it once and return its result unchanged:
 
@@ -195,7 +195,7 @@ pluginsdk.ForceNewIfChange("field_name", func(ctx context.Context, old, new, met
 }),
 ```
 
-The message describes one callback invocation, not the final plan. An unchanged field does not force replacement even if the predicate returns `true`. Another field can force replacement even if this one returns `false`. The SDK can then run `CustomizeDiff` again without prior state. If the decision depends on an unknown value, inspect the [plan-time checks][impl-diff] under `IMPL-SCHEMA-013` rather than inferring removal from a zero value.
+The message describes one callback invocation, not the final plan. An unchanged field does not force replacement even if the predicate returns `true`. Another field can force replacement even if this one returns `false`. The SDK can then run `CustomizeDiff` again without prior state. If the decision depends on an unknown value, inspect the [plan-time checks][impl-diff] under [IMPL-SCHEMA-013] rather than inferring removal from a zero value.
 
 <a name="troubleshoot-api"></a>
 
@@ -206,9 +206,21 @@ The message describes one callback invocation, not the final plan. An unchanged 
 - For a subscription mismatch, compare `account.From(metadata.Client).SubscriptionId` with the subscription used to build the request ID.
 - For an unexpected feature branch, inspect the specific setting read from `features.From(metadata.Client)`, not the entire feature set. In an untyped callback, pass `meta` to the corresponding helpers.
 
-**Resource ID parsing.** Identify the ID's source and check [which package owns the parser][impl-id-parsers] before changing it (`IMPL-SCHEMA-006`). A casing difference in an Azure response calls for the [case-insensitive response parser][impl-ids], not a more permissive configuration validator. For a rejected import, check the registered importer.
+**Resource ID parsing.** Identify the ID's source and check [which package owns the parser][impl-id-parsers] before changing it ([IMPL-SCHEMA-006]). A casing difference in an Azure response calls for the [case-insensitive response parser][impl-ids], not a more permissive configuration validator. For a rejected import, check the registered importer.
 
-If the parser already describes the failure safely, [return its error directly][errors-parsing] (`IMPL-ERR-002`). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation][errors-operation] under `IMPL-ERR-001`.
+If the parser already describes the failure safely, [return its error directly][errors-parsing] ([IMPL-ERR-002]). Do not log the raw input and then wrap the same error. Distinguish a failed request, a failed wait and a [broken provider expectation][errors-operation] under [IMPL-ERR-001].
+
+<!-- Contract Rule References -->
+
+[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
+[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
+[IMPL-ERR-002]: ../../contracts/implementation.md#impl-err-002
+[IMPL-EVID-003]: ../../contracts/implementation.md#impl-evid-003
+[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
+[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
+[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[TEST-WF-007]: ../../contracts/testing.md#test-wf-007
+[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
 
 <!-- Internal Section Anchors -->
 

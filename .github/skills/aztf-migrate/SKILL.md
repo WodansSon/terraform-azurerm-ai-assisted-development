@@ -1,6 +1,6 @@
 ---
 name: aztf-migrate
-description: "Migrate one AzureRM managed resource to a packaged Typed SDK implementation, or check eligibility without editing."
+description: "Move an eligible historical managed resource without changing Terraform SDKs, convert a packaged untyped resource in place, or check eligibility without editing."
 disable-model-invocation: true
 ---
 
@@ -10,24 +10,26 @@ Read this skill to EOF and verify `AZTF-MIGRATE-SKILL-EOF` as the final marker. 
 
 ## Classify before editing
 
-- Accept only an explicit `/aztf-migrate` invocation in the AzureRM provider checkout. Require one managed resource. If the target is missing, ambiguous or plural, ask for one Terraform resource name and stop. Do not infer it from the active file.
-- `/aztf-migrate azurerm_example` requests migration. A request to check eligibility only, preview or make no edits requests classification only. If intent conflicts or is unclear, clarify before proceeding.
-- Read `.github/skills/resource-migration/SKILL.md` to EOF and verify `RESOURCE-MIGRATION-SKILL-EOF`.
-- Pass the target and original scope to `resource-migration` for read-only classification. Do not authorize edits, generation or tests at this stage.
+- Accept only an explicit [`/aztf-migrate`](./SKILL.md) invocation in the AzureRM provider checkout. Require one managed resource. If the target is missing, ambiguous or plural, ask for one Terraform resource name and stop. Do not infer it from the active file.
+- `/aztf-migrate azurerm_example` requests migration. Pass an explicit layout request such as `/aztf-migrate azurerm_example layout only` through unchanged. A request to check eligibility only, preview or make no edits always stops after classification. If intent conflicts or is unclear, clarify before proceeding.
+- Read [`.github/skills/resource-migration/SKILL.md`](../resource-migration/SKILL.md) to EOF and verify `RESOURCE-MIGRATION-SKILL-EOF`.
+- Pass the target and original scope to [`resource-migration`](../resource-migration/SKILL.md) for read-only classification. Do not authorize edits, generation or tests at this stage.
 - For unsupported requests, missing evidence or a failed preflight, stop and report the specific reason. Never treat uncertainty as a no-op or switch to another workflow.
 - Only when the executor confirms that the target is already a packaged typed managed resource and no migration is needed, hard-stop and output exactly:
   - `☠️ Argh! This resource be shipshape already! She's sailin' with the Typed SDK and stowed in her proper package. There be nothin' left to migrate, ye overzealous scallywag! ☠️`
-- For classification only, report the target, supported mode and registration evidence. State that no changes were made, append the verification footer and stop.
+- For classification only, report the target, supported mode, registration and applicable historical evidence. State that no changes were made, append the verification footer and stop.
 
 ## Continue a supported migration
 
-- Read `.github/skills/migration-presentation/SKILL.md` to EOF and verify `MIGRATION-PRESENTATION-SKILL-EOF` before continuing. Do not render yet.
+- If classification identifies an eligible flat target without an explicit layout-only request, clarify the intended scope and stop before baseline. Never infer permission to change SDKs from permission to move files.
+- Read [`.github/skills/migration-presentation/SKILL.md`](../migration-presentation/SKILL.md) to EOF and verify `MIGRATION-PRESENTATION-SKILL-EOF` before continuing. Do not render yet.
 - Only if the checkout requires approval for the migration edits and it is still outstanding, ask once using the matching message below. Replace `{{RESOURCE_NAME}}` with the full Terraform resource name. Use the message verbatim for routine approval, without the mode label.
   - **Flat typed to packaged typed:** `{{RESOURCE_NAME}}` already uses the Typed SDK. I will reorganize the resource and its existing tests into the new package layout, preserving existing functionality. Would you like me to proceed?
+  - **Flat untyped to packaged untyped:** I will move `{{RESOURCE_NAME}}` and its existing tests into the new package layout, preserving the untyped SDK and existing behavior. Would you like me to proceed?
   - **Untyped to packaged typed:** `{{RESOURCE_NAME}}` currently uses the untyped SDK. I will migrate it to the Typed SDK using the new package layout, preserving existing functionality and test coverage. Would you like me to proceed?
 - Wait for explicit approval when required. If declined or unanswered, stop before baseline without making changes. Raise any concrete risk or separate scope decision on its own merits.
-- Resume `resource-migration` for the same target, mode and requested scope in this invocation. Neither the command nor approval of migration edits authorizes live acceptance tests or changes to the developer's Git index, branch or history.
-- For a stop before baseline, return the specific reason without a report. Once baseline starts, pass the executor's validated frozen handoff unchanged to `migration-presentation` exactly once, including stopped and partial outcomes.
+- Resume [`resource-migration`](../resource-migration/SKILL.md) for the same target, mode and requested scope in this invocation. Neither the command nor approval of migration edits authorizes live acceptance tests or changes to the developer's Git index, branch or history.
+- For a stop before baseline, return the specific reason without a report. Once baseline starts, pass the executor's validated frozen handoff unchanged to [`migration-presentation`](../migration-presentation/SKILL.md) exactly once, including stopped and partial outcomes.
 - Return the rendered body verbatim, followed by the verification footer. If the handoff is missing, invalid or rejected, report the failure and whether edits were made. Never substitute a success message or rerun the migration to obtain a report.
 
 ## Verification (assistant response only)

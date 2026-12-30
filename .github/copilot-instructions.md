@@ -277,7 +277,7 @@ return fmt.Errorf("account_tier can't be %s", tier)
 ## **Implementation Guidelines**
 
 ### **Resource Structure**
-For a new ordinary [managed resource][impl-resource-package] or [data source][impl-data-sources] on current AzureRM, follow the corresponding package example. Preserve the registered SDK and layout during maintenance. Apply [IMPL-WF-001A] and [IMPL-WF-001B] for migrations and older revisions.
+For a new ordinary [managed resource][impl-resource-package] or [data source][impl-data-sources], follow the corresponding package example. Apply [IMPL-WF-001A] and [IMPL-WF-001B] before maintenance. Preserve the registered SDK for packaged targets and respect the stop for flat targets.
 
 ### **Essential Patterns**
 

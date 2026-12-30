@@ -484,9 +484,13 @@ All user-facing slash commands in the toolkit now start with `/aztf-`. After upg
 - **/aztf-code-review-docs** - Review a `website/docs/**` page for docs standards + schema parity
 - **/aztf-code-review-local-changes** - Review uncommitted changes for compliance
 - **/aztf-draft-pr-description** - Suggest a title and annotate the current PR template with evidence from your branch
-- **/aztf-migrate** - Migrate one managed resource to the AzureRM Typed SDK in its own package, or check eligibility without editing
+- **/aztf-migrate** - Convert a packaged untyped managed resource, move an eligible historical implementation or check eligibility without editing
 
-`/aztf-migrate azurerm_example` requests edits. It converts an untyped resource or moves a flat typed resource, preserving local work. If the checkout requires approval and you have not already given it, the command explains which migration applies and asks before proceeding. The report separates confirmed regressions, outstanding verification and optional improvements. Its verification footer identifies the executor and specialists actually used. Live acceptance tests still require permission.
+Ordinary implementation supports both typed and untyped resources in dedicated packages. Maintenance preserves the registered SDK. New ordinary managed resources and data sources use the Typed SDK. Service registration stays at the service root.
+
+`/aztf-migrate azurerm_example` converts a packaged untyped managed resource to the Typed SDK in place. For a flat managed resource, explicitly request `/aztf-migrate azurerm_example layout only`. This moves the resource and its tests without changing Terraform SDKs. Both the PR and its flat implementation must predate that service's package move. Missing evidence stops the move. The command does not migrate data sources.
+
+Both requests preserve local work. If the checkout requires approval and you have not already given it, the command explains which migration applies and asks before proceeding. The report separates confirmed regressions, outstanding verification and optional improvements. Its verification footer identifies the executor and specialists actually used. Live acceptance tests still require permission.
 
 For a read-only check, use `/aztf-migrate azurerm_example check eligibility only`.
 

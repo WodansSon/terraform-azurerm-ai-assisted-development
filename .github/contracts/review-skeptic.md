@@ -29,12 +29,12 @@ Use these sources with the following roles:
 
 - The shared code review contract: `.github/contracts/code-review.md`
   - Authoritative for overall review flow, evidence handling, finding classification, and output shape.
-  - This skeptic contract refines how additional findings are proposed before output is frozen; it must not weaken or override the `REVIEW-CLASS-*`, `REVIEW-EVID-*`, or `REVIEW-HANDOFF-*` semantics.
+  - This skeptic contract refines how additional findings are proposed before output is frozen; it must not weaken or override the [REVIEW-CLASS-*][review-class-rules], [REVIEW-EVID-*][review-evid-rules], or [REVIEW-HANDOFF-*][review-handoff-rules] semantics.
 - The workflow handoff schema: `.github/instructions/review-workflow-handoff.schema.json`
   - Authoritative for the concrete runtime JSON shape the skeptic consumes and emits in workflow scope.
 - This contract: `.github/contracts/review-skeptic.md`
   - Authoritative for the skeptic adversarial-pass deterministic rules in this repository.
-- The skeptic skill: `.github/skills/review-skeptic/SKILL.md`
+- The skeptic skill: [`.github/skills/review-skeptic/SKILL.md`](../skills/review-skeptic/SKILL.md)
   - Reusable adversarial method: how to attack the change-set for missed defects with evidence.
 
 Conflict resolution:
@@ -43,7 +43,7 @@ Conflict resolution:
 - The shared code review contract remains authoritative for overall review flow, evidence handling, classification semantics, and output shape.
 - The shared code review contract remains authoritative for the intermediate handoff shape used to carry skeptic output to later passes.
 - `.github/instructions/review-workflow-handoff.schema.json` is the concrete runtime schema artifact for that handoff shape.
-- If this contract would contradict `REVIEW-CLASS-004` (one finding, one classification), `REVIEW-CLASS-004` wins and each skeptic-proposed concern must still resolve to exactly one classification.
+- If this contract would contradict [REVIEW-CLASS-004] (one finding, one classification), [REVIEW-CLASS-004] wins and each skeptic-proposed concern must still resolve to exactly one classification.
 
 ## Rule IDs
 
@@ -69,6 +69,8 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 
 # Contract Rules
 
+<a name="review-skep-rules"></a>
+
 ## Skeptic adversarial-pass evaluation
 
 <a name="review-skep-001"></a>
@@ -83,22 +85,22 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 
 ### REVIEW-SKEP-002: Skeptic proposes findings only from evidence
 - Rule: Every skeptic-proposed issue must cite concrete evidence such as a `file:line` reference, a quoted line of code, tool output, or a cross-referenced pattern elsewhere in the codebase.
-- Rule: Use `REVIEW-HANDOFF-002` with `visible=true` unless later merged as a duplicate. Omit speculation under `REVIEW-EVID-001`.
+- Rule: Use [REVIEW-HANDOFF-002] with `visible=true` unless later merged as a duplicate. Omit speculation under [REVIEW-EVID-001].
 - Rule: Mark derived assumptions explicitly rather than stating inference as fact.
 
 <a name="review-skep-003"></a>
 
 ### REVIEW-SKEP-003: Adversarial attack surface is explicit
 - Rule: The skeptic must consider, at minimum, these attack classes against the change-set: correctness and logic errors, error handling and nil or zero-value handling, concurrency and ordering, input validation and trust boundaries, resource lifecycle and residual state, security exposure, and test-coverage gaps for behavior-changing branches.
-- Rule: For provider Go changes under `internal/**`, apply the workspace-scoped guidance loaded per `REVIEW-SCOPE-005` rather than restating Azure semantics; treat PATCH residual state, "None"-style default handling, `CustomizeDiff` placement, and cross-implementation consistency as known attack vectors.
-- Rule: The skeptic must not invent policy that no contributor document, instruction file, skill, or contract supports, per `REVIEW-EVID-003`.
+- Rule: For provider Go changes under `internal/**`, apply the workspace-scoped guidance loaded per [REVIEW-SCOPE-005] rather than restating Azure semantics; treat PATCH residual state, "None"-style default handling, `CustomizeDiff` placement, and cross-implementation consistency as known attack vectors.
+- Rule: The skeptic must not invent policy that no contributor document, instruction file, skill, or contract supports, per [REVIEW-EVID-003].
 
 <a name="review-skep-004"></a>
 
 ### REVIEW-SKEP-004: Issues must name a concrete failure scenario
 - Rule: Each skeptic-proposed issue must describe the specific way the change breaks, not a vague worry.
 - Rule: A skeptic issue must connect its evidence to an observable failure, regression, policy violation, or missing requirement.
-- Rule: Without a proven defect or violation, apply `REVIEW-CLASS-002C` to specific risks and `REVIEW-CLASS-002` to optional suggestions.
+- Rule: Without a proven defect or violation, apply [REVIEW-CLASS-002C] to specific risks and [REVIEW-CLASS-002] to optional suggestions.
 
 <a name="review-skep-005"></a>
 
@@ -115,8 +117,10 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 <a name="review-skep-007"></a>
 
 ### REVIEW-SKEP-007: One concern, one classification
-- Rule: A skeptic finding must appear in only one classification under `REVIEW-CLASS-004`.
+- Rule: A skeptic finding must appear in only one classification under [REVIEW-CLASS-004].
 - Rule: If severity is uncertain, the skeptic chooses the lower justified classification and lets workflow adjudication resolve it.
+
+<a name="review-skep-output"></a>
 
 ## Output integration
 
@@ -126,5 +130,21 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 - Rule: The skeptic pass is invisible machinery; it must not emit its own heading or section in the review body.
 - Rule: Surviving findings appear in their moderated sections without skeptic-specific labeling.
 - Rule: The skeptic pass must not narrate its attack process in the review output.
+
+<!-- Contract Rule References -->
+
+[REVIEW-CLASS-002]: ./code-review.md#review-class-002
+[REVIEW-CLASS-002C]: ./code-review.md#review-class-002c
+[REVIEW-CLASS-004]: ./code-review.md#review-class-004
+[REVIEW-EVID-001]: ./code-review.md#review-evid-001
+[REVIEW-EVID-003]: ./code-review.md#review-evid-003
+[REVIEW-HANDOFF-002]: ./code-review.md#review-handoff-002
+[REVIEW-SCOPE-005]: ./code-review.md#review-scope-005
+
+<!-- Cross-Document Section Anchors -->
+
+[review-class-rules]: ./code-review.md#review-class-rules
+[review-evid-rules]: ./code-review.md#review-evid-rules
+[review-handoff-rules]: ./code-review.md#review-handoff-rules
 
 <!-- REVIEW-SKEP-CONTRACT-EOF -->

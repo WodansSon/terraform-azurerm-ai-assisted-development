@@ -58,6 +58,21 @@ The current direction is:
 - keep repo-only maintainer docs aligned with the shipped contracts and skills
 - use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review and migration output in presentation contracts and pirate-themed hard stops in the local review, committed review and managed resource migration entry points.
 
+<a name="guidance-selection"></a>
+
+### Select guidance by context
+
+**Shared describes reuse. Universal means a mandatory read in every participating authoring and review workflow.** Neither the number of consumers nor the file layout determines when to load a rule. Keep one owner for each decision. Skills follow the same selection procedure rather than maintaining separate lists of requirements.
+
+- **Activate the workflow first.** The request and edit targets select the workflow. Its preflight explicitly loads universal guidance before selecting contextual rules. Do not inject that guidance into unrelated conversations or rely on automatic discovery. A requirement common only to reviews belongs in review preflight.
+- **Select by evidence.** Read each applicable contract and evaluate every entry in its index. Select shared rules by the affected behavior and specialized rules by surface, SDK and operation. Include required dependencies and missing artifacts, not just text in the diff. If applicability is uncertain, read the rule to resolve it.
+- **Verify before use.** Follow the [complete-read standard][guidance-loading], including for selected rule files. Reuse verified reads within the run. When new evidence reveals another caller, surface or obligation, complete the additional preflight before continuing that work.
+- **Separate compliance from explanation.** Apply every selected requirement and gather the evidence it requires. A rule does not automatically select its worked example. Consult the companion when clarification is needed. An example cannot replace missing evidence.
+
+For example, always check copyright applicability for each in-scope file against the target revision. Only covered files require a header. A test-only addition needs that check without starting resource implementation. A refresh switched to an unchanged cache also needs the freshness rule, even though the cache itself did not change.
+
+This is the target for contract-driven progressive disclosure. Preserve existing mandatory reads until the replacement has been approved and verified for the affected workflow.
+
 ### Implementation and review routing target
 
 This is the agreed design, not a claim that the shipped workflows already implement it. The implementation router and review coordinator use the same classification rules. The router below represents that shared decision, not another command or agent.
@@ -260,6 +275,8 @@ Contracts are the highest-authority repository layer for their domain.
 
 #### Stable rule links
 
+Link every actionable reference in guidance, including repeated uses and table cells. Link a numbered rule to its owner, a family to each governing section, a worked example to its named section and a skill to its own `SKILL.md`. Reserve whole-guide links for catalogs. Keep machine-readable inventories, copyable commands and exact output literal. Navigation does not select guidance, invoke a skill or replace a preflight.
+
 Link to a rule by its ID, not by its title. A title edit should not break navigation from every guide that cites the rule. Put the lowercase ID in a named anchor immediately above the owning contract's heading, including any letter suffix:
 
 ```markdown
@@ -343,7 +360,7 @@ Writers and reviewers read each applicable index in full and select rules under 
 
 ### Selecting companion examples
 
-Use **contract-driven progressive disclosure** for documentation. The file being edited selects the writer; the content determines which contracts apply. Other domains retain their existing selection rules, including the mandatory guides in both code reviews and managed resource migration. Moving a guide outside automatic discovery does not make a required read optional.
+Documentation already uses [contextual selection][guidance-selection] for examples. The file being edited selects the writer; the content determines which contracts apply. Other domains retain their existing selection rules, including the mandatory guides in both code reviews and managed resource migration. Moving a guide outside automatic discovery does not make a required read optional.
 
 - Optimize for the smallest complete and independently useful unit of knowledge, not the smallest possible file. Keep related examples together when the comparison teaches one decision. Link directly from each rule to the relevant worked path and reuse it across writers and reviews.
 - Read and verify every applicable contract and investigate the checkout even when no example is needed. For instance, trace the registered importer to establish the accepted CLI input. Open the import companion only if the mapping needs clarification.
@@ -714,6 +731,7 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 <!-- Internal Section Anchors -->
 
 [guidance-loading]: #guidance-loading
+[guidance-selection]: #guidance-selection
 [rule-links]: #rule-links
 [section-links]: #section-links
 

@@ -10,18 +10,18 @@ When selected, read this guide to EOF and verify `MIGRATION-GUIDE-EOF` as the fi
 
 ### Migration Decision Matrix
 
-Start from the reviewed checkout. Follow service registration to the Terraform type, declaring package, and receiver. Identify the SDK model (`IMPL-WF-001A`) separately from the package layout (`IMPL-WF-001B`). The [paired typed resource examples][impl-typed-resource] show where the same schema, model, operations, registration, and tests live in each layout.
+Start from the reviewed checkout. Follow service registration to the Terraform type, declaring package, and receiver. Identify the SDK model ([IMPL-WF-001A]) separately from the package layout ([IMPL-WF-001B]). Compare the resulting implementation with the [packaged example][impl-typed-resource].
 
 | Change under consideration | Where to start |
 | --- | --- |
-| Add a field to an existing flat typed resource | Follow its service-root receiver. Review the field across schema, model, operations, and tests; do not request a package migration as part of the field change. |
+| Add a field to an existing flat typed resource | Stop ordinary authoring for that target. In review, distinguish historical placement from a newly introduced violation. Disclose excluded coverage and continue supported work. |
 | Add an operation file to an existing resource package | Follow its registered receiver across files. The file is new; the Terraform resource is not. Review the operation change. |
-| Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the [split resource example][impl-typed-resource] under [IMPL-WF-001E] and check new-resource companions under `IMPL-WF-002`. |
+| Add a new managed resource next to flat siblings | Confirm that the Terraform type is new. On revisions using per-resource packages, use the [split resource example][impl-typed-resource] under [IMPL-WF-001E] and check new-resource companions under [IMPL-WF-002]. |
 | Move an already-typed resource from the service root into its own package | Trace the same Terraform type on both sides. Review [what the move preserves][migration-package-move]; neither a new SDK nor a state upgrade is implied. |
-| Convert an untyped managed resource to typed on current AzureRM | Use the [resource package][impl-typed-resource] under `IMPL-WF-001B`. Move a flat implementation and its tests or reuse its existing package. Compare the [registration paths][migration-registration] and behavior before and after. |
+| Convert a packaged untyped managed resource to typed | Reuse its [resource package][impl-typed-resource]. Compare the [registration paths][migration-registration] and behavior before and after. |
 | Upgrade an Azure SDK or replace a client | Compare the [effective request targets][migration-target] even when the Terraform SDK, schema and resource files are unchanged. |
 | Change the representation of existing state | Compare what the old provider wrote with what the new one can read. See [State Migration Patterns][migration-state] if a transformation is needed. |
-| Change previously valid configuration or a user-visible default | Check release compatibility separately from stored state. See [Field Rename Migration][migration-rename] and `IMPL-SCHEMA-019`. |
+| Change previously valid configuration or a user-visible default | Check release compatibility separately from stored state. See [Field Rename Migration][migration-rename] and [IMPL-SCHEMA-019]. |
 
 <a name="migration-package-move"></a>
 
@@ -38,14 +38,14 @@ Start at the service's **typed** `Resources()` registration. In this example bot
  }
 ```
 
-The old receiver was declared in the service package; the new receiver is declared in `resources/example/`. Both implement the typed SDK. A diff may report one deleted Go file and several added files instead of a rename. Conversely, another package may also declare `Resource`. Neither file status nor a matching Go type name establishes Terraform resource identity. In an upstream example, compare the [flat resource][flat-forwarding-rule] with the [resource package in the migration commit][migrated-forwarding-rule].
+The old receiver was declared in the service package; the new receiver is declared in `resources/example/`. Both implement the typed SDK. A diff may report one deleted Go file and several added files instead of a rename. Conversely, another package may also declare `Resource`. Neither file status nor a matching Go type name establishes Terraform resource identity. Compare the historical [registration][flat-registration], [flat resource][flat-forwarding-rule] and [acceptance tests][flat-acceptance-tests] with the [resource package in the migration commit][migrated-forwarding-rule].
 
 Once the registrations match, check the destination declarations under [IMPL-WF-001E] separately from behavior. Follow `ModelObject()` through the root model and its nested fields across the whole package. Verify that `r_models.go` contains the accessor and all resource-owned model types, with the types after any imports and before the first function or method. Finding the accessor alone does not establish correct placement.
 
 Compare behavior across the move:
 
 - **Schema and state:** Compare keys, types, defaults, required/optional/computed flags, replacement behavior, validators and [plan-time checks][migration-plan]. Follow model tags and expand/flatten helpers to what is actually written and read. A renamed Go struct or a new `r_models.go` does not itself change stored Terraform state.
-- **Public names:** Under `IMPL-SCHEMA-014`, match each destination key to its original Terraform path. Keep [legacy abbreviations][schema-names] in moved keys and their model tags. Evaluate any genuinely new field in the same change separately. An intentional [field rename][migration-rename] is not a mechanical migration.
+- **Public names:** Under [IMPL-SCHEMA-014], match each destination key to its original Terraform path. Keep [legacy abbreviations][schema-names] in moved keys and their model tags. Evaluate any genuinely new field in the same change separately. An intentional [field rename][migration-rename] is not a mechanical migration.
 - **Shared helpers:** Map every old caller to its [new helper owner][impl-helpers] under [IMPL-WF-001C]. For example, move a shared expander once and reconnect both Create and Update. Compare omission on Create with removal on Update. If another package still needs the mapping, check its import path before moving the helper into the new resource package.
 - **Import, identity, and lifecycle:** Compare accepted IDs, custom import behavior, identity data written on Create and Read, and existing state upgraders where applicable. Trace each supported operation for timeouts, error and not-found handling, polling, update requests, and deletion. Check the behavior even if a method now delegates to a helper.
 - **Registration, companions, and tests:** Confirm the managed resource is registered exactly once under its original Terraform name. Check that existing data source and list registrations, where present, still point to the intended types and that their schemas and tests moved with them or remain reachable. Compare the scenarios and assertions, not just test filenames. Moved tests are not evidence that tests passed.
@@ -96,8 +96,8 @@ Under [IMPL-WF-001D], compare the effective registrations before and after the c
 | Requested change | Example for `azurerm_example` |
 | --- | --- |
 | Layout only, untyped | Keep the `SupportedResources()` key and replace the service-root factory with `example.RegisterResource()`. For a typed move, see the [receiver change][migration-package-move]. |
-| Convert a flat managed resource on current AzureRM | Move the service-root callback's implementation and tests into `resources/example/`. Replace its `SupportedResources()` entry with `example.Resource{}` in the service's `Resources()`. Returning `ExampleResource{}` declared at the service root instead violates `IMPL-WF-001B`, even with the right `ResourceType()`. |
-| Convert an already packaged managed resource | Replace `example.RegisterResource()` with `example.Resource{}` in the same package as shown below. In either conversion, an existing List [binds to the typed parent][impl-list-binding] through `sdk.WrappedResource(Resource{})` rather than the old callback. |
+| Review a conversion left at the service root | Returning `ExampleResource{}` declared at the service root violates [IMPL-WF-001B], even with the right `ResourceType()`. A service registration returning `example.Resource{}` from the child package is valid. |
+| Convert an already packaged managed resource | Replace `example.RegisterResource()` with `example.Resource{}` in the same package as shown below. An existing List [binds to the typed parent][impl-list-binding] through `sdk.WrappedResource(Resource{})` rather than the old callback. |
 
 For example, this change to a service's `registration.go` converts only the managed resource `azurerm_example`. The `example` and `other` imports are illustrative resource packages. The typed resource's `ResourceType()` returns the old map key, `azurerm_example`, so the Terraform name is unchanged.
 
@@ -129,8 +129,8 @@ Suppose the resource map is now empty and that data source is the last untyped e
 For an explicit **untyped-to-typed SDK conversion**:
 
 - **Establish the baseline:** Locate the original registered resource, schema, lifecycle operations, import behavior, tests, and reference page. Note which optional interfaces or feature settings affect its behavior.
-- **Map the implementation:** Use the [model and schema examples][impl-typed-resource] for the destination under `IMPL-WF-001B`. Map the original Terraform schema to the typed model without changing public keys or defaults. Use the existing ID parser/validator and port the original behavior to the [typed CRUD methods][impl-typed-crud], including the overwrite guard and identity writes where applicable.
-- **Switch registration and verify parity:** Follow the [SDK conversion example][migration-registration]; retain unrelated registrations. Adapt the existing [acceptance tests](../testing/testing-guidelines.md) without changing the Terraform name or losing coverage. The acceptance test helper is separate from the production receiver; converting the resource does not dictate a new test helper.
+- **Map the implementation:** Use the [model and schema examples][impl-typed-resource] for the destination under [IMPL-WF-001B]. Map the original Terraform schema to the typed model without changing public keys or defaults. Use the existing ID parser/validator and port the original behavior to the [typed CRUD methods][impl-typed-crud], including the overwrite guard and identity writes where applicable.
+- **Switch registration and verify parity:** Follow the [SDK conversion example][migration-registration]; retain unrelated registrations. Adapt the existing [acceptance tests][tests-scenarios] without changing the Terraform name or losing coverage. The acceptance test helper is separate from the production receiver; converting the resource does not dictate a new test helper.
 
 <a name="migration-plan"></a>
 
@@ -149,7 +149,7 @@ Suppose a check rejects an explicitly empty `name` inside an optional block. An 
 
 Trace each caller, including `DiffSuppressFunc` where applicable. A guard in the caller can protect a helper, but not a second caller that bypasses it. Compare what happens on each path, not the number or placement of guards.
 
-For [conditional replacement][impl-replacement] under `IMPL-SCHEMA-020`, compare both directions. Converting a one-way replacement to static `ForceNew` changes the reverse plan even if the same final state is possible.
+For [conditional replacement][impl-replacement] under [IMPL-SCHEMA-020], compare both directions. Converting a one-way replacement to static `ForceNew` changes the reverse plan even if the same final state is possible.
 
 ### Migration Validation Checklist
 
@@ -158,7 +158,7 @@ These prompts are for a behavior-preserving conversion, not a release checklist 
 **Functionality Verification:**
 - [ ] All CRUD operations work correctly
 - [ ] Resource import functionality preserved
-- [ ] Compared [plan checks][migration-plan] and diagnostics across the move, including any extracted helpers (`IMPL-SCHEMA-013`)
+- [ ] Compared [plan checks][migration-plan] and diagnostics across the move, including any extracted helpers ([IMPL-SCHEMA-013])
 - [ ] Error handling maintains same user experience
 - [ ] Timeout configurations preserved
 - [ ] All schema fields and validation rules maintained
@@ -190,7 +190,7 @@ These prompts are for a behavior-preserving conversion, not a release checklist 
 
 ### Removing a resource or data source
 
-Under `IMPL-SCHEMA-019`, suppose `legacy_item` retires in 6.0 but `item` stays available. In the service registration, gate only the retiring type. For example, a typed resource without a successor:
+Under [IMPL-SCHEMA-019], suppose `legacy_item` retires in 6.0 but `item` stays available. In the service registration, gate only the retiring type. For example, a typed resource without a successor:
 
 ```go
 func (Registration) Resources() []sdk.Resource {
@@ -221,13 +221,13 @@ if !features.SixPointOh() {
 }
 ```
 
-Check the exposed type and warning in current mode and its absence in 6.0. Under `TEST-PATTERN-014`, if Azure can still provision the test object, keep the current-mode scenario and skip it only in removal mode. If provisioning has ended, remove that obsolete scenario. A [field rename][migration-rename] instead exercises the replacement in both modes.
+Check the exposed type and warning in current mode and its absence in 6.0. Under [TEST-PATTERN-014], if Azure can still provision the test object, keep the current-mode scenario and skip it only in removal mode. If provisioning has ended, remove that obsolete scenario. A [field rename][migration-rename] instead exercises the replacement in both modes.
 
 <a name="migration-rename"></a>
 
 ### Field Rename Migration
 
-These excerpts show the starting and destination shapes, **not** a one-step rename in a minor release. During a next-major transition, the current-major branch can expose both names with mutual conflicts and continue reading the legacy configuration (`IMPL-SCHEMA-019`).
+These excerpts show the starting and destination shapes, **not** a one-step rename in a minor release. During a next-major transition, the current-major branch can expose both names with mutual conflicts and continue reading the legacy configuration ([IMPL-SCHEMA-019]).
 ```go
 // BEFORE - Generic field name
 "scrubbing_rule": {
@@ -258,11 +258,11 @@ These excerpts show the starting and destination shapes, **not** a one-step rena
 },
 ```
 
-When the replacement is already available, exercise it in both modes. Only the [compatibility configuration][schema-feature-flags] changes names at the switch (`TEST-PATTERN-014`). If old state also needs transforming, that is a separate migration path (`TEST-PATTERN-013`).
+When the replacement is already available, exercise it in both modes. Only the [compatibility configuration][schema-feature-flags] changes names at the switch ([TEST-PATTERN-014]). If old state also needs transforming, that is a separate migration path ([TEST-PATTERN-013]).
 
 ### Schema Flattening Breaking Changes
 
-This example assumes an approved breaking change and a switch that is true exactly when nested entries exist. If users can disable the feature while keeping entries, removing `enabled` loses a choice. A package move or SDK conversion preserves the original paths (`IMPL-SCHEMA-011`).
+This example assumes an approved breaking change and a switch that is true exactly when nested entries exist. If users can disable the feature while keeping entries, removing `enabled` loses a choice. A package move or SDK conversion preserves the original paths ([IMPL-SCHEMA-011]).
 
 **Before Flattening (v3.x):**
 ```hcl
@@ -304,7 +304,7 @@ Check the target provider checkout, not a version-number table. For example, `sd
 
 ### State Migration Patterns
 
-When adding version 2 to a typed resource already at version 1, keep the original step. Each key identifies the version to **read** (`IMPL-SCHEMA-018`):
+When adding version 2 to a typed resource already at version 1, keep the original step. Each key identifies the version to **read** ([IMPL-SCHEMA-018]):
 
 ```go
 func (r Resource) StateUpgraders() sdk.StateUpgradeData {
@@ -318,7 +318,7 @@ func (r Resource) StateUpgraders() sdk.StateUpgradeData {
 }
 ```
 
-State at 0 traverses both steps. State at 1 runs only the second. Compare [typed registration][upgrade-typed] with an [untyped factory][upgrade-untyped] using the same helper. Its [historical schema][upgrade-schema] preserves the string elements and hash of each set; its [upgrade function][upgrade-id] normalizes the stored ID without changing user configuration (`IMPL-SCHEMA-006`). For each supported path, see the [upstream walkthrough][state-migrations] and `TEST-PATTERN-013`.
+State at 0 traverses both steps. State at 1 runs only the second. Compare [typed registration][upgrade-typed] with an [untyped factory][upgrade-untyped] using the same helper. Its [historical schema][upgrade-schema] preserves the string elements and hash of each set; its [upgrade function][upgrade-id] normalizes the stored ID without changing user configuration ([IMPL-SCHEMA-006]). For each supported path, see the [upstream walkthrough][state-migrations] and [TEST-PATTERN-013].
 
 **Existing direct Plugin SDK registration.** Suppose [legacy migration][upgrade-legacy] already converts version 0 flatmap state to version 1. The first direct `StateUpgrader` can then start at 1 and convert to 2. Check both starting states before reporting a gap. This does not permit omitting key 0 from the AzureRM helper above.
 
@@ -326,7 +326,7 @@ State at 0 traverses both steps. State at 1 runs only the second. Compare [typed
 
 ### Breaking Change Communication
 
-In a next-major field rename, the upgrade guide explains what to change in an existing configuration; the reference page describes the supported field (`DOCS-DEPR-001`, `DOCS-DEPR-002`). The [upstream breaking-change guide][breaking-changes] shows both treatments. The [provider changelog contract](../../contracts/provider-changelog.md) determines whether a source-branch entry is required.
+In a next-major field rename, the upgrade guide explains what to change in an existing configuration; the reference page describes the supported field ([DOCS-DEPR-001], [DOCS-DEPR-002]). The [upstream breaking-change guide][breaking-changes] shows both treatments. The [provider changelog contract](../../contracts/provider-changelog.md) determines whether a source-branch entry is required.
 
 **Historical upgrade-guide format (illustrative field rename):**
 ````markdown
@@ -381,7 +381,7 @@ Changing `tf.ImportAsExistsError(...)` to `metadata.ResourceRequiresImport(...)`
 
 **3. State Management**
 
-Trace the [last writer for each key][impl-state-writes] under `IMPL-WF-001C`. Moving `d.Set("configuration", blocks)` to a checked `metadata.ResourceData.Set` can preserve a legacy mapping outside the typed model. Adding a matching model tag without populating that field lets `Encode` erase the block. Compare a populated block, one with zero-valued children and a missing block after refresh.
+Trace the [last writer for each key][impl-state-writes] under [IMPL-WF-001C]. Moving `d.Set("configuration", blocks)` to a checked `metadata.ResourceData.Set` can preserve a legacy mapping outside the typed model. Adding a matching model tag without populating that field lets `Encode` erase the block. Compare a populated block, one with zero-valued children and a missing block after refresh.
 
 ### Post-Migration Verification
 
@@ -399,11 +399,24 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 
 <!-- Contract Rule References -->
 
+[DOCS-DEPR-001]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-001
+[DOCS-DEPR-002]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-002
+[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
 [IMPL-SCHEMA-006B]: ../../contracts/implementation.md#impl-schema-006b
+[IMPL-SCHEMA-011]: ../../contracts/implementation.md#impl-schema-011
 [IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
+[IMPL-SCHEMA-014]: ../../contracts/implementation.md#impl-schema-014
+[IMPL-SCHEMA-018]: ../../contracts/implementation.md#impl-schema-018
+[IMPL-SCHEMA-019]: ../../contracts/implementation.md#impl-schema-019
+[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
+[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
+[IMPL-WF-001B]: ../../contracts/implementation.md#impl-wf-001b
 [IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
 [IMPL-WF-001D]: ../../contracts/implementation.md#impl-wf-001d
 [IMPL-WF-001E]: ../../contracts/implementation.md#impl-wf-001e
+[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
+[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
+[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
 
 <!-- Internal Section Anchors -->
 
@@ -427,11 +440,14 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 [impl-untyped-resource]: ./implementation-guide.md#impl-untyped-resource
 [schema-feature-flags]: ./schema-patterns.md#schema-feature-flags
 [schema-names]: ./schema-patterns.md#schema-names
+[tests-scenarios]: ../testing/testing-guidelines.md#tests-scenarios
 
 <!-- External Sources and Examples -->
 
 [breaking-changes]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-breaking-changes.md
+[flat-acceptance-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource_test.go
 [flat-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go
+[flat-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/registration.go
 [lookup-warning]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_data_source.go#L62-L75
 [migrated-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/tree/e1ae45f2b80f61531a6fa2cbfecd91c40667b2be/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule
 [resource-warning]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/sdk/wrapper_resource.go#L152-L171

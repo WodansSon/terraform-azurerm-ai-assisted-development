@@ -46,25 +46,25 @@ jobs:
           ./tools/validate-ai-toolkit.ps1 -SkipChangelog -SkipUpstreamDrift -EnforceRegressionExpectations
 
       - name: Publish workflow summary
-        if: ${{ !cancelled() && hashFiles('tools/regression/results/latest/regression-history-summary.txt') != '' }}
+        if: ${{ !cancelled() && hashFiles('tools/regression/results/latest/history-summary.txt') != '' }}
         shell: pwsh
         run: |
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "## Regression Harness"
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ""
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '```text'
-          Get-Content -LiteralPath ./tools/regression/results/latest/regression-history-summary.txt | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Get-Content -LiteralPath ./tools/regression/results/latest/history-summary.txt | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '```'
 
       - name: Upload regression harness reports
-        if: ${{ !cancelled() && hashFiles('tools/regression/results/latest/regression-harness-summary.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('tools/regression/results/latest/harness-summary.json') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: regression-harness-reports
           path: |
             tools/regression/results/latest/validation.json
-            tools/regression/results/latest/regression-suite.txt
-            tools/regression/results/latest/regression-suite.json
-            tools/regression/results/latest/regression-history-snapshot.json
-            tools/regression/results/latest/regression-history-summary.txt
-            tools/regression/results/latest/regression-history-summary.json
-            tools/regression/results/latest/regression-harness-summary.json
+            tools/regression/results/latest/suite.txt
+            tools/regression/results/latest/suite.json
+            tools/regression/results/latest/history-snapshot.json
+            tools/regression/results/latest/history-summary.txt
+            tools/regression/results/latest/history-summary.json
+            tools/regression/results/latest/harness-summary.json

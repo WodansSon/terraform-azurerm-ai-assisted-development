@@ -27,7 +27,7 @@ The shared workflow handoff schema lives at `.github/instructions/review-workflo
 Use these sources with the following roles:
 
 - The shared code review contract: `.github/contracts/code-review.md`
-  - Authoritative for overall review flow, evidence handling, finding classification, output shape, and the `REVIEW-HANDOFF-*` handoff semantics.
+  - Authoritative for overall review flow, evidence handling, finding classification, output shape, and the [REVIEW-HANDOFF-*][review-handoff-rules] handoff semantics.
   - This moderator contract refines how schema-conformant workflow findings are merged and normalized in the routed workflow; it must not weaken or override the shared output-shape or handoff rules.
 - The advocate contract: `.github/contracts/review-advocate.md`
   - Authoritative for upstream advocate commentary that this contract must consume rather than recreate.
@@ -35,7 +35,7 @@ Use these sources with the following roles:
   - Authoritative for the concrete runtime JSON shape the moderator consumes.
 - This contract: `.github/contracts/review-moderator.md`
   - Authoritative for the moderator synthesis-pass deterministic rules in this repository.
-- The moderator skill: `.github/skills/review-moderator/SKILL.md`
+- The moderator skill: [`.github/skills/review-moderator/SKILL.md`](../skills/review-moderator/SKILL.md)
   - Reusable moderation method: how to merge routed findings without re-running an independent review.
 
 Conflict resolution:
@@ -43,7 +43,7 @@ Conflict resolution:
 - This contract is authoritative for moderator-pass synthesis, duplicate resolution, severity normalization, and final accepted-outcome selection in the routed workflow.
 - Upstream reviewer, architect, skeptic, and advocate record content remains authoritative input to moderation; this contract must consume that full finding set rather than recreate it.
 - The shared code review contract remains authoritative for scope resolution, evidence handling, output shape, and the schema-backed handoff record itself.
-- If this contract would contradict `REVIEW-CLASS-004` (one finding, one classification), `REVIEW-CLASS-004` wins and each moderated concern must still resolve to exactly one classification.
+- If this contract would contradict [REVIEW-CLASS-004] (one finding, one classification), [REVIEW-CLASS-004] wins and each moderated concern must still resolve to exactly one classification.
 
 ## Rule IDs
 
@@ -70,6 +70,8 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 
 # Contract Rules
 
+<a name="review-mod-rules"></a>
+
 ## Moderator synthesis-pass evaluation
 
 <a name="review-mod-001"></a>
@@ -93,7 +95,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 ### REVIEW-MOD-002A: Moderator owns deterministic presentation hints for surviving findings
 - Rule: Complete `presentation` for every visible Observation, Concern and Issue. The moderator owns the structured card content; downstream stages cannot supply fallback wording.
 - Rule: That presentation-ready shape must include `presentation.summary`, `presentation.reviewType`, `presentation.impact`, and `presentation.evidence` for each such surviving finding.
-- Rule: For a Concern, preserve or refine `presentation.recommendedInvestigation` under `REVIEW-CLASS-002C`. Use `reviewType=thought-or-concern`. Identify the condition and failure mechanism in Evidence and the potential consequence in Impact. Supply no `suggestedChange` or code fields. For other classifications omit `recommendedInvestigation`.
+- Rule: For a Concern, preserve or refine `presentation.recommendedInvestigation` under [REVIEW-CLASS-002C]. Use `reviewType=thought-or-concern`. Identify the condition and failure mechanism in Evidence and the potential consequence in Impact. Supply no `suggestedChange` or code fields. For other classifications omit `recommendedInvestigation`.
 - Rule: `presentation.reviewType` should be set when the surviving finding clearly fits one of the supported renderer review types.
 - Rule: `presentation.summary` should be set to the concise user-visible finding title that downstream presentation will render.
 - Rule: When a surviving finding is intended to render in the compact titled-finding layout, the moderator must normalize `presentation.summary` to concise title case unless literal code identifiers, Terraform or Go identifiers, acronym casing, or quoted source wording must remain unchanged for correctness.
@@ -119,7 +121,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 <a name="review-mod-002c"></a>
 
 ### REVIEW-MOD-002C: Moderator owns visible finding semantics
-- Rule: Only the moderator decides final visibility and classification under `REVIEW-CLASS-*`.
+- Rule: Only the moderator decides final visibility and classification under [REVIEW-CLASS-*][review-class-rules].
 - Rule: Review entry-point skills may transport moderator-owned visibility, classification, and presentation data into the presentation payload, but they must not add a second policy layer for concern selection, placement, or rich finding semantics.
 - Rule: The render-only presentation layer may format the supplied payload, but it must not reinterpret moderator-owned visibility or classification decisions.
 
@@ -141,7 +143,7 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 
 ### REVIEW-MOD-004: Severity and wording normalization are evidence-bound
 - Rule: The moderator may normalize severity or wording only when the evidence supports the change.
-- Rule: For each surviving documentation Issue, normalize `severity` against the recorded reader impact under `DOCS-PRIORITY-001` in the shared documentation contract already verified under `REVIEW-SCOPE-004A`. Preserve the proof threshold in `REVIEW-MOD-004A`. A mandatory correction alone does not establish a blocking correctness defect.
+- Rule: For each surviving documentation Issue, normalize `severity` against the recorded reader impact under [DOCS-PRIORITY-001] in the shared documentation contract already verified under [REVIEW-SCOPE-004A]. Preserve the proof threshold in [REVIEW-MOD-004A]. A mandatory correction alone does not establish a blocking correctness defect.
 - Rule: When two plausible phrasings exist, prefer the narrower defensible claim over the broader speculative claim.
 - Rule: A normalized record still resolves to exactly one final classification.
 
@@ -172,21 +174,21 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 - Rule: When current-run evidence proves a concrete foreign-variant admission path on a variant-constrained managed surface but does not separately prove destroy or mutate behavior, the moderator should normally keep that surviving `issue` at `high` severity.
 - Rule: When multiple visible `issue` records survive moderation, the moderator must order them for final presentation by descending severity: `critical`, then `high`, then `medium`, then `low`.
 - Rule: Within the same severity tier, the moderator should preserve the existing deterministic surviving-record order unless another explicit contract rule requires a different ordering.
-- Rule: Apply `REVIEW-CLASS-002B` to surviving `patch-residual-state` records. Preserve proven defects and violations as Issues even without destructive harm; retain qualifying risks as Concerns.
+- Rule: Apply [REVIEW-CLASS-002B] to surviving `patch-residual-state` records. Preserve proven defects and violations as Issues even without destructive harm; retain qualifying risks as Concerns.
 - Rule: The moderator must not set `visible=false` on a surviving non-duplicate record merely because another surviving record is stronger, richer, or already carries structured presentation hints.
 - Rule: A record may disappear from the final visible set only because it was merged as a genuine duplicate into a stronger surviving record, or because the moderator received an explicit empty record set.
 
 <a name="review-mod-004c"></a>
 
 ### REVIEW-MOD-004C: Presentation hints are evidence-bound
-- Rule: Normalize or add presentation fields under `REVIEW-MOD-002A` only when the finding evidence supports the change.
+- Rule: Normalize or add presentation fields under [REVIEW-MOD-002A] only when the finding evidence supports the change.
 - Rule: The moderator must not attach optimistic remediation prose or corrected code that goes beyond the proven defect.
 - Rule: The moderator must preserve any `issueClasses` lineage on surviving records, and when genuine duplicates merge, the surviving record must preserve the union of the absorbed records' `issueClasses` values.
 
 <a name="review-mod-005"></a>
 
 ### REVIEW-MOD-005: Final synthesis stays inside the downstream output contract
-- Rule: Reconcile the supplied `changelogReport` with surviving `changelog-entry` findings under `REVIEW-SCOPE-007` before freeze. Use the existing evidence, including later role notes. Preserve verified results and limitations even for an empty finding set. The report is not a finding.
+- Rule: Reconcile the supplied `changelogReport` with surviving `changelog-entry` findings under [REVIEW-SCOPE-007] before freeze. Use the existing evidence, including later role notes. Preserve verified results and limitations even for an empty finding set. The report is not a finding.
 - Rule: The moderator may decide the final merged-and-normalized moderated finding set from the workflow records it received, but it must not render or restructure the final reader-visible review body.
 - Rule: The moderator must not add a new reader-visible section that the entry-point skill or downstream presentation renderer did not authorize.
 - Rule: Scope resolution, stage ordering, and final section names remain outside moderator authority even when moderation is enabled.
@@ -195,8 +197,10 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 <a name="review-mod-006"></a>
 
 ### REVIEW-MOD-006: Moderator routing must stay explicit
-- Rule: Only an entry-point skill that explicitly routes the moderator pass may claim that `review-moderator` ran.
+- Rule: Only an entry-point skill that explicitly routes the moderator pass may claim that [`review-moderator`](../skills/review-moderator/SKILL.md) ran.
 - Rule: Review entry-point skills that route moderator must do so after earlier finding-generation and commentary passes and before final output is frozen.
+
+<a name="review-mod-output"></a>
 
 ## Output integration
 
@@ -211,5 +215,21 @@ If a moderation decision cannot be backed by this evidence, prefer the narrower 
 ### REVIEW-MOD-008: Moderator output may prepare the render-only presentation layer
 - Rule: The moderator may enrich surviving workflow findings with deterministic `presentation` hints so the downstream render-only presentation layer can emit the richer legacy review hierarchy without the entry-point skills inventing display semantics ad hoc.
 - Rule: Those hints must remain subordinate to the shared handoff record and must not become a second classification system.
+
+<!-- Contract Rule References -->
+
+[DOCS-PRIORITY-001]: ../rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
+[REVIEW-CLASS-002B]: ./code-review.md#review-class-002b
+[REVIEW-CLASS-002C]: ./code-review.md#review-class-002c
+[REVIEW-CLASS-004]: ./code-review.md#review-class-004
+[REVIEW-MOD-002A]: ./review-moderator.md#review-mod-002a
+[REVIEW-MOD-004A]: ./review-moderator.md#review-mod-004a
+[REVIEW-SCOPE-004A]: ./code-review.md#review-scope-004a
+[REVIEW-SCOPE-007]: ./code-review.md#review-scope-007
+
+<!-- Cross-Document Section Anchors -->
+
+[review-class-rules]: ./code-review.md#review-class-rules
+[review-handoff-rules]: ./code-review.md#review-handoff-rules
 
 <!-- REVIEW-MOD-CONTRACT-EOF -->

@@ -13,7 +13,7 @@ When running the skeptic pass, use `.github/contracts/review-skeptic.md` as the 
 - when the skeptic pass is allowed to run
 - the adversarial attack surface it must consider
 - the evidence bar a proposed issue must clear
-- the `REVIEW-SKEP-*` rule families
+- the [evaluation REVIEW-SKEP-*][review-skep-rules] and [output REVIEW-SKEP-*][review-skep-output] rule families
 
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
 Do not treat this skill as an independent final review stage. It is governed invisible workflow machinery that can add findings to an in-flight review, but it cannot freeze or publish final review output on its own.
@@ -28,7 +28,7 @@ Read this skill to EOF and verify `REVIEW-SKEP-SKILL-EOF` as the final marker. A
 
 Before running a skeptic pass, complete this checklist:
 
-- [ ] I have read `.github/contracts/review-skeptic.md` to EOF and verified `REVIEW-SKEP-CONTRACT-EOF` before applying the relevant `REVIEW-SKEP-*` rules.
+- [ ] I have read `.github/contracts/review-skeptic.md` to EOF and verified `REVIEW-SKEP-CONTRACT-EOF` before applying the relevant [evaluation REVIEW-SKEP-*][review-skep-rules] and [output REVIEW-SKEP-*][review-skep-output] rules.
 - [ ] The primary review pass has gathered the change-set and its evidence, and the review workflow has routed this governed skeptic pass (otherwise this skill does not run).
 - [ ] I am proposing net-new findings from evidence, not restating existing findings.
 
@@ -49,8 +49,8 @@ Rules:
 
 This skill is the reusable adversarial augmentation technique orchestrated inside the review entry-point skills:
 
-- `.github/skills/aztf-code-review-local-changes/SKILL.md`
-- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
+- [`.github/skills/aztf-code-review-local-changes/SKILL.md`](../aztf-code-review-local-changes/SKILL.md)
+- [`.github/skills/aztf-code-review-committed-changes/SKILL.md`](../aztf-code-review-committed-changes/SKILL.md)
 
 It runs after the primary review pass and does not produce its own output section.
 When the skeptic adds or strengthens a concern, it should do so through the shared intermediate finding shape rather than a one-off prose note.
@@ -68,9 +68,9 @@ Be adversarial, but honest. Your credibility depends on every proposed issue bei
 
 ## The skeptic method
 
-1. **Attack the surface deliberately** — walk the explicit attack classes in `REVIEW-SKEP-003`: correctness and logic, error handling and nil or zero values, concurrency and ordering, input validation and trust boundaries, resource lifecycle and residual state, security exposure, and test-coverage gaps for behavior-changing branches.
-2. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per `REVIEW-SCOPE-005`; treat PATCH residual state, "None"-style defaults, `CustomizeDiff` placement, and Linux/Windows parity as known attack vectors.
-3. **Demand a failure path** — for each proposed Issue, state exactly how the change breaks, citing `file:line`. For non-blocking findings apply `REVIEW-SKEP-004`.
+1. **Attack the surface deliberately** — walk the explicit attack classes in [REVIEW-SKEP-003]: correctness and logic, error handling and nil or zero values, concurrency and ordering, input validation and trust boundaries, resource lifecycle and residual state, security exposure, and test-coverage gaps for behavior-changing branches.
+2. **Apply scoped guidance, do not reinvent it** — for `internal/**` Go changes, use the file-scoped instructions loaded per [REVIEW-SCOPE-005]; treat PATCH residual state, "None"-style defaults, `CustomizeDiff` placement, and Linux/Windows parity as known attack vectors.
+3. **Demand a failure path** — for each proposed Issue, state exactly how the change breaks, citing `file:line`. For non-blocking findings apply [REVIEW-SKEP-004].
 4. **Do not duplicate** — strengthen an existing finding with new evidence rather than re-raising it.
 5. **Hand off, do not freeze** — pass every finding into the workflow's moderation path.
 
@@ -88,10 +88,10 @@ Mark derived assumptions clearly ("based on the surrounding control flow, this c
 
 ## Outcomes
 
-The skeptic does not own final moderation. Propose findings under `REVIEW-HANDOFF-002`:
+The skeptic does not own final moderation. Propose findings under [REVIEW-HANDOFF-002]:
 
 - **Issue** — when the evidence supports a concrete failure path.
-- **Concern** — a risk meeting `REVIEW-CLASS-002C`, with its recommended investigation.
+- **Concern** — a risk meeting [REVIEW-CLASS-002C], with its recommended investigation.
 - **Observation** — an evidence-backed optional suggestion.
 
 No skeptic finding may bypass moderation or appear in multiple sections.
@@ -99,4 +99,18 @@ No skeptic finding may bypass moderation or appear in multiple sections.
 ## Tone
 
 A determined adversarial reviewer who expects the change to be hiding a problem, stated through evidence rather than suspicion. Skeptical but fair. The best attack is a reproducible failure path, not a list of doubts. Frame each candidate as "this breaks when...", and concede immediately when the evidence does not support a defect.
+
+<!-- Contract Rule References -->
+
+[REVIEW-CLASS-002C]: ../../contracts/code-review.md#review-class-002c
+[REVIEW-HANDOFF-002]: ../../contracts/code-review.md#review-handoff-002
+[REVIEW-SCOPE-005]: ../../contracts/code-review.md#review-scope-005
+[REVIEW-SKEP-003]: ../../contracts/review-skeptic.md#review-skep-003
+[REVIEW-SKEP-004]: ../../contracts/review-skeptic.md#review-skep-004
+
+<!-- Cross-Document Section Anchors -->
+
+[review-skep-output]: ../../contracts/review-skeptic.md#review-skep-output
+[review-skep-rules]: ../../contracts/review-skeptic.md#review-skep-rules
+
 <!-- REVIEW-SKEP-SKILL-EOF -->

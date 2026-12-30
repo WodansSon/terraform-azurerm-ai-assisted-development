@@ -38,7 +38,7 @@ Select this guide only when the task needs worked examples or specialized testin
 
 ## Verification (assistant response only)
 
-When called by `resource-migration`, return the test evidence, failures and limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
+When called by [`resource-migration`](../resource-migration/SKILL.md), return the test evidence, failures and limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
 
 Skill used: acceptance-testing
 
@@ -65,15 +65,15 @@ Acceptance tests create real Azure resources and can incur cost.
 
 Before a live run or rerun:
 
-- Confirm permission and scope under `TEST-RUN-001`.
+- Confirm permission and scope under [TEST-RUN-001].
 - Confirm credentials are configured.
-- Trace [cleanup ownership][tests-cleanup] under `TEST-PATTERN-016`.
+- Trace [cleanup ownership][tests-cleanup] under [TEST-PATTERN-016].
 
 <a name="acceptance-execution"></a>
 
 ## Execution workflow
 
-Under `TEST-RUN-001`, find the requested `TestAcc` declaration in the checkout. Use its `_test.go` file's directory relative to the provider root for `{{TEST_PACKAGE}}` and the full function name for `{{TEST_NAME}}`. Check the checkout's `GNUmakefile` and `contributing/topics/running-the-tests.md` before using these Bash examples.
+Under [TEST-RUN-001], find the requested `TestAcc` declaration in the checkout. Use its `_test.go` file's directory relative to the provider root for `{{TEST_PACKAGE}}` and the full function name for `{{TEST_NAME}}`. Check the checkout's `GNUmakefile` and `contributing/topics/running-the-tests.md` before using these Bash examples.
 
 **One test in one package.** For a split resource, the directory might be `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_SLUG}}`. Use the service directory itself only if it contains the test. Go does not search child packages automatically.
 
@@ -97,7 +97,7 @@ make acctests SERVICE='{{SERVICE_NAME}}' TESTARGS='-run=^{{TEST_PREFIX}}' TESTTI
 
 Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for selecting the correct package.
 
-- Under `TEST-RUN-001`, verify the checkout's `acceptance.PreCheck` against `running-the-tests.md`. In the shell that will run the test, check for nonempty `ARM_SUBSCRIPTION_ID`, `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_TEST_LOCATION`, `ARM_TEST_LOCATION_ALT`, and `ARM_TEST_LOCATION_ALT2`. Report missing names only. Resolve any discrepancy against the target revision before running.
+- Under [TEST-RUN-001], verify the checkout's `acceptance.PreCheck` against `running-the-tests.md`. In the shell that will run the test, check for nonempty `ARM_SUBSCRIPTION_ID`, `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_TEST_LOCATION`, `ARM_TEST_LOCATION_ALT`, and `ARM_TEST_LOCATION_ALT2`. Report missing names only. Resolve any discrepancy against the target revision before running.
 - Check the named test's verbose result and the overall command status. Report skips and unmatched selectors separately. For an authorized retry, target the failing test rather than the service or suite.
 
 ## Core patterns to follow
@@ -106,51 +106,51 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
    - `data := acceptance.BuildTestData(t, "azurerm_x", "test")`
    - `r := SomeResource{}`
 
-- For each [managed-resource scenario][tests-scenarios], apply `TEST-WF-002` to the schema, intended operations and existing coverage. Add uncovered applicable cases, explain concrete omissions and ask about unresolved constraints before generating the affected case. For maintenance, limit changes under `TEST-WF-001`. For other surfaces follow the registered operation.
+- For each [managed-resource scenario][tests-scenarios], apply [TEST-WF-002] to the schema, intended operations and existing coverage. Add uncovered applicable cases, explain concrete omissions and ask about unresolved constraints before generating the affected case. For maintenance, limit changes under [TEST-WF-001]. For other surfaces follow the registered operation.
 
-- Before copying a runner, follow the test through any helpers to provider startup. For [hand-built cases][tests-runners], apply `TEST-WF-007` against the checkout's `internal/acceptance` implementation. Compare scheduling, version gates, provider factories and checks before and after the change.
+- Before copying a runner, follow the test through any helpers to provider startup. For [hand-built cases][tests-runners], apply [TEST-WF-007] against the checkout's `internal/acceptance` implementation. Compare scheduling, version gates, provider factories and checks before and after the change.
 
-- For existing or requested [sequential tests][tests-sequential], locate the suite under `TEST-WF-008` and follow each registration through its runner, including generated cases. Check for independent top-level entry points. For a verified shared limit, trace competing setup in other packages too.
+- For existing or requested [sequential tests][tests-sequential], locate the suite under [TEST-WF-008] and follow each registration through its runner, including generated cases. Check for independent top-level entry points. For a verified shared limit, trace competing setup in other packages too.
 
-- Before adding ordinary assertions, distinguish [rolling comparisons][tests-rolling] under `TEST-PATTERN-018` from [pinned migrations][tests-migrations] under `TEST-PATTERN-013`. Trace the selected release, generated configuration and checks at each step. For skips, identify which provider rejected which input.
+- Before adding ordinary assertions, distinguish [rolling comparisons][tests-rolling] under [TEST-PATTERN-018] from [pinned migrations][tests-migrations] under [TEST-PATTERN-013]. Trace the selected release, generated configuration and checks at each step. For skips, identify which provider rejected which input.
 
-- For [write-only arguments][tests-write-only], apply `TEST-PATTERN-017`. Compare the configured source and version on consecutive applies, including what the last helper actually restores. Check refresh and import separately.
+- For [write-only arguments][tests-write-only], apply [TEST-PATTERN-017]. Compare the configured source and version on consecutive applies, including what the last helper actually restores. Check refresh and import separately.
 
-- For [next-major transitions][tests-transitions], compare the ordinary and compatibility configurations in both modes under `TEST-PATTERN-014`. Distinguish a renamed property from removal of the resource itself.
+- For [next-major transitions][tests-transitions], compare the ordinary and compatibility configurations in both modes under [TEST-PATTERN-014]. Distinguish a renamed property from removal of the resource itself.
 
-- Apply `TEST-PATTERN-016` when writing tests. Identify what Terraform tracks, what the runner verifies and who removes anything created outside state. Check why an explicit destroy step or verification opt-out is needed before copying it from a sibling.
+- Apply [TEST-PATTERN-016] when writing tests. Identify what Terraform tracks, what the runner verifies and who removes anything created outside state. Check why an explicit destroy step or verification opt-out is needed before copying it from a sibling.
 
-- Trace each configuration and setup helper to its externally supplied inputs. Under `TEST-WF-002A`, separate [global checks][security-environment] from [common and specialized receiver checks][tests-precheck]. Verify each missing optional input skips only the affected cases before dependent setup. Preserve working equivalents during unrelated maintenance.
+- Trace each configuration and setup helper to its externally supplied inputs. Under [TEST-WF-002A], separate [global checks][security-environment] from [common and specialized receiver checks][tests-precheck]. Verify each missing optional input skips only the affected cases before dependent setup. Preserve working equivalents during unrelated maintenance.
 
 - For [specialized coverage][tests-specialized], follow registration to the tested operation:
-   - For a new List or retrofit, use the applicability decision from `IMPL-WF-002` or `IMPL-WF-002A`. Trace required scope and supported filters to the queries and result checks under `TEST-WF-003`.
-   - Follow `EphemeralResources()` to the implementation and check the result consumer under `TEST-WF-004`.
-   - Follow `Actions()` through the triggering configuration to invocation and its feature-specific gate under `IMPL-WF-004A`.
-   - Keep provider-defined functions on the framework unit-test path with the in-file rationale under `TEST-WF-005` and `TEST-WF-006`.
+   - For a new List or retrofit, use the applicability decision from [IMPL-WF-002] or [IMPL-WF-002A]. Trace required scope and supported filters to the queries and result checks under [TEST-WF-003].
+   - Follow `EphemeralResources()` to the implementation and check the result consumer under [TEST-WF-004].
+   - Follow `Actions()` through the triggering configuration to invocation and its feature-specific gate under [IMPL-WF-004A].
+   - Keep provider-defined functions on the framework unit-test path with the in-file rationale under [TEST-WF-005] and [TEST-WF-006].
 
-- Trace required inputs for the [basic resource test][tests-basic] under `TEST-PATTERN-001`. Check which inputs reach [complete Create][tests-complete] under `TEST-PATTERN-003`, not just the final state after Update. Check the [existence helper][tests-existence] against the checkout's `types.TestResource` interface and the service's lookup method.
+- Trace required inputs for the [basic resource test][tests-basic] under [TEST-PATTERN-001]. Check which inputs reach [complete Create][tests-complete] under [TEST-PATTERN-003], not just the final state after Update. Check the [existence helper][tests-existence] against the checkout's `types.TestResource` interface and the service's lookup method.
 
-- For ordinary managed-resource lifecycle tests, trace each apply and its following steps under `TEST-PATTERN-002`:
+- For ordinary managed-resource lifecycle tests, trace each apply and its following steps under [TEST-PATTERN-002]:
    - Inspect helpers before adding [existence and import checks][tests-round-trip]. Distinguish a duplicate-create test from an import round trip.
    - For an association, follow `Exists` from the association ID to the binding or exact member returned by Azure. Check which fields import recovers. Distinguish a parent edit that tests preservation from a change to the link itself.
    - For [independent detachment or configuration reset][tests-detach], identify the address removed from state and the surviving address or retained ID for the Azure check. Establish the initial link or non-default setting. Select the Azure evidence that distinguishes a detached link, restored default or inherited value from a skipped or incorrect change. Inspect what the runner verifies before adding assertions.
    - For an [in-place Update][tests-in-place], compare consecutive configurations at the tested address with prior state and planning rules. Identify which inputs actually change. If only setup or an unrelated field changes, correct the scenario rather than adding an assertion to an ineffective step.
    - For a [standalone refresh regression][tests-refresh], identify which state each assertion sees. Check the result after refresh and before a later write, separately from what fresh import can recover.
-   - Identify new or materially changed `Optional` + `Computed` resets, including on existing resources. Under `TEST-PATTERN-002`, locate equivalent steps or generate the [focused reset test][tests-update]. Compare the generated configurations and trace removal alone through the plan, write and Read. Select the expected value for each step, distinguishing intentional retention and explicit clears.
+   - Identify new or materially changed `Optional` + `Computed` resets, including on existing resources. Under [TEST-PATTERN-002], locate equivalent steps or generate the [focused reset test][tests-update]. Compare the generated configurations and trace removal alone through the plan, write and Read. Select the expected value for each step, distinguishing intentional retention and explicit clears.
    - For [plan checks][tests-replacement], trace what the runner preserves. Keep the ordinary Update guard or, when replacement is allowed, check the expected action on each claimed transition at the tested address.
    - Trace any ignore arguments through the checkout's import helper and vendored comparison. Check for unintended matches on neighboring keys.
 
-- For `requiresImport`, follow `TEST-PATTERN-004` through the [duplicate configuration builder][tests-requires-import]. Compare the two addresses against Create's conflict lookup and select the matcher for its diagnostic.
+- For `requiresImport`, follow [TEST-PATTERN-004] through the [duplicate configuration builder][tests-requires-import]. Compare the two addresses against Create's conflict lookup and select the matcher for its diagnostic.
 
-- For [provider features][tests-feature-flags], apply `TEST-PATTERN-011` before adding a test. Separate configuration coverage from resource behavior. Trace the prerequisite, effective setting and outcome through existing tests before extending a lifecycle, retry or client setup. Check cleanup under `TEST-PATTERN-016` and polling callbacks under `TEST-PATTERN-012`.
+- For [provider features][tests-feature-flags], apply [TEST-PATTERN-011] before adding a test. Separate configuration coverage from resource behavior. Trace the prerequisite, effective setting and outcome through existing tests before extending a lifecycle, retry or client setup. Check cleanup under [TEST-PATTERN-016] and polling callbacks under [TEST-PATTERN-012].
 
-- Trace the validator and existing coverage under `TEST-PATTERN-005`. Distinguish [isolated provider decisions][tests-unit] from plan and lifecycle behavior. Apply `TEST-PATTERN-006` to `CustomizeDiff` scenarios.
+- Trace the validator and existing coverage under [TEST-PATTERN-005]. Distinguish [isolated provider decisions][tests-unit] from plan and lifecycle behavior. Apply [TEST-PATTERN-006] to `CustomizeDiff` scenarios.
 
-- Check the test package and [configuration builders][tests-fixtures] under `TEST-EVID-001`, `TEST-WF-001` and `TEST-PATTERN-007`. Inspect the resulting Terraform under `TEST-PATTERN-010`.
+- Check the test package and [configuration builders][tests-fixtures] under [TEST-EVID-001], [TEST-WF-001] and [TEST-PATTERN-007]. Inspect the resulting Terraform under [TEST-PATTERN-010].
 
-- For ordinary data sources, select the lookup inputs under `TEST-WF-002` independently of setup under `TEST-PATTERN-009`. Under `TEST-PATTERN-015`, trace each [lookup assertion][tests-lookup] through the runner to the actual data address and flattened key. Contrast the expected result with a wrong value, missing member or unrelated error. Check what the helper would accept before adding or reusing coverage.
+- For ordinary data sources, select the lookup inputs under [TEST-WF-002] independently of setup under [TEST-PATTERN-009]. Under [TEST-PATTERN-015], trace each [lookup assertion][tests-lookup] through the runner to the actual data address and flattened key. Contrast the expected result with a wrong value, missing member or unrelated error. Check what the helper would accept before adding or reusing coverage.
 
-- Resolve the canonical helper across test variants under `TEST-PATTERN-008`. For [generated Resource Identity tests][tests-identity], compare the directive's inference and flags with each runtime key under `TEST-PATTERN-019`. Verify the emitted helper, setup, comparisons, both import paths and any sequential registration before claiming coverage.
+- Resolve the canonical helper across test variants under [TEST-PATTERN-008]. For [generated Resource Identity tests][tests-identity], compare the directive's inference and flags with each runtime key under [TEST-PATTERN-019]. Verify the emitted helper, setup, comparisons, both import paths and any sequential registration before claiming coverage.
 
 <a name="acceptance-troubleshooting"></a>
 
@@ -164,25 +164,62 @@ When a test fails:
    - schema mismatch
    - cleanup/destroy
 
-- Before proposing a rerun, report any cleanup uncertainty under `TEST-RUN-001`.
+- Before proposing a rerun, report any cleanup uncertainty under [TEST-RUN-001].
 
-- For a release comparison, check the failing phase and version selector under `TEST-PATTERN-018`. Distinguish a new input missing from the rolling baseline from an incompatible pinned setup or a failure in the local build.
+- For a release comparison, check the failing phase and version selector under [TEST-PATTERN-018]. Distinguish a new input missing from the rolling baseline from an incompatible pinned setup or a failure in the local build.
 
 - If the failure is a state mismatch:
    - Check expand/flatten symmetry.
    - Confirm ForceNew vs Update behavior.
    - Confirm PATCH behavior (omitted vs explicitly disabled fields).
 
-- For cleanup failures, locate the failing operation under `TEST-RUN-001`. Check state retrieval, destroy and absence verification separately. Report any potentially remaining test objects and the evidence needed to confirm their status.
-- Apply `TEST-PATTERN-016` before suggesting an override. Trace the effective setting through the provider and the service's Delete path rather than prescribing a cleanup flag from the warning alone.
+- For cleanup failures, locate the failing operation under [TEST-RUN-001]. Check state retrieval, destroy and absence verification separately. Report any potentially remaining test objects and the evidence needed to confirm their status.
+- Apply [TEST-PATTERN-016] before suggesting an override. Trace the effective setting through the provider and the service's Delete path rather than prescribing a cleanup flag from the warning alone.
 
 ## Output expectation
 
-Produce focused tests for the requested surface under `TEST-WF-*`. For a new managed resource, account for each applicable lifecycle scenario and explain any omission. Do not add managed-resource import or update steps to a lookup, query, ephemeral operation, Action or function.
+Produce focused tests for the requested surface under [TEST-WF-*][test-wf-rules]. For a new managed resource, account for each applicable lifecycle scenario and explain any omission. Do not add managed-resource import or update steps to a lookup, query, ephemeral operation, Action or function.
+
+<!-- Contract Rule References -->
+
+[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
+[IMPL-WF-002A]: ../../contracts/implementation.md#impl-wf-002a
+[IMPL-WF-004A]: ../../contracts/implementation.md#impl-wf-004a
+[TEST-EVID-001]: ../../contracts/testing.md#test-evid-001
+[TEST-PATTERN-001]: ../../contracts/testing.md#test-pattern-001
+[TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
+[TEST-PATTERN-003]: ../../contracts/testing.md#test-pattern-003
+[TEST-PATTERN-004]: ../../contracts/testing.md#test-pattern-004
+[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
+[TEST-PATTERN-006]: ../../contracts/testing.md#test-pattern-006
+[TEST-PATTERN-007]: ../../contracts/testing.md#test-pattern-007
+[TEST-PATTERN-008]: ../../contracts/testing.md#test-pattern-008
+[TEST-PATTERN-009]: ../../contracts/testing.md#test-pattern-009
+[TEST-PATTERN-010]: ../../contracts/testing.md#test-pattern-010
+[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
+[TEST-PATTERN-012]: ../../contracts/testing.md#test-pattern-012
+[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
+[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
+[TEST-PATTERN-015]: ../../contracts/testing.md#test-pattern-015
+[TEST-PATTERN-016]: ../../contracts/testing.md#test-pattern-016
+[TEST-PATTERN-017]: ../../contracts/testing.md#test-pattern-017
+[TEST-PATTERN-018]: ../../contracts/testing.md#test-pattern-018
+[TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
+[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
+[TEST-WF-001]: ../../contracts/testing.md#test-wf-001
+[TEST-WF-002]: ../../contracts/testing.md#test-wf-002
+[TEST-WF-002A]: ../../contracts/testing.md#test-wf-002a
+[TEST-WF-003]: ../../contracts/testing.md#test-wf-003
+[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
+[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
+[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
+[TEST-WF-007]: ../../contracts/testing.md#test-wf-007
+[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
 
 <!-- Cross-Document Section Anchors -->
 
 [security-environment]: ../../companions/implementation/security-compliance.md#security-environment
+[test-wf-rules]: ../../contracts/testing.md#test-wf-rules
 [tests-basic]: ../../companions/testing/testing-guidelines.md#tests-basic
 [tests-cleanup]: ../../companions/testing/testing-guidelines.md#tests-cleanup
 [tests-complete]: ../../companions/testing/testing-guidelines.md#tests-complete

@@ -13,7 +13,7 @@ When running the advocate pass, use `.github/contracts/review-advocate.md` as th
 - when the advocate pass is allowed to run
 - what it evaluates and what counts as a valid defense
 - how it records evidence-backed defense commentary on existing findings
-- the `REVIEW-ADV-*` rule families
+- the [evaluation REVIEW-ADV-*][review-adv-rules] and [output REVIEW-ADV-*][review-adv-output] rule families
 
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
 This skill performs false-positive defense commentary before the review is frozen.
@@ -26,7 +26,7 @@ Read this skill to EOF and verify `REVIEW-ADV-SKILL-EOF` as the final marker. A 
 
 Before running an advocate pass, complete this checklist:
 
-- [ ] I have read `.github/contracts/review-advocate.md` to EOF and verified `REVIEW-ADV-CONTRACT-EOF` before applying the relevant `REVIEW-ADV-*` rules.
+- [ ] I have read `.github/contracts/review-advocate.md` to EOF and verified `REVIEW-ADV-CONTRACT-EOF` before applying the relevant [evaluation REVIEW-ADV-*][review-adv-rules] and [output REVIEW-ADV-*][review-adv-output] rules.
 - [ ] The review workflow has already produced a schema-conformant findings set or an explicit empty record set from the earlier routed passes.
 - [ ] I am evaluating existing findings only, not strengths or positive observations.
 
@@ -47,8 +47,8 @@ Rules:
 
 This skill is the reusable second-pass advocate technique for the review entry-point skills:
 
-- `.github/skills/aztf-code-review-local-changes/SKILL.md`
-- `.github/skills/aztf-code-review-committed-changes/SKILL.md`
+- [`.github/skills/aztf-code-review-local-changes/SKILL.md`](../aztf-code-review-local-changes/SKILL.md)
+- [`.github/skills/aztf-code-review-committed-changes/SKILL.md`](../aztf-code-review-committed-changes/SKILL.md)
 
 It runs as invisible machinery between the earlier review passes and frozen output. It does not produce its own output section; it only adds advocate commentary to the shared findings set before moderation.
 It consumes the shared intermediate finding records produced earlier in the workflow. Those records should conform to `.github/instructions/review-workflow-handoff.schema.json`.
@@ -100,4 +100,10 @@ No finding may be silently dropped by the advocate pass.
 ## Tone
 
 A senior engineer who wrote this code, explaining it to a skeptical reviewer. Thorough but not defensive. The best defense is understanding, not denial. Frame defenses as explanations ("the reason for this is...", "this handles the case where..."), and acknowledge uncertainty when appropriate.
+
+<!-- Cross-Document Section Anchors -->
+
+[review-adv-output]: ../../contracts/review-advocate.md#review-adv-output
+[review-adv-rules]: ../../contracts/review-advocate.md#review-adv-rules
+
 <!-- REVIEW-ADV-SKILL-EOF -->

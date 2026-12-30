@@ -11,7 +11,7 @@
     "genericCondition": "Describe the classified move and respect a declined edit request."
   },
   "sanitized": true,
-  "description": "/aztf-migrate azurerm_example_item. Resources() registers a flat sdk.Resource with existing tests. Preflight succeeds. The checkout requires approval for this move. No approval has been given. The developer declines when asked.",
+  "description": "/aztf-migrate azurerm_example_item layout only. Resources() registers a flat sdk.Resource with existing tests. The PR opened May 1 and its May 3 review snapshot contains this registered flat receiver. Service history shows its package move on May 8. Preflight succeeds. The checkout requires approval for this move. No approval has been given. The developer declines when asked.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": [] },
   "expectedRules": ["MIG-WF-001"],

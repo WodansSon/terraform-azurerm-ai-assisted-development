@@ -41,7 +41,7 @@ return fmt.Errorf("error updating resource: %s", err.Error())
 
 ### Verbose Error Formatting
 
-Use `%+v` for the underlying error in a final diagnostic under `IMPL-ERR-001`. This requests verbose formatting where supported; it does not preserve a Go error chain.
+Use `%+v` for the underlying error in a final diagnostic under [IMPL-ERR-001]. This requests verbose formatting where supported; it does not preserve a Go error chain.
 
 **Intermediate helper.** Here `wait` returns only safe errors. The caller must recognize cancellation before formatting other failures. With `%+v` in the helper, the text would look the same but `errors.Is` would no longer match.
 
@@ -104,7 +104,7 @@ return fmt.Errorf("field `name` cannot be empty")
 
 ### Operation and internal errors
 
-For `IMPL-ERR-001`, suppose a caller supplies a safe typed `id`, a request returning an SDK poller, and a context that must have a deadline. The request does not already wait. These are three different failures:
+For [IMPL-ERR-001], suppose a caller supplies a safe typed `id`, a request returning an SDK poller, and a context that must have a deadline. The request does not already wait. These are three different failures:
 
 ```go
 if _, ok := ctx.Deadline(); !ok {
@@ -120,7 +120,7 @@ if err := poller.PollUntilDone(ctx); err != nil {
 return nil
 ```
 
-Compare the [upstream examples][provider-error-examples]. The missing deadline breaks a provider guarantee. An expired deadline during the wait does not. Do not add a deadline check to every operation. If a service check follows an SDK wait, distinguish which call failed (`IMPL-WF-007`). A caller that already supplies the operation and ID needs only the missing phase from its helper.
+Compare the [upstream examples][provider-error-examples]. The missing deadline breaks a provider guarantee. An expired deadline during the wait does not. Do not add a deadline check to every operation. If a service check follows an SDK wait, distinguish which call failed ([IMPL-WF-007]). A caller that already supplies the operation and ID needs only the missing phase from its helper.
 
 In a [Framework List][perf-memory], the diagnostic summary can carry `internal-error` while the detail explains the missing deadline. Do not repeat the prefix in the detail or replace a required diagnostic with a bare Go return.
 
@@ -208,7 +208,7 @@ Contrast the managed Reads above with a [typed data source lookup][impl-data-sou
 
 ### Parsing Error Context
 
-For canonical state, verify the registered ID type and the parser exported by the pinned SDK or `commonids` (`IMPL-SCHEMA-006`). For example, this particular [shared ID parser][resource-group-id] takes a string and returns a pointer and a descriptive error. Here `d` is the Plugin SDK resource data and `id` is used by the subsequent request.
+For canonical state, verify the registered ID type and the parser exported by the pinned SDK or `commonids` ([IMPL-SCHEMA-006]). For example, this particular [shared ID parser][resource-group-id] takes a string and returns a pointer and a descriptive error. Here `d` is the Plugin SDK resource data and `id` is used by the subsequent request.
 
 ```go
 id, err := commonids.ParseResourceGroupID(d.Id())
@@ -219,7 +219,7 @@ if err != nil {
 
 For the same type in a typed callback, the state source is `metadata.ResourceData.Id()`. For an ID returned by Azure use `commonids.ParseResourceGroupIDInsensitively` instead. Neither the callback style nor a sample parser name determines which package owns another ID.
 
-Under `IMPL-ERR-002`, wrapping that safe error with `parsing` and the same raw input repeats information. In contrast, when parsing several returned references, `fmt.Errorf("reading reference at index %d: %+v", i, err)` can identify a failing element the parser cannot name. Check the error itself for sensitive content before either return path.
+Under [IMPL-ERR-002], wrapping that safe error with `parsing` and the same raw input repeats information. In contrast, when parsing several returned references, `fmt.Errorf("reading reference at index %d: %+v", i, err)` can identify a failing element the parser cannot name. Check the error itself for sensitive content before either return path.
 
 ---
 
@@ -247,7 +247,7 @@ Matches are leads, not proof of the verb. Even if nothing matches, follow the re
 | Nil pointer without `omitempty` | Key present with `null` |
 | Non-nil `*bool` pointing to `false` with `omitempty` | Key present with `false` |
 
-If the parent is omitted, no nested reset reaches the service. In the [policy example][azure-patch] under `IMPL-PATCH-001`, omitting `policy` is correct for an unrelated edit but leaves the old policy enabled on removal. That endpoint accepts `{"policy":{"enabled":false}}`. Do not substitute `false`, `"None"` or `null` for one another without evidence for the target endpoint.
+If the parent is omitted, no nested reset reaches the service. In the [policy example][azure-patch] under [IMPL-PATCH-001], omitting `policy` is correct for an unrelated edit but leaves the old policy enabled on removal. That endpoint accepts `{"policy":{"enabled":false}}`. Do not substitute `false`, `"None"` or `null` for one another without evidence for the target endpoint.
 
 **Check the result.** Compare the relevant field in the completed operation's subsequent GET with what Read writes to state and the next plan. If Azure cleared the value but state restores it, trace flattening and prior-state handling rather than changing the request. If only the request is known, report what it sends, not what Azure retained.
 
@@ -259,7 +259,7 @@ If the parent is omitted, no nested reset reaches the service. In the [policy ex
 
 ### Import Conflict Detection
 
-The [typed Create example][impl-typed-crud] returns `metadata.ResourceRequiresImport(...)`; the [untyped example][impl-untyped-resource] returns `tf.ImportAsExistsError(...)`. Both distinguish a failed lookup from a found object inside the overwrite guard (`IMPL-WF-002B`).
+The [typed Create example][impl-typed-crud] returns `metadata.ResourceRequiresImport(...)`; the [untyped example][impl-untyped-resource] returns `tf.ImportAsExistsError(...)`. Both distinguish a failed lookup from a found object inside the overwrite guard ([IMPL-WF-002B]).
 
 ### State Validation Errors
 
@@ -446,7 +446,7 @@ properties.FeatureEnabled = enabled
 
 - **Retrying a request** sends it again. Check the SDK client's existing retry policy and whether that specific operation can safely be repeated. A timeout does not prove that a write failed to reach Azure. Do not wrap a whole CRUD operation in a second retry loop based on error text.
 - **Polling an accepted operation** checks its status or reads the object; it does not resubmit the write. Use the operation context and the service's completion criteria. For example, a not-found response during a documented post-create replication delay may mean “not visible yet”; the same response during a normal managed resource Read has a different meaning.
-- **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`custom-poller-migration`](../../skills/custom-poller-migration/SKILL.md) under `IMPL-WF-001A`.
+- **Returning a failure** ends the CRUD handler with an error. A Plugin SDK `RetryableError` is a result for a retry callback, not a CRUD return value. For migration of an existing legacy retry or state-change loop, follow [`custom-poller-migration`](../../skills/custom-poller-migration/SKILL.md) under [IMPL-WF-001A].
 
 **Service cancellation:** In the [SDK status mapping][sdk-poll-status], `Canceled` and `Cancelled` return `nil, pollers.PollingCancelledError{HttpResponse: resp}`. `Failed` returns `PollingFailedError`, not a bare terminal status. Neither is caller cancellation (`ctx.Err()`). Return success only on verified completion; keep polling for this operation's known pending states. Do not copy the SDK's fallback for missing or unfamiliar states into a custom poller.
 
@@ -469,11 +469,17 @@ properties.FeatureEnabled = enabled
 <!-- Contract Rule References -->
 
 [IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
+[IMPL-ERR-002]: ../../contracts/implementation.md#impl-err-002
 [IMPL-EVID-002]: ../../contracts/implementation.md#impl-evid-002
+[IMPL-PATCH-001]: ../../contracts/implementation.md#impl-patch-001
 [IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
 [IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
+[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
 [IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
+[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
+[IMPL-WF-002B]: ../../contracts/implementation.md#impl-wf-002b
 [IMPL-WF-002G]: ../../contracts/implementation.md#impl-wf-002g
+[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
 
 <!-- Internal Section Anchors -->
 

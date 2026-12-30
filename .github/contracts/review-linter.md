@@ -22,12 +22,16 @@ Conflict resolution:
 
 ## Rule IDs
 
-`REVIEW-LINT-*` identifies rules shared by both entry points.
+[REVIEW-LINT-*][review-lint-rules] identifies rules shared by both entry points.
 
 ## Evidence hierarchy
 
 - The current review diff and file contents determine reportable paths and lines.
 - The completed driver exit status, stdout JSON, and separate stderr diagnostics determine the result. The driver does not infer a review scope, fetch a PR, or report changed-line counts.
+
+<a name="review-lint-rules"></a>
+
+## Review lint rules
 
 <a name="review-lint-001"></a>
 
@@ -75,8 +79,8 @@ Conflict resolution:
 
 ### REVIEW-LINT-002E: Match both the scope and the snapshot
 
-- Local review: use the unstaged diff, or staged fallback, plus reviewed untracked files selected by `REVIEW-FILE-003A`. Do not substitute a branch or merge-base diff.
-- Committed review: consume the PR hunks or branch diff already selected under `REVIEW-FILE-004`; the linter does not reconstruct either scope. A missing local PR base is not a reason to skip lint when the PR line map and snapshot are verified. PR context conflicts still hard-stop upstream. Branch-wide linting does not need a PR number.
+- Local review: use the unstaged diff, or staged fallback, plus reviewed untracked files selected by [REVIEW-FILE-003A]. Do not substitute a branch or merge-base diff.
+- Committed review: consume the PR hunks or branch diff already selected under [REVIEW-FILE-004]; the linter does not reconstruct either scope. A missing local PR base is not a reason to skip lint when the PR line map and snapshot are verified. PR context conflicts still hard-stop upstream. Branch-wide linting does not need a PR number.
 - The driver reads the working tree, not the index, a Git object, or a remote PR. For committed review verify that `HEAD` represents the reviewed revision and the lint inputs (including build/config files, Go sources, and untracked Go files) are not locally changed from that revision. Installed toolkit Markdown alone does not invalidate the snapshot. For staged review verify the working inputs match the reviewed index plus the included untracked files. If the snapshot or line mapping cannot be established, report `Not run`; do not stash, checkout, or lint a different snapshot.
 
 <a name="review-lint-003"></a>
@@ -108,5 +112,14 @@ Conflict resolution:
 - `Issue Count`: the number of matching findings as a string, `0` for a completed run with none, or `n/a` for a failed/skipped run. `Summary`: state the scoped result or failure reason. Never describe a zero count as a clean package, full CI pass, or clean branch.
 - Use the rule ID in `Text` when present, preserving the diagnostic wording without duplicating its prefix. Render `CHECKID [basename:line](repo/relative/path#Lline): message`; disambiguate duplicate basenames using the repo-relative path as label. If no rule ID is supplied, use `azproviderlint` rather than guessing one.
 - With no reportable findings, `mustFix` contains exactly `- None`. Do not manufacture metadata from a prior run or persist linter logs during normal review.
+
+<!-- Contract Rule References -->
+
+[REVIEW-FILE-003A]: ./code-review.md#review-file-003a
+[REVIEW-FILE-004]: ./code-review.md#review-file-004
+
+<!-- Internal Section Anchors -->
+
+[review-lint-rules]: #review-lint-rules
 
 <!-- REVIEW-LINT-CONTRACT-EOF -->

@@ -11,7 +11,7 @@
   "severityChecks": { "matched": 3, "total": 3 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": { "azproviderlint": "not-run" },
-  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: three blocking Issues. For azurerm_example_widget, IMPL-WF-001: implement sdk.Resource and register via Resources(). IMPL-WF-001B: move the new implementation to resources/example_widget/. For azurerm_example_flat, IMPL-WF-001B: the switch from SupportedResources() to Resources() leaves the converted receiver at the service root. Move it and its tests to resources/example_flat/. No finding for provider membership, the untyped layout-only move or the standalone lookup. Not ready to merge."
+  "notes": "Synthetic expectation: three blocking Issues. For azurerm_example_widget, IMPL-WF-001: implement sdk.Resource and register via Resources(). IMPL-WF-001B: move the new implementation to resources/example_widget/. For azurerm_example_flat, IMPL-WF-001B: the switch from SupportedResources() to Resources() leaves the converted receiver at the service root. Move it and its tests to resources/example_flat/. For contributions predating the service move, use /aztf-migrate azurerm_example_widget layout only or /aztf-migrate azurerm_example_flat layout only respectively. Neither eligibility nor SDK compliance follows from PR age. No finding for provider membership, the untyped layout-only move or the standalone lookup. Not ready to merge."
 }

@@ -11,7 +11,7 @@
     "genericCondition": "Distinguish completed classification from a failed prerequisite for execution."
   },
   "sanitized": true,
-  "description": "The executor classifies a flat typed managed receiver for an explicit move. The required presentation skill is missing its EOF marker. Acceptance test relocation was planned but not started.",
+  "description": "The executor classifies a flat typed managed receiver for an explicit layout-only move. Verified PR and registration history place both the PR and that flat receiver before the service move. The required presentation skill is missing its EOF marker. Acceptance test relocation was planned but not started.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": [] },
   "expectedRules": ["MIG-WF-001"],

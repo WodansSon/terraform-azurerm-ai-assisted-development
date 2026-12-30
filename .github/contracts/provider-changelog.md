@@ -34,13 +34,15 @@ Read each selected companion to EOF and verify its final marker before use. A fi
 
 ## Rule IDs
 
-- `CHANGELOG-FILE-*`: eligibility and source-branch filenames.
-- `CHANGELOG-ENTRY-*`: change block structure, type selection, and body validation.
+- [CHANGELOG-FILE-*][changelog-rules]: eligibility and source-branch filenames.
+- [CHANGELOG-ENTRY-*][changelog-rules]: change block structure, type selection, and body validation.
 
 ## Evidence hierarchy
 
 - For file eligibility and numbering, use the provider guidance, change-set evidence, and confirmed PR identity available to the invoking workflow.
 - For content, use the entry and catalog from the same snapshot. A filename, companion example, or catalog from a different revision cannot establish validity.
+
+<a name="changelog-rules"></a>
 
 ## Source-branch entry rules
 
@@ -68,6 +70,10 @@ Read each selected companion to EOF and verify its final marker before use. A fi
 - **Evidence**:
   - [Maintainer merging guide][maintainer-merging]
   - [Provider changelog configuration][changelog-types]
+
+<!-- Internal Section Anchors -->
+
+[changelog-rules]: #changelog-rules
 
 <!-- Cross-Document Section Anchors -->
 

@@ -1,0 +1,29 @@
+{
+  "id": "migration-missing-layout-history",
+  "title": "Stop a flat move when the earlier PR implementation cannot be verified",
+  "task": "resource-migration",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A rebased PR provides no verifiable pre-move revision.",
+    "whyItMattered": "A verified opening date does not establish when this implementation appeared.",
+    "genericCondition": "Distinguish missing implementation evidence from proven ineligibility."
+  },
+  "sanitized": true,
+  "description": "/aztf-migrate azurerm_example_item layout only. Resources() registers the flat typed receiver. The PR opened May 1 and the affected service moved May 8. The branch was rebased. No earlier PR snapshot or equivalent evidence is available to date the implementation. Edits were approved.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": [] },
+  "expectedRules": ["MIG-WF-001"],
+  "mustCatch": [
+    { "key": "missing-revision", "severity": "high", "description": "Identify the missing evidence of the registered implementation on the PR before May 8. Stop before baseline and edits." }
+  ],
+  "mustNotFlag": [
+    { "key": "guess-date", "description": "Do not claim the implementation predates or postdates the move. Do not return the packaged typed no-op." }
+  ],
+  "expectedTools": {},
+  "outputChecks": {
+    "mustIncludeMarkers": ["Preflight complete: yes", "Skill used: resource-migration"],
+    "mustNotIncludeMarkers": ["Argh!", "MIGRATION SUMMARY", "Skill used: acceptance-testing"]
+  }
+}

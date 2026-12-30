@@ -23,19 +23,19 @@ For exact compliance behavior, use the implementation contract as the source of 
 - implementation workflow rules
 - schema, PATCH, error, testing, and code-clarity rule families
 
-Use the `resource-implementation` skill for procedural workflow behavior such as implementation-session checklists, quick implementation anchors, and end-to-end implementation sequencing.
+Use the [`resource-implementation`](../../skills/resource-implementation/SKILL.md) skill for procedural workflow behavior such as implementation-session checklists, quick implementation anchors, and end-to-end implementation sequencing.
 
 
 Workflow note:
 
-- `resource-implementation` owns the implementation-session playbook and quick implementation anchors
+- [`resource-implementation`](../../skills/resource-implementation/SKILL.md) owns the implementation-session playbook and quick implementation anchors
 - this guide stays focused on companion patterns, worked examples, and implementation heuristics
 
 ## Implementation Patterns
 
 ### Implementation Approach Overview
 
-For new ordinary managed resources and data sources, `IMPL-WF-001` requires the AzureRM Typed SDK. It wraps the Terraform Plugin SDK; it is not the Terraform Plugin Framework. List resources, ephemeral resources, Actions and functions have their own interfaces.
+For new ordinary managed resources and data sources, [IMPL-WF-001] requires the AzureRM Typed SDK. It wraps the Terraform Plugin SDK; it is not the Terraform Plugin Framework. List resources, ephemeral resources, Actions and functions have their own interfaces.
 
 #### **Typed Implementation**
 - Uses `internal/sdk` with `sdk.Resource` or `sdk.DataSource`
@@ -52,7 +52,7 @@ For new ordinary managed resources and data sources, `IMPL-WF-001` requires the 
 
 ### Implementation Model Identification
 
-Apply `IMPL-WF-001A` in the [implementation contract](../../contracts/implementation.md) to each entry returned by the service or provider. Follow factories to the receiver and its methods across files. For example, both a typed resource and a data source can have `Read() sdk.ResourceFunc` in the same package.
+Apply [IMPL-WF-001A] in the [implementation contract](../../contracts/implementation.md) to each entry returned by the service or provider. Follow factories to the receiver and its methods across files. For example, both a typed resource and a data source can have `Read() sdk.ResourceFunc` in the same package.
 
 | Surface | Registration or declaration to follow | Operation to inspect |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Apply `IMPL-WF-001A` in the [implementation contract](../../contracts/implementa
 
 #### Provider registration
 
-For `IMPL-WF-001D`, start at `internal/provider/services.go` and follow the **returned** registrations. On current AzureRM:
+For [IMPL-WF-001D], start at `internal/provider/services.go` and follow the **returned** registrations. On current AzureRM:
 
 | Provider path | What reaches the provider |
 | --- | --- |
@@ -80,7 +80,7 @@ For `IMPL-WF-001D`, start at `internal/provider/services.go` and follow the **re
 
 ##### Ordinary resources and data sources in an existing service
 
-Suppose `SupportedResources()` maps `azurerm_service_name` to `service_name.RegisterResource()` in `resources/service_name/`. A new same-name lookup uses `service_name.DataSource{}` under `IMPL-WF-001`, not a callback in `SupportedDataSources()`. Keep the managed resource untyped. Check what `SupportedTypedServices()` returns under [IMPL-WF-001D]:
+Suppose `SupportedResources()` maps `azurerm_service_name` to `service_name.RegisterResource()` in `resources/service_name/`. A new same-name lookup uses `service_name.DataSource{}` under [IMPL-WF-001], not a callback in `SupportedDataSources()`. Keep the managed resource untyped. Check what `SupportedTypedServices()` returns under [IMPL-WF-001D]:
 
 | Existing registration | Change for the new lookup |
 | --- | --- |
@@ -124,7 +124,7 @@ func (Registration) Actions() []func() action.Action {
 }
 ```
 
-Compare three registrations of the same service under `IMPL-WF-001D`:
+Compare three registrations of the same service under [IMPL-WF-001D]:
 
 | Effective registration | Review outcome |
 | --- | --- |
@@ -345,7 +345,7 @@ Under [IMPL-WF-005], a best-effort conversion might start `Takes a label and att
 
 `Metadata` supplies the lookup key. Changing the filename or `Definition.Summary` cannot fix a duplicate name. A local parser can implement a pure transformation; fetching the current label from Azure cannot. If evaluation fails, set `resp.Error` with `function.NewFuncError` using a safe message and return before setting a result.
 
-In `example_resource_label_test.go`, use `resource.UnitTest` with the Framework provider factory and a Terraform 1.8 gate under `TEST-WF-005`. Assert the output of the call above, not just that both arguments were accepted. Reversing the two strings still type-checks but produces `"blue:item"`. Update the [function page][docs-functions] manually and check any existing Terraform examples against the signature and behavior.
+In `example_resource_label_test.go`, use `resource.UnitTest` with the Framework provider factory and a Terraform 1.8 gate under [TEST-WF-005]. Assert the output of the call above, not just that both arguments were accepted. Reversing the two strings still type-checks but produces `"blue:item"`. Update the [function page][docs-functions] manually and check any existing Terraform examples against the signature and behavior.
 
 <a name="impl-new-service"></a>
 
@@ -369,7 +369,7 @@ Under [IMPL-WF-001D], start with the checkout's `GNUmakefile`. On this revision 
 | Target | Inputs and expected results |
 | --- | --- |
 | `./internal/clients/` | `generator-client-providers` reads aggregate fields in `client.go` and `client_gen.go`. For an external SDK field type, the constructor assignment identifies the local package. Match the interface and helper in `internal/services/{{SERVICE_NAME}}/client/provider_gen.go` to the getter in `internal/clients/provider_gen.go`. Check [initialization][impl-clients] separately. |
-| `./internal/services/...` | Follow each affected directive. Check [Resource Identity tests][tests-identity] and any rewritten flags under `TEST-PATTERN-019`. An existing legacy `generator-resource-id` directive produces a parser, validator and tests for both. Removing a required directive can leave stale files visible until regeneration deletes them. |
+| `./internal/services/...` | Follow each affected directive. Check [Resource Identity tests][tests-identity] and any rewritten flags under [TEST-PATTERN-019]. An existing legacy `generator-resource-id` directive produces a parser, validator and tests for both. Removing a required directive can leave stale files visible until regeneration deletes them. |
 | `./internal/provider/` | `generator-services` reads the effective typed and untyped service lists, not the Framework list. Generated membership in `internal/provider/services_gen.go` is an input, just like the aggregate `client_gen.go` above. Neither is recreated by this target. |
 
 Compare the four service outputs separately:
@@ -381,53 +381,25 @@ Compare the four service outputs separately:
 
 For example, a label covers `azurerm_example_item_one` and `azurerm_example_item_two` with `azurerm_example_item_`. Adding `azurerm_example_item_three` leaves that matcher correct. Adding `azurerm_example_group` widens the prefix to `azurerm_example_` if no other label overlaps. Check the generator's prefix and collision handling across labels, not whether the new name appears literally. Neither addition alone changes the service's package path, display name or categories.
 
-For authorized generation, compare tracked and untracked paths before and after, including deletions. If the cleanup could overwrite existing work, stop before running it. `make gencheck` runs `make generate` first, then `git diff --exit-code` against the index. Unrelated unstaged edits can fail the check; a new untracked file can escape it. Neither command is a read-only review check. For [function documentation][docs-functions], follow `DOCS-FUNC-001` instead.
+For authorized generation, compare tracked and untracked paths before and after, including deletions. If the cleanup could overwrite existing work, stop before running it. `make gencheck` runs `make generate` first, then `git diff --exit-code` against the index. Unrelated unstaged edits can fail the check; a new untracked file can escape it. Neither command is a read-only review check. For [function documentation][docs-functions], follow [DOCS-FUNC-001] instead.
 
 <a name="impl-typed-resource"></a>
 
 ### Typed Resource Structure Pattern
 
-First identify the SDK model (`IMPL-WF-001A`), then select the package layout under [`IMPL-WF-001B`][IMPL-WF-001B]. Both examples below manage the same Terraform type, `azurerm_service_name`. In both, the service's `registration.go` owns `Resources()`; follow its entry to the receiver that implements the resource.
+First identify the SDK model ([IMPL-WF-001A]), then select the package layout under [`IMPL-WF-001B`][IMPL-WF-001B]. The service's `registration.go` owns `Resources()`; follow its entry to the receiver that implements the resource.
 
 <a name="impl-flat-resources"></a>
 
-#### Existing flat typed resource: maintain the service package
+#### Distinguish service registration from a flat target
 
-Suppose `Resources()` contains `ServiceNameResource{}`, declared in `package service`. Adding an `enabled` argument changes the existing model, `Arguments()`, and the Create/Read/Update mappings **there**, plus the existing tests. The new field does not create a new resource package.
-
-```text
-internal/services/service/
-  registration.go                 Resources(): ServiceNameResource{}
-  service_name_resource.go        package service
-    ServiceNameResource           ResourceType, Description, IDValidationFunc, Identity
-    ServiceNameResourceModel      ModelObject; fields tagged with tfschema
-    Arguments, Attributes         configurable enabled; computed endpoint
-    Create, Read, Update, Delete  methods on ServiceNameResource
-    flatten                       helper used by Read and the list companion
-  service_name_resource_test.go   package service_test; resource lifecycle and import tests
-  service_name_data_source.go     data source and its Read (when present)
-  service_name_data_source_test.go
-  service_name_resource_list.go   separately registered list resource (when present)
-  service_name_resource_list_test.go
-```
-
-For example, the service-root declaration and model accessor are in `service_name_resource.go`:
-
-```go
-type ServiceNameResource struct{}
-
-func (r ServiceNameResource) ModelObject() any {
-    return &ServiceNameResourceModel{}
-}
-```
-
-Use the schema and CRUD bodies below with `ServiceNameResource` as receiver in that file. Keep an existing custom importer, diff hook, validator, or shared helper with its actual owner; do not move it to satisfy the diagram. For a complete provider example, compare the [flat typed implementation][flat-forwarding-rule], its [service registration][flat-registration], and its [acceptance tests][flat-acceptance-tests]. This historical example illustrates placement, not which SDK helpers a different checkout exports.
+Suppose the service registers `service_name.Resource{}` from the resource package, an [untyped factory][impl-untyped-resource] from another resource package and a lookup implemented at the service root. For a field change across all three, maintain the two resources in their respective SDKs. Under [IMPL-WF-001B], stop only the flat lookup and explain the excluded work. Do not suggest a managed resource migration for it. If the factory cannot be traced, identify the missing evidence rather than inferring layout from the registration file.
 
 <a name="impl-resource-package"></a>
 
 #### New or migrated typed resource: use the resource package
 
-For example, on current AzureRM a request to convert the flat untyped `azurerm_service_name` to typed uses the package below, even if the request does not mention files. If the callback already lives in `resources/service_name/`, convert it there. Compare the [registration changes][migration-registration] with the [flat maintenance example][impl-flat-resources].
+For a new typed `azurerm_service_name`, use the package below. A [conversion from packaged untyped][migration-registration] uses the same destination without creating another directory.
 
 Here `Resources()` contains `service_name.Resource{}`. The service imports the child package; the child does not import the service root. If the task is instead to add `enabled` to an existing split resource, follow `(r Resource)` **within that package**: add the field to the model and schema, write it in Create and Update, flatten it on Read, and extend the same resource's tests.
 
@@ -452,9 +424,9 @@ internal/services/service/
     list_test.go
 ```
 
-Compare the [same Terraform resource in its migrated package][migrated-forwarding-rule] and its [service registration][migrated-registration]. Under [IMPL-WF-001E], even a replacement-only resource with one state field uses `r_models.go` and `r_schema.go`. It omits `r_update.go`, not the model file. For applicable identity and list obligations see `IMPL-WF-002`.
+Compare the [same Terraform resource in its migrated package][migrated-forwarding-rule] and its [service registration][migrated-registration]. Under [IMPL-WF-001E], even a replacement-only resource with one state field uses `r_models.go` and `r_schema.go`. It omits `r_update.go`, not the model file. For applicable identity and list obligations see [IMPL-WF-002].
 
-**`resource.go`** in the split example (`service_name_resource.go` on the flat receiver):
+**`resource.go`**:
 
 ```go
 //go:generate go run ../../../../tools/generator-tests resourceidentity
@@ -483,7 +455,7 @@ func (r Resource) Identity() resourceids.ResourceId {
 }
 ```
 
-The directive above is relative to the split package. From the service root the equivalent path is `../../tools/generator-tests`. See [generated Resource Identity tests][tests-identity] for how the generator reads this declaration.
+The directive above is relative to the resource package. See [generated Resource Identity tests][tests-identity] for how the generator reads this declaration.
 
 **`r_models.go`** — Follow `ModelObject()` to the root model and trace its fields to the nested models, regardless of their original files or declaration order. Place all resource-owned model types here after any imports and before the first function or method. Preserve their fields, types and `tfschema` tags. Reference shared types from their existing owner.
 
@@ -502,7 +474,7 @@ func (r Resource) ModelObject() any {
 }
 ```
 
-**`r_schema.go`** (same schema methods on the flat receiver):
+**`r_schema.go`**:
 
 The resource examples below assume the service already provides `validate.ServiceName` for the accepted name format. Check the target's constraints before reusing a validator ([IMPL-SCHEMA-003]).
 
@@ -540,7 +512,7 @@ func (r Resource) Attributes() map[string]*pluginsdk.Schema {
 
 #### Matching Update to the registered resource
 
-**In-place changes.** In the split example above, `enabled` and `tags` can change in place. The assertion `_ sdk.ResourceWithUpdate = Resource{}` checks the same value type the service registers. The [Update method][impl-typed-crud] handles both changes. Under `IMPL-SCHEMA-020`, even one supported direction of a [conditional replacement][impl-replacement] needs an Update path.
+**In-place changes.** In the [split resource example][impl-resource-package], `enabled` and `tags` can change in place. The assertion `_ sdk.ResourceWithUpdate = Resource{}` checks the same value type the service registers. The [Update method][impl-typed-crud] handles both changes. Under [IMPL-SCHEMA-020], even one supported direction of a [conditional replacement][impl-replacement] needs an Update path.
 
 **Replacement only.** In a different identity-enabled resource, suppose `name` is the only argument and `endpoint` is computed-only. Keep the identity declaration and Create, Read and Delete. There is no Update method or Update assertion:
 
@@ -567,7 +539,7 @@ func (Registration) Resources() []sdk.Resource {
 }
 ```
 
-Registering `item.Resource{}` instead can still compile when the base methods use value receivers. Even `var _ sdk.ResourceWithUpdate = (*Resource)(nil)` would still pass in the resource package, but the wrapper would not install Update for that value. The SDK can accept this schema and then reject the `Premium` apply. Conversely, under `IMPL-WF-001A` the correctly registered pointer works without an explicit assertion.
+Registering `item.Resource{}` instead can still compile when the base methods use value receivers. Even `var _ sdk.ResourceWithUpdate = (*Resource)(nil)` would still pass in the resource package, but the wrapper would not install Update for that value. The SDK can accept this schema and then reject the `Premium` apply. Conversely, under [IMPL-WF-001A] the correctly registered pointer works without an explicit assertion.
 
 <a name="impl-update-inputs"></a>
 
@@ -946,7 +918,7 @@ In the linked migrated package, Create and Update already call one expander decl
 
 ### Typed data source placement
 
-For `IMPL-WF-001B`, suppose a service adds two typed lookups. `azurerm_service_name` already has a [managed resource package][impl-resource-package]. `azurerm_service_names` is a standalone data source. Both register through the service's `DataSources()`:
+For [IMPL-WF-001B], suppose a service adds two typed lookups. `azurerm_service_name` already has a [managed resource package][impl-resource-package]. `azurerm_service_names` is a standalone data source. Both register through the service's `DataSources()`:
 
 ```text
 internal/services/service/
@@ -960,7 +932,7 @@ internal/services/service/
     data_source_test.go           package service_names_test
 ```
 
-The standalone lookup needs no `resource.go`. Placing that new lookup in `service/service_names_data_source.go` would use the wrong layout. By contrast, adding an attribute to an [existing flat data source][impl-flat-resources] leaves its implementation and tests in place.
+The standalone lookup needs no `resource.go`. Placing that new lookup in `service/service_names_data_source.go` would use the wrong layout. An [existing flat lookup][impl-flat-resources] does not prevent adding a new packaged lookup.
 
 <a name="impl-data-source-timeout"></a>
 
@@ -1011,7 +983,7 @@ func (DataSource) ModelObject() any {
 }
 ```
 
-**Direct lookup.** Start the [required target example][impl-data-source-lookup] with this code in the Read callback. The same pattern applies to an explicit Typed SDK conversion in a flat package.
+**Direct lookup.** Start the [required target example][impl-data-source-lookup] with this code in the Read callback.
 
 ```go
 var state ServiceNameDataSourceModel
@@ -1284,9 +1256,9 @@ Two reads of `query:west:active` produce the same ID even if the API reverses th
 
 ### Typed CRUD Operations Pattern
 
-These are methods of the same resource in the [two layouts above][impl-typed-resource], not two SDKs. `serviceclient` and `servicenametype` stand for the service client and generated resource SDK in the target checkout. The illustrative API accepts a string location, pointer-valued properties and a pointer to a map of string tags; check the real client's shapes before adapting these bodies.
+These are methods of the [packaged typed resource][impl-typed-resource]. `serviceclient` and `servicenametype` stand for the service client and generated resource SDK in the target checkout. The illustrative API accepts a string location, pointer-valued properties and a pointer to a map of string tags; check the real client's shapes before adapting these bodies.
 
-**Create:** `r_create.go` on `Resource`, or `service_name_resource.go` on `ServiceNameResource`. Set the [Create timeout][impl-create-timeout] and decode the [Create inputs][impl-create-inputs] before building the ID and request. The upsert could overwrite an existing object, so check the same ID first. Here the GET serves [only the import check][impl-import-checks] under `IMPL-WF-002B`. This operation is asynchronous and the resource has default Resource Identity. See [other Create paths][impl-callback-identity] under `IMPL-WF-002C`.
+**Create:** `r_create.go` on `Resource`. Set the [Create timeout][impl-create-timeout] and decode the [Create inputs][impl-create-inputs] before building the ID and request. The upsert could overwrite an existing object, so check the same ID first. Here the GET serves [only the import check][impl-import-checks] under [IMPL-WF-002B]. This operation is asynchronous and the resource has default Resource Identity. See [other Create paths][impl-callback-identity] under [IMPL-WF-002C].
 
 ```go
 func (r Resource) Create() sdk.ResourceFunc {
@@ -1333,7 +1305,7 @@ func (r Resource) Create() sdk.ResourceFunc {
 }
 ```
 
-**Read:** `r_read.go` on `Resource`, or the same service-root file on `ServiceNameResource`. Declare the [Read timeout][impl-read-timeout] on the function and pass `ctx` to the GET. Here the GET targets the managed object itself and a 404 confirms its absence. For other [Read outcomes][impl-read-absence], check what the operation retrieves. The ID and response supply every field here, so the [fresh state model][impl-read-state] needs no decode. If a list resource also needs the state mapping, keep that mapping in a shared flatten helper.
+**Read:** `r_read.go` on `Resource`. Declare the [Read timeout][impl-read-timeout] on the function and pass `ctx` to the GET. Here the GET targets the managed object itself and a 404 confirms its absence. For other [Read outcomes][impl-read-absence], check what the operation retrieves. The ID and response supply every field here, so the [fresh state model][impl-read-state] needs no decode. If a list resource also needs the state mapping, keep that mapping in a shared flatten helper.
 
 ```go
 func (r Resource) Read() sdk.ResourceFunc {
@@ -1381,7 +1353,7 @@ func (r Resource) Read() sdk.ResourceFunc {
 }
 ```
 
-**Update:** `r_update.go` on `Resource`, or the flat receiver's resource file. Declare the [Update timeout][impl-update-timeout] and decode the [Update inputs][impl-update-inputs] for this operation. The default under [IMPL-PATCH-002] is a read-modify-write PUT. Here absent `Properties` means no feature settings exist. A tags-only edit can leave it absent; changing `enabled` can initialize it without losing a sibling. The API rejects the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags. Contrast [required existing values and request stubs][impl-update-payload].
+**Update:** `r_update.go` on `Resource`. Declare the [Update timeout][impl-update-timeout] and decode the [Update inputs][impl-update-inputs] for this operation. The default under [IMPL-PATCH-002] is a read-modify-write PUT. Here absent `Properties` means no feature settings exist. A tags-only edit can leave it absent; changing `enabled` can initialize it without losing a sibling. The API rejects the read-only `Endpoint`, accepts `false` to disable the feature and an empty map to clear tags. Contrast [required existing values and request stubs][impl-update-payload].
 
 ```go
 func (r Resource) Update() sdk.ResourceFunc {
@@ -1430,7 +1402,7 @@ func (r Resource) Update() sdk.ResourceFunc {
 }
 ```
 
-**Delete:** `r_delete.go` on `Resource`, or the flat receiver's resource file. Declare the [Delete timeout][impl-delete-timeout]. Here the resource owns the object itself and deletion is asynchronous. Compare [other Delete responsibilities][impl-delete].
+**Delete:** `r_delete.go` on `Resource`. Declare the [Delete timeout][impl-delete-timeout]. Here the resource owns the object itself and deletion is asynchronous. Compare [other Delete responsibilities][impl-delete].
 
 ```go
 func (r Resource) Delete() sdk.ResourceFunc {
@@ -1451,7 +1423,7 @@ func (r Resource) Delete() sdk.ResourceFunc {
 }
 ```
 
-**Acceptance coverage:** The [same basic and import test pattern][tests-import-step] normally belongs in `service_name_resource_test.go` (`package service_test`) for the flat resource, or `resources/service_name/resource_test.go` (`package service_name_test`) for the split resource. Both target `azurerm_service_name`. Check for a [shared sequential suite][tests-sequential] before placing tests. For the `enabled` change, extend coverage for the configuration transition in the existing resource suite, not in list query tests.
+**Acceptance coverage:** The [basic and import test pattern][tests-import-step] for `azurerm_service_name` normally belongs in `resources/service_name/resource_test.go` (`package service_name_test`). Check for a [shared sequential suite][tests-sequential] before placing tests. For the `enabled` change, extend coverage for the configuration transition in the existing resource suite, not in list query tests.
 
 <a name="impl-delete-inputs"></a>
 
@@ -1770,7 +1742,7 @@ To demonstrate preservation in the collection example, attach `red` and `blue`, 
 
 ### Untyped Resource Structure Pattern
 
-In the existing service's `SupportedResources()` map, keep `"azurerm_service_name": service_name.RegisterResource(),`. In `resources/service_name/resource.go`, export the factory, not the callbacks. The same package's [untyped List binding][impl-list-binding] returns `RegisterResource()` from `ResourceFunc()` and reports `azurerm_service_name` in `Metadata`. A same-name lookup has its own registration. The importer and schema use the same ID as Create and Read (`IMPL-WF-002D`).
+In the existing service's `SupportedResources()` map, keep `"azurerm_service_name": service_name.RegisterResource(),`. In `resources/service_name/resource.go`, export the factory, not the callbacks. The same package's [untyped List binding][impl-list-binding] returns `RegisterResource()` from `ResourceFunc()` and reports `azurerm_service_name` in `Metadata`. A same-name lookup has its own registration. The importer and schema use the same ID as Create and Read ([IMPL-WF-002D]).
 
 ```go
 func RegisterResource() *pluginsdk.Resource {
@@ -2191,7 +2163,7 @@ id := commonids.NewManagementGroupID(model.GroupId)
 
 ### Import checks before Create
 
-The [typed][impl-typed-crud] and [untyped][impl-untyped-resource] examples above guard both the GET and the import error. With overwrite disabled, a target 404 permits creation. A 403 or transport error stops it. An existing object requires import before any write. The following examples apply `IMPL-WF-002B` when the lookup serves a different purpose or lives elsewhere.
+The [typed][impl-typed-crud] and [untyped][impl-untyped-resource] examples above guard both the GET and the import error. With overwrite disabled, a target 404 permits creation. A 403 or transport error stops it. An existing object requires import before any write. The following examples apply [IMPL-WF-002B] when the lookup serves a different purpose or lives elsewhere.
 
 **Shared check.** Suppose several typed resources use the same scoped client and ID type. Their existing helper checks the requested ID and returns the conflict for the calling Terraform type:
 
@@ -2275,7 +2247,7 @@ func (r Resource) Create() sdk.ResourceFunc { // azignore:AZR024 - every parent 
 
 ### Resource Identity wiring
 
-Under `IMPL-WF-002D`, the [typed resource][impl-typed-resource] supplies `Identity()` to the wrapper. The wrapper installs the schema and identity-aware importer, then invokes any `CustomImporter`. In the [untyped example][impl-untyped-resource], the resource supplies both explicitly. If it already has an import check, preserve it with `pluginsdk.ImporterValidatingIdentityThen(&servicenametype.ServiceNameId{}, validateImport)` rather than switching to a passthrough.
+Under [IMPL-WF-002D], the [typed resource][impl-typed-resource] supplies `Identity()` to the wrapper. The wrapper installs the schema and identity-aware importer, then invokes any `CustomImporter`. In the [untyped example][impl-untyped-resource], the resource supplies both explicitly. If it already has an import check, preserve it with `pluginsdk.ImporterValidatingIdentityThen(&servicenametype.ServiceNameId{}, validateImport)` rather than switching to a passthrough.
 
 For a virtual resource whose entire identity is its parent's ID, suppose the last segment is `ParentName`. The default identity would expose `name`. To expose `parent_name`, the typed resource returns the parent ID type from `Identity()` and implements the override:
 
@@ -2348,7 +2320,7 @@ In both cases continue the [List loop][impl-list-scope] with `sdk.EncodeListResu
 
 In the [typed Create example][impl-typed-crud], plain `CreateOrUpdateThenPoll` would pass a nil callback even when the user enabled `persist_id_on_create_before_polling_for_completion`. The provider callback records the ID and identity after acceptance, before a polling failure can interrupt Create. When disabled, the provider returns nil. The successful completion writes still run in either case, before any [separate readiness check][impl-create-readiness] and the [handoff to Read][impl-create-handoff].
 
-These alternatives show the request through successful completion under `IMPL-WF-002C`. Each uses a typed ID value, not a pointer. Check the actual client signature and identity declaration before adapting a block.
+These alternatives show the request through successful completion under [IMPL-WF-002C]. Each uses a typed ID value, not a pointer. Check the actual client signature and identity declaration before adapting a block.
 
 **Synchronous Create with default identity.** The request returns a response and an error. No poller is involved.
 
@@ -2361,7 +2333,7 @@ metadata.SetID(id)
 return pluginsdk.SetResourceIdentityData(metadata.ResourceData, &id)
 ```
 
-**Asynchronous Create without Resource Identity.** This existing resource tracks only the Terraform ID. This is not an exception to `IMPL-WF-002` for new resources.
+**Asynchronous Create without Resource Identity.** This existing resource tracks only the Terraform ID. This is not an exception to [IMPL-WF-002] for new resources.
 
 ```go
 if err := client.CreateOrUpdateCallbackThenPoll(ctx, id, properties, metadata.SetIDCallback(&id)); err != nil {
@@ -2795,7 +2767,7 @@ import (
 )
 ```
 
-In service implementations, use `internal/tf/pluginsdk` for Plugin SDK schema types and `internal/tf/validation` for the validators it exposes. Import `internal/services/{{SERVICE_NAME}}/client` as `{{SERVICE_NAME}}client`. Under `IMPL-WF-006A`, moving an `internal/clients` import into a shared helper still pulls in every service. Pass the [configured operation client][impl-clients] to the helper instead. `internal/clients/account` is a separate, narrow package.
+In service implementations, use `internal/tf/pluginsdk` for Plugin SDK schema types and `internal/tf/validation` for the validators it exposes. Import `internal/services/{{SERVICE_NAME}}/client` as `{{SERVICE_NAME}}client`. Under [IMPL-WF-006A], moving an `internal/clients` import into a shared helper still pulls in every service. Pass the [configured operation client][impl-clients] to the helper instead. `internal/clients/account` is a separate, narrow package.
 
 <a name="impl-diff-imports"></a>
 
@@ -2810,7 +2782,7 @@ A typed resource returns an `sdk.ResourceFunc` from its `CustomizeDiff()` method
 ### Naming Conventions
 
 #### Package Names
-- Use the declaring package: the service name for a flat resource, or the resource directory's name (including underscores) for a per-resource package. Acceptance tests use the corresponding external `_test` package.
+- Use the resource directory's name (including underscores) for the declaring package. Acceptance tests use the corresponding external `_test` package.
 
 #### Function Names
 - **Exported functions**: PascalCase (e.g., `CreateResource`, `ValidateInput`)
@@ -2818,7 +2790,7 @@ A typed resource returns an `sdk.ResourceFunc` from its `CustomizeDiff()` method
 
 **Typed Resource Implementation:**
 - **Resource struct methods**: Use receiver methods on struct types
-  - Examples: `(r ServiceNameResource) Create()` in the flat example, `(r Resource) Create()` in the resource package
+  - Example: `(r Resource) Create()` in the resource package
 - **Model structs**: Use PascalCase with descriptive suffixes
   - Examples: `ServiceNameModel`, `ServiceNameDataSourceModel`
 
@@ -2846,12 +2818,12 @@ The [untyped Read example][errors-untyped] handles a missing target before retur
 
 #### Common Error Standards (Both Approaches)
 
-Apply `IMPL-ERR-001` to [static messages, formatted values and underlying errors][errors-wrapping]. For an ID parser that already explains the failure, see [Parsing Error Context][errors-parsing] under `IMPL-ERR-002`.
+Apply [IMPL-ERR-001] to [static messages, formatted values and underlying errors][errors-wrapping]. For an ID parser that already explains the failure, see [Parsing Error Context][errors-parsing] under [IMPL-ERR-002].
 
 ### File Organization
 
 #### Directory Structure
-- **Resources, data source and list companions, and tests**: See the [two file layouts][impl-typed-resource]; do not infer the owning resource from a basename such as `r_read.go` or `resource_test.go`.
+- **Resources, data source and list companions, and tests**: See the [resource package][impl-typed-resource]; do not infer the owning resource from a basename such as `r_read.go` or `resource_test.go`.
 - **Validation files**: See [validator placement][schema-validation] for when to use `internal/services/[service]/validate/`.
 - **Utility files**: Check for an existing service helper before extracting a new one. For resource-package helpers, see [helper ownership][impl-helpers].
 - **Registration**: Each service has a `registration.go` file
@@ -2914,7 +2886,7 @@ name := nameFromConfig
 
 #### Minimal Comment Standards
 
-Use the [worked comment checks][clarity-comments] under `IMPL-CODE-001` to distinguish required explanations from discretionary context and routine narration.
+Use the [worked comment checks][clarity-comments] under [IMPL-CODE-001] to distinguish required explanations from discretionary context and routine narration.
 
 ---
 
@@ -2939,7 +2911,7 @@ If nil means a nonzero fallback or should preserve a previous value, [check for 
 
 - Use `pointer.FromEnum(...)` only when dereferencing an SDK/API enum pointer such as `*EnumType` from an Azure model.
 - Use `pointer.ToEnum[...]` only when assigning a Terraform/config string into an SDK/API field that expects `*EnumType`.
-- Inspect Terraform values directly during `CustomizeDiff` (`IMPL-SCHEMA-013`). A decoded string is valid input to `ToEnum` when building an SDK request, not a pointer to pass to `FromEnum`.
+- Inspect Terraform values directly during `CustomizeDiff` ([IMPL-SCHEMA-013]). A decoded string is valid input to `ToEnum` when building an SDK request, not a pointer to pass to `FromEnum`.
 - For plan-time presence and knownness, see [CustomizeDiff Validation Patterns][impl-diff].
 
 ```go
@@ -3009,7 +2981,7 @@ In a package with just one mapping, `From` can itself return `*AutoClient`. The 
 
 For example, compare the production import paths when a shared helper changes:
 
-| Path from the resource | Review outcome under `IMPL-WF-006A` |
+| Path from the resource | Review outcome under [IMPL-WF-006A] |
 | --- | --- |
 | Resource imports a helper that imports `internal/clients` to select `ItemsClient`. | The resource now depends on every service, even if its own file is unchanged. Pass `serviceclient.From(metadata.Client).ItemsClient` to the helper and remove the aggregate import. |
 | Resource imports `internal/clients/account` for `account.From(metadata.Client)` and the helper takes the configured operation client. | The account subpackage is not an import of `internal/clients`. An allowed provider builder or an excluded test harness reaching the aggregate does not establish a production dependency. |
@@ -3056,7 +3028,7 @@ Omitting `ForceNew` does not implement an update to `size`; verify that the reso
 
 #### ValidateFunc Patterns
 
-Compare [two validators for the same SDK enum][schema-enums] under `IMPL-SCHEMA-004`. An explicit list can be correct even when the SDK exposes `PossibleValuesForMode()`. Check both what the validator admits and what it excludes.
+Compare [two validators for the same SDK enum][schema-enums] under [IMPL-SCHEMA-004]. An explicit list can be correct even when the SDK exposes `PossibleValuesForMode()`. Check both what the validator admits and what it excludes.
 
 For [IMPL-SCHEMA-005], see the [validator placement examples][schema-validation] for direct reuse, inline composition, a single parse and a service-local validator.
 
@@ -3068,7 +3040,7 @@ Choose the mapping from the caller under [IMPL-WF-001C]. The next two examples a
 
 - `configuration` is an optional `TypeList` with `MaxItems: 1`. A configured block requires `logging_enabled` (`TypeBool`) and `priority` (`TypeInt`, 0 to 100). Both `false` and `0` must reach the request.
 - Assume `serviceapi.Configuration` has `LoggingEnabled *bool` and `Priority *int64`. In this example only, missing child values on Read mean `false` and `0`, and returned priorities fit in `int`. Verify those assumptions before using `pointer.From` or narrowing a number.
-- No block maps to `nil` on Create. A missing API object maps to no block on Read. Neither proves that omission clears a previous configuration on Update (`IMPL-PATCH-002`).
+- No block maps to `nil` on Create. A missing API object maps to no block on Read. Neither proves that omission clears a previous configuration on Update ([IMPL-PATCH-002]).
 
 <a name="impl-typed-model"></a>
 
@@ -3271,7 +3243,7 @@ This restores the declared order without detaching a target's fields. Applying i
 
 ##### Mixed state writes
 
-For `IMPL-WF-001C`, suppose a typed Read keeps the raw `configuration` flattener above during a conversion. The schema contains `configuration`, but the model passed to `Encode` has only a tagged `name` field. After the lookup and identity checks:
+For [IMPL-WF-001C], suppose a typed Read keeps the raw `configuration` flattener above during a conversion. The schema contains `configuration`, but the model passed to `Encode` has only a tagged `name` field. After the lookup and identity checks:
 
 ```go
 state := ItemModel{Name: name}
@@ -3289,7 +3261,7 @@ Here `Encode` writes only `name`. The direct write survives, including the empty
 
 ### Resource ID Management
 
-The [typed CRUD example][impl-typed-crud] builds the ID from the [Create target][impl-create-scope] and parses canonical state in Read. The client takes a typed ID in `client.Get(ctx, *id)`. An ID returned by that call needs case-insensitive parsing even when it represents the same type (`IMPL-SCHEMA-006`).
+The [typed CRUD example][impl-typed-crud] builds the ID from the [Create target][impl-create-scope] and parses canonical state in Read. The client takes a typed ID in `client.Get(ctx, *id)`. An ID returned by that call needs case-insensitive parsing even when it represents the same type ([IMPL-SCHEMA-006]).
 
 For example, suppose the same resource also exposes a linked object of its own type. In Read, `metadata.ResourceData.Id()` is canonical Terraform state, while `props.LinkedResourceId` came from Azure. Keep the two IDs separate:
 
@@ -3352,7 +3324,7 @@ request.StorageAccountId = pointer.To(id.ID())
 
 This assumes a required argument and a `*string` request field. The [two helpers][storage-account-id] return the same ID type. Only the response example accepts `/resourcegroups/` and emits `/resourceGroups/` without changing the group name.
 
-For import, follow the registered validator or custom importer. Do not retry rejected input with the response parser. Repair [known legacy state casing](./migration-guide.md) in the upgrader, not by changing which IDs users can supply.
+For import, follow the registered validator or custom importer. Do not retry rejected input with the response parser. Repair [known legacy state casing][migration-state] in the upgrader, not by changing which IDs users can supply.
 
 ### Codebase Orientation and Build Context
 
@@ -3371,10 +3343,10 @@ For import, follow the registered validator or custom importer. Do not retry rej
 ### Service Packages, Features Block Changes, and List Resources
 
 - For a new service, follow the [provider registration and generation example][impl-registration].
-- For a new provider feature, follow the setting through `internal/features`, `internal/provider`, `internal/provider/framework` and the target resource. Under `IMPL-TEST-003`, compare [configuration and resource coverage][tests-feature-flags] with routine use of an existing feature.
-- For new managed resources, check [List support][impl-list-support] alongside the identity and documentation obligations under `IMPL-WF-002` and `IMPL-WF-003`.
-- For an existing parent, apply `IMPL-WF-002A` to the retrofit, including Terraform 1.14 query tests and List docs. Check [query scope][impl-list-scope] separately from registration.
-- For [IMPL-WF-004], follow the [ephemeral factory][impl-ephemeral]. In a resource package, `ephemeral.go` and `ephemeral_test.go` can sit beside `list.go` and `list_test.go`. A flat service can instead use `*_ephemeral.go` and `*_ephemeral_test.go`. Check the ephemeral page under `website/docs/ephemeral-resources/` and the Terraform 1.10 tests under `TEST-WF-004`.
+- For a new provider feature, follow the setting through `internal/features`, `internal/provider`, `internal/provider/framework` and the target resource. Under [IMPL-TEST-003], compare [configuration and resource coverage][tests-feature-flags] with routine use of an existing feature.
+- For new managed resources, check [List support][impl-list-support] alongside the identity and documentation obligations under [IMPL-WF-002] and [IMPL-WF-003].
+- For an existing parent, apply [IMPL-WF-002A] to the retrofit, including Terraform 1.14 query tests and List docs. Check [query scope][impl-list-scope] separately from registration.
+- For [IMPL-WF-004], follow the [ephemeral factory][impl-ephemeral]. In a resource package, `ephemeral.go` and `ephemeral_test.go` can sit beside `list.go` and `list_test.go`. A flat service can instead use `*_ephemeral.go` and `*_ephemeral_test.go`. Check the ephemeral page under `website/docs/ephemeral-resources/` and the Terraform 1.10 tests under [TEST-WF-004].
 - For [IMPL-WF-004A], follow the [Action factory][impl-actions] through `Metadata` and `Configure` to `Invoke`, its invocation tests and the documented Action.
 - For [IMPL-WF-005], follow the [provider factory][impl-functions] from the unqualified name through the signature and result to the Terraform call in tests and documentation.
 
@@ -3382,7 +3354,7 @@ For import, follow the registered validator or custom importer. Do not retry rej
 
 #### Checking List support
 
-For `IMPL-WF-002`, compare the managed ID and Read path with the target API version's collection operations and result models. For example:
+For [IMPL-WF-002], compare the managed ID and Read path with the target API version's collection operations and result models. For example:
 
 - **Parent-scoped collection:** Read addresses `parents/{parent}/items/{item}`. The API lists items under one parent and returns their IDs. This supports a [parent-only query][impl-list-scope] even without a subscription-wide List.
 - **Fixed child:** Read addresses `parents/{parent}/settings/default`. The API exposes one configuration per parent, only by Get. The SDK's List returns parents, not configurations. A PR explanation could say: "The API only retrieves the fixed settings object by parent ID. It cannot enumerate settings objects. Please apply `list-not-supported` for this resource."
@@ -3392,7 +3364,7 @@ For `IMPL-WF-002`, compare the managed ID and Read path with the target API vers
 
 #### Binding a List to its managed resource
 
-The [Framework registration][impl-framework-services] returns `item.ListResource{}` in both examples. Under `IMPL-WF-002E`, trace `Metadata` and `ResourceFunc()` separately. The wrapper takes both the state and identity schemas from `ResourceFunc()`. These excerpts omit the `List` operation.
+The [Framework registration][impl-framework-services] returns `item.ListResource{}` in both examples. Under [IMPL-WF-002E], trace `Metadata` and `ResourceFunc()` separately. The wrapper takes both the state and identity schemas from `ResourceFunc()`. These excerpts omit the `List` operation.
 
 **Typed parent:** `Resources()` returns `item.Resource{}`. In the `item` package:
 
@@ -3422,7 +3394,7 @@ func (ListResource) ResourceFunc() *pluginsdk.Resource {
 
 #### List query scope
 
-After [checking the managed parent][impl-list-binding], compare the query inputs with the operations that can enumerate it under `IMPL-WF-002E`.
+After [checking the managed parent][impl-list-binding], compare the query inputs with the operations that can enumerate it under [IMPL-WF-002E].
 
 - **Subscription and resource group:** With `sdk.DefaultListModel`, start from `metadata.SubscriptionId`, use a supplied `subscription_id` instead, then select the group operation when `resource_group_name` is set. Check the actual SDK signatures: `ListComplete` does not identify a scope by name.
 - **Parent only:** For a hierarchy of group, collection, parent and item, `ListResourceConfigSchema` exposes a required `parent_id` with the matching validator, not the default subscription and group fields or a collection ID. After checking configuration decoding diagnostics, the request can look like this:
@@ -3440,7 +3412,7 @@ if err != nil {
 }
 ```
 
-For each entry in `page.Items`, parse the Azure ID **insensitively**, unlike the configured parent ID. Create fresh resource data, set the ID and use the [shared mapping and identity writer][impl-read-identity] before `sdk.EncodeListResult`. Follow `IMPL-WF-010` for deferred calls, fatal diagnostics and `push` returning false.
+For each entry in `page.Items`, parse the Azure ID **insensitively**, unlike the configured parent ID. Create fresh resource data, set the ID and use the [shared mapping and identity writer][impl-read-identity] before `sdk.EncodeListResult`. Follow [IMPL-WF-010] for deferred calls, fatal diagnostics and `push` returning false.
 
 Consider two parents in the same group, each with an item named `example`:
 
@@ -3471,16 +3443,17 @@ Official upstream references:
 
 Start with [the registered surface][impl-model], then choose the work:
 
-- **Explicit migration:** Use the [migration decision matrix][migration-matrix] before applying maintenance defaults. For legacy polling migrations, consult `custom-poller-migration`.
-- **Existing surface:** Keep its SDK and layout. For example, adding a query to an existing parent introduces a list resource, not a new parent. Apply `IMPL-WF-002A` to the retrofit.
-- **New surface:** Start a managed resource in the [typed resource package][impl-resource-package] on current AzureRM. For a data source, use the [paired or standalone typed lookup][impl-data-sources]. For a specialized surface, use its own registration and operation from the table above.
+- **Explicit migration:** Leave managed resource execution to [`/aztf-migrate`](../../skills/aztf-migrate/SKILL.md). For legacy polling migrations, consult [`custom-poller-migration`](../../skills/custom-poller-migration/SKILL.md).
+- **Existing flat target:** Follow the [mixed registration example][impl-flat-resources] under [IMPL-WF-001B].
+- **Existing packaged surface:** Keep its SDK and layout. For example, adding a query to an existing parent introduces a list resource, not a new parent. Apply [IMPL-WF-002A] to the retrofit.
+- **New surface:** Start a managed resource in the [typed resource package][impl-resource-package] on current AzureRM. For a data source, use the [paired or standalone typed lookup][impl-data-sources]. For a specialized surface, use its entry in the [registration and operation table][impl-model].
 - **Unclear target:** Identify the missing registration, interface or intent rather than guessing from a nearby file.
 
 <a name="impl-variants"></a>
 
 #### Cross-Implementation Consistency Validation
 
-Under `IMPL-SCHEMA-001`, compare what users can configure and what happens when they omit a value. Check each platform's API constraints, schema, defaults and plan-time checks before reusing a sibling's validator.
+Under [IMPL-SCHEMA-001], compare what users can configure and what happens when they omit a value. Check each platform's API constraints, schema, defaults and plan-time checks before reusing a sibling's validator.
 
 For example, if both variants support `Standard` but only the second supports `Premium`, both should accept `Standard`. Only the second should accept `Premium` or enforce a setting required by that tier. Check the [tests][tests-consistency] and [documentation][docs-variants] against each variant's behavior.
 
@@ -3488,13 +3461,13 @@ For example, if both variants support `Standard` but only the second supports `P
 
 - **New managed resource:** On current AzureRM, use the [typed resource package][impl-resource-package] and [typed operations][impl-typed-crud]. For example, start `Resource` in `resources/service_name/resource.go` and register `service_name.Resource{}` in the service's `Resources()`. Split methods into files as the resource grows.
 - **New data source:** Use the [typed data source layout][impl-data-sources]. In `Read` on the registered `sdk.DataSource`, [declare the timeout][impl-data-source-timeout], [decode the inputs][impl-data-source-inputs], [select the target][impl-data-source-scope] and [handle the lookup result][impl-data-source-lookup].
-- **Maintenance:** Follow the registered receiver in its [existing typed layout][impl-typed-resource] or use the [untyped maintenance example][impl-untyped-resource]. A new argument or operation does not make the resource new.
-- **Migration or older checkout:** Use the [migration decision matrix][migration-matrix] and the checkout's layout evidence under `IMPL-WF-001B`.
+- **Packaged maintenance:** Follow the registered receiver in its [existing typed layout][impl-typed-resource] or use the [untyped maintenance example][impl-untyped-resource]. A new argument or operation does not make the resource new.
+- **Reviewing a move:** Use the [migration decision matrix][migration-matrix] and the checkout's layout evidence under [IMPL-WF-001B].
 
 ### Efficient Development Workflow
 
 #### Step-by-Step Implementation Checklist
-The `resource-implementation` skill owns the step-by-step implementation workflow.
+The [`resource-implementation`](../../skills/resource-implementation/SKILL.md) skill owns the step-by-step implementation workflow.
 
 Use this guide for the surrounding patterns and examples, and use the skill for:
 
@@ -3508,7 +3481,7 @@ Use this guide for the surrounding patterns and examples, and use the skill for:
 
 #### Quick Pattern Reference
 
-- Choosing files or reviewing a move: see the [two typed layouts][impl-typed-resource] and the [before-and-after review walkthrough][migration-package-move].
+- Choosing files or reviewing a move: see the [typed resource package][impl-typed-resource] and the [before-and-after review walkthrough][migration-package-move].
 - Parsing IDs and obtaining the client: use [parser precedence][impl-id-parsers] and the [service client accessors][impl-clients] for the target checkout.
 - Import conflicts, ID and identity writes, missing objects, and state encoding: follow the [typed CRUD examples][impl-typed-crud] or the [untyped example][impl-untyped-resource] for the selected SDK.
 
@@ -3531,7 +3504,7 @@ The [typed Update][impl-typed-crud] changes `enabled` and `tags` independently i
 
 #### CustomizeDiff Validation Patterns
 
-Suppose a resource accepts a required string `mode` and an optional boolean `enabled`. Its only invalid combination is `mode = "active"` with an **explicit** `enabled = false`. Omission is valid even if the schema supplies a default. This illustrates `IMPL-SCHEMA-013` in the [implementation contract](../../contracts/implementation.md), not a constraint on any Azure service.
+Suppose a resource accepts a required string `mode` and an optional boolean `enabled`. Its only invalid combination is `mode = "active"` with an **explicit** `enabled = false`. Omission is valid even if the schema supplies a default. This illustrates [IMPL-SCHEMA-013] in the [implementation contract](../../contracts/implementation.md), not a constraint on any Azure service.
 
 ```go
 func validateExampleConfig(diff *pluginsdk.ResourceDiff) error {
@@ -3580,7 +3553,7 @@ Use the same callback wiring for the [tier and mode check][schema-capabilities] 
 
 #### Conditional replacement
 
-Under `IMPL-SCHEMA-020`, the invalid combination above fails even on a new object. Recreating it would not help. An immutable `name` in the [typed schema][impl-typed-resource] is different: every actual change requires `ForceNew: true`.
+Under [IMPL-SCHEMA-020], the invalid combination above fails even on a new object. Recreating it would not help. An immutable `name` in the [typed schema][impl-typed-resource] is different: every actual change requires `ForceNew: true`.
 
 Now consider the [one-way feature example][schema-removal]. Either boolean is valid on Create. Update can enable the feature, but only recreation can disable it. The optional argument defaults to `false`. This helper needs the effective value, not whether the practitioner explicitly set it:
 
@@ -3628,25 +3601,41 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 
 <!-- Contract Rule References -->
 
+[DOCS-FUNC-001]: ../../rules/documentation/DOCS-FUNC.md#docs-func-001
+[IMPL-CODE-001]: ../../contracts/implementation.md#impl-code-001
 [IMPL-CODE-003]: ../../contracts/implementation.md#impl-code-003
+[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
+[IMPL-ERR-002]: ../../contracts/implementation.md#impl-err-002
 [IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
 [IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
 [IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
 [IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
 [IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
 [IMPL-SCHEMA-006A]: ../../contracts/implementation.md#impl-schema-006a
 [IMPL-SCHEMA-006B]: ../../contracts/implementation.md#impl-schema-006b
 [IMPL-SCHEMA-006C]: ../../contracts/implementation.md#impl-schema-006c
 [IMPL-SCHEMA-009A]: ../../contracts/implementation.md#impl-schema-009a
+[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
+[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
 [IMPL-TEST-002]: ../../contracts/implementation.md#impl-test-002
+[IMPL-TEST-003]: ../../contracts/implementation.md#impl-test-003
+[IMPL-WF-001]: ../../contracts/implementation.md#impl-wf-001
+[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
 [IMPL-WF-001B]: ../../contracts/implementation.md#impl-wf-001b
 [IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
 [IMPL-WF-001D]: ../../contracts/implementation.md#impl-wf-001d
 [IMPL-WF-001E]: ../../contracts/implementation.md#impl-wf-001e
+[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
+[IMPL-WF-002A]: ../../contracts/implementation.md#impl-wf-002a
+[IMPL-WF-002B]: ../../contracts/implementation.md#impl-wf-002b
 [IMPL-WF-002C]: ../../contracts/implementation.md#impl-wf-002c
+[IMPL-WF-002D]: ../../contracts/implementation.md#impl-wf-002d
+[IMPL-WF-002E]: ../../contracts/implementation.md#impl-wf-002e
 [IMPL-WF-002F]: ../../contracts/implementation.md#impl-wf-002f
 [IMPL-WF-002G]: ../../contracts/implementation.md#impl-wf-002g
 [IMPL-WF-002H]: ../../contracts/implementation.md#impl-wf-002h
+[IMPL-WF-003]: ../../contracts/implementation.md#impl-wf-003
 [IMPL-WF-004]: ../../contracts/implementation.md#impl-wf-004
 [IMPL-WF-004A]: ../../contracts/implementation.md#impl-wf-004a
 [IMPL-WF-005]: ../../contracts/implementation.md#impl-wf-005
@@ -3656,6 +3645,10 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [IMPL-WF-007B]: ../../contracts/implementation.md#impl-wf-007b
 [IMPL-WF-007C]: ../../contracts/implementation.md#impl-wf-007c
 [IMPL-WF-009]: ../../contracts/implementation.md#impl-wf-009
+[IMPL-WF-010]: ../../contracts/implementation.md#impl-wf-010
+[TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
+[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
+[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
 
 <!-- Internal Section Anchors -->
 
@@ -3733,6 +3726,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [migration-matrix]: ./migration-guide.md#migration-matrix
 [migration-package-move]: ./migration-guide.md#migration-package-move
 [migration-registration]: ./migration-guide.md#migration-registration
+[migration-state]: ./migration-guide.md#migration-state
 [migration-target]: ./migration-guide.md#migration-target
 [schema-capabilities]: ./schema-patterns.md#schema-capabilities
 [schema-collections]: ./schema-patterns.md#schema-collections
@@ -3756,9 +3750,6 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [connector-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_read.go#L57
 [diagnostic-settings-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/insights/2021-05-01-preview/diagnosticsettings/model_diagnosticsettings.go
 [encryption-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/r_expand.go
-[flat-acceptance-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource_test.go
-[flat-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/private_dns_resolver_forwarding_rule_resource.go
-[flat-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2d17425cbcff095afc6e9151b1f69e751c78cb8e/internal/services/privatednsresolver/registration.go
 [migrated-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/tree/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule
 [migrated-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/registration.go
 [pointer-helpers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/best-practices.md#pointer-helpers

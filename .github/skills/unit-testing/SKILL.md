@@ -19,11 +19,11 @@ description: Decide whether AzureRM unit coverage is warranted, write focused Go
 - For validation, follow the helper chain under [TEST-PATTERN-005]. If the proposed test only repeats SDK behavior, schema declarations, or existing coverage, explain why and leave the files unchanged. For complex provider logic, exercise the valid case and the failure boundary.
 - For provider-defined functions, follow [TEST-WF-005] from registration and signature to the Terraform call and expected output. For provider settings, separate configuration checks from resource behavior under [TEST-PATTERN-011].
 - For a failure, reproduce or trace the failing assertion before changing it. Do not change provider behavior or weaken the assertion to make a test pass. Follow nearby unit tests and explain the protected behavior in the test file for each new test.
-- Verify the selected unit cases in their actual package when possible. Report failures, skips, unmatched tests, and checks not run. Identify distinct plan or lifecycle coverage separately. Use `acceptance-testing` only for in-scope acceptance work; a unit-test request never authorizes an Azure run under [TEST-RUN-001].
+- Verify the selected unit cases in their actual package when possible. Report failures, skips, unmatched tests, and checks not run. Identify distinct plan or lifecycle coverage separately. Use [`acceptance-testing`](../acceptance-testing/SKILL.md) only for in-scope acceptance work; a unit-test request never authorizes an Azure run under [TEST-RUN-001].
 
 ## Verification (assistant response only)
 
-During `/aztf-migrate`, return evidence and limitations to `resource-migration` without a separate footer. Otherwise include this line once in the final consolidated footer, in first-use order, never in files or progress updates:
+During [`/aztf-migrate`](../aztf-migrate/SKILL.md), return evidence and limitations to [`resource-migration`](../resource-migration/SKILL.md) without a separate footer. Otherwise include this line once in the final consolidated footer, in first-use order, never in files or progress updates:
 
 Skill used: unit-testing
 

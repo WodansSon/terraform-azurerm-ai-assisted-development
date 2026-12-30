@@ -5,7 +5,7 @@ This companion illustrates the [implementation contract](../../contracts/impleme
 When selected, read this guide to EOF and verify `SCHEMA-PATTERNS-EOF` as the final marker. Stop if either check fails.
 
 Use this guide for schema design patterns, validation heuristics, and Azure-specific schema considerations.
-Normative schema requirements live in the implementation contract under `IMPL-SCHEMA-*`.
+Normative schema requirements live in the implementation contract under [IMPL-SCHEMA-*][impl-schema-rules].
 For the file and receiver that own `Arguments()`, `Attributes()` and the state model, use the [paired typed resource layouts][impl-typed-resource]. The schema rules below apply in both layouts.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
@@ -136,7 +136,7 @@ Here `setting1` accepts any non-empty free text.
 
 ### Schema Definition Verification Before Field Validation
 
-`Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See `IMPL-SCHEMA-013` in the [implementation contract](../../contracts/implementation.md) and the [worked cross-field example][impl-diff].
+`Required` means the configuration must supply an argument, not that its value is known during planning. `Optional` permits omission. With `Optional` and `Computed`, a planned value may come from the provider rather than the configuration. Choose the input to the check based on which of those facts matters. See [IMPL-SCHEMA-013] in the [implementation contract](../../contracts/implementation.md) and the [worked cross-field example][impl-diff].
 
 <a name="schema-portal"></a>
 
@@ -219,7 +219,7 @@ func expandWorkerCount(mode string, count int) (*int64, error) {
 
 ### String Validation
 
-The patterns, lengths and enum values below illustrate individual fields, not Azure-wide limits. Under `IMPL-SCHEMA-001` through `IMPL-SCHEMA-005`, verify what the target accepts before choosing a validator. For example, a name pattern for one resource does not establish the alphabet, length or reserved names for another.
+The patterns, lengths and enum values below illustrate individual fields, not Azure-wide limits. Under [IMPL-SCHEMA-001] through [IMPL-SCHEMA-005], verify what the target accepts before choosing a validator. For example, a name pattern for one resource does not establish the alphabet, length or reserved names for another.
 
 ```go
 // Basic string validation
@@ -279,7 +279,7 @@ Under [IMPL-SCHEMA-003], match the validator to the inputs the operation accepts
 
 ### SDK Enum Helpers Should Be Preferred When They Match Reality
 
-Under `IMPL-SCHEMA-004`, suppose `serviceapi.PossibleValuesForMode()` returns `Automatic`, `Manual` and `Managed`. Compare two operations at the same API version:
+Under [IMPL-SCHEMA-004], suppose `serviceapi.PossibleValuesForMode()` returns `Automatic`, `Manual` and `Managed`. Compare two operations at the same API version:
 
 ```go
 "source_mode": {
@@ -305,7 +305,7 @@ In the [omission example][schema-none], `None` is an API default, not another us
 
 ### Validation Placement
 
-Under `IMPL-EVID-002` and [IMPL-SCHEMA-005], check similar fields, the generated SDK, `commonids`, `internal/tf/validation` and the service's `validate` package. Compare accepted and rejected inputs, not just function names. If the target's requirements are unclear, identify the missing evidence rather than tightening validation.
+Under [IMPL-EVID-002] and [IMPL-SCHEMA-005], check similar fields, the generated SDK, `commonids`, `internal/tf/validation` and the service's `validate` package. Compare accepted and rejected inputs, not just function names. If the target's requirements are unclear, identify the missing evidence rather than tightening validation.
 
 **Direct reuse.** The [name example][schema-fields] uses `validate.ServiceName` directly because it already enforces the required constraints. Leave unrelated legacy validators in place.
 
@@ -390,7 +390,7 @@ The schema references the validator directly:
 },
 ```
 
-Under `TEST-WF-006` and `TEST-PATTERN-005` in the [testing contract](../../contracts/testing.md), explain in `validate/ordered_range_test.go` why checking the format alone misses invalid ordering. Accept `9-10` and reject `10-9`, `9-9` and malformed input. These cases exercise the provider's decision, not SDK error text.
+Under [TEST-WF-006] and [TEST-PATTERN-005] in the [testing contract](../../contracts/testing.md), explain in `validate/ordered_range_test.go` why checking the format alone misses invalid ordering. Accept `9-10` and reject `10-9`, `9-9` and malformed input. These cases exercise the provider's decision, not SDK error text.
 
 ## Azure-Specific Schema Patterns
 
@@ -426,7 +426,7 @@ Suppose the [API version check][api-versions] passes for a stable client or an a
 
 ### The "None" Value Pattern
 
-Under `IMPL-SCHEMA-008` in the [implementation contract](../../contracts/implementation.md), first identify what omission means for this field. In the contributor guide's `shutdown_on_idle` example, the two active modes are configurable and `None` is the API spelling of no selection. Assume a `*string` property, an empty decoded string for omission and a service that accepts `None` to reset this field. These fragments use an illustrative `azureapi` package.
+Under [IMPL-SCHEMA-008] in the [implementation contract](../../contracts/implementation.md), first identify what omission means for this field. In the contributor guide's `shutdown_on_idle` example, the two active modes are configurable and `None` is the API spelling of no selection. Assume a `*string` property, an empty decoded string for omission and a service that accepts `None` to reset this field. These fragments use an illustrative `azureapi` package.
 
 ```go
 "shutdown_on_idle": {
@@ -723,7 +723,7 @@ Removing the entire `monitoring` block leaves a valid audit-only configuration. 
 | Omit `monitoring` on Create | Does the operation accept absence, require an explicit disabled object, or inherit a setting? |
 | Disable the parent with configured children | If the API retains their settings, preserve those selections through expansion and Read. If it forbids them, validate the combination instead of dropping them. |
 | Remove only `logs` | Apply the verified reset to `logs` without resetting `metrics`. Preserve unrelated settings on the retrieved object. |
-| Remove the parent | Verify how the request clears prior settings and how Read represents the result. Compare the serialized request, refreshed state, and next plan under `IMPL-PATCH-001/002`. |
+| Remove the parent | Verify how the request clears prior settings and how Read represents the result. Compare the serialized request, refreshed state, and next plan under [IMPL-PATCH-001] and [IMPL-PATCH-002]. |
 
 #### Exclusive and repeated blocks
 
@@ -787,7 +787,7 @@ func validateRuleBlocks(diff *pluginsdk.ResourceDiff) error {
 
 ### SixPointOh Feature Flag Patterns
 
-**One setting, two Terraform names.** Start with the [optional boolean schema][api-boolean-rename] under `IMPL-SCHEMA-019`. The same entries belong in typed `Arguments()` or an existing untyped resource's `Schema`. In 5.x both names are `Optional` and `Computed`, with reciprocal conflicts. In 6.0 only `scaling_enabled` remains, defaulting to `false`. This is a name-only change, not two Azure properties.
+**One setting, two Terraform names.** Start with the [optional boolean schema][api-boolean-rename] under [IMPL-SCHEMA-019]. The same entries belong in typed `Arguments()` or an existing untyped resource's `Schema`. In 5.x both names are `Optional` and `Computed`, with reciprocal conflicts. In 6.0 only `scaling_enabled` remains, defaulting to `false`. This is a name-only change, not two Azure properties.
 
 In this example omission on Create means `false` in both modes. During a 5.x update, omission of both names retains the existing setting. Verify those assumptions for the target. Use the checkout's [release flag][major-release-flag] only with disposable test state. `ARM_SIXPOINTZERO_BETA=true` can irreversibly change state; never enable it in production.
 
@@ -885,7 +885,7 @@ resource "azurerm_example_item" "test" {
 | `complete(data)` | `enable_scaling = true` | `scaling_enabled = true` |
 | Ordinary update using `scalingConfig(data, "scaling_enabled", enabled)` | `true` to `false` | `true` to `false` |
 
-Keep the existence and import checks on successful applies (`TEST-PATTERN-002`). Check the expected `scaling_enabled` value in both modes: refresh and import could agree on the wrong default. A skip for a removed resource is not a substitute for testing a supported replacement. See [how to document the rename][api-rename-notice].
+Keep the existence and import checks on successful applies ([TEST-PATTERN-002]). Check the expected `scaling_enabled` value in both modes: refresh and import could agree on the wrong default. A skip for a removed resource is not a substitute for testing a supported replacement. See [how to document the rename][api-rename-notice].
 
 ### Advanced Schema Validation Patterns
 
@@ -1021,7 +1021,7 @@ Under [IMPL-SCHEMA-009A], start with a list for a new field. A limit of three ru
 },
 ```
 
-The element validator checks one name. The Plugin SDK rejects `ValidateFunc` on the list itself. Call this check from [CustomizeDiff][impl-diff] with the resource diff. Here the schema guarantees a list of strings. An unknown name does not hide two known duplicates (`IMPL-SCHEMA-013`).
+The element validator checks one name. The Plugin SDK rejects `ValidateFunc` on the list itself. Call this check from [CustomizeDiff][impl-diff] with the resource diff. Here the schema guarantees a list of strings. An unknown name does not hide two known duplicates ([IMPL-SCHEMA-013]).
 
 ```go
 func validateAliases(diff *pluginsdk.ResourceDiff) error {
@@ -1067,7 +1067,7 @@ For [existing nested sets][impl-flatten], check the actual membership key before
 
 ### Sensitive Field Patterns
 
-Under `IMPL-SCHEMA-017`, distinguish what Terraform displays from what it stores. Here the practitioner supplies a password and the provider returns a connection string containing a secret. Both need redaction. These excerpts show the field roles and sensitivity flags only; use the service's password validator under `IMPL-SCHEMA-005`.
+Under [IMPL-SCHEMA-017], distinguish what Terraform displays from what it stores. Here the practitioner supplies a password and the provider returns a connection string containing a secret. Both need redaction. These excerpts show the field roles and sensitivity flags only; use the service's password validator under [IMPL-SCHEMA-005].
 
 ```go
 "password": {
@@ -1119,7 +1119,7 @@ The references put the association after both endpoints on creation and before t
 
 ### Resource Identity and Write-Only Attribute Patterns
 
-- For new managed resources, see `IMPL-WF-002` in the [implementation contract](../../contracts/implementation.md).
+- For new managed resources, see [IMPL-WF-002] in the [implementation contract](../../contracts/implementation.md).
 - If current resource-identity generator limitations or unsupported identity types mean Resource Identity genuinely cannot be implemented, explain that in the PR instead of silently omitting it.
 - Typed resources that support resource identity should implement `sdk.ResourceWithIdentity`, set identity data immediately after `metadata.SetID(id)` in create, and set it again during read before encoding state.
 - Untyped resources should pair `pluginsdk.GenerateIdentitySchema(...)` with `pluginsdk.ImporterValidatingIdentity(...)` and `pluginsdk.SetResourceIdentityData(...)` in create and read.
@@ -1356,7 +1356,7 @@ On Create there is no prior version to compare. On Read retain the configured ve
 
 ### Consistency Across Resources
 
-Use [IMPL-SCHEMA-014] for the name and `IMPL-SCHEMA-003` for the validator. The [basic field][schema-fields] uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
+Use [IMPL-SCHEMA-014] for the name and [IMPL-SCHEMA-003] for the validator. The [basic field][schema-fields] uses `timeout_in_seconds` and `IntBetween(1, 3600)` because every integer in that interval is valid. Suppose a second operation accepts retry intervals of only 5, 15, or 30 seconds and an ISO 8601 retention period from one to twelve hours:
 
 ```go
 "retention_period": {
@@ -1380,7 +1380,7 @@ Use [IMPL-SCHEMA-014] for the name and `IMPL-SCHEMA-003` for the validator. The 
 
 ### Field Ordering Standards
 
-Apply `IMPL-SCHEMA-002` in the [implementation contract](../../contracts/implementation.md) to the actual Create or lookup ID. These examples omit fixed prefixes and provider-supplied segments. Braces identify Terraform arguments.
+Apply [IMPL-SCHEMA-002] in the [implementation contract](../../contracts/implementation.md) to the actual Create or lookup ID. These examples omit fixed prefixes and provider-supplied segments. Braces identify Terraform arguments.
 
 | ID path or lookup | Declaration order |
 | --- | --- |
@@ -1690,7 +1690,7 @@ The action check accepts either replacement order and rejects an update or a rep
 
 ### Optional+Computed Field Testing
 
-**Omission on Create is not removal.** This importable resource already shipped with required `name` and `sku_name` arguments. Keep those paths. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and also accepts `Enhanced` and `Premium`. The following field illustrates `IMPL-SCHEMA-001`:
+**Omission on Create is not removal.** This importable resource already shipped with required `name` and `sku_name` arguments. Keep those paths. Its mutable `mode` has a tier-dependent default. For the `Regional` tier, the service selects `Standard` on Create and also accepts `Enhanced` and `Premium`. The following field illustrates [IMPL-SCHEMA-001]:
 
 ```go
 "mode": {
@@ -1709,7 +1709,7 @@ The action check accepts either replacement order and rejects an update or a rep
 | Stop managing the value | The plan retains `Premium`. With no other changes, Update does not run. | `Premium` while the remote setting is unchanged. |
 | Restore the tier default | On this existing resource, `CustomizeDiff` detects known omission on `Regional` and uses `SetNew` to plan `Standard`. Update sends `Standard` and Read returns it. | `Standard`, then an empty plan. |
 
-**Reset case only.** Call this helper from [CustomizeDiff][impl-diff] with the Plugin SDK diff (`metadata.ResourceDiff` in a typed callback). Here `sku_name` is required, known on the applicable path and replacement-only. The default is known for `Regional`. Leave Create, other tiers, explicit values and unknown expressions alone (`IMPL-SCHEMA-013`).
+**Reset case only.** Call this helper from [CustomizeDiff][impl-diff] with the Plugin SDK diff (`metadata.ResourceDiff` in a typed callback). Here `sku_name` is required, known on the applicable path and replacement-only. The default is known for `Regional`. Leave Create, other tiers, explicit values and unknown expressions alone ([IMPL-SCHEMA-013]).
 
 ```go
 func planModeReset(diff *pluginsdk.ResourceDiff) error {
@@ -1824,9 +1824,15 @@ resource "azurerm_resource" "test" {
 <!-- Contract Rule References -->
 
 [IMPL-EVID-002]: ../../contracts/implementation.md#impl-evid-002
+[IMPL-PATCH-001]: ../../contracts/implementation.md#impl-patch-001
+[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
+[IMPL-SCHEMA-002]: ../../contracts/implementation.md#impl-schema-002
 [IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
 [IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
 [IMPL-SCHEMA-007]: ../../contracts/implementation.md#impl-schema-007
+[IMPL-SCHEMA-008]: ../../contracts/implementation.md#impl-schema-008
 [IMPL-SCHEMA-009]: ../../contracts/implementation.md#impl-schema-009
 [IMPL-SCHEMA-009A]: ../../contracts/implementation.md#impl-schema-009a
 [IMPL-SCHEMA-010]: ../../contracts/implementation.md#impl-schema-010
@@ -1836,9 +1842,13 @@ resource "azurerm_resource" "test" {
 [IMPL-SCHEMA-015]: ../../contracts/implementation.md#impl-schema-015
 [IMPL-SCHEMA-016]: ../../contracts/implementation.md#impl-schema-016
 [IMPL-SCHEMA-017]: ../../contracts/implementation.md#impl-schema-017
+[IMPL-SCHEMA-019]: ../../contracts/implementation.md#impl-schema-019
+[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
 [IMPL-WF-009]: ../../contracts/implementation.md#impl-wf-009
 [TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
+[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
 [TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
+[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
 
 <!-- Internal Section Anchors -->
 
@@ -1873,6 +1883,7 @@ resource "azurerm_resource" "test" {
 [impl-create-inputs]: ./implementation-guide.md#impl-create-inputs
 [impl-diff]: ./implementation-guide.md#impl-diff
 [impl-flatten]: ./implementation-guide.md#impl-flatten
+[impl-schema-rules]: ../../contracts/implementation.md#impl-schema-rules
 [impl-typed-resource]: ./implementation-guide.md#impl-typed-resource
 [migration-package-move]: ./migration-guide.md#migration-package-move
 [migration-state]: ./migration-guide.md#migration-state

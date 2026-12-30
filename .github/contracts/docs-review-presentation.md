@@ -12,7 +12,7 @@
 ## Canonical sources of truth (precedence)
 
 - The documentation compliance contract owns `DOCS-*` findings. The auditor owns evidence, priorities, fixes, verdict and hard stops.
-- [The input schema](../instructions/docs-review-presentation-input.schema.json) defines the frozen handoff. This contract owns its rendering for `/aztf-code-review-docs` only.
+- [The input schema](../instructions/docs-review-presentation-input.schema.json) defines the frozen handoff. This contract owns its rendering for [`/aztf-code-review-docs`](../skills/aztf-code-review-docs/SKILL.md) only.
 
 Conflict resolution:
 
@@ -20,11 +20,13 @@ Conflict resolution:
 
 ## Rule IDs
 
-`DOCS-PRESENT-*` identifies presentation rules, not reasons to raise documentation Issues.
+[DOCS-PRESENT-*][docs-present-rules] identifies presentation rules, not reasons to raise documentation Issues.
 
 ## Evidence hierarchy
 
 Use only the validated audit payload for content. Use the following rules for layout. Never infer schema facts, passing checks or missing fixes from a template.
+
+<a name="docs-present-rules"></a>
 
 ## Rendering
 
@@ -40,7 +42,7 @@ Use only the validated audit payload for content. Use the following rules for la
 
 ### DOCS-PRESENT-002: Render the nine sections
 
-Substitute the supplied values. Expand `snapshot` and `checks` as one `- **Label**: value` line per field, in the order below. Expand `${ending}` using `DOCS-PRESENT-004` before emitting the review. It is a template choice, not an input field. Do not print placeholder text.
+Substitute the supplied values. Expand `snapshot` and `checks` as one `- **Label**: value` line per field, in the order below. Expand `${ending}` using [DOCS-PRESENT-004] before emitting the review. It is a template choice, not an input field. Do not print placeholder text.
 
 ```markdown
 # 📋 **Code Review - Docs**: ${terraformName}
@@ -124,5 +126,13 @@ Do you want me to apply a patch?
 ```
 
 Before returning the complete report, verify that the question occurs exactly once with Issues and never without them. With Issues, preserve the blank line before the question and its terminating newline. Nothing follows either ending. Only a separate documentation edit may add the applicable writer's footer.
+
+<!-- Contract Rule References -->
+
+[DOCS-PRESENT-004]: ./docs-review-presentation.md#docs-present-004
+
+<!-- Internal Section Anchors -->
+
+[docs-present-rules]: #docs-present-rules
 
 <!-- DOCS-REVIEW-PRESENTATION-CONTRACT-EOF -->

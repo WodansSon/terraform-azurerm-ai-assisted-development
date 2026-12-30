@@ -16,7 +16,7 @@ When migrating polling logic under `internal/**`, use `.github/contracts/impleme
 
 Do not treat this skill as a second independent compliance source.
 
-This skill supports `.github/skills/resource-implementation/SKILL.md` or, during an explicit `/aztf-migrate` invocation, the `resource-migration` executor. It does not replace the calling workflow.
+This skill supports [`.github/skills/resource-implementation/SKILL.md`](../resource-implementation/SKILL.md) or, during an explicit [`/aztf-migrate`](../aztf-migrate/SKILL.md) invocation, the [`resource-migration`](../resource-migration/SKILL.md) executor. It does not replace the calling workflow.
 
 ## Mandatory: read the entire skill
 
@@ -44,7 +44,7 @@ Use this skill when the task under `internal/**/*.go` involves migrating or repl
 
 ## Verification (assistant response only)
 
-When called by `resource-migration`, return the polling comparison and any limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
+When called by [`resource-migration`](../resource-migration/SKILL.md), return the polling comparison and any limitations to the executor without a footer. Otherwise, when this skill is invoked, append the following line to the final response:
 
 Skill used: custom-poller-migration
 
@@ -55,7 +55,7 @@ Rules:
 
 ## Identification
 
-Apply `IMPL-WF-007` before choosing the replacement. Identify what each callback actually sends, not just which helper invokes it.
+Apply [IMPL-WF-007] before choosing the replacement. Identify what each callback actually sends, not just which helper invokes it.
 
 ### Legacy `pluginsdk.Retry()`
 
@@ -67,7 +67,7 @@ Trace `Refresh` through `WaitForStateContext()`. Record `Pending`, `Target`, err
 
 ## Migration expectations
 
-Map those outcomes and timings to the new caller and `Poll` method. Report any difference in the plan, including an apparent legacy bug or a retry schedule that cannot be reproduced. Follow the approval boundary in `IMPL-WF-007`.
+Map those outcomes and timings to the new caller and `Poll` method. Report any difference in the plan, including an apparent legacy bug or a retry schedule that cannot be reproduced. Follow the approval boundary in [IMPL-WF-007].
 
 ## Implementing a custom poller
 
@@ -147,7 +147,7 @@ if err := resp.Poller.PollUntilDone(ctx); err != nil {
 }
 ```
 
-Inspect `ThenPoll` and `CallbackThenPoll` helpers before replacing them. Preserve the SDK wait and any ID and identity callback (`IMPL-WF-002C`). Under `IMPL-WF-007`, carry forward the service's follow-up checks, timing and error behavior even when they observe the same status as the SDK.
+Inspect `ThenPoll` and `CallbackThenPoll` helpers before replacing them. Preserve the SDK wait and any ID and identity callback ([IMPL-WF-002C]). Under [IMPL-WF-007], carry forward the service's follow-up checks, timing and error behavior even when they observe the same status as the SDK.
 
 ## Output expectation
 
@@ -158,6 +158,11 @@ When asked to perform a polling migration, provide:
 - the custom poller structure you will introduce
 - the integration point that replaces the old polling block
 - how you validated that the migration preserved behavior
+
+<!-- Contract Rule References -->
+
+[IMPL-WF-002C]: ../../contracts/implementation.md#impl-wf-002c
+[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
 
 <!-- Cross-Document Section Anchors -->
 

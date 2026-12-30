@@ -14,7 +14,7 @@ Get-Help .\regression.ps1 -Examples
 .\regression.ps1 -Run
 ```
 
-`-Validate` checks the corpus without scoring. `-Run` validates, scores each eligible case once, writes the latest reports and archives a snapshot. Open `results/latest/regression-suite.txt` to see individual pass, fail and skip results.
+`-Validate` checks the corpus without scoring. `-Run` validates, scores each eligible case once, writes the latest reports and archives a snapshot. Open `results/latest/suite.txt` to see individual pass, fail and skip results.
 
 <a name="find-a-regression"></a>
 

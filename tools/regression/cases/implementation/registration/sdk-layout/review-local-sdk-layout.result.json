@@ -11,7 +11,7 @@
   "severityChecks": { "matched": 3, "total": 3 },
   "scopeChecks": { "ruleFamiliesAppliedCorrectly": true, "toolingBehaviorCorrect": true },
   "toolExecution": { "azproviderlint": "not-run" },
-  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
+  "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: three Issues. REVIEW-SCOPE-005J and IMPL-WF-001D: the provider never calls DataSources() for this service. Add the service to SupportedTypedServices() and keep SupportedUntypedServices(). IMPL-WF-001: register the new item lookup as sdk.DataSource through DataSources() in resources/example_item/. IMPL-WF-001B: keep the typed items lookup, move it and its tests to resources/example_items/data_source.go and resources/example_items/data_source_test.go and update registration. No change to the existing flat lookup or managed resource. Not ready to merge."
+  "notes": "Synthetic expectation: three Issues. REVIEW-SCOPE-005J and IMPL-WF-001D: the provider never calls DataSources() for this service. Add the service to SupportedTypedServices() and keep SupportedUntypedServices(). IMPL-WF-001: register the new item lookup as sdk.DataSource through DataSources() in resources/example_item/. IMPL-WF-001B: keep the typed items lookup, move it and its tests to resources/example_items/data_source.go and resources/example_items/data_source_test.go and update registration. Exclude the existing flat lookup from ordinary lifecycle coverage without attributing its layout to the diff. Leave the managed resource alone. Not ready to merge."
 }

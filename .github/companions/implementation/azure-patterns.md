@@ -84,9 +84,7 @@ Check the generated client's HTTP method, JSON tags and any custom marshaler for
 
 ### Standard CustomizeDiff Pattern
 
-**IMPORTANT**: CustomizeDiff import requirements depend on the implementation approach and are covered comprehensively in the main implementation guide.
-
-**For complete import patterns, detailed examples, and implementation guidance, see:** [Implementation Guide - CustomizeDiff Import Requirements][impl-diff-imports]
+Choose [CustomizeDiff imports][impl-diff-imports] for the implementation approach.
 
 <a name="azure-diff-booleans"></a>
 
@@ -156,7 +154,7 @@ func validateActive(diff *pluginsdk.ResourceDiff) error {
 }
 ```
 
-An unknown boolean can arrive without an error. In contrast, `conditions[0].match_values` can report an invalid path when `conditions` is unknown or empty, just as for a misspelled attribute. Use the stepwise example above to distinguish those cases without suppressing diagnostics. A list index is not a set position; a map key uses an index step, not an object attribute.
+An unknown boolean can arrive without an error. In contrast, `conditions[0].match_values` can report an invalid path when `conditions` is unknown or empty, just as for a misspelled attribute. Use the [stepwise traversal example][azure-unknown-values] to distinguish those cases without suppressing diagnostics. A list index is not a set position; a map key uses an index step, not an object attribute.
 
 ### Zero Value Validation Pattern
 
@@ -164,7 +162,7 @@ The [typed and untyped callback example][impl-diff] shows why an explicit `false
 
 ### Field Removal ForceNew Pattern
 
-Under `IMPL-SCHEMA-020`, compare the [one-way feature][impl-replacement] with an [omitted computed argument][schema-optional-computed] that retains its prior value. Only the first removal plans a change that requires recreation. If a related field alone changes, check whether that transition requires replacement on the changed field. `diff.ForceNew(key)` fails on an unchanged key. `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
+Under [IMPL-SCHEMA-020], compare the [one-way feature][impl-replacement] with an [omitted computed argument][schema-optional-computed] that retains its prior value. Only the first removal plans a change that requires recreation. If a related field alone changes, check whether that transition requires replacement on the changed field. `diff.ForceNew(key)` fails on an unchanged key. `diff.SetNew` can only override a computed attribute and is not a prerequisite for replacement on an already changed key.
 
 ---
 
@@ -263,7 +261,7 @@ For an existing schema, first assess [configuration and state compatibility][mig
 
 In a separate, real provider example, trace `log_scrubbing_rule` through the following steps:
 
-- **Schema:** The [rule set][log-scrubbing-schema] has `MaxItems: 3` and validates `match_variable` against an SDK enum. Neither the limit nor the enum follows from flattening (`IMPL-SCHEMA-004`, `IMPL-SCHEMA-009`).
+- **Schema:** The [rule set][log-scrubbing-schema] has `MaxItems: 3` and validates `match_variable` against an SDK enum. Neither the limit nor the enum follows from flattening ([IMPL-SCHEMA-004], [IMPL-SCHEMA-009]).
 - **Update:** The [change check][log-scrubbing-update] converts the changed `*pluginsdk.Set` with `.List()`. For an empty set, the [expander][log-scrubbing-expander] builds a wrapper with `State` set to `Disabled`, not a boolean or an omitted wrapper.
 - **Read:** The [flatten helper][log-scrubbing-flattener] returns no rules for a missing or disabled wrapper and includes only enabled entries otherwise. Verify that this mapping preserves the target service's user-configurable values before reusing it.
 
@@ -427,7 +425,7 @@ For acceptance tests, distinguish [global settings from optional test prerequisi
 
 ### Input Validation and Sanitization
 
-Use the service's existing validator when it matches the argument ([IMPL-SCHEMA-003] and `IMPL-SCHEMA-005`). For example, the [storage account name validator][storage-name-validator] accepts 3 to 24 lowercase ASCII letters or digits. Its [boundary tests][storage-name-tests] accept `abc` and reject `ab` and `ABC`.
+Use the service's existing validator when it matches the argument ([IMPL-SCHEMA-003] and [IMPL-SCHEMA-005]). For example, the [storage account name validator][storage-name-validator] accepts 3 to 24 lowercase ASCII letters or digits. Its [boundary tests][storage-name-tests] accept `abc` and reject `ab` and `ABC`.
 
 In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This checks syntax, not name availability. Do not generalize the limits to other services or invent a reserved-name list.
 
@@ -439,7 +437,7 @@ In that service's schema, use `ValidateFunc: validate.StorageAccountName`. This 
 
 ### When to Use `d.GetRawConfig()` vs `d.Get()`
 
-Under [IMPL-SCHEMA-001], distinguish the effective value from configuration presence. Compare the [typed Create examples][impl-create-presence] with the untyped example below. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example][impl-diff] instead.
+Under [IMPL-SCHEMA-001], distinguish the effective value from configuration presence. Compare the [typed Create examples][impl-create-presence] with the [untyped Create example][azure-raw-config]. The [experimental metadata wrappers][raw-config-wrappers] are not for general contributor use. For plan-time checks in either model, use the [diff callback example][impl-diff] instead.
 
 **Example: configuring a value at Create**
 
@@ -549,14 +547,20 @@ Removing A with B still enabled sends `false, true`. Removing the entire policy 
 [IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
 [IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
 [IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
+[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
 [IMPL-SCHEMA-008]: ../../contracts/implementation.md#impl-schema-008
+[IMPL-SCHEMA-009]: ../../contracts/implementation.md#impl-schema-009
 [IMPL-SCHEMA-011]: ../../contracts/implementation.md#impl-schema-011
 [IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
 [IMPL-SCHEMA-015]: ../../contracts/implementation.md#impl-schema-015
+[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
 
 <!-- Internal Section Anchors -->
 
 [azure-patch]: #azure-patch
+[azure-raw-config]: #azure-raw-config
+[azure-unknown-values]: #azure-unknown-values
 [azure-update-method]: #azure-update-method
 
 <!-- Cross-Document Section Anchors -->

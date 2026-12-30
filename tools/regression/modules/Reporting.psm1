@@ -538,14 +538,14 @@ function Invoke-RegressionHarness {
     Initialize-Directory -Path $LatestDirectory
 
     $validationJsonPath = Join-Path $LatestDirectory "validation.json"
-    $suiteTextPath = Join-Path $LatestDirectory "regression-suite.txt"
-    $suiteJsonPath = Join-Path $LatestDirectory "regression-suite.json"
-    $historySnapshotLatestPath = Join-Path $LatestDirectory "regression-history-snapshot.json"
-    $historySummaryTextPath = Join-Path $LatestDirectory "regression-history-summary.txt"
-    $historySummaryJsonPath = Join-Path $LatestDirectory "regression-history-summary.json"
-    $provenanceTextPath = Join-Path $LatestDirectory "regression-provenance-report.md"
-    $provenanceJsonPath = Join-Path $LatestDirectory "regression-provenance-report.json"
-    $harnessSummaryJsonPath = Join-Path $LatestDirectory "regression-harness-summary.json"
+    $suiteTextPath = Join-Path $LatestDirectory "suite.txt"
+    $suiteJsonPath = Join-Path $LatestDirectory "suite.json"
+    $historySnapshotLatestPath = Join-Path $LatestDirectory "history-snapshot.json"
+    $historySummaryTextPath = Join-Path $LatestDirectory "history-summary.txt"
+    $historySummaryJsonPath = Join-Path $LatestDirectory "history-summary.json"
+    $provenanceTextPath = Join-Path $LatestDirectory "provenance-report.md"
+    $provenanceJsonPath = Join-Path $LatestDirectory "provenance-report.json"
+    $harnessSummaryJsonPath = Join-Path $LatestDirectory "harness-summary.json"
 
     $artifacts = Invoke-HarnessStage -Name 'validate-artifacts' -Command {
         Read-RegressionArtifacts

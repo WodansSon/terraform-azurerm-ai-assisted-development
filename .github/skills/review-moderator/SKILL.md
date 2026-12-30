@@ -13,7 +13,7 @@ When running the moderator pass, use `.github/contracts/review-moderator.md` as 
 - when the moderator pass is allowed to run
 - what moderation may change versus what remains entry-point-owned
 - how duplicates, conflicts, and severity normalization are resolved
-- the `REVIEW-MOD-*` rule families
+- the [evaluation REVIEW-MOD-*][review-mod-rules] and [output REVIEW-MOD-*][review-mod-output] rule families
 
 Do not treat this skill as a second independent rule source. The skill describes the method; the contract owns the deterministic rules.
 Do not treat this skill as a second independent workflow authority. The entry-point skills own when it runs and how final output is emitted.
@@ -26,7 +26,7 @@ Read this skill to EOF and verify `REVIEW-MOD-SKILL-EOF` as the final marker. A 
 
 Before running a moderator pass, complete this checklist:
 
-- [ ] I have read `.github/contracts/review-moderator.md` to EOF and verified `REVIEW-MOD-CONTRACT-EOF` before applying the relevant `REVIEW-MOD-*` rules.
+- [ ] I have read `.github/contracts/review-moderator.md` to EOF and verified `REVIEW-MOD-CONTRACT-EOF` before applying the relevant [evaluation REVIEW-MOD-*][review-mod-rules] and [output REVIEW-MOD-*][review-mod-output] rules.
 - [ ] The workflow already has schema-conformant intermediate findings that satisfy `.github/instructions/review-workflow-handoff.schema.json`.
 - [ ] I am synthesizing existing workflow findings, not generating a fresh independent review.
 
@@ -86,8 +86,8 @@ Moderation decisions must be proven with evidence, not asserted:
 - preserve the shared schema fields for `id`, `roles`, `title`, `scope`, `severity`, `evidence`, `reasoning`, `confidence`, `classification`, and `visible`
 - set `visible=true` on final visible findings, `visible=false` on records that should not be shown directly in the final review, and set `mergedInto` when a record is absorbed into a duplicate merge
 - preserve or add deterministic `presentation` hints only when they are supported by the same finding evidence, including optional current-code and corrected-code snippets
-- check each survivor against `REVIEW-MOD-002A` after merging and reclassification, including `presentation.recommendedInvestigation` for Concerns
-- check `changelogReport` under `REVIEW-MOD-005` and return it with the final findings, including the empty case
+- check each survivor against [REVIEW-MOD-002A] after merging and reclassification, including `presentation.recommendedInvestigation` for Concerns
+- check `changelogReport` under [REVIEW-MOD-005] and return it with the final findings, including the empty case
 - do not rely on downstream entry-point skills or the render-only presentation layer to invent missing `presentation` hints
 - cite the strongest supporting evidence already present in the workflow record when merging or narrowing concerns
 - record conflict resolution or synthesis rationale in `roleNotes` when that context is needed for determinism
@@ -104,7 +104,7 @@ The moderator does not own the final review template, but it does own final synt
 - **Normalized** — severity or wording changes to match the strongest evidence.
 - **Retained** — the surviving record remains in the final moderated finding set after merge and normalization.
 - **Visible** — the surviving record is intended to appear in the final review and should carry `visible=true`.
-- **Classified** — assign `issue`, `concern` or `observation` under `REVIEW-MOD-004BA`.
+- **Classified** — assign `issue`, `concern` or `observation` under [REVIEW-MOD-004BA].
 - **Prepared for presentation** — supply the required fields for that classification, never a suggested fix in place of an investigation.
 - **Omitted as duplicate** — a duplicate record disappears only because its concern was merged into a stronger surviving record.
 
@@ -113,4 +113,16 @@ No moderated concern may appear twice in the final output under different wordin
 ## Tone
 
 A calm adjudicator focused on evidence, clarity, and consistency. The best moderation decision is the one that removes duplication and overstatement without erasing real signal.
+
+<!-- Contract Rule References -->
+
+[REVIEW-MOD-002A]: ../../contracts/review-moderator.md#review-mod-002a
+[REVIEW-MOD-004BA]: ../../contracts/review-moderator.md#review-mod-004ba
+[REVIEW-MOD-005]: ../../contracts/review-moderator.md#review-mod-005
+
+<!-- Cross-Document Section Anchors -->
+
+[review-mod-output]: ../../contracts/review-moderator.md#review-mod-output
+[review-mod-rules]: ../../contracts/review-moderator.md#review-mod-rules
+
 <!-- REVIEW-MOD-SKILL-EOF -->

@@ -11,7 +11,7 @@ Security and compliance patterns for the Terraform AzureRM provider including in
 
 ### Resource names and query values
 
-Under `IMPL-SCHEMA-001` and `IMPL-SCHEMA-005`, [choose a validator][schema-validation] for the target field. A length limit, character set or reserved word applies only where the service or provider requires it. For example, rejecting every name containing `select` would also reject `selection` even if the field permits it.
+Under [IMPL-SCHEMA-001] and [IMPL-SCHEMA-005], [choose a validator][schema-validation] for the target field. A length limit, character set or reserved word applies only where the service or provider requires it. For example, rejecting every name containing `select` would also reject `selection` even if the field permits it.
 
 A resource name passed to an SDK is not a SQL statement. A schema validator cannot ensure safe query construction. When a query actually uses an input as a value, bind it through the database driver's parameter API rather than interpolating it into the query text.
 
@@ -19,12 +19,12 @@ A resource name passed to an SDK is not a SQL statement. A schema validator cann
 
 ### Path Traversal Prevention
 
-Under `IMPL-SCHEMA-001`, follow the value from the schema to the operation. A field called `path` need not be a local filename.
+Under [IMPL-SCHEMA-001], follow the value from the schema to the operation. A field called `path` need not be a local filename.
 
 | Example input | What to check |
 | --- | --- |
 | Local upload `source` | If the provider accepts an absolute path chosen by the practitioner, a relative-only validator breaks valid configurations. Interpret the path on the host running the provider. |
-| Remote directory `path` | Use the service's directory rules and matching validator (`IMPL-SCHEMA-005`). Do not normalize a remote name with the host's `filepath.Clean`. |
+| Remote directory `path` | Use the service's directory rules and matching validator ([IMPL-SCHEMA-005]). Do not normalize a remote name with the host's `filepath.Clean`. |
 | File within a designated local directory | Establish who supplies the trusted directory and which names are allowed relative to it. Enforce containment when opening the file. |
 
 For the last case only, suppose `baseDir` is a trusted directory and `name` is relative to it. On a supported platform with Go 1.24 or later, the opening step in a function returning `error` can use [os.OpenInRoot](https://pkg.go.dev/os#OpenInRoot):
@@ -37,7 +37,7 @@ if err != nil {
 defer file.Close()
 ```
 
-Read from that handle. Check [os.Root platform limitations](https://pkg.go.dev/os#Root) and apply `IMPL-ERR-001` if the path itself is sensitive. [filepath.IsLocal](https://pkg.go.dev/path/filepath#IsLocal) uses host-specific lexical rules and does not resolve symbolic links. A substring filter would even reject an ordinary filename such as `report..csv`.
+Read from that handle. Check [os.Root platform limitations](https://pkg.go.dev/os#Root) and apply [IMPL-ERR-001] if the path itself is sensitive. [filepath.IsLocal](https://pkg.go.dev/path/filepath#IsLocal) uses host-specific lexical rules and does not resolve symbolic links. A substring filter would even reject an ordinary filename such as `report..csv`.
 
 ## Credential Management
 
@@ -45,17 +45,17 @@ Read from that handle. Check [os.Root platform limitations](https://pkg.go.dev/o
 
 ### Secure Environment Variable Handling
 
-For an authorized acceptance run, follow the [execution workflow][acceptance-execution] under `TEST-RUN-001`. The [global pre-check][global-precheck] checks four authentication and subscription settings **and** three test locations. For example, an empty `ARM_TEST_LOCATION_ALT2` fails this check even when the other six settings are present. Report the missing variable name, not its value.
+For an authorized acceptance run, follow the [execution workflow][acceptance-execution] under [TEST-RUN-001]. The [global pre-check][global-precheck] checks four authentication and subscription settings **and** three test locations. For example, an empty `ARM_TEST_LOCATION_ALT2` fails this check even when the other six settings are present. Report the missing variable name, not its value.
 
 Nonempty settings do not prove that sign-in will succeed. Neither a lowercase-only identifier pattern nor a secret length test belongs in this presence check. Do not apply the acceptance environment to ordinary provider authentication.
 
-By contrast, suppose one test needs an existing fixture that not every contributor has. Only that test calls the [receiver's `preCheck`][resource-precheck] before provisioning. It skips when the extra setting is absent (`TEST-WF-002A`). A skip is not a pass.
+By contrast, suppose one test needs an existing fixture that not every contributor has. Only that test calls the [receiver's `preCheck`][resource-precheck] before provisioning. It skips when the extra setting is absent ([TEST-WF-002A]). A skip is not a pass.
 
 <a name="security-sensitive-data"></a>
 
 ### Sensitive Data Handling
 
-Apply `IMPL-ERR-001` independently of the [schema flags][schema-sensitive]. For example, `settings` can contain a nested password, and a service error can echo the submitted value in its message. Filtering top-level keys misses both. Start with the specific non-sensitive facts needed to diagnose the failure rather than formatting an entire request, response, or state object.
+Apply [IMPL-ERR-001] independently of the [schema flags][schema-sensitive]. For example, `settings` can contain a nested password, and a service error can echo the submitted value in its message. Filtering top-level keys misses both. Start with the specific non-sensitive facts needed to diagnose the failure rather than formatting an entire request, response, or state object.
 
 If a service explicitly reports that the supplied password violates its policy and echoes the input, a diagnostic can identify the field and the reason without repeating the service text:
 
@@ -71,29 +71,29 @@ Do not infer that reason from a generic failure. Preserve safe underlying errors
 
 Keep security checks in the [actual Create path][impl-typed-crud]. Validation or an audit message does not provision the object.
 
-- Before the write, verify the target's requirements and existing-object check (`IMPL-EVID-002`, `IMPL-WF-002B`). Do not log the decoded model.
-- Send the request and handle the operation result, including any required wait (`IMPL-WF-007`). A failed write must reach the caller without disclosing submitted secrets.
-- Set the ID and any required Resource Identity at the point appropriate to the operation (`IMPL-WF-002C`). The [typed wrapper][typed-resource-wrapper] invokes Read after successful Create. Check the registered callback for an untyped resource.
+- Before the write, verify the target's requirements and existing-object check ([IMPL-EVID-002], [IMPL-WF-002B]). Do not log the decoded model.
+- Send the request and handle the operation result, including any required wait ([IMPL-WF-007]). A failed write must reach the caller without disclosing submitted secrets.
+- Set the ID and any required Resource Identity at the point appropriate to the operation ([IMPL-WF-002C]). The [typed wrapper][typed-resource-wrapper] invokes Read after successful Create. Check the registered callback for an untyped resource.
 
 <a name="security-encryption"></a>
 
 ### Encryption and Data Protection
 
-Apply `IMPL-SCHEMA-001` to each setting on the registered resource and API version. A nil SDK pointer describes a missing value, not the effective protection. A deployment policy can require a particular key or protocol without changing what the provider supports.
+Apply [IMPL-SCHEMA-001] to each setting on the registered resource and API version. A nil SDK pointer describes a missing value, not the effective protection. A deployment policy can require a particular key or protocol without changing what the provider supports.
 
 | Example | Mapping decision |
 | --- | --- |
 | A service always encrypts data at rest and offers a second, optional layer | `false` for the additional layer does not disable the first. If the extra layer is `ForceNew`, changing its default from `false` to `true` can replace existing resources whose configuration omits it. |
 | One resource selects a service-managed key on Create when no customer key is configured; another requires a source | Use the first resource's mapping only for that operation. On the second, require the source and check any key reference required by the selected mode. Do not supply a fallback that hides a missing input. |
-| Two resources default to TLS 1.2, but only one accepts 1.3 | Under `IMPL-SCHEMA-004`, compare each validator with the target operation, not the entire SDK enum. Preserve an explicit 1.3 where supported. A default is not a list of permitted versions. |
+| Two resources default to TLS 1.2, but only one accepts 1.3 | Under [IMPL-SCHEMA-004], compare each validator with the target operation, not the entire SDK enum. Preserve an explicit 1.3 where supported. A default is not a list of permitted versions. |
 
-For example, when only the key changes, compare the outgoing encryption settings with the previous remote settings. If the request rebuilds the block, preserve unchanged writable siblings as required by `IMPL-PATCH-002`. Verify the key and the extra layer independently on Read and import. Removing the key is a separate transition, not an unrelated update.
+For example, when only the key changes, compare the outgoing encryption settings with the previous remote settings. If the request rebuilds the block, preserve unchanged writable siblings as required by [IMPL-PATCH-002]. Verify the key and the extra layer independently on Read and import. Removing the key is a separate transition, not an unrelated update.
 
 <a name="security-network"></a>
 
 ### Network Security
 
-Under `IMPL-SCHEMA-001`, trace the field to the operation that consumes it. Choose a matching validator under `IMPL-SCHEMA-003` and `IMPL-SCHEMA-005`. These examples assume the stated constraints, not a provider-wide network policy.
+Under [IMPL-SCHEMA-001], trace the field to the operation that consumes it. Choose a matching validator under [IMPL-SCHEMA-003] and [IMPL-SCHEMA-005]. These examples assume the stated constraints, not a provider-wide network policy.
 
 | Field and verified constraint | Example |
 | --- | --- |
@@ -108,7 +108,7 @@ For example, if a rule supports `0.0.0.0/0` with `Deny`, rejecting the prefix as
 
 ### Audit Logging
 
-Under `IMPL-CODE-002`, routine lifecycle logging is not an audit requirement. Do not introduce a second log or an external destination based on this example.
+Under [IMPL-CODE-002], routine lifecycle logging is not an audit requirement. Do not introduce a second log or an external destination based on this example.
 
 If an existing audit facility requires a result, use its approved fields and destination. For example, a fixed operation name and a verified outcome can identify a rejected update without recording user context, old and new values, or the request body. Apply the [same diagnostic checks][security-sensitive-data] before serialization. Handle encoding and delivery errors under the facility's failure policy; successful serialization alone does not establish delivery.
 
@@ -116,7 +116,7 @@ If an existing audit facility requires a result, use its approved fields and des
 
 ### Data Residency and Sovereignty
 
-`location.Normalize("West Europe")` and `location.Normalize("WestEurope")` both yield `westeurope`. That comparison resolves a spelling difference. It does not determine the Azure environment, where copies of the data are stored, or which policy applies (`IMPL-SCHEMA-001`).
+`location.Normalize("West Europe")` and `location.Normalize("WestEurope")` both yield `westeurope`. That comparison resolves a spelling difference. It does not determine the Azure environment, where copies of the data are stored, or which policy applies ([IMPL-SCHEMA-001]).
 
 For example, in the [referenced helper revision][location-validator], `location.EnhancedValidate` checks only for a nonempty string when no location list is cached. Even a match in the list does not confirm that a particular service is available there.
 
@@ -125,23 +125,40 @@ Suppose a resource has a fixed deployment location, configurable replication reg
 - Start with one region and add a second without changing the deployment location. Check that the request includes both regions and that Read and import preserve each region's failover priority. A check of the top-level `location` alone would miss a dropped replica.
 - Change only the backup redundancy. Trace the applicable backup mode and its own request and state fields. A replica list does not establish backup placement.
 
-On another resource, the secondary location might be computed only. Report what the service returns rather than inventing a paired region or requiring a new input. Under `IMPL-EVID-002`, verify any regional restriction against the target operation, not an organization's classification scheme or a hand-written region list.
+On another resource, the secondary location might be computed only. Report what the service returns rather than inventing a paired region or requiring a new input. Under [IMPL-EVID-002], verify any regional restriction against the target operation, not an organization's classification scheme or a hand-written region list.
 
 <a name="security-compliance-checks"></a>
 
 ### Compliance Validation
 
-Under `IMPL-SCHEMA-001`, identify what the operation configures or reports. These examples describe different surfaces:
+Under [IMPL-SCHEMA-001], identify what the operation configures or reports. These examples describe different surfaces:
 
 | Verified behavior | What to check |
 | --- | --- |
 | A deletion retention block is optional unless a dependent feature requires it | With no dependent feature, omission is valid. If the block is present, validate the retention period against the supported range. A default for `days` inside the block does not enable retention when the block is absent. |
-| A security profile accepts a set of standards only when enabled | Check prerequisites and follow the [profile round trip][schema-profile] from an absent block through disabled, enabled with no selection and enabled with selected standards (`IMPL-SCHEMA-008`). |
+| A security profile accepts a set of standards only when enabled | Check prerequisites and follow the [profile round trip][schema-profile] from an absent block through disabled, enabled with no selection and enabled with selected standards ([IMPL-SCHEMA-008]). |
 | A data source reports `compliance_status` for one assignment | Preserve `Compliant`, `NonCompliant`, or `Pending` as returned for that assignment. Neither a pending assessment nor a missing result is a pass. |
 
 For example, reporting that a profile includes `HIPAA` describes a configured setting. It does not certify the workload. Likewise, an omitted optional retention block alone does not establish a GDPR violation.
 
 ---
+
+<!-- Contract Rule References -->
+
+[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
+[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
+[IMPL-EVID-002]: ../../contracts/implementation.md#impl-evid-002
+[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
+[IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
+[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
+[IMPL-SCHEMA-008]: ../../contracts/implementation.md#impl-schema-008
+[IMPL-WF-002B]: ../../contracts/implementation.md#impl-wf-002b
+[IMPL-WF-002C]: ../../contracts/implementation.md#impl-wf-002c
+[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
+[TEST-WF-002A]: ../../contracts/testing.md#test-wf-002a
 
 <!-- Internal Section Anchors -->
 

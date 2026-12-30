@@ -10,7 +10,7 @@
   ],
   "properties": {
     "target": { "type": "string", "pattern": "^azurerm_[a-z0-9_]+$" },
-    "mode": { "enum": ["Untyped to packaged typed", "Flat typed to packaged typed"] },
+    "mode": { "enum": ["Untyped to packaged typed", "Flat typed to packaged typed", "Flat untyped to packaged untyped"] },
     "source": { "$ref": "#/$defs/line" },
     "destination": { "$ref": "#/$defs/line" },
     "changes": {
@@ -103,6 +103,20 @@
     "conclusion": { "$ref": "#/$defs/line" }
   },
   "allOf": [
+    {
+      "if": { "properties": { "outcome": { "enum": ["Verified", "Outstanding verification"] } } },
+      "then": {
+        "if": { "properties": { "mode": { "const": "Untyped to packaged typed" } } },
+        "then": { "properties": { "changes": {
+          "contains": { "properties": { "property": { "const": "Terraform SDK" } } },
+          "not": { "contains": { "properties": { "property": { "const": "Package Layout" } } } }
+        } } },
+        "else": { "properties": { "changes": {
+          "contains": { "properties": { "property": { "const": "Package Layout" } } },
+          "not": { "contains": { "properties": { "property": { "const": "Terraform SDK" } } } }
+        } } }
+      }
+    },
     {
       "if": { "properties": { "outcome": { "const": "Stopped" } } },
       "then": { "properties": { "changes": { "maxItems": 0 }, "files": { "$ref": "#/$defs/emptyFiles" } } },

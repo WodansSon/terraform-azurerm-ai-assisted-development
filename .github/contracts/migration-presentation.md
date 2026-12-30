@@ -19,11 +19,13 @@ Conflict resolution:
 
 ## Rule IDs
 
-`MIG-PRESENT-*` governs only the migration report, not contributor review findings.
+[MIG-PRESENT-*][mig-present-rules] governs only the migration report, not contributor review findings.
 
 ## Evidence hierarchy
 
 Use only the executor's frozen handoff. A template, a planned check or the presence of a file is not evidence of success.
+
+<a name="mig-present-rules"></a>
 
 ## Rendering
 
@@ -32,6 +34,7 @@ Use only the executor's frozen handoff. A template, a planned check or the prese
 ### MIG-PRESENT-001: Validate the complete handoff
 
 - After reaching baseline, the executor supplies one payload. Keep the starting revision, local changes, original SDK and layout in `source` and the intended destination in `destination`. Retain unchanged values, dependency decisions, Azure client replacements or retentions, safe source locations and before/after evidence in `comparisons`. Keep exact commands, scope, results, limitations and rechecks in `checks`.
+- Check `mode` against the source, intended destination and actual transitions. Reject a claimed successful move that also changes the Terraform SDK or a claimed in-place conversion that changes the package. Preserve evidence of unintended differences in partial reports.
 - Freeze actual property transitions in `changes`, the migration's own file inventory in `files` and a concise explanation of the implementation and affected callers in `analysis`. Never report an intended change as completed. For moves include the old and new paths. Use repository-relative paths, not local URLs or machine paths.
 - The executor supplies final technical results, capabilities, finding cards, recommendations, assessment actions and conclusion. Check them against the evidence before freezing and again before rendering. Keep optional opportunities separate from required work. Retain corrected and revalidated failures as evidence only. Do not suppress outstanding checks, unexpected changes or unresolved failures.
 - Use **Stopped** for a stop without edits, **Partial** for incomplete edits or unresolved failures after edits, **Outstanding verification** for implemented work with required checks still open and **Verified** only for completed work with all required evidence. Missing pre-existing capabilities, optional improvements and uncertainty about a future List alone do not block verification.
@@ -41,7 +44,7 @@ Use only the executor's frozen handoff. A template, a planned check or the prese
 
 ### MIG-PRESENT-002: Render the report once
 
-Use the following Markdown hierarchy exactly once, in order. Substitute the supplied values without an outer fence, tables, findings counts or process notes. Return the report body only. The `/aztf-migrate` entry point appends the verification footer after the conclusion. Preserve the supplied order except for the explicit grouping below. Omit empty file groups. Use `- None` for an empty file inventory, summary, findings, strengths or recommendation list.
+Use the following Markdown hierarchy exactly once, in order. Substitute the supplied values without an outer fence, tables, findings counts or process notes. Return the report body only. The [`/aztf-migrate`](../skills/aztf-migrate/SKILL.md) entry point appends the verification footer after the conclusion. Preserve the supplied order except for the explicit grouping below. Omit empty file groups. Use `- None` for an empty file inventory, summary, findings, strengths or recommendation list.
 
 ```markdown
 # 📋 **Resource Migration**: `${target}`
@@ -186,5 +189,9 @@ ${suggestedCode}
 
 The migration is complete. No behavioral regressions or outstanding verification requirements remain.
 ```
+
+<!-- Internal Section Anchors -->
+
+[mig-present-rules]: #mig-present-rules
 
 <!-- MIGRATION-PRESENTATION-CONTRACT-EOF -->

@@ -24,23 +24,23 @@ Conflict resolution:
 - Current changed-file evidence owns implementation, documentation, and test-existence claims.
 - Explicit current-run validation output or developer-provided results own test-execution claims.
 - The checked-out template owns the body text and structure. The contract governs helper comments and checkbox evidence; the contributor writes the submitted PR description.
-- The `aztf-draft-pr-description` entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
-- The routed `pr-description` skill owns drafting procedure but must not redefine this contract.
+- The [`aztf-draft-pr-description`](../skills/aztf-draft-pr-description/SKILL.md) entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
+- The routed [`pr-description`](../skills/pr-description/SKILL.md) skill owns drafting procedure but must not redefine this contract.
 - The schema owns the lean handoff shape only and must not introduce policy defaults.
 
 ## Rule IDs
 
-- `PRDESC-PRE-*`: fresh-run, repository, branch, and stability checks
-- `PRDESC-BASE-*`: local comparison-base resolution
-- `PRDESC-SCOPE-*`: change collection and surface classification
-- `PRDESC-EVID-*`: evidence and validation claims
-- `PRDESC-TITLE-*`: title selection and formatting
-- `PRDESC-BODY-*`: template preservation and body content
-- `PRDESC-CHECK-*`: checklist decisions
-- `PRDESC-CHANGELOG-*`: changelog eligibility and rendering
-- `PRDESC-ISSUE-*`: confirmed issue handling
-- `PRDESC-OUT-*`: payload and final output semantics
-- `PRDESC-FAIL-*`: required failure behavior
+- [PRDESC-PRE-*][prdesc-pre-rules]: fresh-run, repository, branch, and stability checks
+- [PRDESC-BASE-*][prdesc-base-rules]: local comparison-base resolution
+- [PRDESC-SCOPE-*][prdesc-scope-rules]: change collection and surface classification
+- [PRDESC-EVID-*][prdesc-evid-rules]: evidence and validation claims
+- [PRDESC-TITLE-*][prdesc-title-rules]: title selection and formatting
+- [PRDESC-BODY-*][prdesc-body-rules]: template preservation and body content
+- [PRDESC-CHECK-*][prdesc-check-rules]: checklist decisions
+- [PRDESC-CHANGELOG-*][prdesc-changelog-rules]: changelog eligibility and rendering
+- [PRDESC-ISSUE-*][prdesc-issue-rules]: confirmed issue handling
+- [PRDESC-OUT-*][prdesc-out-rules]: payload and final output semantics
+- [PRDESC-FAIL-*][prdesc-fail-rules]: required failure behavior
 
 ## Evidence hierarchy
 
@@ -49,6 +49,8 @@ Conflict resolution:
 - Medium: current branch commit messages and repository structure
 - Template authority: the current worktree's pull request template
 - Disallowed: stale editor branch metadata, guessed intent, assumed test execution, guessed issue linkage, and assumed breaking-change impact
+
+<a name="prdesc-pre-rules"></a>
 
 ## Preflight rules
 
@@ -92,7 +94,7 @@ Conflict resolution:
 - Do not fetch, pull, merge, rebase, checkout, commit, push, reset, clean, edit files, or run tests.
 - Display exact terminal commands under `[Read-only] {{PURPOSE}}`.
 - Collect repository identity, branch, status, and local-base candidates in one fixed direct-Git batch, then collect the selected merge base, committed paths, working-tree paths, untracked paths, and commit subjects in one fixed direct-Git batch.
-- Keep those two batches as the ordinary path. Add the bounded local branch-boundary recovery under `PRDESC-BASE-003` only when the initial scope is implausibly broad enough to suggest that the named base includes incorporated upstream history.
+- Keep those two batches as the ordinary path. Add the bounded local branch-boundary recovery under [PRDESC-BASE-003] only when the initial scope is implausibly broad enough to suggest that the named base includes incorporated upstream history.
 - Issue each fixed Git batch once as the entry-point skill's exact one-line semicolon-separated command string. Do not first issue newline-separated commands, reformat a successful call, or retry a batch in alternate shell syntax.
 - If a fixed Git batch returns incomplete output, hard-stop instead of improvising another command shape.
 - Terminal batches may contain only the literal read-only Git commands required by the entry-point skill. Do not generate PowerShell or shell variables, loops, conditionals, script blocks, here-strings, file reads, string replacement, JSON construction, or schema-validation programs.
@@ -115,6 +117,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - A branch and status guard catches common concurrent changes without two expensive full-content fingerprints
+
+<a name="prdesc-base-rules"></a>
 
 ## Comparison-base rules
 
@@ -151,12 +155,14 @@ Conflict resolution:
 - Collect the complete scope from the selected candidate exactly once with the same fixed scope command shape. Do not test both merge-aware and linear candidates in one run.
 - Accept the candidate only when it is an ancestor of `HEAD`, the recovered scope is non-empty, strictly removes incorporated history from the initial scope, and leaves a materially narrower contributor tip stack. Preserve staged, unstaged, and non-ignored untracked paths unchanged.
 - Replace the selected base and merge base in the handoff with the accepted candidate commit. Do not carry the inflated named-base scope into title, body, checklist, changelog, or issue decisions.
-- If commit metadata does not expose one clear tip boundary or the replacement scope is not strictly narrower, retain the original scope and continue to evidence-based coherence classification under `PRDESC-SCOPE-004`. Do not guess a boundary or run another recovery pass.
+- If commit metadata does not expose one clear tip boundary or the replacement scope is not strictly narrower, retain the original scope and continue to evidence-based coherence classification under [PRDESC-SCOPE-004]. Do not guess a boundary or run another recovery pass.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Fork main refs can lag behind upstream commits already incorporated below a coherent contributor stack
   - A feature branch can merge a newer mainline snapshot after contributor work has started; the integration merge's second parent represents that incorporated mainline without discarding pre-merge contributor commits
   - One local candidate plus a strict net-scope check avoids treating incorporated upstream history as pull request content without weakening mixed-branch protection
+
+<a name="prdesc-scope-rules"></a>
 
 ## Scope rules
 
@@ -213,11 +219,13 @@ Conflict resolution:
 - Treat cross-service dependencies, shared provider or framework helpers, common abstractions, and resources consumed by other resources as related when direct evidence connects them to one behavior intent.
 - Hard-stop only when the graph leaves two or more independent user-facing change intents that cannot be represented honestly by one deterministic title and one coherent description.
 - Do not hard-stop from service-package count, path count, file count, or title-surface count alone.
-- Do not stop when several Resources, Data Sources, Actions, provider behaviors, shared helpers, or service packages form one connected change intent. Preserve every independently user-facing surface in the body, PR type, and changelog under `PRDESC-SCOPE-003`.
+- Do not stop when several Resources, Data Sources, Actions, provider behaviors, shared helpers, or service packages form one connected change intent. Preserve every independently user-facing surface in the body, PR type, and changelog under [PRDESC-SCOPE-003].
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - One deterministic title cannot accurately represent unrelated primary changes
   - AzureRM resources can share provider helpers and cross-service dependencies, so package boundaries do not define pull request intent
+
+<a name="prdesc-evid-rules"></a>
 
 ## Evidence rules
 
@@ -252,6 +260,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Draft generation must remain useful without automatically running acceptance tests
+
+<a name="prdesc-title-rules"></a>
 
 ## Title rules
 
@@ -299,6 +309,8 @@ Conflict resolution:
 - **Evidence**:
   - [Opening a PR][guide-opening-a-pr]
 
+<a name="prdesc-body-rules"></a>
+
 ## Body rules
 
 <a name="prdesc-body-001"></a>
@@ -306,7 +318,7 @@ Conflict resolution:
 ### PRDESC-BODY-001: Preserve the current template
 
 - Start from the current worktree's `.github/pull_request_template.md`.
-- Make only two kinds of edits: insert a standalone `<!-- Helper: ... -->` line next to the relevant field, or change an existing `[ ]` to `[x]` when the entire item is supported under `PRDESC-CHECK-*`.
+- Make only two kinds of edits: insert a standalone `<!-- Helper: ... -->` line next to the relevant field, or change an existing `[ ]` to `[x]` when the entire item is supported under [PRDESC-CHECK-*][prdesc-check-rules].
 - Preserve all original text, including examples, issue placeholders, existing comments, URLs, whitespace, and pre-checked boxes. Never add a field, visible answer, instruction, or section. Leave sections with nothing useful to annotate alone.
 - Put each helper comment outside existing comments and code blocks. Paraphrase evidence containing line breaks or comment delimiters so it cannot close or nest the comment.
 - Before rendering, remove only the comments inserted by this run and undo only its checkbox edits in memory. The result must match the loaded template exactly, including its original line endings and trailing whitespace. Do not strip pre-existing comments or reset all checkboxes to perform this check.
@@ -321,7 +333,7 @@ Conflict resolution:
 
 - Before drafting, reduce the compact evidence to one concise behavior inventory for each independently user-facing changed surface.
 - Under Description, leave the reason for choosing the solution and the explanation of end-user impact for the contributor to write. Do not draft that narrative, even inside a comment.
-- Supply each material user-facing change once as a concise helper comment. Derive claims from the owner, lifecycle path, behavior kind, and observable outcome collected under `PRDESC-SCOPE-002`.
+- Supply each material user-facing change once as a concise helper comment. Derive claims from the owner, lifecycle path, behavior kind, and observable outcome collected under [PRDESC-SCOPE-002].
 - Preserve lifecycle-path specificity for every behavior. Use import, create, read, update, or delete wording supported by changed evidence; do not generalize a create-only retry to all operations or an importer-only guard to all management.
 - Preserve surface attribution when combining related behavior into compact prose. A shared sentence may group surfaces or lifecycle paths only for the intersection of atomic claims proven for every named surface and path; render non-shared retries, waits, validations, guards, clearing, normalization, or outcomes as separately attributed clauses or sentences.
 - When changed update behavior actively clears a removed or disabled value that the API would otherwise retain, state that observable removal behavior compactly. Do not replace it with the SDK serialization, custom client, request payload, or polling mechanism used to implement it.
@@ -332,7 +344,7 @@ Conflict resolution:
 - Include breaking impact and upgrade steps only when explicitly confirmed.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Helper comments supply verifiable facts without writing the contributor's explanation required by `PRDESC-BODY-005`.
+  - Helper comments supply verifiable facts without writing the contributor's explanation required by [PRDESC-BODY-005].
 
 <a name="prdesc-body-003"></a>
 
@@ -352,7 +364,7 @@ Conflict resolution:
 - Leave the visible disclosure for the contributor, including any other AI use and use for PR responses. Do not infer this helper was the only AI used.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - The helper can identify its own work, but only the contributor can complete the disclosure required by `PRDESC-BODY-005`.
+  - The helper can identify its own work, but only the contributor can complete the disclosure required by [PRDESC-BODY-005].
 
 <a name="prdesc-body-005"></a>
 
@@ -364,6 +376,8 @@ Conflict resolution:
 - **Evidence**:
   - [AI usage][ai-usage]
   - [Provider PR template][provider-pr-template]
+
+<a name="prdesc-check-rules"></a>
 
 ## Checklist rules
 
@@ -392,7 +406,7 @@ Conflict resolution:
 
 ### PRDESC-CHECK-003: Check authored tests separately from passing tests
 
-- For objective, non-personal items, matching changed tests prove authored coverage, not execution; a combined item requires evidence for every part. Only mark a passing result under `PRDESC-EVID-002`. For personal items leave the box unchecked and put the evidence in Testing.
+- For objective, non-personal items, matching changed tests prove authored coverage, not execution; a combined item requires evidence for every part. Only mark a passing result under [PRDESC-EVID-002]. For personal items leave the box unchecked and put the evidence in Testing.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The provider asks contributors to run relevant acceptance tests. The toolkit uses separate evidence for test authorship and test results when annotating its draft.
@@ -409,13 +423,15 @@ Conflict resolution:
 - **Evidence**:
   - Type follows classified behavior while breaking impact requires explicit evidence
 
+<a name="prdesc-changelog-rules"></a>
+
 ## Changelog rules
 
 <a name="prdesc-changelog-001"></a>
 
 ### PRDESC-CHANGELOG-001: Report the provider's source-branch changelog evidence
 
-- Apply `CHANGELOG-FILE-001` from the provider changelog contract for eligibility and filenames, including when no entry appears in the change-set.
+- Apply [CHANGELOG-FILE-001] from the provider changelog contract for eligibility and filenames, including when no entry appears in the change-set.
 - Under a file-based `Change Log` section, put only the observed status in a helper comment. Use the existing committed, working-tree, and untracked inventories: distinguish a committed entry from a local-only change or a committed entry with pending edits. For a rename use its destination; a deleted path is not a present file. If no entry appears, say none is in the **change-set**, not that the repository contains none. Do not frame absence as missing work for an exempt change or stop drafting because an entry is missing.
 - Identify a placeholder as such. Report a numbered path as observed; note a number mismatch only against an explicitly confirmed PR number. Without a confirmed number, do not claim a match.
 - Drafting is read-only: do not validate or generate entry contents, run changelog targets, create or rename files, stage changes, or tell the contributor to edit `CHANGELOG.md`.
@@ -476,6 +492,8 @@ Conflict resolution:
 - **Evidence**:
   - Changelog recommendations should describe independently visible user behavior rather than implementation mechanics
 
+<a name="prdesc-issue-rules"></a>
+
 ## Issue rules
 
 <a name="prdesc-issue-001"></a>
@@ -488,6 +506,8 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Search similarity does not prove issue resolution and is unnecessary for a drafting shortcut
+
+<a name="prdesc-out-rules"></a>
 
 ## Output rules
 
@@ -522,6 +542,8 @@ Conflict resolution:
 - **Evidence**:
   - The footer proves the routed workflow completed
 
+<a name="prdesc-fail-rules"></a>
+
 ## Failure rules
 
 <a name="prdesc-fail-001"></a>
@@ -546,7 +568,7 @@ Conflict resolution:
 
 ### PRDESC-FAIL-003: Stop on unrelated primary changes
 
-- Apply `PRDESC-SCOPE-004` before drafting.
+- Apply [PRDESC-SCOPE-004] before drafting.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The workflow must not hide branch-splitting ambiguity
@@ -569,6 +591,30 @@ Conflict resolution:
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Validation prevents a malformed handoff from being presented to the contributor
+
+<!-- Contract Rule References -->
+
+[CHANGELOG-FILE-001]: ./provider-changelog.md#changelog-file-001
+[PRDESC-BASE-003]: ./pr-description.md#prdesc-base-003
+[PRDESC-BODY-005]: ./pr-description.md#prdesc-body-005
+[PRDESC-EVID-002]: ./pr-description.md#prdesc-evid-002
+[PRDESC-SCOPE-002]: ./pr-description.md#prdesc-scope-002
+[PRDESC-SCOPE-003]: ./pr-description.md#prdesc-scope-003
+[PRDESC-SCOPE-004]: ./pr-description.md#prdesc-scope-004
+
+<!-- Internal Section Anchors -->
+
+[prdesc-base-rules]: #prdesc-base-rules
+[prdesc-body-rules]: #prdesc-body-rules
+[prdesc-changelog-rules]: #prdesc-changelog-rules
+[prdesc-check-rules]: #prdesc-check-rules
+[prdesc-evid-rules]: #prdesc-evid-rules
+[prdesc-fail-rules]: #prdesc-fail-rules
+[prdesc-issue-rules]: #prdesc-issue-rules
+[prdesc-out-rules]: #prdesc-out-rules
+[prdesc-pre-rules]: #prdesc-pre-rules
+[prdesc-scope-rules]: #prdesc-scope-rules
+[prdesc-title-rules]: #prdesc-title-rules
 
 <!-- External Sources and Examples -->
 

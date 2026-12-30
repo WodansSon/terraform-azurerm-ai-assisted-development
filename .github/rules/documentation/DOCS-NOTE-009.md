@@ -11,7 +11,7 @@ Part of the [owning contract](../../contracts/documentation-shared.md). Read thi
   - Upstream contributor guidance in [`guide-list-resource.md`][guide-list-resource] shows concise query-argument bullets for list-resource docs
   - Upstream provider docs under `hashicorp/terraform-provider-azurerm/website/docs/ephemeral-resources/*.html.markdown` show concise ephemeral argument bullets plus only the top-level runtime-support note
   - The [function page][function-scalar-page] separates the behavioral caveat from the concise parameter list.
-  - Added to keep `/aztf-code-review-docs` and both writers consistent and prevent drift toward over-explained non-resource docs
+  - Added to keep [`/aztf-code-review-docs`](../../skills/aztf-code-review-docs/SKILL.md) and both writers consistent and prevent drift toward over-explained non-resource docs
 
 <!-- Cross-Document Section Anchors -->
 

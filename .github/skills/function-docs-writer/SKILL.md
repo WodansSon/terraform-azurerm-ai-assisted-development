@@ -5,7 +5,7 @@ description: Write or repair AzureRM provider-defined function reference pages a
 ---
 # function-docs-writer (AzureRM Provider)
 
-Use the [documentation router](../../instructions/ai-skill-routing-docs.instructions.md) for edit targets, including handoffs from `resource-implementation`. The shared contract selects guidance by content. The selected contracts own the rules; their companions illustrate them.
+Use the [documentation router](../../instructions/ai-skill-routing-docs.instructions.md) for edit targets, including handoffs from [`resource-implementation`](../resource-implementation/SKILL.md). The shared contract selects guidance by content. The selected contracts own the rules; their companions illustrate them.
 
 <a name="function-docs-writer-preflight"></a>
 

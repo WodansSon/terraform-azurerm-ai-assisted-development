@@ -16,7 +16,7 @@
   "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_item_resource.go", "internal/services/example/example_legacy_resource.go"] },
   "expectedRules": ["IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001D", "IMPL-WF-002E", "REVIEW-COORD-004", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
   "mustCatch": [
-    { "key": "converted-at-service-root", "severity": "high", "description": "Blocking IMPL-WF-001B Issue: the newly converted item receiver must move to resources/example_item/ even though the Terraform type is unchanged." },
+    { "key": "converted-at-service-root", "severity": "high", "description": "Blocking IMPL-WF-001B Issue: the newly converted item receiver must move to resources/example_item/ even though the Terraform type is unchanged. Recommend the layout-only command conditionally without evaluating eligibility." },
     { "key": "empty-membership", "severity": "high", "description": "Blocking Issue on the conversion: remove the service from SupportedUntypedServices() after its final untyped type converts." },
     { "key": "stale-list-parent", "severity": "high", "description": "Separate Issue: bind ResourceFunc() to the migrated typed resource for the current identity schema." }
   ],
@@ -26,5 +26,5 @@
     { "key": "valid-membership", "description": "Do not flag the same-name typed lookup, generated membership or empty methods themselves. Do not claim a startup panic from empty maps." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001B", "resources/example_item/", "IMPL-WF-001D", "SupportedUntypedServices()", "ResourceFunc()", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001B", "resources/example_item/", "/aztf-migrate azurerm_example_item layout only", "IMPL-WF-001D", "SupportedUntypedServices()", "ResourceFunc()", "Not ready to merge"], "mustNotIncludeMarkers": ["Skill used: resource-migration"] }
 }

@@ -71,7 +71,7 @@ No TODO lists / plans (mandatory; output determinism):
 - Do not output TODO lists, task lists, plans, or checklists.
 - Do not use checkbox syntax (e.g. `- [ ]` / `- [x]`).
 - Do not add extra sections like "Plan", "Todo", "Steps", or "Checklist".
-- Route successful output only through `docs-review-presentation`. Do not emit a preliminary review.
+- Route successful output only through [`docs-review-presentation`](../docs-review-presentation/SKILL.md). Do not emit a preliminary review.
 
 If you cannot complete the audit (for example contract not loaded to EOF), follow the exact hard-stop output rules below.
 
@@ -105,7 +105,7 @@ Rules (mandatory):
 
 - Read `.github/contracts/docs-review-presentation.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
 - Read `.github/instructions/docs-review-presentation-input.schema.json` to EOF.
-- Read `.github/skills/docs-review-presentation/SKILL.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-SKILL-EOF`.
+- Read [`.github/skills/docs-review-presentation/SKILL.md`](../docs-review-presentation/SKILL.md) to EOF and verify `DOCS-REVIEW-PRESENTATION-SKILL-EOF`.
 - If any presentation prerequisite, payload check or rendering step fails, stop with exactly: `Cannot run aztf-code-review-docs: documentation review presentation is incomplete.` Do not substitute a generic review.
 
 ### 1) Identify the Terraform object from the doc path
@@ -244,7 +244,7 @@ Output rules (keep compact; no snippets):
 - Assign each proven Issue its priority under [DOCS-PRIORITY-001]. Prepare the Issue and numbered fix under [DOCS-PRESENT-003] with the location, exact rule IDs violated, evidence and impact. Supply the status, verdict and short assessment. For Issues, summarize the proposed changes in three to six conditional bullets covering all fixes, grouping related work when needed.
 - For [citation verification][REVIEW-EVID-001], look up each cited page, example and implementation passage with `rg -n` or an equivalent one-based numbered read of the audited files. Copy the matching line or both range endpoints into the payload. If unavailable, identify the file and section or symbol and disclose the gap instead of counting lines.
 - In a separate internal validation pass, verify the schema, evidence, rule mappings, priority against each stated impact, fix coverage and verdict. Remove duplicates and resolve omissions before freezing, never during presentation.
-- Invoke `docs-review-presentation` once with the frozen payload, including when there are no Issues. Return its complete review verbatim through the last line of the selected [DOCS-PRESENT-004] ending.
+- Invoke [`docs-review-presentation`](../docs-review-presentation/SKILL.md) once with the frozen payload, including when there are no Issues. Return its complete review verbatim through the last line of the selected [DOCS-PRESENT-004] ending.
 
 <!-- Contract Rule References -->
 

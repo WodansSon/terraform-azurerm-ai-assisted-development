@@ -11,7 +11,7 @@ Part of the [owning contract](../../contracts/documentation.md). Read this rule 
 - **Severity**: this is a nit-level compliance rule and must not, by itself, make a page invalid.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Added to make example-name fixes deterministic across `/aztf-code-review-docs` and `docs-writer`
+  - Added to make example-name fixes deterministic across [`/aztf-code-review-docs`](../../skills/aztf-code-review-docs/SKILL.md) and [`docs-writer`](../../skills/docs-writer/SKILL.md)
   - Helps avoid ad hoc renames that vary from run to run when multiple valid-looking names are possible
 
 <!-- Contract Rule References -->

@@ -29,12 +29,12 @@ Use these sources with the following roles:
 
 - The shared code review contract: `.github/contracts/code-review.md`
   - Authoritative for overall review flow, evidence handling, finding classification, and output shape.
-  - This architect contract refines how design-direction findings are proposed before output is frozen; it must not weaken or override the `REVIEW-CLASS-*`, `REVIEW-EVID-*`, `REVIEW-OBS-*`, or `REVIEW-HANDOFF-*` semantics.
+  - This architect contract refines how design-direction findings are proposed before output is frozen; it must not weaken or override the [REVIEW-CLASS-*][review-class-rules], [REVIEW-EVID-*][review-evid-rules], [REVIEW-OBS-*][review-obs-rules], or [REVIEW-HANDOFF-*][review-handoff-rules] semantics.
 - The workflow handoff schema: `.github/instructions/review-workflow-handoff.schema.json`
   - Authoritative for the concrete runtime JSON shape the architect consumes and emits in workflow scope.
 - This contract: `.github/contracts/review-architect.md`
   - Authoritative for the architect direction-pass deterministic rules in this repository.
-- The architect skill: `.github/skills/review-architect/SKILL.md`
+- The architect skill: [`.github/skills/review-architect/SKILL.md`](../skills/review-architect/SKILL.md)
   - Reusable direction method: how to assess structural fit and design alignment with evidence.
 
 Conflict resolution:
@@ -43,7 +43,7 @@ Conflict resolution:
 - The shared code review contract remains authoritative for overall review flow, evidence handling, classification semantics, and output shape.
 - The shared code review contract remains authoritative for the intermediate handoff shape used to carry architect output to later passes.
 - `.github/instructions/review-workflow-handoff.schema.json` is the concrete runtime schema artifact for that handoff shape.
-- If this contract would contradict `REVIEW-OBS-001` (design preference is observation-only by default) or `REVIEW-CLASS-004` (one finding, one classification), those shared rules win and each architect concern must still resolve to exactly one classification.
+- If this contract would contradict [REVIEW-OBS-001] (design preference is observation-only by default) or [REVIEW-CLASS-004] (one finding, one classification), those shared rules win and each architect concern must still resolve to exactly one classification.
 
 ## Rule IDs
 
@@ -69,6 +69,8 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 
 # Contract Rules
 
+<a name="review-arch-rules"></a>
+
 ## Architect direction-pass evaluation
 
 <a name="review-arch-001"></a>
@@ -82,8 +84,8 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 <a name="review-arch-002"></a>
 
 ### REVIEW-ARCH-002: Observation is the default classification
-- Rule: Default design preferences to Observations. For a specific engineering risk meeting `REVIEW-CLASS-002C`, emit a Concern with its recommended investigation instead.
-- Rule: Use `REVIEW-HANDOFF-002` with `visible=true` unless later merged as a duplicate.
+- Rule: Default design preferences to Observations. For a specific engineering risk meeting [REVIEW-CLASS-002C], emit a Concern with its recommended investigation instead.
+- Rule: Use [REVIEW-HANDOFF-002] with `visible=true` unless later merged as a duplicate.
 - Rule: The architect escalates a concern to an Issue only when a current workspace contributor document, instruction file, skill, or contract makes that design rule mandatory for the reviewed change.
 - Rule: When escalating to an Issue, the architect must cite the exact governing rule or guidance source.
 
@@ -91,15 +93,15 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 
 ### REVIEW-ARCH-003: Direction coverage is explicit
 - Rule: The architect must consider, where in scope, these direction areas: schema shape and field naming, argument grouping and singular-versus-plural naming, resource decomposition and singleton modeling, typed-versus-untyped implementation approach, cross-resource and cross-platform consistency, required companion artifacts such as Resource Identity, list resources, and ephemeral resources, and overall maintainability and diff readability.
-- Rule: For provider Go changes under `internal/**`, apply the workspace-scoped guidance loaded per `REVIEW-SCOPE-005` rather than restating provider design rules from memory.
-- Rule: Include new or materially redesigned inline relationships in resource decomposition. Apply the association decision in `REVIEW-SCOPE-005` using `IMPL-WF-009`. Enrich the primary finding when it already covers that decision rather than adding a second recommendation.
-- Rule: The architect must not invent design policy that no contributor document, instruction file, skill, or contract supports, per `REVIEW-EVID-003`.
+- Rule: For provider Go changes under `internal/**`, apply the workspace-scoped guidance loaded per [REVIEW-SCOPE-005] rather than restating provider design rules from memory.
+- Rule: Include new or materially redesigned inline relationships in resource decomposition. Apply the association decision in [REVIEW-SCOPE-005] using [IMPL-WF-009]. Enrich the primary finding when it already covers that decision rather than adding a second recommendation.
+- Rule: The architect must not invent design policy that no contributor document, instruction file, skill, or contract supports, per [REVIEW-EVID-003].
 
 <a name="review-arch-004"></a>
 
 ### REVIEW-ARCH-004: Mandatory-source requirement for architectural Issues
 - Rule: An architectural Issue is valid only when it cites a mandatory source that the reviewed change violates.
-- Rule: A design preference, stylistic improvement, or "a different shape might be better" concern without a mandatory source stays an Observation, per `REVIEW-OBS-001` and `REVIEW-OBS-002`.
+- Rule: A design preference, stylistic improvement, or "a different shape might be better" concern without a mandatory source stays an Observation, per [REVIEW-OBS-001] and [REVIEW-OBS-002].
 - Rule: Do not use invented policy language such as "must" or "required" when the source only supports a preference.
 
 <a name="review-arch-005"></a>
@@ -107,13 +109,15 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 ### REVIEW-ARCH-005: Respect change-set scope boundaries
 - Rule: The architect must not demand broad refactors that extend beyond the reviewed change-set.
 - Rule: Larger structural direction that is out of scope for the current change is recorded as a follow-up Observation, not an Issue.
-- Rule: The architect does not block a self-consistent, evidence-acceptable change merely because another architecture might be preferable, per `REVIEW-CLASS-002`.
+- Rule: The architect does not block a self-consistent, evidence-acceptable change merely because another architecture might be preferable, per [REVIEW-CLASS-002].
 
 <a name="review-arch-006"></a>
 
 ### REVIEW-ARCH-006: Architect does not finalize outcomes
 - Rule: The architect does not freeze visibility or wording. Every architect finding is subject to moderation.
-- Rule: A concern that is uncertain in severity follows `REVIEW-CLASS-004` and resolves to exactly one classification.
+- Rule: A concern that is uncertain in severity follows [REVIEW-CLASS-004] and resolves to exactly one classification.
+
+<a name="review-arch-output"></a>
 
 ## Output integration
 
@@ -123,5 +127,24 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 - Rule: The architect pass is invisible machinery; it must not emit its own heading or section in the review body.
 - Rule: Surviving findings appear in their moderated sections without architect-specific labeling.
 - Rule: The architect pass must not narrate its evaluation process in the review output.
+
+<!-- Contract Rule References -->
+
+[IMPL-WF-009]: ./implementation.md#impl-wf-009
+[REVIEW-CLASS-002]: ./code-review.md#review-class-002
+[REVIEW-CLASS-002C]: ./code-review.md#review-class-002c
+[REVIEW-CLASS-004]: ./code-review.md#review-class-004
+[REVIEW-EVID-003]: ./code-review.md#review-evid-003
+[REVIEW-HANDOFF-002]: ./code-review.md#review-handoff-002
+[REVIEW-OBS-001]: ./code-review.md#review-obs-001
+[REVIEW-OBS-002]: ./code-review.md#review-obs-002
+[REVIEW-SCOPE-005]: ./code-review.md#review-scope-005
+
+<!-- Cross-Document Section Anchors -->
+
+[review-class-rules]: ./code-review.md#review-class-rules
+[review-evid-rules]: ./code-review.md#review-evid-rules
+[review-handoff-rules]: ./code-review.md#review-handoff-rules
+[review-obs-rules]: ./code-review.md#review-obs-rules
 
 <!-- REVIEW-ARCH-CONTRACT-EOF -->

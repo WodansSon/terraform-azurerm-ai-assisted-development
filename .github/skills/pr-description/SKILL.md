@@ -8,7 +8,7 @@ user-invocable: false
 
 ## Scope
 
-Use this skill only when routed by `.github/skills/aztf-draft-pr-description/SKILL.md` inside `terraform-provider-azurerm` or a fork with the same repository name and expected structure.
+Use this skill only when routed by [`.github/skills/aztf-draft-pr-description/SKILL.md`](../aztf-draft-pr-description/SKILL.md) inside `terraform-provider-azurerm` or a fork with the same repository name and expected structure.
 
 This skill turns one compact local evidence set into one draft. It does not perform repository discovery, GitHub searches, network refreshes, policy reloads, tests, or final presentation.
 
@@ -17,7 +17,7 @@ This skill turns one compact local evidence set into one draft. It does not perf
 - Read this skill to EOF and verify `PRDESC-SKILL-EOF` as the final marker. Return an incomplete preflight to the entry point on any partial read or incorrect final HTML comment.
 - Read `.github/contracts/pr-description.md` to EOF and verify `PRDESC-CONTRACT-EOF`. Reuse the entry point's verified reads from this invocation.
 - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
-- Use only evidence collected by this invocation of `/aztf-draft-pr-description`.
+- Use only evidence collected by this invocation of [`/aztf-draft-pr-description`](../aztf-draft-pr-description/SKILL.md).
 - Apply relevant `PRDESC-*` rules from the contract.
 
 ## Input handoff
@@ -59,23 +59,23 @@ Do not request exact-path searches or test-function inventories when the entry-p
 
 ### Select the title
 
-- Apply `PRDESC-TITLE-*` once in fixed precedence.
+- Apply [PRDESC-TITLE-*][prdesc-title-rules] once in fixed precedence.
 - Produce exactly one evidence-backed title.
 - Do not propose alternatives.
 
 ### Annotate the loaded template
 
-- Start with the supplied worktree template and apply only the two edits allowed by `PRDESC-BODY-001`. Keep track of the inserted lines and changed markers for the entry point's in-memory comparison; do not strip existing comments or checkmarks.
+- Start with the supplied worktree template and apply only the two edits allowed by [PRDESC-BODY-001]. Keep track of the inserted lines and changed markers for the entry point's in-memory comparison; do not strip existing comments or checkmarks.
 - Put evidence near the field it helps answer, leaving all visible text, including the author's Description and disclosure, untouched.
 - Before finalizing description or changelog wording, expand grouped subjects, lifecycle-path lists, and conjunctions into individual claims. Retain each claim only when one atomic record matches its owner, exact path, behavior kind, and observable outcome.
 - Represent every item in the material behavior inventory once. Combine related behavior into compact prose and do not replace it with supporting plumbing detail.
-- Use `PRDESC-CHANGELOG-001` to annotate a file-based Change Log from the supplied Git inventories, without writing the file or generating entry text. Use `PRDESC-CHANGELOG-003` only when the checkout explicitly requests legacy body entries.
+- Use [PRDESC-CHANGELOG-001] to annotate a file-based Change Log from the supplied Git inventories, without writing the file or generating entry text. Use [PRDESC-CHANGELOG-003] only when the checkout explicitly requests legacy body entries.
 - Do not grade correctness, surface defects, prescribe fixes, speculate about missing tests, or narrate every schema field and CRUD operation.
-- Apply `PRDESC-EVID-*` and `PRDESC-ISSUE-001` to section-specific comments. Identify known assistance under `PRDESC-BODY-004`.
+- Apply [PRDESC-EVID-*][prdesc-evid-rules] and [PRDESC-ISSUE-001] to section-specific comments. Identify known assistance under [PRDESC-BODY-004].
 
 ### Decide checklist states
 
-- Apply `PRDESC-CHECK-*` to the actual template wording. Leave personal attestations unchecked; distinguish authored tests and docs from verified execution in the supporting facts.
+- Apply [PRDESC-CHECK-*][prdesc-check-rules] to the actual template wording. Leave personal attestations unchecked; distinguish authored tests and docs from verified execution in the supporting facts.
 
 ## Output handoff
 
@@ -86,5 +86,19 @@ Emit one object conforming to `.github/instructions/pr-description-draft.schema.
 - Leave final presentation to the entry point.
 
 Return the payload to the entry-point skill for one stability check, in-memory schema conformance check, and presentation. Do not ask the entry-point skill to reconstruct or serialize the payload through a terminal command.
+
+<!-- Contract Rule References -->
+
+[PRDESC-BODY-001]: ../../contracts/pr-description.md#prdesc-body-001
+[PRDESC-BODY-004]: ../../contracts/pr-description.md#prdesc-body-004
+[PRDESC-CHANGELOG-001]: ../../contracts/pr-description.md#prdesc-changelog-001
+[PRDESC-CHANGELOG-003]: ../../contracts/pr-description.md#prdesc-changelog-003
+[PRDESC-ISSUE-001]: ../../contracts/pr-description.md#prdesc-issue-001
+
+<!-- Cross-Document Section Anchors -->
+
+[prdesc-check-rules]: ../../contracts/pr-description.md#prdesc-check-rules
+[prdesc-evid-rules]: ../../contracts/pr-description.md#prdesc-evid-rules
+[prdesc-title-rules]: ../../contracts/pr-description.md#prdesc-title-rules
 
 <!-- PRDESC-SKILL-EOF -->

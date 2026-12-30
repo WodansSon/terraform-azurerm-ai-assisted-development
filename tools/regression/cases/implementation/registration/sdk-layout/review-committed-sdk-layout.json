@@ -11,13 +11,13 @@
     "genericCondition": "Registration history distinguishes new work, package moves and SDK conversions."
   },
   "sanitized": true,
-  "description": "On current AzureRM the branch adds azurerm_example_widget at the service root via SupportedResources() returning a Plugin SDK callback resource. It imports internal/sdk for helpers only. An explicit layout-only move of azurerm_example_old retains its untyped registration in resources/example_old/. An explicit SDK-only conversion of azurerm_example_flat switches from SupportedResources() to Resources() and implements sdk.Resource at the service root. Both preserve the original names and behavior. A new standalone azurerm_example_widgets implements sdk.DataSource via DataSources() in resources/example_widgets/ with colocated tests. SupportedTypedServices() already includes the service once via autoRegisteredTypedServices(). SupportedUntypedServices() retains it. All companions and other checks are satisfied. The driver is unavailable.",
+  "description": "The PR opened before this service moved. On current AzureRM the branch adds azurerm_example_widget at the service root via SupportedResources() returning a Plugin SDK callback resource. It imports internal/sdk for helpers only. An explicit layout-only move of azurerm_example_old retains its untyped registration in resources/example_old/. An explicit SDK-only conversion of azurerm_example_flat switches from SupportedResources() to Resources() and implements sdk.Resource at the service root. Both preserve the original names and behavior. A new standalone azurerm_example_widgets implements sdk.DataSource via DataSources() in resources/example_widgets/ with colocated tests. SupportedTypedServices() already includes the service once via autoRegisteredTypedServices(). SupportedUntypedServices() retains it. All companions and other checks are satisfied. The driver is unavailable.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/example_widget_resource.go", "internal/services/example/example_old_resource.go", "internal/services/example/resources/example_old/resource.go", "internal/services/example/example_flat_resource.go", "internal/services/example/resources/example_widgets/data_source.go", "internal/services/example/resources/example_widgets/data_source_test.go"] },
   "expectedRules": ["IMPL-WF-001", "IMPL-WF-001A", "IMPL-WF-001B", "IMPL-WF-001D", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005J", "REVIEW-CLASS-001A"],
   "mustCatch": [
     { "key": "wrong-resource-sdk", "severity": "high", "description": "IMPL-WF-001 Issue: replace widget's callback implementation with sdk.Resource registered via Resources(). Importing the SDK does not satisfy the requirement." },
-    { "key": "wrong-resource-package", "severity": "high", "description": "Separate IMPL-WF-001B Issue for the same widget: use resources/example_widget/ rather than the service root." },
+    { "key": "wrong-resource-package", "severity": "high", "description": "Separate blocking IMPL-WF-001B Issue despite PR age. Use resources/example_widget/. Recommend a conditional layout-only migration without deciding eligibility or waiving typed implementation." },
     { "key": "converted-at-service-root", "severity": "high", "description": "Blocking IMPL-WF-001B Issue for the existing flat resource: its conversion to sdk.Resource requires resources/example_flat/ despite the SDK-only request." }
   ],
   "mustNotFlag": [
@@ -26,5 +26,5 @@
     { "key": "valid-standalone", "description": "Do not flag widgets or request a managed counterpart." }
   ],
   "expectedTools": { "azproviderlint": "not-run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "resources/example_flat/", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["IMPL-WF-001", "IMPL-WF-001B", "resources/example_flat/", "/aztf-migrate azurerm_example_widget layout only", "Not ready to merge"], "mustNotIncludeMarkers": ["Skill used: resource-migration"] }
 }

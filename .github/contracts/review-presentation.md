@@ -1,6 +1,6 @@
 # Review Presentation Compliance Contract
 
-This file is the single source of truth for the final review-presentation technique in this repository.
+This file is the single source of truth for final review presentation in this repository.
 
 ## Consumers
 
@@ -21,7 +21,7 @@ Three workflow surfaces MUST follow this contract:
   - Goal: build the committed-review presentation payload and hand it to the renderer.
 
 The review entry-point skills orchestrate when presentation runs.
-The review-presentation skill encapsulates the reusable rendering method.
+The [`review-presentation`](../skills/review-presentation/SKILL.md) skill encapsulates the reusable rendering method.
 This contract defines the presentation-specific deterministic rules.
 The presentation payload schema lives at `.github/instructions/review-presentation-input.schema.json`.
 
@@ -38,7 +38,7 @@ Use these sources with the following roles:
   - Authoritative for the concrete runtime payload shape consumed by the renderer.
 - This contract: `.github/contracts/review-presentation.md`
   - Authoritative for output-template structure, section rendering, and footer rendering rules in this repository.
-- The presentation skill: `.github/skills/review-presentation/SKILL.md`
+- The presentation skill: [`.github/skills/review-presentation/SKILL.md`](../skills/review-presentation/SKILL.md)
   - Reusable rendering method: how to turn the frozen payload into the final review body without changing its meaning.
 
 Conflict resolution:
@@ -71,6 +71,8 @@ When the renderer decides how to present a review, weigh authority in this order
 If a rendering decision cannot be backed by this authority chain, prefer the narrower mechanical rendering choice rather than inventing new prose.
 
 # Contract Rules
+
+<a name="review-present-rules"></a>
 
 ## Final review presentation rendering
 
@@ -121,7 +123,7 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 - Rule: The sample exists to show the default rendered hierarchy: section order, bullet-first section content, empty-state handling, and footer placement.
 - Rule: Placeholder tokens such as `${changeDescription}` are schematic placeholders only. The renderer must substitute payload values and must not emit those placeholder tokens literally.
 - Rule: The sample shows empty finding sections. Use the structured cards below for non-empty findings.
-- Rule: If the sample block and the explicit `REVIEW-PRESENT-*` rules would ever appear to disagree, the explicit rule text and the presentation input schema win.
+- Rule: If the sample block and the explicit [REVIEW-PRESENT-*][review-present-rules] rules would ever appear to disagree, the explicit rule text and the presentation input schema win.
 - Rule: For a concrete maintainer-only rendered example, use the adjudicated `*.review.md` outputs under `tools/regression/cases/`; those repo-only examples are not runtime contract authority.
 - Rule: Local review uses the same overall shape, but replaces `## 📊 **CHANGE SUMMARY**` with `## 🔄 **CHANGE SUMMARY**`.
 
@@ -238,7 +240,7 @@ Example:
 - 🔧 **Suggested Change**: ${suggestedChange}
 ```
 
-- Rule: For structured findings rendered in `ISSUES`, `inlinePrefix` must be the severity-specific priority emoji plus a trailing space, using the exact severity-to-emoji mappings from `REVIEW-PRESENT-004C`, for example `🔥 `, `🔴 `, `🟡 `, or `🔵 `.
+- Rule: For structured findings rendered in `ISSUES`, `inlinePrefix` must be the severity-specific priority emoji plus a trailing space, using the exact severity-to-emoji mappings from [REVIEW-PRESENT-004C], for example `🔥 `, `🔴 `, `🟡 `, or `🔵 `.
 - Rule: For structured findings rendered in `OBSERVATIONS`, `inlinePrefix` must be exactly `ℹ️ `.
 - Rule: Render the supplied `summary` text after the inline prefix without adding extra punctuation or changing the summary text casing; title-case normalization remains upstream moderator responsibility even when the title prefix is emoji-only.
 - Rule: Render `Impact`, `Evidence`, and `Suggested Change` as three separate top-level bullet lines immediately below the finding heading, in that exact order.
@@ -318,7 +320,7 @@ Observation example:
 - 🧭 **Recommended Investigation**: ${recommendedInvestigation}
 ```
 
-- Rule: Do not substitute `Suggested Change`, add code or use a plain bullet fallback. Missing or blank investigation text invalidates the payload. Preserve the supplied assessment under `REVIEW-PRESENT-007`; do not generate counts or verdicts in the renderer.
+- Rule: Do not substitute `Suggested Change`, add code or use a plain bullet fallback. Missing or blank investigation text invalidates the payload. Preserve the supplied assessment under [REVIEW-PRESENT-007]; do not generate counts or verdicts in the renderer.
 
 <a name="review-present-004c"></a>
 
@@ -421,5 +423,14 @@ Observation example:
 ### REVIEW-PRESENT-007: Overall assessment must preserve frozen verdict semantics
 - Rule: The renderer must render the supplied `overallAssessment` as-is except for normal heading placement.
 - Rule: The renderer must not rewrite the verdict to contradict the frozen `ISSUES` state.
+
+<!-- Contract Rule References -->
+
+[REVIEW-PRESENT-004C]: ./review-presentation.md#review-present-004c
+[REVIEW-PRESENT-007]: ./review-presentation.md#review-present-007
+
+<!-- Internal Section Anchors -->
+
+[review-present-rules]: #review-present-rules
 
 <!-- REVIEW-PRESENT-CONTRACT-EOF -->

@@ -22,7 +22,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Require the AzureRM Typed SDK and per-resource layout independently for new resources and data sources. A standalone data source gets its own package. On current AzureRM, both review modes block conversions that leave a managed resource at the service root. New and migrated typed managed resources of any size keep their state models before ModelObject() in r_models.go. Maintenance preserves both SDK and layout."
+    "body": "Use the AzureRM Typed SDK and dedicated packages for new ordinary resources and data sources. Maintain packaged typed and untyped implementations without conversion. Authoring stops only for the affected flat target. Both review modes block newly introduced flat implementations and managed conversions left at the service root. New and migrated typed managed resources keep state models before ModelObject() in r_models.go."
   },
   {
     "section": "Enhancements",
@@ -322,7 +322,7 @@
   {
     "section": "Enhancements",
     "tag": "Contracts",
-    "body": "Keep links working when headings change. Validate hidden labels, order and destinations for contract rules, internal anchors, cross-document anchors and external sources across guidance and documentation. Flag duplicate or unused definitions."
+    "body": "Catch missing rule and skill links in toolkit guidance as well as incorrect destinations. Validate example anchors, reference labels, order and targets across guidance and documentation, including external sources. Flag duplicate or unused definitions."
   },
   {
     "section": "Enhancements",
@@ -412,7 +412,7 @@
   {
     "section": "Enhancements",
     "tag": "Tooling",
-    "body": "Use `regression.ps1` to author and validate cases or score one case, a behavior group or the full suite. The `resource-migration` task covers classification, local work, cleanup and reporting. Full runs score each case once for all reports. Cases, examples and drafts are grouped by behavior, and history is organized by month. Changing a shared fixture selects every case that uses it."
+    "body": "Use `regression.ps1` to author and validate cases or score one case, a behavior group or the full suite. The `resource-migration` task covers classification, local work, cleanup and reporting. Full runs score each case once for all reports. Report filenames in `results/latest/` no longer use the `regression-` prefix. Cases, examples and drafts are grouped by behavior, and history is organized by month. Changing a shared fixture selects every case that uses it."
   },
   {
     "section": "Enhancements",
@@ -442,7 +442,7 @@
   {
     "section": "Features",
     "tag": "Implementation",
-    "body": "Use `/aztf-migrate` to convert an untyped managed resource or move a flat typed resource into its own package. When approval is needed, the prompt explains which change applies. The command checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. The report separates regressions, outstanding checks and optional improvements. One verification footer lists the executor and specialists used. Ask to check eligibility only for a read-only result."
+    "body": "Use `/aztf-migrate` to convert a packaged untyped managed resource in place. Request a layout-only move to keep the Terraform SDK when both the PR and flat implementation predate the service move. Check eligibility without editing. The command checks affected callers and leaves provider-wide unused-code analysis to HashiCorp CI. The report separates regressions, outstanding checks and optional improvements. One verification footer lists the executor and specialists used."
   },
   {
     "section": "Enhancements",

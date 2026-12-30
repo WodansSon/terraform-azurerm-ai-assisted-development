@@ -8,7 +8,7 @@ When selected, read this guide to EOF and verify `CODE-CLARITY-ENFORCEMENT-EOF` 
 Use this guide for comment discipline, code-clarity heuristics, and worked implementation-quality patterns.
 If this guide conflicts with the implementation contract, follow the contract and update this guide to re-align.
 
-For authoritative code-clarity compliance, use the implementation contract as the source of truth for `IMPL-CODE-*` rules.
+For authoritative code-clarity compliance, use the implementation contract as the source of truth for [IMPL-CODE-*][impl-code-rules] rules.
 This guide stays focused on review heuristics, worked examples, and quick decision aids.
 
 
@@ -39,9 +39,7 @@ The last two examples do not require an Azure API quirk. In either typed or unty
 
 ## CustomizeDiff Import Requirements
 
-**IMPORTANT**: CustomizeDiff implementation patterns depend on resource type and are comprehensively documented in the main implementation guide.
-
-**For complete import patterns, examples, and decision criteria, see:** [Implementation Guide - CustomizeDiff Import Requirements][impl-diff-imports]
+Use the [CustomizeDiff imports][impl-diff-imports] and [callback pattern][impl-diff] for the resource type.
 
 ---
 
@@ -95,7 +93,7 @@ The last two examples do not require an Azure API quirk. In either typed or unty
 
 **Acceptance Tests**: Verify comprehensive test coverage including error scenarios
 
-**Test Cleanup**: Trace [framework teardown and exceptional cleanup][tests-cleanup] under `TEST-PATTERN-016` and apply `REVIEW-TEST-005` during review.
+**Test Cleanup**: Trace [framework teardown and exceptional cleanup][tests-cleanup] under [TEST-PATTERN-016] and apply [REVIEW-TEST-005] during review.
 
 **Multiple Regions**: Check if tests account for regional Azure service availability
 
@@ -137,7 +135,7 @@ Apply the [comment checks][clarity-comments] to `// Update the policy` and the [
 
 ### Cross-pattern consistency
 
-Compare [shared behavior and variant constraints][impl-variants] under `IMPL-SCHEMA-001`. Different helpers can enforce the same rule.
+Compare [shared behavior and variant constraints][impl-variants] under [IMPL-SCHEMA-001]. Different helpers can enforce the same rule.
 
 ### Azure API integration checks
 
@@ -153,7 +151,7 @@ Check what nil means before simplifying an assignment. The [pointer examples][im
 
 ### Choosing where to validate
 
-For a single argument, first check whether the schema can express the constraint directly (`IMPL-SCHEMA-005`). A [service name validator][azure-validation] does not need `CustomizeDiff`. When a rule depends on a combination of arguments or a transition that the schema cannot express, follow the [diff examples][impl-diff] and `IMPL-SCHEMA-013`. Test both a prohibited combination and a valid plan with an unresolved input.
+For a single argument, first check whether the schema can express the constraint directly ([IMPL-SCHEMA-005]). A [service name validator][azure-validation] does not need `CustomizeDiff`. When a rule depends on a combination of arguments or a transition that the schema cannot express, follow the [diff examples][impl-diff] and [IMPL-SCHEMA-013]. Test both a prohibited combination and a valid plan with an unresolved input.
 
 ---
 
@@ -205,6 +203,11 @@ For a single argument, first check whether the schema can express the constraint
 [IMPL-CODE-001]: ../../contracts/implementation.md#impl-code-001
 [IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
 [IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
+[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
+[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
+[REVIEW-TEST-005]: ../../contracts/code-review.md#review-test-005
+[TEST-PATTERN-016]: ../../contracts/testing.md#test-pattern-016
 
 <!-- Internal Section Anchors -->
 
@@ -218,6 +221,7 @@ For a single argument, first check whether the schema can express the constraint
 [azure-validation]: ./azure-patterns.md#azure-validation
 [errors-typed]: ./error-patterns.md#errors-typed
 [errors-untyped]: ./error-patterns.md#errors-untyped
+[impl-code-rules]: ../../contracts/implementation.md#impl-code-rules
 [impl-decisions]: ./implementation-guide.md#impl-decisions
 [impl-diff]: ./implementation-guide.md#impl-diff
 [impl-diff-imports]: ./implementation-guide.md#impl-diff-imports
