@@ -462,12 +462,11 @@ Only the four [routing instructions](.github/instructions/) use file patterns to
 
 | File | Purpose |
 | ---- | ------- |
-| **implementation-guide** | Complete Go implementation patterns for typed and untyped resources |
-| **azure-patterns** | Azure-specific PATCH operations, CustomizeDiff patterns |
-| **testing-guidelines** | Test execution protocols and acceptance testing patterns |
+| [Implementation examples](.github/companions/implementation/) | Follow individual rules to registration, lifecycle, schema and SDK examples. |
+| [Testing examples](.github/companions/testing/) | Select examples by the scenario, runner or assertion that needs clarification. |
 | [Documentation contracts](.github/contracts/documentation-shared.md) | Writers and reviewers read the applicable contract indexes, follow links to the [required rules](.github/rules/documentation/), and verify provider behavior. They consult [worked examples](.github/companions/documentation/) only for clarification. |
 | [Implementation contract](.github/contracts/implementation.md) | Authors and reviewers use the index to select [individual rules](.github/rules/implementation/), including requirements for missing deliverables. File header checks also apply to edits outside Go workflows. |
-| **schema-patterns** | Schema design patterns and validation standards |
+| [Testing contract](.github/contracts/testing.md) | Authors and reviewers select [individual rules](.github/rules/testing/) by the behavior under test, including missing coverage and changes to shared helpers. |
 | **error-patterns** | Error handling patterns and debugging guidelines |
 | **code-clarity-enforcement** | Code quality and comment policy standards |
 | **provider-guidelines** | Azure Resource Manager integration best practices |

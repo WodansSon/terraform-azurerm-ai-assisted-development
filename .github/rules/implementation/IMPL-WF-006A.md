@@ -10,7 +10,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 - Rule: For managed operations affected by a client or SDK change, apply [IMPL-SCHEMA-006B] to the [request before and after migration][migration-target], including scope previously supplied by the client.
 - Rule: If an operation client is missing, extend its owning service builder or factory with the configured environment, endpoint and authorizer for that plane. Do not assume ARM settings work for a data plane. Propagate every construction error the actual signature returns.
 - Rule: Reuse existing aggregate wiring when it already supplies the service client. For a new handwritten registration, add the import, `Client` field and constructor assignment in `Build`. For generated registration, follow `Build` into `buildAutoClients` and preserve generated ownership. Verify initialization and both generated accessor files independently under [IMPL-WF-001D]; a getter alone does not initialize a client.
-- Rule: Keep `internal/sdk`, `internal/preflight` and service implementations free of direct and transitive imports of the aggregate `internal/clients` package. Use narrow account, feature and timeout helpers. Check the revision's dependency and concrete-type restrictions separately, including test scope and explicit exceptions. A subpackage is not the aggregate package.
+- Rule: Keep `internal/sdk`, `internal/preflight` and service implementations free of [direct and transitive imports][impl-import] of the aggregate `internal/clients` package. Use narrow account, feature and timeout helpers. Check the revision's dependency and concrete-type restrictions separately, including test scope and explicit exceptions. A subpackage is not the aggregate package.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [`high-level-overview.md`][high-level-overview] distinguishes Terraform implementations from `Interaction with Azure`. [`best-practices.md`][best-practices] covers `Client & Package Dependencies`; see [AZG014 and AZG015][client-lint].
@@ -28,7 +28,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-clients]: ../../companions/implementation/implementation-guide.md#impl-clients
+[impl-clients]: ../../companions/implementation/implementation-clients.md#impl-clients
+[impl-import]: ../../companions/implementation/implementation-import.md#impl-import
 [migration-target]: ../../companions/implementation/migration-guide.md#migration-target
 
 <!-- External Sources and Examples -->

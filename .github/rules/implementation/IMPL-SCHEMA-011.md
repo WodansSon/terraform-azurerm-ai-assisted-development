@@ -20,7 +20,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-flatten-example]: ../../companions/implementation/azure-patterns.md#azure-flatten-example
+[azure-flatten-example]: ../../companions/implementation/azure-flatten.md#azure-flatten-example
 
 <!-- External Sources and Examples -->
 

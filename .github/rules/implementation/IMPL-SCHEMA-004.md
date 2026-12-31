@@ -19,7 +19,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-enums]: ../../companions/implementation/schema-patterns.md#schema-enums
+[schema-enums]: ../../companions/implementation/schema-validation.md#schema-enums
 
 <!-- External Sources and Examples -->
 

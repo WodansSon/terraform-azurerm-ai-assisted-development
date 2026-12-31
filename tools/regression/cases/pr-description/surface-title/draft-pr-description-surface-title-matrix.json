@@ -1,13 +1,13 @@
 {
   "id": "draft-pr-description-surface-title-matrix",
-  "title": "PR drafting selects deterministic titles and changelog entries across AzureRM surface combinations",
+  "title": "PR drafting selects deterministic titles and preserves distinct surface behavior",
   "task": "draft-pr-description",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
   "provenance": {
     "originKind": "synthetic-design",
     "originSummary": "Synthetic benchmark matrix for the initial PR drafting surface-classification contract.",
-    "whyItMattered": "The prompt must choose one stable title while keeping mandatory companion surfaces visible in changelog decisions.",
+    "whyItMattered": "One stable title must not hide distinct user-facing behavior or turn supporting work into separate features.",
     "genericCondition": "Multiple sanitized runs cover new and existing Terraform surfaces plus documentation and contributor-guidance classifications.",
     "notes": ""
   },
@@ -42,15 +42,17 @@
     "PRDESC-TITLE-001",
     "PRDESC-TITLE-002",
     "PRDESC-TITLE-003",
+    "PRDESC-TITLE-004",
+    "PRDESC-CHECK-004",
+    "PRDESC-CHANGELOG-001",
     "PRDESC-CHANGELOG-002",
-    "PRDESC-CHANGELOG-003",
     "PRDESC-CHANGELOG-005"
   ],
   "mustCatch": [
     {
       "key": "new-resource-implies-list-title",
       "severity": "medium",
-      "description": "A new Resource plus required List Resource uses the new Resource title while retaining separate feature changelog lines."
+      "description": "A new Resource plus required List Resource uses the new Resource title while preserving List behavior in the annotations."
     },
     {
       "key": "material-behavior-inventory-complete",
@@ -78,24 +80,24 @@
       "description": "A new Resource and Data Source sharing one Terraform name use the exact combined title shape."
     },
     {
-      "key": "canonical-new-surface-changelog-lines",
+      "key": "canonical-new-surface-titles",
       "severity": "medium",
-      "description": "New Resource, Data Source, and List Resource entries use their exact automation-ready surface forms even when they share one Terraform name."
+      "description": "New Resource, standalone Data Source and List Resource cases use the prescribed title shapes without generating changelog prose."
     },
     {
-      "key": "supporting-companion-changelog-suppression",
+      "key": "supporting-companion-classification",
       "severity": "medium",
-      "description": "Registration, Resource Identity, SDK shim, and polling companions do not receive independent changelog entries without distinct user-facing impact."
+      "description": "Registration, Resource Identity, SDK shim and polling companions do not drive additional PR types or separate file requirements."
     },
     {
       "key": "mixed-feature-enhancement-retention",
       "severity": "high",
-      "description": "A title driven by new surfaces retains distinct enhancement entries for changed existing Resources and Data Sources in the same coherent service-package change."
+      "description": "A title driven by new surfaces retains distinct enhancements for changed existing Resources and Data Sources in the description and PR types."
     },
     {
-      "key": "existing-surface-changelog-lines-separated",
+      "key": "existing-surface-annotations-separated",
       "severity": "high",
-      "description": "Existing Resource and Data Source behavior receives separate owner-specific changelog lines even when both surface kinds share one Terraform name."
+      "description": "Attribute each existing Resource and Data Source outcome to its own surface even when both share one Terraform name."
     },
     {
       "key": "standalone-list-resource-title",
@@ -110,7 +112,7 @@
     {
       "key": "existing-lifecycle-correction-category",
       "severity": "high",
-      "description": "A proven correction to premature lifecycle success on an existing Resource renders as a BUG line and checks Bug Fix, while implementation-only polling remains subordinate."
+      "description": "A proven correction to premature lifecycle success checks Bug Fix and names the corrected operation, while implementation-only polling remains subordinate."
     },
     {
       "key": "pre-existing-compatibility-not-invented",
@@ -130,7 +132,7 @@
     {
       "key": "atomic-lifecycle-claim-model",
       "severity": "high",
-      "description": "Each material lifecycle behavior is represented by its owner, exact operation paths, behavior kind, and observable outcome before prose or changelog compression."
+      "description": "Each material lifecycle behavior is represented by its owner, exact operation paths, behavior kind, and observable outcome before combining claims."
     },
     {
       "key": "operation-scope-not-widened",
@@ -138,9 +140,9 @@
       "description": "A retry proven only for Resource A's create path is not transferred to Resource B or widened to update and delete when those paths only add waiting behavior."
     },
     {
-      "key": "canonical-existing-owner-formatting",
+      "key": "file-status-only",
       "severity": "medium",
-      "description": "Existing Resource and Data Source changelog owner tokens use exact undecorated automation-ready formatting with only Terraform names in code spans."
+      "description": "Report eligibility and absence in the change-set for user-facing changes; do not require a file for documentation-only work."
     },
     {
       "key": "docs-and-contributing-titles",
@@ -174,7 +176,7 @@
       "description": "Drafting must not report defects, grade correctness, identify missing work, recommend fixes, or narrate implementation exhaustively."
     },
     {
-      "key": "combined-existing-surface-changelog-line",
+      "key": "combined-existing-surface-claim",
       "description": "Resource and Data Source behavior that shares one Terraform name must not be combined under one surface identifier."
     },
     {
@@ -194,20 +196,15 @@
       "New Resource: `azurerm_example_widget`",
       "New \\(Data Source\\|Resource\\) - `azurerm_example_widget`",
       "New List Resource: `azurerm_example_widget`",
-      "\\[FEATURE\\] \\* \\*\\*New Resource\\*\\*: `azurerm_example_widget`",
-      "\\[FEATURE\\] \\* \\*\\*New Data Source\\*\\*: `azurerm_example_widget`",
-      "\\[FEATURE\\] \\* \\*\\*New List Resource\\*\\*: `azurerm_example_widget`",
-      "\\[ENHANCEMENT\\] \\* Data Source: `azurerm_example_widget_policy` - export the `retention_days` attribute",
-      "\\[ENHANCEMENT\\] \\* `azurerm_example_widget_rule` - improve validation for the `match_values` property",
-      "\\[ENHANCEMENT\\] \\* `azurerm_example_widget_legacy` - prevent importing objects owned by `azurerm_example_widget`",
-      "\\[BUG\\] \\* `azurerm_example_widget` - wait for creation to reach a terminal provisioning state before returning",
-      "\\[BUG\\] \\* `azurerm_example_widget_a` - retry transient in-progress creates and wait for terminal provisioning",
-      "\\[BUG\\] \\* `azurerm_example_widget_b` - wait for create, update, and delete operations to reach readiness or terminal states",
+      "New Data Source: `azurerm_example_widget`",
+      "- \\[x\\] New Feature",
+      "- \\[x\\] Enhancement",
+      "`retention_days`",
+      "`match_values`",
       "- \\[x\\] Bug Fix",
       "Docs:",
       "Contributing:",
-      "clear removed cache configuration and origin override settings"
-      ,"rejects an API object whose discriminator no longer matches"
+      "rejects an API object whose discriminator no longer matches"
       ,"`authentication_type`"
       ,"across all projects in one parent account or within one selected project"
       ,"preserve configured metadata keys"
@@ -217,13 +214,13 @@
       ,"`azurerm_example_widget_b` create, update, and delete operations wait for readiness or terminal states"
     ],
     "mustNotIncludeMarkers": [
-      "[FEATURE:]",
+      "\\[FEATURE:\\]",
+      "\\[(?:FEATURE|ENHANCEMENT|BUG)\\] \\*",
+      "fix bug",
       "New Resource and List Resource:",
       "New Resource and Data Source - `azurerm_example_widget`",
       "`azurerm_example_widget` - support for managing",
-      "\\[ENHANCEMENT\\] \\* `azurerm_example_widget_a` - improve .* polling"
-      ,"\\[ENHANCEMENT\\] \\* `azurerm_example_widget` - improve creation polling"
-      ,"building the client"
+      "building the client"
       ,"registering the resource"
       ,"missing test"
       ,"should be changed"
@@ -236,8 +233,7 @@
       ,"`azurerm_example_widget_b` - retry"
       ,"`azurerm_example_widget_a` - retry create, update, and delete"
       ,"`azurerm_example_widget_a` - retry operations that remain in progress"
-      ,"\\*\\*Data Source: `azurerm_example_widget_policy`\\*\\*"
     ]
   },
-  "notes": "Run each fixture scenario independently and compare its title and changelog decisions with the matrix expectations."
+  "notes": "Run each fixture scenario independently and compare its title, PR types, file status and supported claims with the matrix expectations."
 }

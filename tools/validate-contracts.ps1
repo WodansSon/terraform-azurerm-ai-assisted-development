@@ -55,6 +55,7 @@ $documentationScopes = [ordered]@{
     'function-documentation' = 'website/docs/functions/*.html.markdown,internal/provider/function/*/documentation/examples/*.tf'
 }
 $groupedDocumentationFamilies = 'DOCS-ATTR', 'DOCS-DEPR', 'DOCS-FUNC', 'DOCS-IMP', 'DOCS-SHAPE', 'DOCS-STRUCT', 'DOCS-TIMEOUT'
+$individualRulePrefixes = @{ implementation = 'IMPL'; testing = 'TEST' }
 
 $ruleIdPattern = '[A-Z]+-[A-Z]+-\d{3}[A-Z]*'
 $sectionUrlPattern = '^(?:[^:#?]*\.md)?#'
@@ -95,7 +96,6 @@ $consumerRuleReferenceRequirements = @{
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/companions/testing/testing-guidelines.md'
             '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
@@ -105,18 +105,16 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
-            '.github/companions/testing/testing-guidelines.md'
             '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
                 path = $path
-                ruleIds = @('TEST-WF-001', 'TEST-WF-007', 'TEST-PATTERN-001', 'TEST-PATTERN-003', 'TEST-PATTERN-017')
+                ruleIds = @('TEST-WF-001', 'TEST-WF-007', 'TEST-PATTERN-001', 'TEST-PATTERN-003', 'TEST-PATTERN-012', 'TEST-PATTERN-017')
             }
         }
         foreach ($path in @(
             '.github/skills/acceptance-testing/SKILL.md'
             '.github/companions/implementation/security-compliance.md'
-            '.github/companions/testing/testing-guidelines.md'
             '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
@@ -158,6 +156,28 @@ $consumerRuleReferenceRequirements = @{
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
             ruleIds = @('TEST-PATTERN-015')
+        }
+        foreach ($guide in ([ordered]@{
+            'testing-cleanup' = @('TEST-RUN-001')
+            'testing-client-setup' = @('TEST-PATTERN-012')
+            'testing-create' = @('TEST-PATTERN-001', 'TEST-PATTERN-003', 'TEST-PATTERN-004')
+            'testing-features' = @('TEST-PATTERN-011')
+            'testing-identity' = @('TEST-PATTERN-019')
+            'testing-import' = @('TEST-PATTERN-015', 'TEST-RUN-001')
+            'testing-lookup' = @('TEST-PATTERN-015')
+            'testing-prerequisites' = @('TEST-WF-002A')
+            'testing-regression' = @('TEST-PATTERN-013', 'TEST-PATTERN-018')
+            'testing-runners' = @('TEST-WF-007')
+            'testing-scenarios' = @('TEST-WF-001', 'TEST-WF-002')
+            'testing-sequential' = @('TEST-WF-008')
+            'testing-specialized' = @('TEST-WF-008')
+            'testing-update' = @('TEST-WF-002')
+            'testing-write-only' = @('TEST-PATTERN-017')
+        }).GetEnumerator()) {
+            [PSCustomObject]@{
+                path = ".github/companions/testing/$($guide.Key).md"
+                ruleIds = $guide.Value
+            }
         }
     )
     '.github/contracts/documentation-shared.md' = @(
@@ -305,9 +325,7 @@ $consumerRuleReferenceRequirements = @{
             '.github/skills/resource-implementation/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
             '.github/contracts/code-review.md'
-            '.github/companions/implementation/implementation-guide.md'
             '.github/companions/implementation/provider-guidelines.md'
-            '.github/companions/implementation/azure-patterns.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -315,24 +333,11 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/companions/implementation/schema-patterns.md'
-            ruleIds = @('IMPL-SCHEMA-002', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-007', 'IMPL-SCHEMA-008', 'IMPL-SCHEMA-009', 'IMPL-SCHEMA-009A', 'IMPL-SCHEMA-010', 'IMPL-SCHEMA-012', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-014', 'IMPL-SCHEMA-015')
-        }
-        [PSCustomObject]@{
-            path = '.github/companions/implementation/azure-patterns.md'
-            ruleIds = @('IMPL-SCHEMA-008', 'IMPL-SCHEMA-011', 'IMPL-SCHEMA-015')
-        }
-        [PSCustomObject]@{
             path = '.github/companions/implementation/migration-guide.md'
             ruleIds = @('IMPL-SCHEMA-006B', 'IMPL-SCHEMA-020', 'IMPL-WF-001D', 'IMPL-WF-001E')
         }
-        [PSCustomObject]@{
-            path = '.github/companions/implementation/implementation-guide.md'
-            ruleIds = @('IMPL-CODE-001', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-009A')
-        }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/companions/implementation/implementation-guide.md'
             '.github/contracts/code-review.md'
         )) {
             [PSCustomObject]@{
@@ -341,7 +346,6 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         foreach ($path in @(
-            '.github/companions/implementation/schema-patterns.md'
             '.github/skills/review-reviewer/SKILL.md'
         )) {
             [PSCustomObject]@{
@@ -358,8 +362,6 @@ $consumerRuleReferenceRequirements = @{
             ruleIds = @('IMPL-SCHEMA-001', 'IMPL-SCHEMA-003', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-008', 'IMPL-PATCH-002')
         }
         foreach ($path in @(
-            '.github/companions/implementation/implementation-guide.md'
-            '.github/companions/implementation/azure-patterns.md'
             '.github/contracts/code-review.md'
             '.github/skills/resource-implementation/SKILL.md'
             '.github/skills/review-reviewer/SKILL.md'
@@ -379,7 +381,6 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         foreach ($path in @(
-            '.github/companions/implementation/schema-patterns.md'
             '.github/skills/review-architect/SKILL.md'
         )) {
             [PSCustomObject]@{
@@ -398,7 +399,6 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/companions/implementation/implementation-guide.md'
             '.github/companions/implementation/migration-guide.md'
             '.github/contracts/code-review.md'
             '.github/companions/implementation/provider-guidelines.md'
@@ -408,6 +408,47 @@ $consumerRuleReferenceRequirements = @{
             [PSCustomObject]@{
                 path = $path
                 ruleIds = @('IMPL-WF-001C')
+            }
+        }
+        foreach ($guide in ([ordered]@{
+            'azure-diff' = @('IMPL-SCHEMA-020')
+            'azure-flatten' = @('IMPL-SCHEMA-004', 'IMPL-SCHEMA-011')
+            'azure-patterns' = @('IMPL-PATCH-002', 'IMPL-SCHEMA-008')
+            'azure-sku' = @('IMPL-SCHEMA-015')
+            'implementation-clients' = @('IMPL-WF-006A')
+            'implementation-create' = @('IMPL-SCHEMA-006A', 'IMPL-WF-001C', 'IMPL-WF-002B')
+            'implementation-crud' = @('IMPL-PATCH-002', 'IMPL-WF-002B', 'IMPL-WF-002C')
+            'implementation-deadlines' = @('IMPL-WF-007A', 'IMPL-WF-007B')
+            'implementation-delete' = @('IMPL-SCHEMA-006B', 'IMPL-WF-001C', 'IMPL-WF-002G', 'IMPL-WF-007')
+            'implementation-diff' = @('IMPL-SCHEMA-020')
+            'implementation-functions' = @('IMPL-WF-005')
+            'implementation-generation' = @('IMPL-WF-001D')
+            'implementation-guide' = @('IMPL-WF-001', 'IMPL-WF-001A', 'IMPL-WF-001B', 'IMPL-WF-001C', 'IMPL-WF-001D', 'IMPL-WF-001E', 'IMPL-WF-002D')
+            'implementation-handoff' = @('IMPL-WF-002C', 'IMPL-WF-002F', 'IMPL-WF-007')
+            'implementation-identity' = @('IMPL-WF-002C', 'IMPL-WF-002D')
+            'implementation-ids' = @('IMPL-SCHEMA-006')
+            'implementation-import' = @('IMPL-WF-006A')
+            'implementation-list' = @('IMPL-TEST-003', 'IMPL-WF-002E', 'IMPL-WF-005')
+            'implementation-lookup-results' = @('IMPL-SCHEMA-006C', 'IMPL-TEST-002', 'IMPL-WF-002G')
+            'implementation-lookup' = @('IMPL-SCHEMA-006', 'IMPL-SCHEMA-006A', 'IMPL-WF-001B', 'IMPL-WF-001C', 'IMPL-WF-007C')
+            'implementation-mapping' = @('IMPL-PATCH-002', 'IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-009A', 'IMPL-WF-001C')
+            'implementation-read' = @('IMPL-SCHEMA-006B', 'IMPL-WF-002G', 'IMPL-WF-002H')
+            'implementation-style' = @('IMPL-CODE-001')
+            'implementation-update-results' = @('IMPL-PATCH-002', 'IMPL-WF-002G', 'IMPL-WF-007')
+            'implementation-update' = @('IMPL-PATCH-002', 'IMPL-SCHEMA-020', 'IMPL-WF-001A', 'IMPL-WF-001C')
+            'schema-blocks' = @('IMPL-SCHEMA-010', 'IMPL-SCHEMA-013', 'IMPL-SCHEMA-015')
+            'schema-collections' = @('IMPL-SCHEMA-009', 'IMPL-SCHEMA-009A', 'IMPL-SCHEMA-013')
+            'schema-defaults' = @('IMPL-SCHEMA-004', 'IMPL-SCHEMA-008')
+            'schema-naming' = @('IMPL-SCHEMA-002', 'IMPL-SCHEMA-014')
+            'schema-patterns' = @('IMPL-SCHEMA-007')
+            'schema-secrets' = @('IMPL-SCHEMA-005', 'IMPL-SCHEMA-017')
+            'schema-sku' = @('IMPL-SCHEMA-015')
+            'schema-tests' = @('IMPL-SCHEMA-013')
+            'schema-validation' = @('IMPL-SCHEMA-004', 'IMPL-SCHEMA-005', 'IMPL-SCHEMA-012', 'IMPL-SCHEMA-013')
+        }).GetEnumerator()) {
+            [PSCustomObject]@{
+                path = ".github/companions/implementation/$($guide.Key).md"
+                ruleIds = $guide.Value
             }
         }
     )
@@ -506,7 +547,7 @@ function Get-SectionLines {
             break
         }
 
-        if ($Lines[$i] -match '^##\s+') {
+        if ($Lines[$i] -match '^##\s+' -or ($HeadingText.StartsWith('### ') -and $Lines[$i] -match '^###\s+')) {
             break
         }
 
@@ -534,7 +575,7 @@ function Get-SuffixedSiblingRuleOrderingErrors {
                 break
             }
 
-            if ($Lines[$i] -match '^###\s+([^:]+):' -or $Lines[$i] -cmatch '^- \[(IMPL-[A-Z]+-\d{3}[A-Z]*)\] - ') {
+            if ($Lines[$i] -match '^###\s+([^:]+):' -or $Lines[$i] -cmatch '^- \[((?:IMPL|TEST)-[A-Z]+-\d{3}[A-Z]*)\] - ') {
                 $rulesInSection += [PSCustomObject]@{
                     id   = $Matches[1].Trim()
                     line = $i + 1
@@ -1103,7 +1144,7 @@ function Get-EofErrors {
         'AGENTS.md' { 'file' }
         'SKILL.md' { 'skill' }
         { $_ -clike 'DOCS-*.md' -and $File.BaseName -cin $groupedDocumentationFamilies } { 'rule file'; break }
-        { $_ -clike 'DOCS-*.md' -or $_ -clike 'IMPL-*.md' } { 'rule' }
+        { $_ -cmatch '^(DOCS|IMPL|TEST)-.+\.md$' } { 'rule' }
         default { 'guide' }
     }
     $requirement = 'this {0} to EOF and verify `{1}` as the final marker' -f $subject, $id
@@ -1184,9 +1225,8 @@ function Get-IndexedContractRules {
           [hashtable]$FamilySections, [hashtable]$RuleExamples, [string[]]$CompanionPaths, [Collections.Generic.List[string]]$Errors)
 
     $family = $ContractFile.Name
-    $implementation = $family -ceq 'implementation.md'
-    $domain = if ($implementation) { 'implementation' } else { 'documentation' }
-    $idPrefix = if ($implementation) { 'IMPL' } else { 'DOCS' }
+    $domain = if ($documentationScopes.Contains($ContractFile.BaseName)) { 'documentation' } else { $ContractFile.BaseName }
+    $idPrefix = if ($domain -eq 'documentation') { 'DOCS' } else { $individualRulePrefixes[$domain] }
     $entryPattern = '^- \[(' + $idPrefix + '-[A-Z]+-\d{3}[A-Z]*)\] - (.*)$'
     if ($Lines -cmatch '^### ' -or !($Lines -match 'Read each applicable rule file to EOF and verify its final marker')) {
         $Errors.Add("Expected an index with mandatory rule file reads in $family")
@@ -1258,7 +1298,7 @@ function Get-IndexedContractRules {
                 $node.Url -cmatch '^\.\./\.\./(companions/[^#]+\.md)#[a-z0-9-]+$') {
                 $target = ".github/$($Matches[1])"
                 if ($CompanionPaths -ccontains $target -or
-                    ($id -clike 'IMPL-TEST-*' -and $target -ceq '.github/companions/testing/testing-guidelines.md')) {
+                    ($id -clike 'IMPL-TEST-*' -and $target -cmatch '^\.github/companions/testing/testing-[a-z-]+\.md$')) {
                     $RuleExamples[$id] += $target
                 }
             }
@@ -1306,7 +1346,7 @@ function Get-ContractReport {
     $warnings = New-Object 'System.Collections.Generic.List[string]'
     $companionInstructionPaths = @(Get-CompanionInstructionPaths -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
     $isDocumentationContract = $documentationScopes.Contains($ContractFile.BaseName)
-    $isIndexed = $isDocumentationContract -or $ContractFile.BaseName -ceq 'implementation'
+    $isIndexed = $isDocumentationContract -or $individualRulePrefixes.ContainsKey($ContractFile.BaseName)
     if ($lines -match '^\s*applyTo\s*:') {
         $errors.Add("Explicit contract must not declare applyTo: $relativePath")
     }
@@ -1481,9 +1521,9 @@ function Get-ContractReport {
             if ($companionInstructionPaths.Count -gt 0 -and -not ($consumerLines -match $companionLoadPattern)) {
                 $errors.Add("Consumer must read each selected companion to EOF and verify its final marker: $declaredConsumerPath")
             }
-            if ($ContractFile.BaseName -ceq 'implementation' -and
-                !($consumerLines -match 'read each applicable rule file to EOF and verify its final marker')) {
-                $errors.Add("Consumer must verify applicable implementation rule reads: $declaredConsumerPath")
+            if ($individualRulePrefixes.ContainsKey($ContractFile.BaseName) -and
+                !($consumerLines -match "$(Get-EofMarkerId $ContractFile).*read each applicable rule file to EOF and verify its final marker")) {
+                $errors.Add("Consumer must verify applicable $($ContractFile.BaseName) rule reads: $declaredConsumerPath")
             }
         }
     }
@@ -1530,6 +1570,14 @@ function Get-ContractReport {
     }
 
     if ($relativePath -eq '.github/contracts/code-review.md') {
+        $goScope = @(Get-SectionLines -Lines $lines -HeadingText '### REVIEW-SCOPE-005: Go implementation and acceptance-test files defer to scoped guidance')
+        if (!($goScope -match 'internal/\*\*/\*\.go.*\.github/contracts/implementation\.md') -or
+            !($goScope -match '\.github/contracts/testing\.md.*internal/\*\*/\*_test\.go.*without a test diff')) {
+            $errors.Add('Keep implementation and testing index reads in REVIEW-SCOPE-005, including coverage without a test diff.')
+        }
+        if ($goScope -match '\.github/companions/(implementation|testing)/') {
+            $errors.Add('Use scoped example links, not a blanket companion list in REVIEW-SCOPE-005.')
+        }
         $matrix = Get-Content -LiteralPath (Join-Path $RepoRoot '.github/instructions/review-coverage-matrix.schema.json') -Raw | ConvertFrom-Json
         $handoff = Get-Content -LiteralPath (Join-Path $RepoRoot '.github/instructions/review-workflow-handoff.schema.json') -Raw | ConvertFrom-Json
         $classes = $matrix.'$defs'.issueClass.enum
@@ -1581,6 +1629,10 @@ function Get-ContractReport {
     }
 
     foreach ($companionInstructionPath in $companionInstructionPaths) {
+        if ($individualRulePrefixes.ContainsKey($ContractFile.BaseName) -and
+            $ruleExamples.Values.Where({ $_ -ccontains $companionInstructionPath }, 'First').Count -eq 0) {
+            $errors.Add("No owning rule links to an example in $companionInstructionPath")
+        }
         $companionInstructionFullPath = Join-Path $RepoRoot ($companionInstructionPath.Replace('/', '\'))
 
         if (-not (Test-Path -LiteralPath $companionInstructionFullPath)) {
@@ -1982,15 +2034,26 @@ $guidanceErrors = @(
         }
     }
     $emoji = '[\u2300-\u23FF\u2600-\u27BF\uFE0F\u20E3]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDEFF]'
+    $draftEntry = '.github/skills/aztf-draft-pr-description/SKILL.md'
     foreach ($file in @($guidanceFiles) + $main) {
         $path = Get-NormalizedRelativePath $resolvedRootPath $file.FullName
         if ($path -in @($migrationPresentation,
                          '.github/contracts/review-presentation.md',
                          '.github/contracts/docs-review-presentation.md')) { continue }
-        foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji) {
+        $draftOpenings = @()
+        foreach ($hit in Select-String -LiteralPath $file.FullName -Pattern $emoji -Context 1,0) {
             if (($path -ceq $migrationEntry -or $path -match '^\.github/skills/aztf-code-review-(local|committed)-changes/SKILL\.md$') -and
                 $hit.Line -cmatch '^\s*- `\u2620\uFE0F Argh! .+ \u2620\uFE0F`$') { continue }
+            if ($path -ceq $draftEntry -and $hit.Context.PreContext -match 'hard-stop.*with exactly:$' -and
+                $hit.Line -cmatch '^  - ``\u2620\uFE0F (([^!?]+)[!?]+ .+) \u2620\uFE0F``$' -and
+                $Matches[1] -notmatch $emoji) {
+                $draftOpenings += $Matches[2]
+                continue
+            }
             "${path}:$($hit.LineNumber): Use plain text outside review and migration templates and pirate hard stops"
+        }
+        if ($path -ceq $draftEntry -and ($draftOpenings.Count -ne 11 -or ($draftOpenings | Sort-Object -Unique).Count -ne 11)) {
+            "${path}: Expected eleven pirate hard stops with distinct openings"
         }
     }
     foreach ($file in $files) {

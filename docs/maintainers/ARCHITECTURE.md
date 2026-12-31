@@ -48,7 +48,7 @@
 │  │  │   │  │  │   ├── review-presentation/SKILL.md       │  │  │ │
 │  │  │   │  │  │   └── review-skeptic/SKILL.md            │  │  │ │
 │  │  │   │  │  ├── contracts/ (17 families)               │  │  │ │
-│  │  │   │  │  ├── companions/ (five domains)             │  │  │ │
+│  │  │   │  │  ├── companions/ (six domains)              │  │  │ │
 │  │  │   │  │  ├── rules/documentation/                   │  │  │ │
 │  │  │   │  │  └── instructions/                          │  │  │ │
 │  │  │   │  │      ├── docs-review-presentation-input.... │  │  │ │
@@ -121,9 +121,10 @@
 │                                                                  │
 │  ├── .github/copilot-instructions.md                             │
 │  ├── .github/contracts/ [17 families]                            │
-│  ├── .github/companions/ [29 guides in five domains]             │
+│  ├── .github/companions/ [85 guides in six domains]              │
 │  ├── .github/rules/documentation/ [109 rules]                    │
 │  ├── .github/rules/implementation/ [66 rules]                    │
+│  ├── .github/rules/testing/ [30 rules]                           │
 │  ├── .github/instructions/                                       │
 │  │   ├── docs-review-presentation-input.schema.json              │
 │  │   ├── migration-presentation-input.schema.json                │
@@ -245,8 +246,8 @@
 │                                                                      │
 │     - Uses fmt.Errorf with %+v (error-patterns)                      │
 │     - Implements PATCH pattern (azure-patterns)                      │
-│     - Adds proper timeouts (implementation-guide)                    │
-│     - Includes metadata tracking (implementation-guide)              │
+│     - Adds proper timeouts (implementation-deadlines)                │
+│     - Includes metadata tracking (implementation-crud)               │
 │     - Uses skill rules when invoked (skills)                         │
 │     - Follows HashiCorp code style (copilot-instructions)            │
 └──────────────────────────────────────────────────────────────────────┘
@@ -329,6 +330,7 @@ terraform-azurerm-ai-assisted-development/
 │   ├── companions/
 │   │   ├── documentation/
 │   │   ├── implementation/
+│   │   ├── pr-description/
 │   │   ├── provider-changelog/
 │   │   ├── resource-migration/
 │   │   └── testing/

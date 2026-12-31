@@ -90,6 +90,6 @@ For a checkout predating the format change, use `page_title: "Azure Resource Man
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-functions]: ../implementation/implementation-guide.md#impl-functions
+[impl-functions]: ../implementation/implementation-functions.md#impl-functions
 
 <!-- DOCUMENTATION-FUNCTIONS-EOF -->

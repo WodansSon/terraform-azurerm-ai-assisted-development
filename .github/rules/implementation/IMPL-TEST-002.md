@@ -9,12 +9,12 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 <!-- Contract Rule References -->
 
 [IMPL-TEST-001]: ./IMPL-TEST-001.md#impl-test-001
-[TEST-PATTERN-001]: ../../contracts/testing.md#test-pattern-001
-[TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
-[TEST-PATTERN-015]: ../../contracts/testing.md#test-pattern-015
+[TEST-PATTERN-001]: ../testing/TEST-PATTERN-001.md#test-pattern-001
+[TEST-PATTERN-002]: ../testing/TEST-PATTERN-002.md#test-pattern-002
+[TEST-PATTERN-015]: ../testing/TEST-PATTERN-015.md#test-pattern-015
 
 <!-- Cross-Document Section Anchors -->
 
-[tests-lookup]: ../../companions/testing/testing-guidelines.md#tests-lookup
+[tests-lookup]: ../../companions/testing/testing-lookup.md#tests-lookup
 
 <!-- IMPL-TEST-002-EOF -->

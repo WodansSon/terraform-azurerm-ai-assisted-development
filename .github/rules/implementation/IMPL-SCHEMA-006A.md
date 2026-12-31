@@ -19,8 +19,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-create-scope]: ../../companions/implementation/implementation-guide.md#impl-create-scope
-[impl-data-source-scope]: ../../companions/implementation/implementation-guide.md#impl-data-source-scope
+[impl-create-scope]: ../../companions/implementation/implementation-create.md#impl-create-scope
+[impl-data-source-scope]: ../../companions/implementation/implementation-lookup.md#impl-data-source-scope
 
 <!-- External Sources and Examples -->
 

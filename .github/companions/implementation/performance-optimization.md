@@ -257,7 +257,7 @@ Compare heap profiles at the same query scope and result size before changing bu
 [IMPL-WF-009]: ../../rules/implementation/IMPL-WF-009.md#impl-wf-009
 [IMPL-WF-010]: ../../rules/implementation/IMPL-WF-010.md#impl-wf-010
 [IMPL-WF-011]: ../../rules/implementation/IMPL-WF-011.md#impl-wf-011
-[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+[TEST-WF-008]: ../../rules/testing/TEST-WF-008.md#test-wf-008
 
 <!-- Internal Section Anchors -->
 
@@ -267,8 +267,8 @@ Compare heap profiles at the same query scope and result size before changing bu
 <!-- Cross-Document Section Anchors -->
 
 [errors-throttling]: ./error-patterns.md#errors-throttling
-[impl-clients]: ./implementation-guide.md#impl-clients
-[impl-typed-crud]: ./implementation-guide.md#impl-typed-crud
-[tests-sequential]: ../testing/testing-guidelines.md#tests-sequential
+[impl-clients]: ./implementation-clients.md#impl-clients
+[impl-typed-crud]: ./implementation-crud.md#impl-typed-crud
+[tests-sequential]: ../testing/testing-sequential.md#tests-sequential
 
 <!-- PERFORMANCE-OPTIMIZATION-EOF -->

@@ -26,7 +26,7 @@ Before editing code with this skill, complete this checklist:
 
 - [ ] I have read `.github/contracts/implementation.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules. Read each applicable rule file to EOF and verify its final marker under the index.
 - [ ] Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
-- [ ] When selecting, adding or changing tests, I have read `.github/contracts/testing.md` to EOF and verified `TESTING-CONTRACT-EOF`.
+- [ ] When selecting, adding or changing tests, I have read `.github/contracts/testing.md` to EOF and verified `TESTING-CONTRACT-EOF`. When this index applies, read each applicable rule file to EOF and verify its final marker under the index.
 - [ ] I have checked registration to distinguish a new Terraform type from maintenance or migration, selected the SDK and package layout for each resource or data source under [IMPL-WF-001] through [IMPL-WF-001B], then checked pattern applicability and any exception under [IMPL-EVID-002].
 - [ ] For each affected surface I have identified its provider registration path under [IMPL-WF-001D] and, for Azure calls, checked the operation SDK and configured client under [IMPL-WF-006A].
 - [ ] For new, changed or migrated mappings and plan checks, I have traced the callers and selected the existing or intended helper owner under [IMPL-WF-001C].
@@ -37,18 +37,13 @@ If preflight is incomplete, do not proceed with implementation work.
 
 ## Companion guidance
 
-Select only the guides needed for the task from the contract's companion list, including:
+Follow the applicable implementation and testing rules to the examples needed for clarification. Recheck preflight when an affected caller changes the selection. Preserve these specialized reads:
 
-- `.github/companions/implementation/implementation-guide.md`
 - [Migration guide][migration-matrix] for layout moves, SDK conversions, client or dependency changes affecting managed targets, state upgrades and breaking changes
 - [API evolution guide][api-versions] for service API upgrades and preview API exceptions ([IMPL-WF-006])
-- `.github/companions/implementation/azure-patterns.md`
-- `.github/companions/implementation/schema-patterns.md`
 - [Error patterns][errors-operation] for changed diagnostics
 - [Troubleshooting][troubleshoot-provider] for runtime diagnosis
 - [Performance][perf-parallelism] for concurrency and batching
-- `.github/companions/implementation/provider-guidelines.md`
-- `.github/companions/implementation/code-clarity-enforcement.md`
 
 For legacy polling migrations under `internal/**/*.go`, also use:
 
@@ -386,21 +381,21 @@ When asked to implement something, provide:
 [IMPL-WF-009]: ../../rules/implementation/IMPL-WF-009.md#impl-wf-009
 [IMPL-WF-010]: ../../rules/implementation/IMPL-WF-010.md#impl-wf-010
 [IMPL-WF-011]: ../../rules/implementation/IMPL-WF-011.md#impl-wf-011
-[TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
-[TEST-PATTERN-004]: ../../contracts/testing.md#test-pattern-004
-[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
-[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
-[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
-[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
-[TEST-PATTERN-015]: ../../contracts/testing.md#test-pattern-015
-[TEST-PATTERN-017]: ../../contracts/testing.md#test-pattern-017
-[TEST-PATTERN-018]: ../../contracts/testing.md#test-pattern-018
-[TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
-[TEST-WF-002]: ../../contracts/testing.md#test-wf-002
-[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
-[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
-[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
-[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+[TEST-PATTERN-002]: ../../rules/testing/TEST-PATTERN-002.md#test-pattern-002
+[TEST-PATTERN-004]: ../../rules/testing/TEST-PATTERN-004.md#test-pattern-004
+[TEST-PATTERN-005]: ../../rules/testing/TEST-PATTERN-005.md#test-pattern-005
+[TEST-PATTERN-011]: ../../rules/testing/TEST-PATTERN-011.md#test-pattern-011
+[TEST-PATTERN-013]: ../../rules/testing/TEST-PATTERN-013.md#test-pattern-013
+[TEST-PATTERN-014]: ../../rules/testing/TEST-PATTERN-014.md#test-pattern-014
+[TEST-PATTERN-015]: ../../rules/testing/TEST-PATTERN-015.md#test-pattern-015
+[TEST-PATTERN-017]: ../../rules/testing/TEST-PATTERN-017.md#test-pattern-017
+[TEST-PATTERN-018]: ../../rules/testing/TEST-PATTERN-018.md#test-pattern-018
+[TEST-PATTERN-019]: ../../rules/testing/TEST-PATTERN-019.md#test-pattern-019
+[TEST-WF-002]: ../../rules/testing/TEST-WF-002.md#test-wf-002
+[TEST-WF-004]: ../../rules/testing/TEST-WF-004.md#test-wf-004
+[TEST-WF-005]: ../../rules/testing/TEST-WF-005.md#test-wf-005
+[TEST-WF-006]: ../../rules/testing/TEST-WF-006.md#test-wf-006
+[TEST-WF-008]: ../../rules/testing/TEST-WF-008.md#test-wf-008
 
 <!-- Internal Section Anchors -->
 
@@ -409,76 +404,76 @@ When asked to implement something, provide:
 <!-- Cross-Document Section Anchors -->
 
 [api-versions]: ../../companions/implementation/api-evolution-patterns.md#api-versions
-[azure-flatten-example]: ../../companions/implementation/azure-patterns.md#azure-flatten-example
+[azure-flatten-example]: ../../companions/implementation/azure-flatten.md#azure-flatten-example
 [azure-patch]: ../../companions/implementation/azure-patterns.md#azure-patch
-[azure-raw-config]: ../../companions/implementation/azure-patterns.md#azure-raw-config
-[azure-unknown-values]: ../../companions/implementation/azure-patterns.md#azure-unknown-values
+[azure-raw-config]: ../../companions/implementation/azure-config.md#azure-raw-config
+[azure-unknown-values]: ../../companions/implementation/azure-diff.md#azure-unknown-values
 [docs-verification]: ../../instructions/ai-skill-routing-docs.instructions.md#docs-verification
 [errors-operation]: ../../companions/implementation/error-patterns.md#errors-operation
 [errors-parsing]: ../../companions/implementation/error-patterns.md#errors-parsing
 [errors-typed]: ../../companions/implementation/error-patterns.md#errors-typed
-[impl-actions]: ../../companions/implementation/implementation-guide.md#impl-actions
-[impl-associations]: ../../companions/implementation/implementation-guide.md#impl-associations
-[impl-callback-identity]: ../../companions/implementation/implementation-guide.md#impl-callback-identity
-[impl-clients]: ../../companions/implementation/implementation-guide.md#impl-clients
-[impl-collections]: ../../companions/implementation/implementation-guide.md#impl-collections
-[impl-create-handoff]: ../../companions/implementation/implementation-guide.md#impl-create-handoff
-[impl-create-inputs]: ../../companions/implementation/implementation-guide.md#impl-create-inputs
-[impl-create-presence]: ../../companions/implementation/implementation-guide.md#impl-create-presence
-[impl-create-readiness]: ../../companions/implementation/implementation-guide.md#impl-create-readiness
-[impl-create-scope]: ../../companions/implementation/implementation-guide.md#impl-create-scope
-[impl-create-timeout]: ../../companions/implementation/implementation-guide.md#impl-create-timeout
-[impl-data-source-id]: ../../companions/implementation/implementation-guide.md#impl-data-source-id
-[impl-data-source-inputs]: ../../companions/implementation/implementation-guide.md#impl-data-source-inputs
-[impl-data-source-lookup]: ../../companions/implementation/implementation-guide.md#impl-data-source-lookup
-[impl-data-source-scope]: ../../companions/implementation/implementation-guide.md#impl-data-source-scope
-[impl-data-source-selection]: ../../companions/implementation/implementation-guide.md#impl-data-source-selection
-[impl-data-source-timeout]: ../../companions/implementation/implementation-guide.md#impl-data-source-timeout
-[impl-data-sources]: ../../companions/implementation/implementation-guide.md#impl-data-sources
-[impl-delete]: ../../companions/implementation/implementation-guide.md#impl-delete
-[impl-delete-completion]: ../../companions/implementation/implementation-guide.md#impl-delete-completion
-[impl-delete-inputs]: ../../companions/implementation/implementation-guide.md#impl-delete-inputs
-[impl-delete-protections]: ../../companions/implementation/implementation-guide.md#impl-delete-protections
-[impl-delete-timeout]: ../../companions/implementation/implementation-guide.md#impl-delete-timeout
-[impl-ephemeral]: ../../companions/implementation/implementation-guide.md#impl-ephemeral
+[impl-actions]: ../../companions/implementation/implementation-actions.md#impl-actions
+[impl-associations]: ../../companions/implementation/implementation-associations.md#impl-associations
+[impl-callback-identity]: ../../companions/implementation/implementation-handoff.md#impl-callback-identity
+[impl-clients]: ../../companions/implementation/implementation-clients.md#impl-clients
+[impl-collections]: ../../companions/implementation/implementation-mapping.md#impl-collections
+[impl-create-handoff]: ../../companions/implementation/implementation-handoff.md#impl-create-handoff
+[impl-create-inputs]: ../../companions/implementation/implementation-create.md#impl-create-inputs
+[impl-create-presence]: ../../companions/implementation/implementation-create.md#impl-create-presence
+[impl-create-readiness]: ../../companions/implementation/implementation-handoff.md#impl-create-readiness
+[impl-create-scope]: ../../companions/implementation/implementation-create.md#impl-create-scope
+[impl-create-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-create-timeout
+[impl-data-source-id]: ../../companions/implementation/implementation-lookup-results.md#impl-data-source-id
+[impl-data-source-inputs]: ../../companions/implementation/implementation-lookup.md#impl-data-source-inputs
+[impl-data-source-lookup]: ../../companions/implementation/implementation-lookup-results.md#impl-data-source-lookup
+[impl-data-source-scope]: ../../companions/implementation/implementation-lookup.md#impl-data-source-scope
+[impl-data-source-selection]: ../../companions/implementation/implementation-lookup-results.md#impl-data-source-selection
+[impl-data-source-timeout]: ../../companions/implementation/implementation-lookup.md#impl-data-source-timeout
+[impl-data-sources]: ../../companions/implementation/implementation-lookup.md#impl-data-sources
+[impl-delete]: ../../companions/implementation/implementation-delete.md#impl-delete
+[impl-delete-completion]: ../../companions/implementation/implementation-delete.md#impl-delete-completion
+[impl-delete-inputs]: ../../companions/implementation/implementation-delete.md#impl-delete-inputs
+[impl-delete-protections]: ../../companions/implementation/implementation-delete.md#impl-delete-protections
+[impl-delete-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-delete-timeout
+[impl-ephemeral]: ../../companions/implementation/implementation-ephemeral.md#impl-ephemeral
 [impl-existing-service]: ../../companions/implementation/implementation-guide.md#impl-existing-service
-[impl-flatten]: ../../companions/implementation/implementation-guide.md#impl-flatten
-[impl-framework-clients]: ../../companions/implementation/implementation-guide.md#impl-framework-clients
+[impl-flatten]: ../../companions/implementation/implementation-mapping.md#impl-flatten
+[impl-framework-clients]: ../../companions/implementation/implementation-clients.md#impl-framework-clients
 [impl-framework-services]: ../../companions/implementation/implementation-guide.md#impl-framework-services
-[impl-functions]: ../../companions/implementation/implementation-guide.md#impl-functions
-[impl-generation]: ../../companions/implementation/implementation-guide.md#impl-generation
+[impl-functions]: ../../companions/implementation/implementation-functions.md#impl-functions
+[impl-generation]: ../../companions/implementation/implementation-generation.md#impl-generation
 [impl-helpers]: ../../companions/implementation/implementation-guide.md#impl-helpers
-[impl-identity]: ../../companions/implementation/implementation-guide.md#impl-identity
-[impl-ids]: ../../companions/implementation/implementation-guide.md#impl-ids
-[impl-import-checks]: ../../companions/implementation/implementation-guide.md#impl-import-checks
-[impl-list-binding]: ../../companions/implementation/implementation-guide.md#impl-list-binding
-[impl-list-scope]: ../../companions/implementation/implementation-guide.md#impl-list-scope
-[impl-list-support]: ../../companions/implementation/implementation-guide.md#impl-list-support
-[impl-mapping]: ../../companions/implementation/implementation-guide.md#impl-mapping
+[impl-identity]: ../../companions/implementation/implementation-identity.md#impl-identity
+[impl-ids]: ../../companions/implementation/implementation-ids.md#impl-ids
+[impl-import-checks]: ../../companions/implementation/implementation-create.md#impl-import-checks
+[impl-list-binding]: ../../companions/implementation/implementation-list.md#impl-list-binding
+[impl-list-scope]: ../../companions/implementation/implementation-list.md#impl-list-scope
+[impl-list-support]: ../../companions/implementation/implementation-list.md#impl-list-support
+[impl-mapping]: ../../companions/implementation/implementation-mapping.md#impl-mapping
 [impl-model]: ../../companions/implementation/implementation-guide.md#impl-model
-[impl-new-service]: ../../companions/implementation/implementation-guide.md#impl-new-service
-[impl-read-absence]: ../../companions/implementation/implementation-guide.md#impl-read-absence
-[impl-read-identity]: ../../companions/implementation/implementation-guide.md#impl-read-identity
-[impl-read-ownership]: ../../companions/implementation/implementation-guide.md#impl-read-ownership
-[impl-read-scope]: ../../companions/implementation/implementation-guide.md#impl-read-scope
-[impl-read-state]: ../../companions/implementation/implementation-guide.md#impl-read-state
-[impl-read-timeout]: ../../companions/implementation/implementation-guide.md#impl-read-timeout
+[impl-new-service]: ../../companions/implementation/implementation-generation.md#impl-new-service
+[impl-read-absence]: ../../companions/implementation/implementation-read.md#impl-read-absence
+[impl-read-identity]: ../../companions/implementation/implementation-identity.md#impl-read-identity
+[impl-read-ownership]: ../../companions/implementation/implementation-read.md#impl-read-ownership
+[impl-read-scope]: ../../companions/implementation/implementation-read.md#impl-read-scope
+[impl-read-state]: ../../companions/implementation/implementation-read.md#impl-read-state
+[impl-read-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-read-timeout
 [impl-registration]: ../../companions/implementation/implementation-guide.md#impl-registration
-[impl-replacement]: ../../companions/implementation/implementation-guide.md#impl-replacement
+[impl-replacement]: ../../companions/implementation/implementation-diff.md#impl-replacement
 [impl-resource-package]: ../../companions/implementation/implementation-guide.md#impl-resource-package
-[impl-state-writes]: ../../companions/implementation/implementation-guide.md#impl-state-writes
-[impl-typed-crud]: ../../companions/implementation/implementation-guide.md#impl-typed-crud
-[impl-untyped-create-timeout]: ../../companions/implementation/implementation-guide.md#impl-untyped-create-timeout
-[impl-update-absence]: ../../companions/implementation/implementation-guide.md#impl-update-absence
-[impl-update-changes]: ../../companions/implementation/implementation-guide.md#impl-update-changes
-[impl-update-completion]: ../../companions/implementation/implementation-guide.md#impl-update-completion
-[impl-update-handoff]: ../../companions/implementation/implementation-guide.md#impl-update-handoff
-[impl-update-inputs]: ../../companions/implementation/implementation-guide.md#impl-update-inputs
-[impl-update-payload]: ../../companions/implementation/implementation-guide.md#impl-update-payload
-[impl-update-sequence]: ../../companions/implementation/implementation-guide.md#impl-update-sequence
-[impl-update-support]: ../../companions/implementation/implementation-guide.md#impl-update-support
-[impl-update-timeout]: ../../companions/implementation/implementation-guide.md#impl-update-timeout
-[impl-update-values]: ../../companions/implementation/implementation-guide.md#impl-update-values
+[impl-state-writes]: ../../companions/implementation/implementation-mapping.md#impl-state-writes
+[impl-typed-crud]: ../../companions/implementation/implementation-crud.md#impl-typed-crud
+[impl-untyped-create-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-untyped-create-timeout
+[impl-update-absence]: ../../companions/implementation/implementation-update-results.md#impl-update-absence
+[impl-update-changes]: ../../companions/implementation/implementation-update.md#impl-update-changes
+[impl-update-completion]: ../../companions/implementation/implementation-update-results.md#impl-update-completion
+[impl-update-handoff]: ../../companions/implementation/implementation-handoff.md#impl-update-handoff
+[impl-update-inputs]: ../../companions/implementation/implementation-update.md#impl-update-inputs
+[impl-update-payload]: ../../companions/implementation/implementation-update-results.md#impl-update-payload
+[impl-update-sequence]: ../../companions/implementation/implementation-update.md#impl-update-sequence
+[impl-update-support]: ../../companions/implementation/implementation-update.md#impl-update-support
+[impl-update-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-update-timeout
+[impl-update-values]: ../../companions/implementation/implementation-update-results.md#impl-update-values
 [impl-variants]: ../../companions/implementation/implementation-guide.md#impl-variants
 [migration-matrix]: ../../companions/implementation/migration-guide.md#migration-matrix
 [migration-plan]: ../../companions/implementation/migration-guide.md#migration-plan
@@ -490,39 +485,39 @@ When asked to implement something, provide:
 [perf-dependencies]: ../../companions/implementation/performance-optimization.md#perf-dependencies
 [perf-memory]: ../../companions/implementation/performance-optimization.md#perf-memory
 [perf-parallelism]: ../../companions/implementation/performance-optimization.md#perf-parallelism
-[schema-boundary]: ../../companions/implementation/schema-patterns.md#schema-boundary
-[schema-capabilities]: ../../companions/implementation/schema-patterns.md#schema-capabilities
-[schema-cardinality]: ../../companions/implementation/schema-patterns.md#schema-cardinality
-[schema-collection-names]: ../../companions/implementation/schema-patterns.md#schema-collection-names
-[schema-collections]: ../../companions/implementation/schema-patterns.md#schema-collections
-[schema-consistency]: ../../companions/implementation/schema-patterns.md#schema-consistency
-[schema-enums]: ../../companions/implementation/schema-patterns.md#schema-enums
-[schema-feature-flags]: ../../companions/implementation/schema-patterns.md#schema-feature-flags
-[schema-fixed-settings]: ../../companions/implementation/schema-patterns.md#schema-fixed-settings
-[schema-names]: ../../companions/implementation/schema-patterns.md#schema-names
-[schema-none]: ../../companions/implementation/schema-patterns.md#schema-none
-[schema-optional-computed]: ../../companions/implementation/schema-patterns.md#schema-optional-computed
-[schema-order]: ../../companions/implementation/schema-patterns.md#schema-order
-[schema-portal]: ../../companions/implementation/schema-patterns.md#schema-portal
+[schema-boundary]: ../../companions/implementation/schema-blocks.md#schema-boundary
+[schema-capabilities]: ../../companions/implementation/schema-blocks.md#schema-capabilities
+[schema-cardinality]: ../../companions/implementation/schema-collections.md#schema-cardinality
+[schema-collection-names]: ../../companions/implementation/schema-naming.md#schema-collection-names
+[schema-collections]: ../../companions/implementation/schema-collections.md#schema-collections
+[schema-consistency]: ../../companions/implementation/schema-naming.md#schema-consistency
+[schema-enums]: ../../companions/implementation/schema-validation.md#schema-enums
+[schema-feature-flags]: ../../companions/implementation/schema-transitions.md#schema-feature-flags
+[schema-fixed-settings]: ../../companions/implementation/schema-collections.md#schema-fixed-settings
+[schema-names]: ../../companions/implementation/schema-naming.md#schema-names
+[schema-none]: ../../companions/implementation/schema-defaults.md#schema-none
+[schema-optional-computed]: ../../companions/implementation/schema-tests.md#schema-optional-computed
+[schema-order]: ../../companions/implementation/schema-naming.md#schema-order
+[schema-portal]: ../../companions/implementation/schema-validation.md#schema-portal
 [schema-preview]: ../../companions/implementation/schema-patterns.md#schema-preview
-[schema-sensitive]: ../../companions/implementation/schema-patterns.md#schema-sensitive
-[schema-sku]: ../../companions/implementation/schema-patterns.md#schema-sku
-[schema-write-only]: ../../companions/implementation/schema-patterns.md#schema-write-only
+[schema-sensitive]: ../../companions/implementation/schema-secrets.md#schema-sensitive
+[schema-sku]: ../../companions/implementation/schema-sku.md#schema-sku
+[schema-write-only]: ../../companions/implementation/schema-secrets.md#schema-write-only
 [security-compliance-checks]: ../../companions/implementation/security-compliance.md#security-compliance-checks
 [security-encryption]: ../../companions/implementation/security-compliance.md#security-encryption
 [security-network]: ../../companions/implementation/security-compliance.md#security-network
 [security-paths]: ../../companions/implementation/security-compliance.md#security-paths
 [security-residency]: ../../companions/implementation/security-compliance.md#security-residency
 [security-sensitive-data]: ../../companions/implementation/security-compliance.md#security-sensitive-data
-[tests-identity]: ../../companions/testing/testing-guidelines.md#tests-identity
-[tests-in-place]: ../../companions/testing/testing-guidelines.md#tests-in-place
-[tests-lookup]: ../../companions/testing/testing-guidelines.md#tests-lookup
-[tests-replacement]: ../../companions/testing/testing-guidelines.md#tests-replacement
-[tests-requires-import]: ../../companions/testing/testing-guidelines.md#tests-requires-import
-[tests-rolling]: ../../companions/testing/testing-guidelines.md#tests-rolling
-[tests-sequential]: ../../companions/testing/testing-guidelines.md#tests-sequential
-[tests-unit]: ../../companions/testing/testing-guidelines.md#tests-unit
-[tests-update]: ../../companions/testing/testing-guidelines.md#tests-update
+[tests-identity]: ../../companions/testing/testing-identity.md#tests-identity
+[tests-in-place]: ../../companions/testing/testing-update.md#tests-in-place
+[tests-lookup]: ../../companions/testing/testing-lookup.md#tests-lookup
+[tests-replacement]: ../../companions/testing/testing-plans.md#tests-replacement
+[tests-requires-import]: ../../companions/testing/testing-create.md#tests-requires-import
+[tests-rolling]: ../../companions/testing/testing-regression.md#tests-rolling
+[tests-sequential]: ../../companions/testing/testing-sequential.md#tests-sequential
+[tests-unit]: ../../companions/testing/testing-unit.md#tests-unit
+[tests-update]: ../../companions/testing/testing-update.md#tests-update
 [troubleshoot-provider]: ../../companions/implementation/troubleshooting-decision-trees.md#troubleshoot-provider
 
 <!-- RESOURCE-IMPLEMENTATION-SKILL-EOF -->

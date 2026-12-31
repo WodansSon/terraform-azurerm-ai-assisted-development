@@ -24,7 +24,7 @@ Read this skill to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF` as the final ma
 
 Before editing tests with this skill, complete this checklist:
 
-- [ ] I have read `.github/contracts/testing.md` to EOF and verified `TESTING-CONTRACT-EOF` before applying the relevant `TEST-*` rules.
+- [ ] I have read `.github/contracts/testing.md` to EOF and verified `TESTING-CONTRACT-EOF` before applying the relevant `TEST-*` rules. Read each applicable rule file to EOF and verify its final marker under the index.
 - [ ] Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - [ ] I have identified the closest same-service `_test.go` pattern under `internal/**`.
 - [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.md`, followed by `-EOF`).
@@ -33,9 +33,7 @@ If preflight is incomplete, do not proceed with acceptance-test work.
 
 ## Companion guidance
 
-Select this guide only when the task needs worked examples or specialized testing guidance:
-
-- `.github/companions/testing/testing-guidelines.md`
+Use the applicable testing rules to select examples for clarification. Recheck preflight if a helper, runner or assertion reveals a new dependency.
 
 ## Verification (assistant response only)
 
@@ -143,7 +141,9 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - For `requiresImport`, follow [TEST-PATTERN-004] through the [duplicate configuration builder][tests-requires-import]. Compare the two addresses against Create's conflict lookup and select the matcher for its diagnostic.
 
-- For [provider features][tests-feature-flags], apply [TEST-PATTERN-011] before adding a test. Separate configuration coverage from resource behavior. Trace the prerequisite, effective setting and outcome through existing tests before extending a lifecycle, retry or client setup. Check cleanup under [TEST-PATTERN-016] and polling callbacks under [TEST-PATTERN-012].
+- For [provider features][tests-feature-flags], apply [TEST-PATTERN-011] before adding a test. Separate configuration coverage from resource behavior. Trace the prerequisite, effective setting and outcome through existing tests before extending a lifecycle, retry or client setup. Check cleanup under [TEST-PATTERN-016].
+
+- When a setup callback starts and polls an Azure operation, apply [TEST-PATTERN-012] even if only the helper changed.
 
 - Trace the validator and existing coverage under [TEST-PATTERN-005]. Distinguish [isolated provider decisions][tests-unit] from plan and lifecycle behavior. Apply [TEST-PATTERN-006] to `CustomizeDiff` scenarios.
 
@@ -187,65 +187,65 @@ Produce focused tests for the requested surface under [TEST-WF-*][test-wf-rules]
 [IMPL-WF-002]: ../../rules/implementation/IMPL-WF-002.md#impl-wf-002
 [IMPL-WF-002A]: ../../rules/implementation/IMPL-WF-002A.md#impl-wf-002a
 [IMPL-WF-004A]: ../../rules/implementation/IMPL-WF-004A.md#impl-wf-004a
-[TEST-EVID-001]: ../../contracts/testing.md#test-evid-001
-[TEST-PATTERN-001]: ../../contracts/testing.md#test-pattern-001
-[TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
-[TEST-PATTERN-003]: ../../contracts/testing.md#test-pattern-003
-[TEST-PATTERN-004]: ../../contracts/testing.md#test-pattern-004
-[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
-[TEST-PATTERN-006]: ../../contracts/testing.md#test-pattern-006
-[TEST-PATTERN-007]: ../../contracts/testing.md#test-pattern-007
-[TEST-PATTERN-008]: ../../contracts/testing.md#test-pattern-008
-[TEST-PATTERN-009]: ../../contracts/testing.md#test-pattern-009
-[TEST-PATTERN-010]: ../../contracts/testing.md#test-pattern-010
-[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
-[TEST-PATTERN-012]: ../../contracts/testing.md#test-pattern-012
-[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
-[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
-[TEST-PATTERN-015]: ../../contracts/testing.md#test-pattern-015
-[TEST-PATTERN-016]: ../../contracts/testing.md#test-pattern-016
-[TEST-PATTERN-017]: ../../contracts/testing.md#test-pattern-017
-[TEST-PATTERN-018]: ../../contracts/testing.md#test-pattern-018
-[TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
-[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
-[TEST-WF-001]: ../../contracts/testing.md#test-wf-001
-[TEST-WF-002]: ../../contracts/testing.md#test-wf-002
-[TEST-WF-002A]: ../../contracts/testing.md#test-wf-002a
-[TEST-WF-003]: ../../contracts/testing.md#test-wf-003
-[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
-[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
-[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
-[TEST-WF-007]: ../../contracts/testing.md#test-wf-007
-[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+[TEST-EVID-001]: ../../rules/testing/TEST-EVID-001.md#test-evid-001
+[TEST-PATTERN-001]: ../../rules/testing/TEST-PATTERN-001.md#test-pattern-001
+[TEST-PATTERN-002]: ../../rules/testing/TEST-PATTERN-002.md#test-pattern-002
+[TEST-PATTERN-003]: ../../rules/testing/TEST-PATTERN-003.md#test-pattern-003
+[TEST-PATTERN-004]: ../../rules/testing/TEST-PATTERN-004.md#test-pattern-004
+[TEST-PATTERN-005]: ../../rules/testing/TEST-PATTERN-005.md#test-pattern-005
+[TEST-PATTERN-006]: ../../rules/testing/TEST-PATTERN-006.md#test-pattern-006
+[TEST-PATTERN-007]: ../../rules/testing/TEST-PATTERN-007.md#test-pattern-007
+[TEST-PATTERN-008]: ../../rules/testing/TEST-PATTERN-008.md#test-pattern-008
+[TEST-PATTERN-009]: ../../rules/testing/TEST-PATTERN-009.md#test-pattern-009
+[TEST-PATTERN-010]: ../../rules/testing/TEST-PATTERN-010.md#test-pattern-010
+[TEST-PATTERN-011]: ../../rules/testing/TEST-PATTERN-011.md#test-pattern-011
+[TEST-PATTERN-012]: ../../rules/testing/TEST-PATTERN-012.md#test-pattern-012
+[TEST-PATTERN-013]: ../../rules/testing/TEST-PATTERN-013.md#test-pattern-013
+[TEST-PATTERN-014]: ../../rules/testing/TEST-PATTERN-014.md#test-pattern-014
+[TEST-PATTERN-015]: ../../rules/testing/TEST-PATTERN-015.md#test-pattern-015
+[TEST-PATTERN-016]: ../../rules/testing/TEST-PATTERN-016.md#test-pattern-016
+[TEST-PATTERN-017]: ../../rules/testing/TEST-PATTERN-017.md#test-pattern-017
+[TEST-PATTERN-018]: ../../rules/testing/TEST-PATTERN-018.md#test-pattern-018
+[TEST-PATTERN-019]: ../../rules/testing/TEST-PATTERN-019.md#test-pattern-019
+[TEST-RUN-001]: ../../rules/testing/TEST-RUN-001.md#test-run-001
+[TEST-WF-001]: ../../rules/testing/TEST-WF-001.md#test-wf-001
+[TEST-WF-002]: ../../rules/testing/TEST-WF-002.md#test-wf-002
+[TEST-WF-002A]: ../../rules/testing/TEST-WF-002A.md#test-wf-002a
+[TEST-WF-003]: ../../rules/testing/TEST-WF-003.md#test-wf-003
+[TEST-WF-004]: ../../rules/testing/TEST-WF-004.md#test-wf-004
+[TEST-WF-005]: ../../rules/testing/TEST-WF-005.md#test-wf-005
+[TEST-WF-006]: ../../rules/testing/TEST-WF-006.md#test-wf-006
+[TEST-WF-007]: ../../rules/testing/TEST-WF-007.md#test-wf-007
+[TEST-WF-008]: ../../rules/testing/TEST-WF-008.md#test-wf-008
 
 <!-- Cross-Document Section Anchors -->
 
 [security-environment]: ../../companions/implementation/security-compliance.md#security-environment
 [test-wf-rules]: ../../contracts/testing.md#test-wf-rules
-[tests-basic]: ../../companions/testing/testing-guidelines.md#tests-basic
-[tests-cleanup]: ../../companions/testing/testing-guidelines.md#tests-cleanup
-[tests-complete]: ../../companions/testing/testing-guidelines.md#tests-complete
-[tests-detach]: ../../companions/testing/testing-guidelines.md#tests-detach
-[tests-existence]: ../../companions/testing/testing-guidelines.md#tests-existence
-[tests-feature-flags]: ../../companions/testing/testing-guidelines.md#tests-feature-flags
-[tests-fixtures]: ../../companions/testing/testing-guidelines.md#tests-fixtures
-[tests-identity]: ../../companions/testing/testing-guidelines.md#tests-identity
-[tests-in-place]: ../../companions/testing/testing-guidelines.md#tests-in-place
-[tests-lookup]: ../../companions/testing/testing-guidelines.md#tests-lookup
-[tests-migrations]: ../../companions/testing/testing-guidelines.md#tests-migrations
-[tests-precheck]: ../../companions/testing/testing-guidelines.md#tests-precheck
-[tests-refresh]: ../../companions/testing/testing-guidelines.md#tests-refresh
-[tests-replacement]: ../../companions/testing/testing-guidelines.md#tests-replacement
-[tests-requires-import]: ../../companions/testing/testing-guidelines.md#tests-requires-import
-[tests-rolling]: ../../companions/testing/testing-guidelines.md#tests-rolling
-[tests-round-trip]: ../../companions/testing/testing-guidelines.md#tests-round-trip
-[tests-runners]: ../../companions/testing/testing-guidelines.md#tests-runners
-[tests-scenarios]: ../../companions/testing/testing-guidelines.md#tests-scenarios
-[tests-sequential]: ../../companions/testing/testing-guidelines.md#tests-sequential
-[tests-specialized]: ../../companions/testing/testing-guidelines.md#tests-specialized
-[tests-transitions]: ../../companions/testing/testing-guidelines.md#tests-transitions
-[tests-unit]: ../../companions/testing/testing-guidelines.md#tests-unit
-[tests-update]: ../../companions/testing/testing-guidelines.md#tests-update
-[tests-write-only]: ../../companions/testing/testing-guidelines.md#tests-write-only
+[tests-basic]: ../../companions/testing/testing-create.md#tests-basic
+[tests-cleanup]: ../../companions/testing/testing-cleanup.md#tests-cleanup
+[tests-complete]: ../../companions/testing/testing-create.md#tests-complete
+[tests-detach]: ../../companions/testing/testing-detachment.md#tests-detach
+[tests-existence]: ../../companions/testing/testing-create.md#tests-existence
+[tests-feature-flags]: ../../companions/testing/testing-features.md#tests-feature-flags
+[tests-fixtures]: ../../companions/testing/testing-fixtures.md#tests-fixtures
+[tests-identity]: ../../companions/testing/testing-identity.md#tests-identity
+[tests-in-place]: ../../companions/testing/testing-update.md#tests-in-place
+[tests-lookup]: ../../companions/testing/testing-lookup.md#tests-lookup
+[tests-migrations]: ../../companions/testing/testing-regression.md#tests-migrations
+[tests-precheck]: ../../companions/testing/testing-prerequisites.md#tests-precheck
+[tests-refresh]: ../../companions/testing/testing-import.md#tests-refresh
+[tests-replacement]: ../../companions/testing/testing-plans.md#tests-replacement
+[tests-requires-import]: ../../companions/testing/testing-create.md#tests-requires-import
+[tests-rolling]: ../../companions/testing/testing-regression.md#tests-rolling
+[tests-round-trip]: ../../companions/testing/testing-import.md#tests-round-trip
+[tests-runners]: ../../companions/testing/testing-runners.md#tests-runners
+[tests-scenarios]: ../../companions/testing/testing-scenarios.md#tests-scenarios
+[tests-sequential]: ../../companions/testing/testing-sequential.md#tests-sequential
+[tests-specialized]: ../../companions/testing/testing-specialized.md#tests-specialized
+[tests-transitions]: ../../companions/testing/testing-regression.md#tests-transitions
+[tests-unit]: ../../companions/testing/testing-unit.md#tests-unit
+[tests-update]: ../../companions/testing/testing-update.md#tests-update
+[tests-write-only]: ../../companions/testing/testing-write-only.md#tests-write-only
 
 <!-- ACCEPTANCE-TESTING-SKILL-EOF -->

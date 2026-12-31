@@ -5,7 +5,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 ### IMPL-SCHEMA-015: Group semantically related arguments when a flat schema would scatter one conceptual setting family
 - Rule: When a resource has a large set of arguments and the Azure Portal or CLI groups a subset into a coherent settings area, prefer introducing a Terraform block or equivalent grouped shape when that materially reduces cognitive load.
 - Rule: Do not preserve a fully flat schema by default when grouping the related settings would make the Terraform surface clearer without hiding real API semantics.
-- Rule: For a [new SKU configuration][schema-sku], count independent Terraform inputs that set the same SKU, including optional inputs with defaults. Exclude derived values, fixed request members and computed-only outputs. If the service fixes the SKU and users have no choice, expose no configurable SKU. For one input use a top-level `sku` argument, not `sku_name` or a wrapper. For multiple inputs use one singleton `sku` block, not separate top-level arguments.
+- Rule: For a [new SKU configuration][schema-sku], count independent Terraform inputs that [set the same SKU][azure-sku], including optional inputs with defaults. Exclude derived values, fixed request members and computed-only outputs. If the service fixes the SKU and users have no choice, expose no configurable SKU. For one input use a top-level `sku` argument, not `sku_name` or a wrapper. For multiple inputs use one singleton `sku` block, not separate top-level arguments.
 - Rule: Preserve shipped SKU paths during maintenance, package moves and SDK conversions ([IMPL-SCHEMA-019]). Honour the documented service-confirmed expansion case in [IMPL-SCHEMA-011]. Otherwise deviate only for a verified technical constraint: document why the standard SKU shape cannot work and how the alternative preserves the inputs ([IMPL-EVID-002]). Neither an SDK object nor a sibling's spelling is an exception.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -19,7 +19,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-sku]: ../../companions/implementation/schema-patterns.md#schema-sku
+[azure-sku]: ../../companions/implementation/azure-sku.md#azure-sku
+[schema-sku]: ../../companions/implementation/schema-sku.md#schema-sku
 
 <!-- External Sources and Examples -->
 

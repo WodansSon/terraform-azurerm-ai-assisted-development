@@ -15,7 +15,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 [IMPL-WF-007]: ./IMPL-WF-007.md#impl-wf-007
 [IMPL-WF-009]: ./IMPL-WF-009.md#impl-wf-009
-[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+[TEST-WF-008]: ../testing/TEST-WF-008.md#test-wf-008
 
 <!-- Cross-Document Section Anchors -->
 

@@ -24,7 +24,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-validation]: ../../companions/implementation/schema-patterns.md#schema-validation
+[schema-validation]: ../../companions/implementation/schema-validation.md#schema-validation
 
 <!-- External Sources and Examples -->
 

@@ -53,11 +53,49 @@ Conflict resolution:
 
 ## Detailed companion guidance
 
-Select only guides required by the task or workflow. Read each selected companion to EOF and verify its final marker before use. A link alone does not select another guide.
+Apply every relevant rule against the checkout. Keep explicit workflow requirements. Otherwise, select a linked example only when the implementation, exception or evidence check needs clarification. Use the registered SDK and affected operation for each caller, including mixed changes. A link alone does not select another guide.
+
+Read each selected companion to EOF and verify its final marker before use, including when new evidence changes the selection. An example cannot supply missing provider evidence.
 
 These files provide worked examples, implementation patterns, and specialized heuristics. They are companion guidance, not an independent compliance layer:
 
 - `.github/companions/implementation/implementation-guide.md`
+- `.github/companions/implementation/azure-config.md`
+- `.github/companions/implementation/azure-diff.md`
+- `.github/companions/implementation/azure-flatten.md`
+- `.github/companions/implementation/azure-sku.md`
+- `.github/companions/implementation/implementation-actions.md`
+- `.github/companions/implementation/implementation-associations.md`
+- `.github/companions/implementation/implementation-clients.md`
+- `.github/companions/implementation/implementation-create.md`
+- `.github/companions/implementation/implementation-crud.md`
+- `.github/companions/implementation/implementation-deadlines.md`
+- `.github/companions/implementation/implementation-delete.md`
+- `.github/companions/implementation/implementation-diff.md`
+- `.github/companions/implementation/implementation-ephemeral.md`
+- `.github/companions/implementation/implementation-functions.md`
+- `.github/companions/implementation/implementation-generation.md`
+- `.github/companions/implementation/implementation-handoff.md`
+- `.github/companions/implementation/implementation-identity.md`
+- `.github/companions/implementation/implementation-ids.md`
+- `.github/companions/implementation/implementation-import.md`
+- `.github/companions/implementation/implementation-list.md`
+- `.github/companions/implementation/implementation-lookup-results.md`
+- `.github/companions/implementation/implementation-lookup.md`
+- `.github/companions/implementation/implementation-mapping.md`
+- `.github/companions/implementation/implementation-read.md`
+- `.github/companions/implementation/implementation-style.md`
+- `.github/companions/implementation/implementation-update-results.md`
+- `.github/companions/implementation/implementation-update.md`
+- `.github/companions/implementation/schema-blocks.md`
+- `.github/companions/implementation/schema-collections.md`
+- `.github/companions/implementation/schema-defaults.md`
+- `.github/companions/implementation/schema-naming.md`
+- `.github/companions/implementation/schema-secrets.md`
+- `.github/companions/implementation/schema-sku.md`
+- `.github/companions/implementation/schema-tests.md`
+- `.github/companions/implementation/schema-transitions.md`
+- `.github/companions/implementation/schema-validation.md`
 - `.github/companions/implementation/migration-guide.md`
 - `.github/companions/implementation/api-evolution-patterns.md`
 - `.github/companions/implementation/azure-patterns.md`

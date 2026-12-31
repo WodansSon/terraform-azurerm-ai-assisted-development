@@ -13,9 +13,10 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 
 **Related Guidelines:**
-- **Core Implementation**: [implementation-guide.md](./implementation-guide.md) - Main coding standards and patterns
-- **Azure Patterns**: [azure-patterns.md](./azure-patterns.md) - PATCH operations, CustomizeDiff validation, Azure-specific behaviors
-- **Testing Standards**: [testing-guidelines.md](../testing/testing-guidelines.md) - Comprehensive test requirements and patterns
+- **Core Implementation**: [implementation-style.md](./implementation-style.md) - Coding standards and organization
+- **Azure Patterns**: [azure-patterns.md](./azure-patterns.md) - PUT and PATCH operations
+- **Plan validation**: [azure-diff.md](./azure-diff.md) - CustomizeDiff examples
+- **Testing**: [testing-guidelines.md](../testing/testing-guidelines.md) - Test types and package selection
 
 
 <a name="clarity-comments"></a>
@@ -207,7 +208,7 @@ For a single argument, first check whether the schema can express the constraint
 [IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
 [IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
 [REVIEW-TEST-005]: ../../contracts/code-review.md#review-test-005
-[TEST-PATTERN-016]: ../../contracts/testing.md#test-pattern-016
+[TEST-PATTERN-016]: ../../rules/testing/TEST-PATTERN-016.md#test-pattern-016
 
 <!-- Internal Section Anchors -->
 
@@ -223,13 +224,13 @@ For a single argument, first check whether the schema can express the constraint
 [errors-untyped]: ./error-patterns.md#errors-untyped
 [impl-code-rules]: ../../contracts/implementation.md#impl-code-rules
 [impl-decisions]: ./implementation-guide.md#impl-decisions
-[impl-diff]: ./implementation-guide.md#impl-diff
-[impl-diff-imports]: ./implementation-guide.md#impl-diff-imports
+[impl-diff]: ./implementation-diff.md#impl-diff
+[impl-diff-imports]: ./implementation-import.md#impl-diff-imports
 [impl-model]: ./implementation-guide.md#impl-model
 [impl-patterns]: ./implementation-guide.md#impl-patterns
-[impl-pointers]: ./implementation-guide.md#impl-pointers
+[impl-pointers]: ./implementation-clients.md#impl-pointers
 [impl-variants]: ./implementation-guide.md#impl-variants
-[tests-cleanup]: ../testing/testing-guidelines.md#tests-cleanup
-[tests-unit]: ../testing/testing-guidelines.md#tests-unit
+[tests-cleanup]: ../testing/testing-cleanup.md#tests-cleanup
+[tests-unit]: ../testing/testing-unit.md#tests-unit
 
 <!-- CODE-CLARITY-ENFORCEMENT-EOF -->

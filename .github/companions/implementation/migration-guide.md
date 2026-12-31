@@ -415,8 +415,8 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 [IMPL-WF-001D]: ../../rules/implementation/IMPL-WF-001D.md#impl-wf-001d
 [IMPL-WF-001E]: ../../rules/implementation/IMPL-WF-001E.md#impl-wf-001e
 [IMPL-WF-002]: ../../rules/implementation/IMPL-WF-002.md#impl-wf-002
-[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
-[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
+[TEST-PATTERN-013]: ../../rules/testing/TEST-PATTERN-013.md#test-pattern-013
+[TEST-PATTERN-014]: ../../rules/testing/TEST-PATTERN-014.md#test-pattern-014
 
 <!-- Internal Section Anchors -->
 
@@ -431,16 +431,16 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 
 [impl-existing-service]: ./implementation-guide.md#impl-existing-service
 [impl-helpers]: ./implementation-guide.md#impl-helpers
-[impl-list-binding]: ./implementation-guide.md#impl-list-binding
-[impl-read-scope]: ./implementation-guide.md#impl-read-scope
-[impl-replacement]: ./implementation-guide.md#impl-replacement
-[impl-state-writes]: ./implementation-guide.md#impl-state-writes
-[impl-typed-crud]: ./implementation-guide.md#impl-typed-crud
+[impl-list-binding]: ./implementation-list.md#impl-list-binding
+[impl-read-scope]: ./implementation-read.md#impl-read-scope
+[impl-replacement]: ./implementation-diff.md#impl-replacement
+[impl-state-writes]: ./implementation-mapping.md#impl-state-writes
+[impl-typed-crud]: ./implementation-crud.md#impl-typed-crud
 [impl-typed-resource]: ./implementation-guide.md#impl-typed-resource
 [impl-untyped-resource]: ./implementation-guide.md#impl-untyped-resource
-[schema-feature-flags]: ./schema-patterns.md#schema-feature-flags
-[schema-names]: ./schema-patterns.md#schema-names
-[tests-scenarios]: ../testing/testing-guidelines.md#tests-scenarios
+[schema-feature-flags]: ./schema-transitions.md#schema-feature-flags
+[schema-names]: ./schema-naming.md#schema-names
+[tests-scenarios]: ../testing/testing-scenarios.md#tests-scenarios
 
 <!-- External Sources and Examples -->
 

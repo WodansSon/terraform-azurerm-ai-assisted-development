@@ -20,7 +20,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-read-scope]: ../../companions/implementation/implementation-guide.md#impl-read-scope
+[impl-read-scope]: ../../companions/implementation/implementation-read.md#impl-read-scope
 
 <!-- External Sources and Examples -->
 

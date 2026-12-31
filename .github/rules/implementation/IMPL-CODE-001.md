@@ -12,7 +12,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 <!-- Contract Rule References -->
 
 [IMPL-PATCH-002]: ./IMPL-PATCH-002.md#impl-patch-002
-[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
+[TEST-WF-006]: ../testing/TEST-WF-006.md#test-wf-006
 
 <!-- Cross-Document Section Anchors -->
 

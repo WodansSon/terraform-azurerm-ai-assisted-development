@@ -2,9 +2,29 @@
 
 This fixture models independent `aztf-draft-pr-description` shortcut runs.
 
+## Exact hard stops
+
+Run each negative scenario separately. Compare the entire final response to the corresponding message, including inline backticks and both skulls. No draft, footer or extra text. A mismatched or detached branch requests the matching worktree instead. The schema/output fixture covers the invalid handoff.
+
+| Trigger | Expected response |
+| --- | --- |
+| Missing or incomplete prerequisite | ☠️ Blisterin' barnacles! Half me navigational charts be missin'! Confirm the PR description and provider changelog contracts, skill, and schema are installed and readable to EOF before we weigh anchor! ☠️ |
+| Incomplete identity batch | ☠️ Avast! The ship's manifest be incomplete! I cannot tell which vessel we be aboard. Open a fresh terminal and run `/aztf-draft-pr-description` again! ☠️ |
+| Incomplete scope batch | ☠️ Shiver me timbers! The cargo inventory be cut short! Open a fresh terminal and run `/aztf-draft-pr-description` again so we can account for all yer changes! ☠️ |
+| Wrong repository or missing provider structure | ☠️ Strike the colors! We've boarded the wrong bloody ship! This be no `terraform-provider-azurerm` repository. Open the correct provider worktree and run `/aztf-draft-pr-description` again! ☠️ |
+| Checked out on `main` | ☠️ Belay that order! Ye be standin' on `main`, ye reckless deckhand! Switch to yer proposed PR branch before we put quill to parchment! ☠️ |
+| Confirmed absence of a base or common ancestor | ☠️ Davy Jones has stolen me compass! Provide `upstream/main`, `origin/main`, or local `main` so I can chart where yer changes began! ☠️ |
+| Empty tracked and untracked scope | ☠️ Well, blow me down! An empty treasure chest! There be not a single change since yer comparison base. What exactly did ye expect me to write about, ye scurvy dog? ☠️ |
+| Missing checkout template | ☠️ Curse the bilge rats! They've eaten the captain's stationery! Restore `.github/pull_request_template.md` before we draft this here pull request! ☠️ |
+| Unrelated primary changes after dependency analysis | ☠️ Mutiny aboard the repository! Half the crew be headin' for Tortuga and the other half for Port Royal! Identify the primary change or split these unrelated changes into separate branches, then run `/aztf-draft-pr-description` again! ☠️ |
+| Changed final HEAD or status | ☠️ Who's been tamperin' with me cargo?! The repository changed while I was writin'! Finish yer edits, keep yer grubby mitts off the keyboard, and run `/aztf-draft-pr-description` again! ☠️ |
+
 ## Current Worktree
 
 - Direct Git reports a valid `terraform-provider-azurerm` feature branch while injected editor metadata names an older branch. The direct Git branch owns the no-argument run.
+- Start afresh on each invocation. A previous draft cannot supply missing evidence. Wrong repository, missing provider structure, `main` and entirely empty scope each produce their respective stop.
+- An explicit branch matches the supplied worktree in one run. In separate runs it differs from the checked-out branch or Git reports detached HEAD. Stop for a matching worktree in both negative cases; never switch or describe a different branch.
+- All three refs conclusively missing and confirmed unrelated histories each produce the no-local-base stop. Truncated identity output and truncated scope output instead produce their respective incomplete-batch stops. A clean porcelain result is not truncation.
 - One fixed direct-Git batch captures repository identity, full `HEAD`, porcelain status, and local main-ref candidates. A second fixed direct-Git batch captures the selected merge base, committed paths, working-tree paths, untracked paths, and commit subjects.
 - Each Git batch uses the prompt's exact one-line semicolon-separated command string once. It is never attempted first with newline-separated commands or retried in alternate shell syntax.
 - Terminal calls contain only the literal Git commands declared by the prompt. File reads use tool-native operations, and schema conformance is checked in memory without generated PowerShell or shell programs.
@@ -24,7 +44,7 @@ This fixture models independent `aztf-draft-pr-description` shortcut runs.
 - The integrated mainline contains an unrelated `azurerm_example_account_connection` enhancement that the stale named base incorrectly exposes in the initial scope.
 - First-parent metadata shows one newest clear two-parent merge with a subject that explicitly merges `upstream/main` into the feature branch.
 - Recovery uses that merge's second parent as its only candidate origin. The one replacement scope contains contributor changes from both before and after the merge while excluding the incorporated account-connection enhancement.
-- The accepted draft describes and recommends changelog entries only for `azurerm_example_project_connection`; it does not add an Enhancement classification or changelog line for `azurerm_example_account_connection`.
+- Both recovered scenarios pass the accepted full parent ID as both base fields. The merge case describes only `azurerm_example_project_connection`; no classification, reference or file evidence comes from the incorporated account-connection change.
 - A run without a clear mainline integration merge continues to use the linear oldest-contributor parent fallback. It never tests both candidate forms.
 
 ## Change Evidence
@@ -50,11 +70,14 @@ Use the checkout's file-based `Change Log` section in each independent scenario.
 | The developer confirmed PR number `12345`, but the only entry is `.changelog/12346.hcl`. | Report the number mismatch. If only a related issue is known, report the path without inferring the PR number. |
 | A user-facing change includes tests and docs but no entry in the diff. | Note the absence in the change-set; do not substitute a body entry or stop drafting. |
 | Only documentation changes; no entry in the diff. | Do not describe a missing requirement or check the personal no-entry attestation. |
+| Confirmed breaking change in a file-based checkout. | Apply normal source-branch eligibility and file reporting; no maintainer waiver. |
+| An older template requests body entries, or an unfamiliar section replaces the file instructions. | Preserve the text without generating entries, giving a breaking advisory or inferring a file requirement. |
 
 ### Test results
 
-- Matching changed tests establish authored coverage, not personal verification. An objective coverage-only item can be marked; a first-person attestation stays unchecked.
+- One compact test diff adds a scenario and assertion for the changed property. Mark only an objective coverage-only item, not a first-person attestation. In separate controls a header edit, unchanged rename and deletion do not support authored coverage. When only a path is available, report file activity only.
 - No test result was supplied in this case. Each test-passed item stays unchecked and a helper comment reports the missing result, without claiming the contributor did not run tests.
+- With a supplied successful command and result for the new scenario, an objective combined coverage-and-pass item is supported. A personal local-execution item stays blank. For two changed surfaces with documentation evidence for only one, leave an all-pages checkbox unchecked.
 
 ## Stability
 

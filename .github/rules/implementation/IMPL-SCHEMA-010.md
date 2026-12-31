@@ -12,7 +12,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-capabilities]: ../../companions/implementation/schema-patterns.md#schema-capabilities
+[schema-capabilities]: ../../companions/implementation/schema-blocks.md#schema-capabilities
 
 <!-- External Sources and Examples -->
 

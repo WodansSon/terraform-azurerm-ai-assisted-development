@@ -42,12 +42,12 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-associations]: ../../companions/implementation/implementation-guide.md#impl-associations
-[impl-delete]: ../../companions/implementation/implementation-guide.md#impl-delete
-[impl-delete-inputs]: ../../companions/implementation/implementation-guide.md#impl-delete-inputs
-[impl-delete-protections]: ../../companions/implementation/implementation-guide.md#impl-delete-protections
+[impl-associations]: ../../companions/implementation/implementation-associations.md#impl-associations
+[impl-delete]: ../../companions/implementation/implementation-delete.md#impl-delete
+[impl-delete-inputs]: ../../companions/implementation/implementation-delete.md#impl-delete-inputs
+[impl-delete-protections]: ../../companions/implementation/implementation-delete.md#impl-delete-protections
 [perf-dependencies]: ../../companions/implementation/performance-optimization.md#perf-dependencies
-[schema-boundary]: ../../companions/implementation/schema-patterns.md#schema-boundary
+[schema-boundary]: ../../companions/implementation/schema-blocks.md#schema-boundary
 
 <!-- External Sources and Examples -->
 

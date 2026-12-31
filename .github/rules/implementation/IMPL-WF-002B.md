@@ -21,8 +21,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-associations]: ../../companions/implementation/implementation-guide.md#impl-associations
-[impl-import-checks]: ../../companions/implementation/implementation-guide.md#impl-import-checks
+[impl-associations]: ../../companions/implementation/implementation-associations.md#impl-associations
+[impl-import-checks]: ../../companions/implementation/implementation-create.md#impl-import-checks
 
 <!-- External Sources and Examples -->
 

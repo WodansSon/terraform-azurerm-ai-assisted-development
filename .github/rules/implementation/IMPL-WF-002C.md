@@ -25,8 +25,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-callback-identity]: ../../companions/implementation/implementation-guide.md#impl-callback-identity
-[impl-read-identity]: ../../companions/implementation/implementation-guide.md#impl-read-identity
+[impl-callback-identity]: ../../companions/implementation/implementation-handoff.md#impl-callback-identity
+[impl-read-identity]: ../../companions/implementation/implementation-identity.md#impl-read-identity
 
 <!-- External Sources and Examples -->
 

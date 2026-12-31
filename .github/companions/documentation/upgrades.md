@@ -50,6 +50,6 @@ For the implementation pattern, see [next-major feature flags][schema-feature-fl
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-feature-flags]: ../implementation/schema-patterns.md#schema-feature-flags
+[schema-feature-flags]: ../implementation/schema-transitions.md#schema-feature-flags
 
 <!-- DOCUMENTATION-UPGRADES-EOF -->

@@ -19,7 +19,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-list-scope]: ../../companions/implementation/implementation-guide.md#impl-list-scope
+[impl-list-scope]: ../../companions/implementation/implementation-list.md#impl-list-scope
 
 <!-- External Sources and Examples -->
 

@@ -36,8 +36,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-generation]: ../../companions/implementation/implementation-guide.md#impl-generation
-[impl-new-service]: ../../companions/implementation/implementation-guide.md#impl-new-service
+[impl-generation]: ../../companions/implementation/implementation-generation.md#impl-generation
+[impl-new-service]: ../../companions/implementation/implementation-generation.md#impl-new-service
 [impl-registration]: ../../companions/implementation/implementation-guide.md#impl-registration
 [migration-registration]: ../../companions/implementation/migration-guide.md#migration-registration
 

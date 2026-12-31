@@ -14,12 +14,12 @@ Accept only the target and scope routed by an explicit [`/aztf-migrate`](../aztf
 - Read `.github/contracts/resource-migration.md` to EOF and verify `RESOURCE-MIGRATION-CONTRACT-EOF`.
 - Read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`. Read each applicable rule file to EOF and verify its final marker under the index.
 - Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
-- Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.
+- Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`. Read each applicable rule file to EOF and verify its final marker under the index.
 - Read each selected companion to EOF and verify its final marker. Always select:
   - `.github/companions/resource-migration/resource-migration.md` (`RESOURCE-MIGRATION-EOF`)
   - `.github/companions/implementation/migration-guide.md` (`MIGRATION-GUIDE-EOF`)
   - `.github/companions/implementation/implementation-guide.md` (`IMPLEMENTATION-GUIDE-EOF`)
-- Select additional companions only for affected behavior. Reuse verified reads from this invocation only. Stop and return the missing path or incorrect marker to the caller on any preflight failure.
+- For the migration map, select destination examples for affected operations and shared helpers. Consult source examples as needed for parity. Reuse verified reads from this invocation only. Stop and return the missing path or incorrect marker to the caller on any preflight failure.
 
 ## Before editing
 
@@ -68,6 +68,6 @@ Accept only the target and scope routed by an explicit [`/aztf-migrate`](../aztf
 [MIG-WF-003]: ../../contracts/resource-migration.md#mig-wf-003
 [MIG-WF-004]: ../../contracts/resource-migration.md#mig-wf-004
 [MIG-WF-005]: ../../contracts/resource-migration.md#mig-wf-005
-[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
+[TEST-RUN-001]: ../../rules/testing/TEST-RUN-001.md#test-run-001
 
 <!-- RESOURCE-MIGRATION-SKILL-EOF -->

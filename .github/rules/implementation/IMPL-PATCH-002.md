@@ -36,11 +36,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-update-changes]: ../../companions/implementation/implementation-guide.md#impl-update-changes
-[impl-update-payload]: ../../companions/implementation/implementation-guide.md#impl-update-payload
-[impl-update-sequence]: ../../companions/implementation/implementation-guide.md#impl-update-sequence
-[impl-update-support]: ../../companions/implementation/implementation-guide.md#impl-update-support
-[impl-update-values]: ../../companions/implementation/implementation-guide.md#impl-update-values
+[impl-update-changes]: ../../companions/implementation/implementation-update.md#impl-update-changes
+[impl-update-payload]: ../../companions/implementation/implementation-update-results.md#impl-update-payload
+[impl-update-sequence]: ../../companions/implementation/implementation-update.md#impl-update-sequence
+[impl-update-support]: ../../companions/implementation/implementation-update.md#impl-update-support
+[impl-update-values]: ../../companions/implementation/implementation-update-results.md#impl-update-values
 
 <!-- External Sources and Examples -->
 

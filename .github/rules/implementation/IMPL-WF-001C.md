@@ -47,15 +47,15 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-collections]: ../../companions/implementation/implementation-guide.md#impl-collections
-[impl-create-inputs]: ../../companions/implementation/implementation-guide.md#impl-create-inputs
-[impl-data-source-inputs]: ../../companions/implementation/implementation-guide.md#impl-data-source-inputs
-[impl-delete-inputs]: ../../companions/implementation/implementation-guide.md#impl-delete-inputs
-[impl-flatten]: ../../companions/implementation/implementation-guide.md#impl-flatten
+[impl-collections]: ../../companions/implementation/implementation-mapping.md#impl-collections
+[impl-create-inputs]: ../../companions/implementation/implementation-create.md#impl-create-inputs
+[impl-data-source-inputs]: ../../companions/implementation/implementation-lookup.md#impl-data-source-inputs
+[impl-delete-inputs]: ../../companions/implementation/implementation-delete.md#impl-delete-inputs
+[impl-flatten]: ../../companions/implementation/implementation-mapping.md#impl-flatten
 [impl-helpers]: ../../companions/implementation/implementation-guide.md#impl-helpers
-[impl-mapping]: ../../companions/implementation/implementation-guide.md#impl-mapping
-[impl-state-writes]: ../../companions/implementation/implementation-guide.md#impl-state-writes
-[impl-update-inputs]: ../../companions/implementation/implementation-guide.md#impl-update-inputs
+[impl-mapping]: ../../companions/implementation/implementation-mapping.md#impl-mapping
+[impl-state-writes]: ../../companions/implementation/implementation-mapping.md#impl-state-writes
+[impl-update-inputs]: ../../companions/implementation/implementation-update.md#impl-update-inputs
 
 <!-- External Sources and Examples -->
 

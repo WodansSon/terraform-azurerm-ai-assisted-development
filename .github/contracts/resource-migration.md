@@ -143,7 +143,7 @@ Read each selected companion to EOF and verify its final marker before use.
 [IMPL-WF-007]: ../rules/implementation/IMPL-WF-007.md#impl-wf-007
 [IMPL-WF-007A]: ../rules/implementation/IMPL-WF-007A.md#impl-wf-007a
 [IMPL-WF-007B]: ../rules/implementation/IMPL-WF-007B.md#impl-wf-007b
-[TEST-RUN-001]: ./testing.md#test-run-001
+[TEST-RUN-001]: ../rules/testing/TEST-RUN-001.md#test-run-001
 
 <!-- Internal Section Anchors -->
 

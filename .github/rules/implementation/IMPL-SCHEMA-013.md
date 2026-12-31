@@ -23,7 +23,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-unknown-values]: ../../companions/implementation/azure-patterns.md#azure-unknown-values
+[azure-unknown-values]: ../../companions/implementation/azure-diff.md#azure-unknown-values
 [errors-validation]: ../../companions/implementation/error-patterns.md#errors-validation
 
 <!-- External Sources and Examples -->

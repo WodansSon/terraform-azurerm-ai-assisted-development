@@ -39,14 +39,14 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 [IMPL-SCHEMA-013]: ./IMPL-SCHEMA-013.md#impl-schema-013
 [IMPL-SCHEMA-017]: ./IMPL-SCHEMA-017.md#impl-schema-017
 [IMPL-SCHEMA-019]: ./IMPL-SCHEMA-019.md#impl-schema-019
-[TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
+[TEST-PATTERN-002]: ../testing/TEST-PATTERN-002.md#test-pattern-002
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-raw-config]: ../../companions/implementation/azure-patterns.md#azure-raw-config
-[impl-create-presence]: ../../companions/implementation/implementation-guide.md#impl-create-presence
-[impl-read-ownership]: ../../companions/implementation/implementation-guide.md#impl-read-ownership
-[schema-optional-computed]: ../../companions/implementation/schema-patterns.md#schema-optional-computed
+[azure-raw-config]: ../../companions/implementation/azure-config.md#azure-raw-config
+[impl-create-presence]: ../../companions/implementation/implementation-create.md#impl-create-presence
+[impl-read-ownership]: ../../companions/implementation/implementation-read.md#impl-read-ownership
+[schema-optional-computed]: ../../companions/implementation/schema-tests.md#schema-optional-computed
 [security-compliance-checks]: ../../companions/implementation/security-compliance.md#security-compliance-checks
 [security-encryption]: ../../companions/implementation/security-compliance.md#security-encryption
 [security-network]: ../../companions/implementation/security-compliance.md#security-network

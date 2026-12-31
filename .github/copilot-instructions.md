@@ -345,12 +345,12 @@ For managed resources, follow [TEST-WF-002] for the [lifecycle scenarios][tests-
 
 Follow the applicable contracts and use these references for the task at hand:
 
-- **[Implementation Guide](./companions/implementation/implementation-guide.md)** - Complete coding standards and patterns
+- **[Implementation Guide](./companions/implementation/implementation-guide.md)** - Registration, SDK selection and package layout
 - **[Code Clarity](./companions/implementation/code-clarity-enforcement.md)** - Comment policies and quality standards
-- **[Azure Patterns](./companions/implementation/azure-patterns.md)** - PATCH operations, CustomizeDiff, Azure-specific behaviors
-- **[Testing Guidelines](./companions/testing/testing-guidelines.md)** - Comprehensive testing patterns
+- **[Azure Patterns](./companions/implementation/azure-patterns.md)** - PUT and PATCH decisions
+- **[Testing Guidelines](./companions/testing/testing-guidelines.md)** - Test types and package selection
 - **[Documentation Standards](./contracts/documentation-shared.md)** - Applicable contracts and on-demand examples
-- **[Schema Patterns](./companions/implementation/schema-patterns.md)** - Schema design and validation patterns
+- **[Schema Patterns](./companions/implementation/schema-patterns.md)** - Field types and schema helpers
 - **[Error Handling](./companions/implementation/error-patterns.md)** - Error patterns and debugging
 - **[Provider Guidelines](./companions/implementation/provider-guidelines.md)** - Azure provider standards
 - **[Migration Guide](./companions/implementation/migration-guide.md)** - Implementation transitions, breaking changes
@@ -361,7 +361,7 @@ Follow the applicable contracts and use these references for the task at hand:
 
 ---
 
-**A reference alone does not select a guide. Preserve the workflow's required reads.**
+**A reference alone does not select a guide. Preserve the workflow's required reads. Follow the applicable rules to worked examples when clarification is needed.**
 
 <!-- Contract Rule References -->
 
@@ -379,12 +379,12 @@ Follow the applicable contracts and use these references for the task at hand:
 [IMPL-WF-001A]: ./rules/implementation/IMPL-WF-001A.md#impl-wf-001a
 [IMPL-WF-001B]: ./rules/implementation/IMPL-WF-001B.md#impl-wf-001b
 [IMPL-WF-002]: ./rules/implementation/IMPL-WF-002.md#impl-wf-002
-[TEST-PATTERN-001]: ./contracts/testing.md#test-pattern-001
-[TEST-PATTERN-002]: ./contracts/testing.md#test-pattern-002
-[TEST-PATTERN-005]: ./contracts/testing.md#test-pattern-005
-[TEST-PATTERN-015]: ./contracts/testing.md#test-pattern-015
-[TEST-WF-002]: ./contracts/testing.md#test-wf-002
-[TEST-WF-006]: ./contracts/testing.md#test-wf-006
+[TEST-PATTERN-001]: ./rules/testing/TEST-PATTERN-001.md#test-pattern-001
+[TEST-PATTERN-002]: ./rules/testing/TEST-PATTERN-002.md#test-pattern-002
+[TEST-PATTERN-005]: ./rules/testing/TEST-PATTERN-005.md#test-pattern-005
+[TEST-PATTERN-015]: ./rules/testing/TEST-PATTERN-015.md#test-pattern-015
+[TEST-WF-002]: ./rules/testing/TEST-WF-002.md#test-wf-002
+[TEST-WF-006]: ./rules/testing/TEST-WF-006.md#test-wf-006
 
 <!-- Internal Section Anchors -->
 
@@ -399,11 +399,11 @@ Follow the applicable contracts and use these references for the task at hand:
 <!-- Cross-Document Section Anchors -->
 
 [azure-patch]: ./companions/implementation/azure-patterns.md#azure-patch
-[impl-data-sources]: ./companions/implementation/implementation-guide.md#impl-data-sources
+[impl-data-sources]: ./companions/implementation/implementation-lookup.md#impl-data-sources
 [impl-model]: ./companions/implementation/implementation-guide.md#impl-model
 [impl-resource-package]: ./companions/implementation/implementation-guide.md#impl-resource-package
-[schema-sensitive]: ./companions/implementation/schema-patterns.md#schema-sensitive
-[tests-lookup]: ./companions/testing/testing-guidelines.md#tests-lookup
-[tests-round-trip]: ./companions/testing/testing-guidelines.md#tests-round-trip
-[tests-scenarios]: ./companions/testing/testing-guidelines.md#tests-scenarios
-[tests-unit]: ./companions/testing/testing-guidelines.md#tests-unit
+[schema-sensitive]: ./companions/implementation/schema-secrets.md#schema-sensitive
+[tests-lookup]: ./companions/testing/testing-lookup.md#tests-lookup
+[tests-round-trip]: ./companions/testing/testing-import.md#tests-round-trip
+[tests-scenarios]: ./companions/testing/testing-scenarios.md#tests-scenarios
+[tests-unit]: ./companions/testing/testing-unit.md#tests-unit

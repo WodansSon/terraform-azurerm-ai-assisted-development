@@ -10,14 +10,14 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Contract Rule References -->
 
-[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
-[TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
-[TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
-[TEST-PATTERN-017]: ../../contracts/testing.md#test-pattern-017
-[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
+[TEST-PATTERN-005]: ../testing/TEST-PATTERN-005.md#test-pattern-005
+[TEST-PATTERN-013]: ../testing/TEST-PATTERN-013.md#test-pattern-013
+[TEST-PATTERN-014]: ../testing/TEST-PATTERN-014.md#test-pattern-014
+[TEST-PATTERN-017]: ../testing/TEST-PATTERN-017.md#test-pattern-017
+[TEST-WF-006]: ../testing/TEST-WF-006.md#test-wf-006
 
 <!-- Cross-Document Section Anchors -->
 
-[tests-write-only]: ../../companions/testing/testing-guidelines.md#tests-write-only
+[tests-write-only]: ../../companions/testing/testing-write-only.md#tests-write-only
 
 <!-- IMPL-TEST-001-EOF -->

@@ -219,8 +219,8 @@ If the parser already describes the failure safely, [return its error directly][
 [IMPL-SCHEMA-006]: ../../rules/implementation/IMPL-SCHEMA-006.md#impl-schema-006
 [IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
 [IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
-[TEST-WF-007]: ../../contracts/testing.md#test-wf-007
-[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+[TEST-WF-007]: ../../rules/testing/TEST-WF-007.md#test-wf-007
+[TEST-WF-008]: ../../rules/testing/TEST-WF-008.md#test-wf-008
 
 <!-- Internal Section Anchors -->
 
@@ -236,14 +236,14 @@ If the parser already describes the failure safely, [return its error directly][
 [errors-parsing]: ./error-patterns.md#errors-parsing
 [errors-throttling]: ./error-patterns.md#errors-throttling
 [errors-timeouts]: ./error-patterns.md#errors-timeouts
-[impl-clients]: ./implementation-guide.md#impl-clients
-[impl-diff]: ./implementation-guide.md#impl-diff
-[impl-id-parsers]: ./implementation-guide.md#impl-id-parsers
-[impl-ids]: ./implementation-guide.md#impl-ids
+[impl-clients]: ./implementation-clients.md#impl-clients
+[impl-diff]: ./implementation-diff.md#impl-diff
+[impl-id-parsers]: ./implementation-ids.md#impl-id-parsers
+[impl-ids]: ./implementation-ids.md#impl-ids
 [perf-parallelism]: ./performance-optimization.md#perf-parallelism
 [poller-integration]: ../../skills/custom-poller-migration/SKILL.md#poller-integration
 [security-encryption]: ./security-compliance.md#security-encryption
-[tests-sequential]: ../testing/testing-guidelines.md#tests-sequential
+[tests-sequential]: ../testing/testing-sequential.md#tests-sequential
 
 <!-- External Sources and Examples -->
 

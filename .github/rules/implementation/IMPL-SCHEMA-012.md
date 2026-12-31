@@ -20,7 +20,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-portal]: ../../companions/implementation/schema-patterns.md#schema-portal
+[schema-portal]: ../../companions/implementation/schema-validation.md#schema-portal
 
 <!-- External Sources and Examples -->
 

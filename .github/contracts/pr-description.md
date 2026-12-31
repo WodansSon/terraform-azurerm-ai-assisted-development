@@ -11,15 +11,15 @@
 
 ## Canonical sources of truth (precedence)
 
-- Explicit developer input for branch intent, issue references, breaking-change impact, and validation evidence
+- Explicit developer input for branch intent, issue and PR references, breaking-change impact, and validation evidence
 - Direct Git evidence from the validated current worktree
-- Current branch diff, changed paths, commit messages, and non-ignored untracked files
+- Current branch diff, changed paths, commit subjects, and non-ignored untracked files
 - The current worktree's `.github/pull_request_template.md` for body shape and checklist wording
 - This contract for title, checklist, changelog reporting, evidence, and output rules; the [provider changelog contract](./provider-changelog.md) for file-based entry requirements
 
 Conflict resolution:
 
-- Explicit branch or worktree input outranks the current checkout; otherwise direct Git owns branch identity.
+- Explicit input selects the worktree or names the expected branch. Direct Git establishes what is checked out there.
 - Direct Git outranks editor, workspace, source-control, and pull request metadata.
 - Current changed-file evidence owns implementation, documentation, and test-existence claims.
 - Explicit current-run validation output or developer-provided results own test-execution claims.
@@ -27,6 +27,12 @@ Conflict resolution:
 - The [`aztf-draft-pr-description`](../skills/aztf-draft-pr-description/SKILL.md) entry-point skill owns exact hard-stop strings and presentation mechanics but must not weaken this contract.
 - The routed [`pr-description`](../skills/pr-description/SKILL.md) skill owns drafting procedure but must not redefine this contract.
 - The schema owns the lean handoff shape only and must not introduce policy defaults.
+
+## Detailed companion guidance
+
+Read each selected companion to EOF and verify its final marker. Use examples only for clarification, never as evidence about the checkout.
+
+- `.github/companions/pr-description/pr-description.md` (`PR-DESCRIPTION-EOF`) illustrates [branch selection and stops][draft-selection], [scope and titles][draft-scope], [checklist evidence][draft-evidence], [changelog status][draft-changelog], [references][draft-references] and [output validation][draft-output].
 
 ## Rule IDs
 
@@ -37,8 +43,8 @@ Conflict resolution:
 - [PRDESC-TITLE-*][prdesc-title-rules]: title selection and formatting
 - [PRDESC-BODY-*][prdesc-body-rules]: template preservation and body content
 - [PRDESC-CHECK-*][prdesc-check-rules]: checklist decisions
-- [PRDESC-CHANGELOG-*][prdesc-changelog-rules]: changelog eligibility and rendering
-- [PRDESC-ISSUE-*][prdesc-issue-rules]: confirmed issue handling
+- [PRDESC-CHANGELOG-*][prdesc-changelog-rules]: file status and user-facing classification
+- [PRDESC-ISSUE-*][prdesc-issue-rules]: confirmed issue and PR relationships
 - [PRDESC-OUT-*][prdesc-out-rules]: payload and final output semantics
 - [PRDESC-FAIL-*][prdesc-fail-rules]: required failure behavior
 
@@ -46,7 +52,7 @@ Conflict resolution:
 
 - Highest: explicit developer input and successful current-run command output
 - High: direct Git identity, changed paths, compact diff content, and untracked file content
-- Medium: current branch commit messages and repository structure
+- Medium: current branch commit subjects and repository structure
 - Template authority: the current worktree's pull request template
 - Disallowed: stale editor branch metadata, guessed intent, assumed test execution, guessed issue linkage, and assumed breaking-change impact
 
@@ -78,8 +84,8 @@ Conflict resolution:
 
 ### PRDESC-PRE-003: Trust direct Git branch evidence
 
-- Use an explicit developer-supplied branch or worktree path when present.
-- Otherwise use `git branch --show-current` from the validated current worktree.
+- Use the supplied worktree path or the current worktree. Require `git branch --show-current` there to name a branch and match any explicitly requested branch.
+- On a [mismatch or detached HEAD][draft-selection], stop and request the worktree with the intended branch checked out. Do not switch branches or label `HEAD` with the requested name.
 - Treat conflicting editor, workspace, source-control, and pull request metadata as advisory and non-blocking.
 - Do not search for another checkout unless the developer explicitly selected one.
 - **Provenance**: Local safeguard.
@@ -96,7 +102,7 @@ Conflict resolution:
 - Collect repository identity, branch, status, and local-base candidates in one fixed direct-Git batch, then collect the selected merge base, committed paths, working-tree paths, untracked paths, and commit subjects in one fixed direct-Git batch.
 - Keep those two batches as the ordinary path. Add the bounded local branch-boundary recovery under [PRDESC-BASE-003] only when the initial scope is implausibly broad enough to suggest that the named base includes incorporated upstream history.
 - Issue each fixed Git batch once as the entry-point skill's exact one-line semicolon-separated command string. Do not first issue newline-separated commands, reformat a successful call, or retry a batch in alternate shell syntax.
-- If a fixed Git batch returns incomplete output, hard-stop instead of improvising another command shape.
+- If a fixed Git batch returns incomplete output, hard-stop instead of improvising another command shape. Distinguish a confirmed negative result under [PRDESC-FAIL-002] from missing evidence. An empty status or path list can be a complete result.
 - Terminal batches may contain only the literal read-only Git commands required by the entry-point skill. Do not generate PowerShell or shell variables, loops, conditionals, script blocks, here-strings, file reads, string replacement, JSON construction, or schema-validation programs.
 - Use tool-native file reads and searches for template and implementation evidence.
 - Build one complete Phase 2 read plan from the changed-path inventory, then read independent user-facing implementation, test, documentation, registration, Resource Identity, and List Resource evidence in one concurrent tool batch.
@@ -128,7 +134,7 @@ Conflict resolution:
 
 - Select the first usable local ref in this order: `upstream/main`, `origin/main`, local `main`.
 - Do not refresh remote-tracking refs during drafting.
-- Record the selected ref and commit in the lean handoff.
+- Record the selected ref and merge base in the lean handoff unless [PRDESC-BASE-003] accepts a recovered origin.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - A local base is sufficient for a useful draft and avoids network latency or repository metadata changes
@@ -154,7 +160,7 @@ Conflict resolution:
 - When no clear mainline integration merge exists, derive the candidate from a clear contiguous contributor change stack at the branch tip and use the first parent of its oldest commit. Keep fixup, lint, documentation, generated, vendored, and dependency-sync commits in that stack when they support its apparent feature intent.
 - Collect the complete scope from the selected candidate exactly once with the same fixed scope command shape. Do not test both merge-aware and linear candidates in one run.
 - Accept the candidate only when it is an ancestor of `HEAD`, the recovered scope is non-empty, strictly removes incorporated history from the initial scope, and leaves a materially narrower contributor tip stack. Preserve staged, unstaged, and non-ignored untracked paths unchanged.
-- Replace the selected base and merge base in the handoff with the accepted candidate commit. Do not carry the inflated named-base scope into title, body, checklist, changelog, or issue decisions.
+- Replace both `baseReference` and `mergeBase` with the accepted candidate's full commit ID. Exclude incorporated paths and subjects from all drafting decisions, including issue and PR relationships.
 - If commit metadata does not expose one clear tip boundary or the replacement scope is not strictly narrower, retain the original scope and continue to evidence-based coherence classification under [PRDESC-SCOPE-004]. Do not guess a boundary or run another recovery pass.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -173,7 +179,7 @@ Conflict resolution:
 - Combine the selected-base-to-`HEAD` name/status inventory with the `HEAD`-to-working-tree name/status inventory.
 - Include non-ignored untracked files from `git ls-files --others --exclude-standard`.
 - Preserve added, modified, renamed, copied, deleted, and untracked status.
-- Collect current branch commit subjects for explicit issue references and supporting context.
+- Collect current branch commit subjects for [PRDESC-ISSUE-001] and supporting context.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The draft must include committed and local in-progress changes
@@ -187,11 +193,11 @@ Conflict resolution:
 - Record every material behavior as one or more atomic claims containing the owning Terraform surface, exact applicable lifecycle path or paths, behavior kind, and observable outcome. Use concrete lifecycle paths such as plan, import, create, read, update, delete, or list; do not use a broader operation family when changed evidence proves only a subset.
 - Keep retry, wait, validation, guard, clear, normalization, and other behavior kinds independent unless changed evidence proves that the same owner and lifecycle path perform each behavior. A shared helper or related change intent does not transfer one surface's behavior to another surface or to another lifecycle path.
 - Record the exact lifecycle paths covered by each ownership or type guard. An importer-only guard proves protected import or adoption, a create guard proves protected creation, and a Data Source read guard proves protected querying; none alone proves that every lifecycle operation rejects the object.
-- When a changed custom request marshaller, payload builder, workaround client, or equivalent update helper decides whether configured values are omitted or actively cleared, inspect its compact comment and clear-path logic as material behavior evidence. Keep those implementation mechanics out of the drafted body and changelog.
+- When a changed custom request marshaller, payload builder, workaround client, or equivalent update helper decides whether configured values are omitted or actively cleared, inspect its compact comment and clear-path logic as material behavior evidence. Describe the outcome, not the implementation mechanics.
 - For claimed compatibility between a new surface and an existing consumer, require changed implementation evidence on the existing surface that enables the compatibility. A new object flowing through an unchanged ID, schema, or association path does not make pre-existing compatibility a changed behavior.
 - Treat that inventory as description evidence, not review evidence. Do not assess whether the behavior is correct, identify missing implementation, prescribe changes, or narrate every schema field and CRUD call.
 - Inspect only companion registration, tests, documentation, Resource Identity, List Resource, and security evidence needed for body or checklist decisions.
-- Treat matching changed test paths as sufficient evidence that tests were authored. Read test content only when one material coverage claim cannot be resolved from paths and implementation evidence.
+- A changed test path establishes file activity only. When a coverage claim or objective checklist item depends on authorship, include compact evidence of the added or changed scenario or assertion in the targeted read plan. A header edit, unchanged move or deletion is not new coverage. If the change cannot be established, report only the supported facts. See [checklist examples][draft-evidence].
 - Search only when the complete changed-path inventory does not identify the owning file or symbol. Do not search for an exact path already present in that inventory.
 - Do not emit or reread one repository-wide patch.
 - **Provenance**: Local safeguard.
@@ -202,8 +208,8 @@ Conflict resolution:
 
 ### PRDESC-SCOPE-003: Keep companions subordinate
 
-- Treat tests, documentation, registration, Resource Identity, required List Resource support, generated code, and vendored SDK changes as companions when they support one primary change.
-- Do not classify a changed existing Terraform surface as a companion merely because a new surface outranks it for title selection. Preserve distinct user-facing enhancement or bug-fix behavior for the body, PR type, and changelog.
+- Treat tests, documentation, registration, Resource Identity, required List Resource support, polling, SDK shims, generated code, and vendored SDK changes as companions when they support one primary change.
+- Do not classify a changed existing Terraform surface as a companion merely because a new surface outranks it for title selection. Preserve distinct user-facing outcomes for the description, PR types and file eligibility, even when different surfaces share a Terraform name. See [scope and title examples][draft-scope].
 - Ignore generated and vendored paths for title dominance unless the PR primarily updates SDK, API, dependency, or generated code.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
@@ -219,7 +225,7 @@ Conflict resolution:
 - Treat cross-service dependencies, shared provider or framework helpers, common abstractions, and resources consumed by other resources as related when direct evidence connects them to one behavior intent.
 - Hard-stop only when the graph leaves two or more independent user-facing change intents that cannot be represented honestly by one deterministic title and one coherent description.
 - Do not hard-stop from service-package count, path count, file count, or title-surface count alone.
-- Do not stop when several Resources, Data Sources, Actions, provider behaviors, shared helpers, or service packages form one connected change intent. Preserve every independently user-facing surface in the body, PR type, and changelog under [PRDESC-SCOPE-003].
+- Do not stop when several Resources, Data Sources, Actions, provider behaviors, shared helpers, or service packages form one connected change intent. Apply [PRDESC-SCOPE-003] to every affected surface.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - One deterministic title cannot accurately represent unrelated primary changes
@@ -243,7 +249,7 @@ Conflict resolution:
 
 ### PRDESC-EVID-002: Separate test existence from execution
 
-- Determine whether matching tests exist from changed-file and compact test evidence.
+- Use [PRDESC-SCOPE-002] to establish what coverage changed, independently of execution.
 - Claim tests passed only from successful current-run output or explicit developer-provided command and result evidence.
 - Do not treat test files, comments, commit messages, or prior PR text as proof that tests ran.
 - **Provenance**: Local safeguard.
@@ -285,9 +291,9 @@ Conflict resolution:
 - Use ``New Data Source: `{{DATA_SOURCE_NAME}}``` for a standalone Data Source.
 - Use ``New List Resource: `{{RESOURCE_NAME}}``` for List Resource support added to an existing Resource.
 - Do not add `List Resource` to a new Resource title when it is a required companion.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
-  - [Opening a PR][guide-opening-a-pr]
+  - [Opening a PR][guide-opening-a-pr] asks for clear, descriptive titles. The toolkit fixes the [exact forms][draft-scope] for consistency, including the literal combined title.
 
 <a name="prdesc-title-003"></a>
 
@@ -320,6 +326,7 @@ Conflict resolution:
 - Start from the current worktree's `.github/pull_request_template.md`.
 - Make only two kinds of edits: insert a standalone `<!-- Helper: ... -->` line next to the relevant field, or change an existing `[ ]` to `[x]` when the entire item is supported under [PRDESC-CHECK-*][prdesc-check-rules].
 - Preserve all original text, including examples, issue placeholders, existing comments, URLs, whitespace, and pre-checked boxes. Never add a field, visible answer, instruction, or section. Leave sections with nothing useful to annotate alone.
+- Match fields by their full meaning, not position or a familiar label. Follow unambiguous renames and reordering; leave absent, unfamiliar or ambiguous requirements alone. Apply existing rules to new wording only when they cover the entire requirement. See [template variations][draft-evidence].
 - Put each helper comment outside existing comments and code blocks. Paraphrase evidence containing line breaks or comment delimiters so it cannot close or nest the comment.
 - Before rendering, remove only the comments inserted by this run and undo only its checkbox edits in memory. The result must match the loaded template exactly, including its original line endings and trailing whitespace. Do not strip pre-existing comments or reset all checkboxes to perform this check.
 - **Provenance**: Local safeguard.
@@ -406,7 +413,7 @@ Conflict resolution:
 
 ### PRDESC-CHECK-003: Check authored tests separately from passing tests
 
-- For objective, non-personal items, matching changed tests prove authored coverage, not execution; a combined item requires evidence for every part. Only mark a passing result under [PRDESC-EVID-002]. For personal items leave the box unchecked and put the evidence in Testing.
+- For objective, non-personal items, require evidence under [PRDESC-EVID-002] for every part, including both authored coverage and passing results when combined. For personal items leave the box unchecked and put the evidence in Testing.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The provider asks contributors to run relevant acceptance tests. The toolkit uses separate evidence for test authorship and test results when annotating its draft.
@@ -431,11 +438,10 @@ Conflict resolution:
 
 ### PRDESC-CHANGELOG-001: Report the provider's source-branch changelog evidence
 
-- Apply [CHANGELOG-FILE-001] from the provider changelog contract for eligibility and filenames, including when no entry appears in the change-set.
-- Under a file-based `Change Log` section, put only the observed status in a helper comment. Use the existing committed, working-tree, and untracked inventories: distinguish a committed entry from a local-only change or a committed entry with pending edits. For a rename use its destination; a deleted path is not a present file. If no entry appears, say none is in the **change-set**, not that the repository contains none. Do not frame absence as missing work for an exempt change or stop drafting because an entry is missing.
-- Identify a placeholder as such. Report a numbered path as observed; note a number mismatch only against an explicitly confirmed PR number. Without a confirmed number, do not claim a match.
+- When the checkout template requests a source-branch file, apply [CHANGELOG-FILE-001] for eligibility and filenames even when no entry appears. Leave older body-entry requests and unknown formats untouched. Never generate changelog lines or attest to an exemption.
+- Report only eligibility and [observed status][draft-changelog] in a helper comment. Use the existing committed, working-tree and untracked inventories: distinguish a committed entry from a local-only change or a committed entry with pending edits. For a rename use its destination; a deleted path is not a present file. If no entry appears, say none is in the **change-set**, not that the repository contains none. Do not frame absence as missing work for an exempt change or stop drafting because an entry is missing.
+- Identify a placeholder and when its rename is due. Compare numbered paths only with an explicitly confirmed number for this PR. Without it, report the path without claiming a match or mismatch. Issue and related PR numbers do not identify this PR.
 - Drafting is read-only: do not validate or generate entry contents, run changelog targets, create or rename files, stage changes, or tell the contributor to edit `CHANGELOG.md`.
-- Do not substitute changelog prose for a required file, or check the template's no-entry attestation on the contributor's behalf. Only a legacy template explicitly requesting body entries uses the line formatting below; for an exempt change in such a template use `No changelog entry recommended.` inside a helper comment.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - The contributor's file obligation comes from the provider. Reporting only the observed status in a helper comment is the toolkit's read-only drafting policy.
@@ -445,38 +451,20 @@ Conflict resolution:
 
 <a name="prdesc-changelog-002"></a>
 
-### PRDESC-CHANGELOG-002: Apply user-facing categories
+### PRDESC-CHANGELOG-002: Classify user-facing behavior for PR types
 
-- Classify new Resources, Data Sources, Actions, and List Resources as `FEATURES`.
-- Classify new properties, functionality, and SDK/API upgrades as `ENHANCEMENTS`.
-- Classify user-facing bug fixes as `BUG FIXES`.
+- For [PRDESC-CHECK-004], classify new Resources, Data Sources, Actions and List Resources as `New Feature`, new properties, functionality and SDK/API upgrades as `Enhancement`, and user-facing fixes as `Bug Fix`. These are PR types, not HCL entry labels.
 - Classify a changed existing surface as a bug fix when compact evidence proves that it corrects premature lifecycle success, failed cleanup, a valid operation that previously failed or hung, drift, or API-retained residual state. Do not downgrade that correction to an enhancement merely because polling, serialization, or client code implements it.
 - Keep polling, serialization, and client refactors subordinate when compact evidence does not prove a corrected user-facing failure mode.
-- **Provenance**: Published upstream standard.
+- **Provenance**: Local safeguard.
 - **Evidence**:
-  - [Maintainer merging guide][maintainer-merging]
-
-<a name="prdesc-changelog-003"></a>
-
-### PRDESC-CHANGELOG-003: Format suggestions only for legacy body-entry templates
-
-- Map `FEATURES` to `[FEATURE]`, `ENHANCEMENTS` to `[ENHANCEMENT]`, and `BUG FIXES` to `[BUG]`.
-- Start each line with the keyword followed by `* `, name full Terraform surfaces, use lower-case change wording, omit a final period, and use the Oxford comma.
-- Render new surfaces exactly as `[FEATURE] * **New Resource**: `{{RESOURCE_NAME}}``, `[FEATURE] * **New Data Source**: `{{DATA_SOURCE_NAME}}``, `[FEATURE] * **New Action**: `{{ACTION_NAME}}``, or `[FEATURE] * **New List Resource**: `{{RESOURCE_NAME}}``.
-- Give each new Resource, Data Source, Action, and required List Resource its own feature line, including when multiple surfaces share one Terraform name.
-- Give each changed existing Resource, Data Source, Action, or provider surface its own changelog line when it has distinct user-facing behavior. Never combine Resource and Data Source behavior on one line merely because they share one Terraform name.
-- Render an existing Data Source owner as `Data Source: `{{DATA_SOURCE_NAME}}`` and an existing Resource owner as `{{RESOURCE_NAME}}`. Describe only behavior owned by the named surface on that line.
-- Render existing-surface owner tokens exactly as plain Markdown text with only the Terraform name in code formatting. Do not wrap `Data Source: `{{DATA_SOURCE_NAME}}`` or `{{RESOURCE_NAME}}` in bold, italics, links, or additional decoration.
-- Derive each existing-surface changelog line only from atomic claims owned by that surface. Name the exact lifecycle paths and behavior kinds supported by those records; never transfer a retry, wait, validation, guard, clear, normalization, or outcome from a related surface or operation into the line.
-- **Provenance**: Published upstream standard.
-- **Evidence**:
-  - [Maintainer merging guide][maintainer-merging]
+  - The [provider template][provider-pr-template] supplies the choices. The toolkit maps observable outcomes to those choices.
 
 <a name="prdesc-changelog-004"></a>
 
 ### PRDESC-CHANGELOG-004: Do not waive the file requirement for breaking changes
 
-- For an explicitly confirmed breaking change, apply the same file-status rule as for other user-facing changes. Do not shift the contributor's file obligation to a maintainer. Only in a legacy body-entry template, keep the advisory `Breaking change; maintainer-managed changelog entry required.` rather than inventing a legacy automation keyword.
+- For an explicitly confirmed breaking change, apply [PRDESC-CHANGELOG-001] as for other user-facing changes. Do not shift the contributor's file obligation to a maintainer.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - [Maintainer merging guide][maintainer-merging]
@@ -485,12 +473,10 @@ Conflict resolution:
 
 ### PRDESC-CHANGELOG-005: Keep companion implementation subordinate
 
-- Do not give polling, SDK shim, registration, Resource Identity, generated-code, vendoring, test, or documentation work an independent changelog line when it only supports a primary user-facing change.
-- Include a companion change only when compact evidence proves distinct user-facing behavior not already represented by the primary surface entries.
-- Preserve one entry for each title-subordinate existing Resource, Data Source, Action, or provider change whose implementation evidence proves distinct user-facing enhancement or bug-fix behavior.
+- Apply [PRDESC-SCOPE-003] before deciding whole-PR eligibility. Do not infer a separate file obligation per surface or supporting change.
 - **Provenance**: Local safeguard.
 - **Evidence**:
-  - Changelog recommendations should describe independently visible user behavior rather than implementation mechanics
+  - A source-branch file represents the PR, not each implementation detail
 
 <a name="prdesc-issue-rules"></a>
 
@@ -498,11 +484,11 @@ Conflict resolution:
 
 <a name="prdesc-issue-001"></a>
 
-### PRDESC-ISSUE-001: Include only confirmed references
+### PRDESC-ISSUE-001: Distinguish confirmed issues and PR relationships
 
-- Include related issues only from explicit developer input or `#{{ISSUE_NUMBER}}` or full GitHub issue URLs in current-branch commit messages.
-- Preserve the template's issue placeholder. Put confirmed references in a helper comment, or note `No related issue was confirmed.` there if there is no confirmed reference.
-- Do not search for or infer potential issues during drafting.
+- Use only explicit contributor input or unambiguous references in the accepted branch's commit subjects. Preserve repository qualifiers. A bare number, trailing merge reference, similar title or shared path proves neither the target kind nor the relationship.
+- Under Related Issue(s), preserve the placeholder. Put an explicitly closing reference in a helper comment with its supplied keyword. Identify a confirmed non-closing issue as related without adding a closing keyword. If no issue is confirmed, use `No related issue was confirmed.` there, even when a PR is linked.
+- Under Description, annotate `Depends on` only when another PR must merge first and `Related to` for an explicit non-blocking connection. Omit unconfirmed relationships. Do not add a section, search GitHub, inspect another PR or attribute its changes to this draft. See [mixed references][draft-references].
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Search similarity does not prove issue resolution and is unnecessary for a drafting shortcut
@@ -517,6 +503,7 @@ Conflict resolution:
 
 - Emit one object conforming to `.github/instructions/pr-description-draft.schema.json`.
 - Include repository identity, one suggested title, and the annotated checkout template. Do not include a finished description, title rationale, or separate evidence notes.
+- Match `worktreeRoot`, `branch`, full `head`, `baseReference` and `mergeBase` exactly to the accepted Git evidence. Only [PRDESC-BASE-003] permits a commit as `baseReference`, and only when both base fields equal the accepted candidate. See [handoff examples][draft-output].
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - A small payload preserves deterministic presentation without carrying audit-only state
@@ -559,7 +546,7 @@ Conflict resolution:
 
 ### PRDESC-FAIL-002: Stop when no local comparison base exists
 
-- Hard-stop when `upstream/main`, `origin/main`, and local `main` are all unusable or no merge base exists.
+- Use the missing-base stop when the batch conclusively shows all three refs are unusable or there is no common ancestor. If the result is incomplete or indeterminate, use the corresponding incomplete-batch stop instead. See [base outcomes][draft-selection].
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Scope cannot be classified without a local comparison origin
@@ -587,7 +574,7 @@ Conflict resolution:
 
 ### PRDESC-FAIL-005: Stop on invalid handoff
 
-- Do not render partial output when the lean payload fails schema validation.
+- Stop without partial output or a success footer if schema validation, the identity comparison under [PRDESC-OUT-001], exact template restoration or evidence verification fails.
 - **Provenance**: Local safeguard.
 - **Evidence**:
   - Validation prevents a malformed handoff from being presented to the contributor
@@ -597,7 +584,12 @@ Conflict resolution:
 [CHANGELOG-FILE-001]: ./provider-changelog.md#changelog-file-001
 [PRDESC-BASE-003]: ./pr-description.md#prdesc-base-003
 [PRDESC-BODY-005]: ./pr-description.md#prdesc-body-005
+[PRDESC-CHANGELOG-001]: ./pr-description.md#prdesc-changelog-001
+[PRDESC-CHECK-004]: ./pr-description.md#prdesc-check-004
 [PRDESC-EVID-002]: ./pr-description.md#prdesc-evid-002
+[PRDESC-FAIL-002]: ./pr-description.md#prdesc-fail-002
+[PRDESC-ISSUE-001]: ./pr-description.md#prdesc-issue-001
+[PRDESC-OUT-001]: ./pr-description.md#prdesc-out-001
 [PRDESC-SCOPE-002]: ./pr-description.md#prdesc-scope-002
 [PRDESC-SCOPE-003]: ./pr-description.md#prdesc-scope-003
 [PRDESC-SCOPE-004]: ./pr-description.md#prdesc-scope-004
@@ -615,6 +607,15 @@ Conflict resolution:
 [prdesc-pre-rules]: #prdesc-pre-rules
 [prdesc-scope-rules]: #prdesc-scope-rules
 [prdesc-title-rules]: #prdesc-title-rules
+
+<!-- Cross-Document Section Anchors -->
+
+[draft-changelog]: ../companions/pr-description/pr-description.md#draft-changelog
+[draft-evidence]: ../companions/pr-description/pr-description.md#draft-evidence
+[draft-output]: ../companions/pr-description/pr-description.md#draft-output
+[draft-references]: ../companions/pr-description/pr-description.md#draft-references
+[draft-scope]: ../companions/pr-description/pr-description.md#draft-scope
+[draft-selection]: ../companions/pr-description/pr-description.md#draft-selection
 
 <!-- External Sources and Examples -->
 

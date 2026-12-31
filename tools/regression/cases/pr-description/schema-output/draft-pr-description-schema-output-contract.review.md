@@ -1,7 +1,7 @@
 ## Suggested PR Title
 
 ```text
-azurerm_example_widget - add support for the `retention_days` property
+`azurerm_example_widget` - add support for the `retention_days` property
 ```
 
 ## Annotated PR Template
@@ -20,7 +20,9 @@ azurerm_example_widget - add support for the `retention_days` property
 <!-- Please include a description below with the reason for the PR, what it is doing, what it is trying to accomplish, and anything relevant for a reviewer to know. 
 
 If this is a breaking change for users please detail how it cannot be avoided and why it should be made in a minor version of the provider -->
-<!-- Helper: The branch adds the optional `retention_days` property to `azurerm_example_widget`. -->
+<!-- Helper: `azurerm_example_widget` now supports setting `retention_days` at creation and updating it in place. -->
+<!-- Helper: Depends on PR #{{DEPENDENCY}} for the SDK update. -->
+<!-- Helper: Related to PR #{{RELATED}} for the corresponding data source. -->
 
 ## PR Checklist
 
@@ -37,7 +39,7 @@ For example: “`resource_name_here` - description of change e.g. adding propert
 - [ ] I have written new tests for my resource or datasource changes & updated any relevant documentation.
 - [ ] I have successfully run tests with my changes locally. If not, please provide details on testing challenges that prevented you running the tests.
 - [ ] (For changes that include a **state migration only**). I have manually tested the migration path between relevant versions of the provider.
-<!-- Helper: The branch changes `example_widget_resource_test.go` and documents the new property in `example_widget.html.markdown`. -->
+<!-- Helper: The resource documentation now describes `retention_days` and includes a configuration example. -->
 
 ## Testing
 
@@ -48,6 +50,7 @@ For example: “`resource_name_here` - description of change e.g. adding propert
 <!-- Please include testing logs or evidence here or an explanation on why no testing evidence can be provided. 
 
 For state migrations, ensure a state migration test has been added. For further details on testing state migration changes please see our guide on [state migrations](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/contributing/topics/guide-state-migrations.md#testing) in the contributor documentation. -->
+<!-- Helper: The new acceptance test creates a widget with 7 days of retention, then updates it to 30 days and checks the new value. -->
 <!-- Helper: No test execution result was supplied. -->
 
 ## Change Log
@@ -59,7 +62,7 @@ If this pull request does not require a changelog entry, check the box below. Re
 - [ ] This change does not require a changelog entry, I have checked the guide linked above to determine this
 
 Adding a changelog entry can be done manually or using the `make changelog` target. Each changelog entry must specify a type, for a list of types, run `make changelog-types`.
-<!-- Helper: The change-set contains no file under `.changelog/`. -->
+<!-- Helper: This enhancement requires a changelog entry. The committed placeholder `.changelog/0.hcl` needs to be renamed once the PR number is known. -->
 
 ---
 
@@ -76,7 +79,7 @@ This is a (please select all that apply):
 <!-- You can erase this section if it is not applicable to your Pull Request. For example, if there is not an active issue to close. -->
 
 Fixes #0000
-<!-- Helper: No related issue was confirmed. -->
+<!-- Helper: Fixes #90003 -->
 
 ## AI Assistance Disclosure
 

@@ -27,11 +27,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-create-timeout]: ../../companions/implementation/implementation-guide.md#impl-create-timeout
-[impl-delete-timeout]: ../../companions/implementation/implementation-guide.md#impl-delete-timeout
-[impl-read-timeout]: ../../companions/implementation/implementation-guide.md#impl-read-timeout
-[impl-update-support]: ../../companions/implementation/implementation-guide.md#impl-update-support
-[impl-update-timeout]: ../../companions/implementation/implementation-guide.md#impl-update-timeout
+[impl-create-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-create-timeout
+[impl-delete-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-delete-timeout
+[impl-read-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-read-timeout
+[impl-update-support]: ../../companions/implementation/implementation-update.md#impl-update-support
+[impl-update-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-update-timeout
 
 <!-- External Sources and Examples -->
 

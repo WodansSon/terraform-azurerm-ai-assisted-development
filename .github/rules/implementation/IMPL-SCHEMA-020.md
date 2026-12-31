@@ -22,7 +22,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-replacement]: ../../companions/implementation/implementation-guide.md#impl-replacement
+[impl-replacement]: ../../companions/implementation/implementation-diff.md#impl-replacement
 
 <!-- External Sources and Examples -->
 

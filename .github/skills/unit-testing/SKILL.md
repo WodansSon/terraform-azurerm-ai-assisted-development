@@ -9,7 +9,7 @@ description: Decide whether AzureRM unit coverage is warranted, write focused Go
 ## Preflight
 
 - Read this skill to EOF and verify `UNIT-TESTING-SKILL-EOF` as the final marker.
-- Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.
+- Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`. Read each applicable rule file to EOF and verify its final marker under the index.
 - Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - Read each selected companion to EOF and verify its final marker. Use the [unit examples][tests-unit] or [function example][tests-specialized] only for clarification.
 - Reuse complete verified reads from this invocation. Recover any truncated sections. If a required read or marker cannot be verified, stop before editing and report the path.
@@ -31,15 +31,15 @@ Skill used: unit-testing
 <!-- Contract Rule References -->
 
 [IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
-[TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
-[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
-[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
-[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
-[TEST-WF-006]: ../../contracts/testing.md#test-wf-006
+[TEST-PATTERN-005]: ../../rules/testing/TEST-PATTERN-005.md#test-pattern-005
+[TEST-PATTERN-011]: ../../rules/testing/TEST-PATTERN-011.md#test-pattern-011
+[TEST-RUN-001]: ../../rules/testing/TEST-RUN-001.md#test-run-001
+[TEST-WF-005]: ../../rules/testing/TEST-WF-005.md#test-wf-005
+[TEST-WF-006]: ../../rules/testing/TEST-WF-006.md#test-wf-006
 
 <!-- Cross-Document Section Anchors -->
 
-[tests-specialized]: ../../companions/testing/testing-guidelines.md#tests-specialized
-[tests-unit]: ../../companions/testing/testing-guidelines.md#tests-unit
+[tests-specialized]: ../../companions/testing/testing-specialized.md#tests-specialized
+[tests-unit]: ../../companions/testing/testing-unit.md#tests-unit
 
 <!-- UNIT-TESTING-SKILL-EOF -->

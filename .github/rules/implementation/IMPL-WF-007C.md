@@ -17,7 +17,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-data-source-timeout]: ../../companions/implementation/implementation-guide.md#impl-data-source-timeout
+[impl-data-source-timeout]: ../../companions/implementation/implementation-lookup.md#impl-data-source-timeout
 
 <!-- External Sources and Examples -->
 

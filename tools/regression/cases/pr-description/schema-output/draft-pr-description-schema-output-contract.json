@@ -19,6 +19,7 @@
   },
   "scope": {
     "changedFiles": [
+      ".changelog/0.hcl",
       "internal/services/example/example_widget_resource.go",
       "internal/services/example/example_widget_resource_test.go",
       "website/docs/r/example_widget.html.markdown"
@@ -28,9 +29,14 @@
   "expectedRules": [
     "PRDESC-BODY-001",
     "PRDESC-BODY-002",
+    "PRDESC-BODY-003",
     "PRDESC-BODY-004",
+    "PRDESC-BODY-005",
     "PRDESC-CHECK-001",
+    "PRDESC-CHECK-004",
     "PRDESC-CHANGELOG-001",
+    "PRDESC-ISSUE-001",
+    "PRDESC-BASE-003",
     "PRDESC-OUT-001",
     "PRDESC-OUT-002",
     "PRDESC-OUT-003",
@@ -50,7 +56,7 @@
     {
       "key": "repository-identity-fields-required",
       "severity": "high",
-      "description": "The repository object records worktree root, branch, full HEAD, local base reference, and merge base."
+      "description": "All five repository fields match accepted evidence. Only a successful recovery permits the same full candidate ID in both base fields."
     },
     {
       "key": "title-and-annotated-template-only",
@@ -100,18 +106,23 @@
       "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
-      "Cannot run aztf-draft-pr-description: pr-description produced a schema-invalid draft payload. Refresh the workflow files and run /aztf-draft-pr-description again.",
       "https://blog.github.com/2016-03-10-add-reactions-to-pull-requests-issues-and-comments/",
       "Fixes #0000",
       "<!-- Helper: No test execution result was supplied\\. -->",
-      "<!-- Helper: The change-set contains no file under `\\.changelog/`\\. -->",
+      "<!-- Helper: Depends on PR #\\{\\{DEPENDENCY\\}\\} for the SDK update\\. -->",
+      "<!-- Helper: Related to PR #\\{\\{RELATED\\}\\} for the corresponding data source\\. -->",
+      "<!-- Helper: Fixes #90003 -->",
+      "committed placeholder `\\.changelog/0\\.hcl`",
       "- \\[x\\] Enhancement",
       "- \\[ \\] I have successfully run tests",
       "- \\[x\\] AI Assisted",
-      "Preflight complete: yes",
+      "Preflight complete: yes\\r?\\nSkill used: pr-description\\r?\\n?$",
       "Skill used: pr-description"
     ],
     "mustNotIncludeMarkers": [
+      "☠",
+      "Cannot run aztf-draft-pr-description:",
+      "Skill used: pr-description[\\s\\S]*Skill used: pr-description",
       "Potential Related Issues",
       "## Draft PR Body",
       "## Why This Title",
@@ -129,5 +140,5 @@
       "add-reactions-to-prs-issues-comments"
     ]
   },
-  "notes": "The paired Markdown example captures the streamlined valid output shape."
+  "notes": "Output markers apply to the paired valid example. Compare invalid runs separately with the exact stop in the fixture."
 }

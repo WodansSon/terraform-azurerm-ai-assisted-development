@@ -20,11 +20,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 <!-- Contract Rule References -->
 
 [IMPL-WF-001E]: ./IMPL-WF-001E.md#impl-wf-001e
-[TEST-WF-008]: ../../contracts/testing.md#test-wf-008
+[TEST-WF-008]: ../testing/TEST-WF-008.md#test-wf-008
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-data-sources]: ../../companions/implementation/implementation-guide.md#impl-data-sources
+[impl-data-sources]: ../../companions/implementation/implementation-lookup.md#impl-data-sources
 [migration-package-move]: ../../companions/implementation/migration-guide.md#migration-package-move
 [migration-registration]: ../../companions/implementation/migration-guide.md#migration-registration
 

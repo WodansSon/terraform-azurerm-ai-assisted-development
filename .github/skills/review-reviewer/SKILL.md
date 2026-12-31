@@ -271,7 +271,7 @@ Concrete, evidence-first, and disciplined. The best reviewer pass is broad enoug
 [REVIEW-TEST-007]: ../../contracts/code-review.md#review-test-007
 [REVIEW-TEST-008]: ../../contracts/code-review.md#review-test-008
 [REVIEW-TEST-009]: ../../contracts/code-review.md#review-test-009
-[TEST-PATTERN-015]: ../../contracts/testing.md#test-pattern-015
+[TEST-PATTERN-015]: ../../rules/testing/TEST-PATTERN-015.md#test-pattern-015
 
 <!-- Cross-Document Section Anchors -->
 

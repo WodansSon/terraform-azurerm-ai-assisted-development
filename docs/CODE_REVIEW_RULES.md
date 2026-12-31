@@ -109,6 +109,10 @@ Contracts own the rules behind citations such as `REVIEW-*`, `PRDESC-*`, `DOCS-*
 
 When implementation guidance applies, both Git reviews read the [implementation index](../.github/contracts/implementation.md) and verify each applicable [rule file](../.github/rules/implementation/) in full. Check [IMPL-CODE-003] for every in-scope file, even when no Go files changed. A header check alone does not trigger Go linting.
 
+When testing guidance applies, both reviews read the [testing index](../.github/contracts/testing.md) and each applicable [rule](../.github/rules/testing/) in full. Select by behavior even without a test diff. For example, a change confined to a setup helper can require checking an Azure polling deadline without a provider feature change.
+
+Keep the specific guide requirements in [REVIEW-SCOPE-005]. Otherwise consult [implementation](../.github/companions/implementation/) and [testing](../.github/companions/testing/) examples only for clarification. A reviewer checking a polling deadline can consult the [callback example][tests-client-setup] without loading unrelated migration or identity examples. Verify each selected guide in full before use. Missing provider evidence remains unknown.
+
 In practice, that means:
 
 - contract files define the stable rule IDs and the governing requirements
@@ -646,12 +650,12 @@ These IDs come from `.github/contracts/pr-description.md`. `/aztf-draft-pr-descr
 | `PRDESC-TITLE-*` | Title selection | Why one AzureRM title shape won under the fixed surface and change-type precedence |
 | `PRDESC-BODY-*` | Template and human authorship | Where verified facts appear and why the contributor writes the rationale, user impact, and AI disclosure |
 | `PRDESC-CHECK-*` | Checklist decisions | Why each template checklist item stayed unchecked or was supported as complete |
-| `PRDESC-CHANGELOG-*` | Provider changelog evidence | Whether a source-branch entry is required and what Git shows about the changed file; body-entry formatting applies only to legacy templates that request it |
-| `PRDESC-ISSUE-*` | Confirmed issues | How explicit developer or current-branch commit references enter the body without a search |
+| `PRDESC-CHANGELOG-*` | Provider changelog evidence | Whether a source-branch entry is required and what Git shows about the file, without writing or validating entries |
+| `PRDESC-ISSUE-*` | Confirmed issues and PRs | How contributor input or accepted commit subjects distinguish issue closure, non-closing issues, prerequisite PRs and related PRs without a search |
 | `PRDESC-OUT-*` | Handoff and output | How the suggested title, annotated template, and verification footer are rendered |
 | `PRDESC-FAIL-*` | Hard stops | Which ineligible repository, missing local base, ambiguous scope, changed state, or invalid payload prevents rendering |
 
-The hidden `pr-description` skill produces the handoff defined by `.github/instructions/pr-description-draft.schema.json`; the entry-point skill owns fixed direct-Git evidence collection, exact hard stops, the final `HEAD` and status comparison, in-memory checks against the schema and original template, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
+The hidden `pr-description` skill produces the handoff defined by `.github/instructions/pr-description-draft.schema.json`; the entry-point skill owns fixed direct-Git evidence collection, exact pirate hard stops, the final `HEAD` and status comparison, in-memory checks against the schema and original template, and presentation. The normal path intentionally omits generated terminal programs, fetches, GitHub searches, policy reloads, full-content fingerprints, and alternate-environment discovery. Neither consumer redefines the contract rules.
 
 ## `DOCS-PRESENT-*` Standalone Review Output
 
@@ -763,72 +767,73 @@ This reference is most useful when:
 [REVIEW-CLASS-002C]: ../.github/contracts/code-review.md#review-class-002c
 [REVIEW-EVID-001]: ../.github/contracts/code-review.md#review-evid-001
 [REVIEW-PRESENT-004BC]: ../.github/contracts/review-presentation.md#review-present-004bc
+[REVIEW-SCOPE-005]: ../.github/contracts/code-review.md#review-scope-005
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-flatten-example]: ../.github/companions/implementation/azure-patterns.md#azure-flatten-example
+[azure-flatten-example]: ../.github/companions/implementation/azure-flatten.md#azure-flatten-example
 [azure-update-method]: ../.github/companions/implementation/azure-patterns.md#azure-update-method
 [docs-functions]: ../.github/companions/documentation/functions.md#docs-functions
 [docs-lookup-example]: ../.github/companions/documentation/lookup.md#docs-lookup-example
 [docs-resource-example]: ../.github/companions/documentation/resource.md#docs-resource-example
 [errors-operation]: ../.github/companions/implementation/error-patterns.md#errors-operation
-[impl-actions]: ../.github/companions/implementation/implementation-guide.md#impl-actions
-[impl-associations]: ../.github/companions/implementation/implementation-guide.md#impl-associations
-[impl-callback-identity]: ../.github/companions/implementation/implementation-guide.md#impl-callback-identity
-[impl-clients]: ../.github/companions/implementation/implementation-guide.md#impl-clients
-[impl-collections]: ../.github/companions/implementation/implementation-guide.md#impl-collections
-[impl-create-handoff]: ../.github/companions/implementation/implementation-guide.md#impl-create-handoff
-[impl-create-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-create-inputs
-[impl-create-presence]: ../.github/companions/implementation/implementation-guide.md#impl-create-presence
-[impl-create-readiness]: ../.github/companions/implementation/implementation-guide.md#impl-create-readiness
-[impl-create-scope]: ../.github/companions/implementation/implementation-guide.md#impl-create-scope
-[impl-create-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-create-timeout
-[impl-data-source-id]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-id
-[impl-data-source-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-inputs
-[impl-data-source-lookup]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-lookup
-[impl-data-source-scope]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-scope
-[impl-data-source-selection]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-selection
-[impl-data-source-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-data-source-timeout
-[impl-data-sources]: ../.github/companions/implementation/implementation-guide.md#impl-data-sources
-[impl-delete]: ../.github/companions/implementation/implementation-guide.md#impl-delete
-[impl-delete-completion]: ../.github/companions/implementation/implementation-guide.md#impl-delete-completion
-[impl-delete-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-delete-inputs
-[impl-delete-protections]: ../.github/companions/implementation/implementation-guide.md#impl-delete-protections
-[impl-delete-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-delete-timeout
-[impl-ephemeral]: ../.github/companions/implementation/implementation-guide.md#impl-ephemeral
+[impl-actions]: ../.github/companions/implementation/implementation-actions.md#impl-actions
+[impl-associations]: ../.github/companions/implementation/implementation-associations.md#impl-associations
+[impl-callback-identity]: ../.github/companions/implementation/implementation-handoff.md#impl-callback-identity
+[impl-clients]: ../.github/companions/implementation/implementation-clients.md#impl-clients
+[impl-collections]: ../.github/companions/implementation/implementation-mapping.md#impl-collections
+[impl-create-handoff]: ../.github/companions/implementation/implementation-handoff.md#impl-create-handoff
+[impl-create-inputs]: ../.github/companions/implementation/implementation-create.md#impl-create-inputs
+[impl-create-presence]: ../.github/companions/implementation/implementation-create.md#impl-create-presence
+[impl-create-readiness]: ../.github/companions/implementation/implementation-handoff.md#impl-create-readiness
+[impl-create-scope]: ../.github/companions/implementation/implementation-create.md#impl-create-scope
+[impl-create-timeout]: ../.github/companions/implementation/implementation-deadlines.md#impl-create-timeout
+[impl-data-source-id]: ../.github/companions/implementation/implementation-lookup-results.md#impl-data-source-id
+[impl-data-source-inputs]: ../.github/companions/implementation/implementation-lookup.md#impl-data-source-inputs
+[impl-data-source-lookup]: ../.github/companions/implementation/implementation-lookup-results.md#impl-data-source-lookup
+[impl-data-source-scope]: ../.github/companions/implementation/implementation-lookup.md#impl-data-source-scope
+[impl-data-source-selection]: ../.github/companions/implementation/implementation-lookup-results.md#impl-data-source-selection
+[impl-data-source-timeout]: ../.github/companions/implementation/implementation-lookup.md#impl-data-source-timeout
+[impl-data-sources]: ../.github/companions/implementation/implementation-lookup.md#impl-data-sources
+[impl-delete]: ../.github/companions/implementation/implementation-delete.md#impl-delete
+[impl-delete-completion]: ../.github/companions/implementation/implementation-delete.md#impl-delete-completion
+[impl-delete-inputs]: ../.github/companions/implementation/implementation-delete.md#impl-delete-inputs
+[impl-delete-protections]: ../.github/companions/implementation/implementation-delete.md#impl-delete-protections
+[impl-delete-timeout]: ../.github/companions/implementation/implementation-deadlines.md#impl-delete-timeout
+[impl-ephemeral]: ../.github/companions/implementation/implementation-ephemeral.md#impl-ephemeral
 [impl-existing-service]: ../.github/companions/implementation/implementation-guide.md#impl-existing-service
-[impl-flatten]: ../.github/companions/implementation/implementation-guide.md#impl-flatten
-[impl-functions]: ../.github/companions/implementation/implementation-guide.md#impl-functions
-[impl-generation]: ../.github/companions/implementation/implementation-guide.md#impl-generation
+[impl-flatten]: ../.github/companions/implementation/implementation-mapping.md#impl-flatten
+[impl-functions]: ../.github/companions/implementation/implementation-functions.md#impl-functions
+[impl-generation]: ../.github/companions/implementation/implementation-generation.md#impl-generation
 [impl-helpers]: ../.github/companions/implementation/implementation-guide.md#impl-helpers
-[impl-identity]: ../.github/companions/implementation/implementation-guide.md#impl-identity
-[impl-ids]: ../.github/companions/implementation/implementation-guide.md#impl-ids
-[impl-import-checks]: ../.github/companions/implementation/implementation-guide.md#impl-import-checks
-[impl-list-binding]: ../.github/companions/implementation/implementation-guide.md#impl-list-binding
-[impl-list-scope]: ../.github/companions/implementation/implementation-guide.md#impl-list-scope
-[impl-list-support]: ../.github/companions/implementation/implementation-guide.md#impl-list-support
-[impl-mapping]: ../.github/companions/implementation/implementation-guide.md#impl-mapping
+[impl-identity]: ../.github/companions/implementation/implementation-identity.md#impl-identity
+[impl-ids]: ../.github/companions/implementation/implementation-ids.md#impl-ids
+[impl-import-checks]: ../.github/companions/implementation/implementation-create.md#impl-import-checks
+[impl-list-binding]: ../.github/companions/implementation/implementation-list.md#impl-list-binding
+[impl-list-scope]: ../.github/companions/implementation/implementation-list.md#impl-list-scope
+[impl-list-support]: ../.github/companions/implementation/implementation-list.md#impl-list-support
+[impl-mapping]: ../.github/companions/implementation/implementation-mapping.md#impl-mapping
 [impl-model]: ../.github/companions/implementation/implementation-guide.md#impl-model
-[impl-new-service]: ../.github/companions/implementation/implementation-guide.md#impl-new-service
-[impl-read-absence]: ../.github/companions/implementation/implementation-guide.md#impl-read-absence
-[impl-read-identity]: ../.github/companions/implementation/implementation-guide.md#impl-read-identity
-[impl-read-ownership]: ../.github/companions/implementation/implementation-guide.md#impl-read-ownership
-[impl-read-scope]: ../.github/companions/implementation/implementation-guide.md#impl-read-scope
-[impl-read-state]: ../.github/companions/implementation/implementation-guide.md#impl-read-state
-[impl-read-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-read-timeout
+[impl-new-service]: ../.github/companions/implementation/implementation-generation.md#impl-new-service
+[impl-read-absence]: ../.github/companions/implementation/implementation-read.md#impl-read-absence
+[impl-read-identity]: ../.github/companions/implementation/implementation-identity.md#impl-read-identity
+[impl-read-ownership]: ../.github/companions/implementation/implementation-read.md#impl-read-ownership
+[impl-read-scope]: ../.github/companions/implementation/implementation-read.md#impl-read-scope
+[impl-read-state]: ../.github/companions/implementation/implementation-read.md#impl-read-state
+[impl-read-timeout]: ../.github/companions/implementation/implementation-deadlines.md#impl-read-timeout
 [impl-registration]: ../.github/companions/implementation/implementation-guide.md#impl-registration
-[impl-replacement]: ../.github/companions/implementation/implementation-guide.md#impl-replacement
+[impl-replacement]: ../.github/companions/implementation/implementation-diff.md#impl-replacement
 [impl-typed-resource]: ../.github/companions/implementation/implementation-guide.md#impl-typed-resource
-[impl-untyped-create-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-untyped-create-timeout
-[impl-update-absence]: ../.github/companions/implementation/implementation-guide.md#impl-update-absence
-[impl-update-changes]: ../.github/companions/implementation/implementation-guide.md#impl-update-changes
-[impl-update-completion]: ../.github/companions/implementation/implementation-guide.md#impl-update-completion
-[impl-update-handoff]: ../.github/companions/implementation/implementation-guide.md#impl-update-handoff
-[impl-update-inputs]: ../.github/companions/implementation/implementation-guide.md#impl-update-inputs
-[impl-update-payload]: ../.github/companions/implementation/implementation-guide.md#impl-update-payload
-[impl-update-sequence]: ../.github/companions/implementation/implementation-guide.md#impl-update-sequence
-[impl-update-support]: ../.github/companions/implementation/implementation-guide.md#impl-update-support
-[impl-update-timeout]: ../.github/companions/implementation/implementation-guide.md#impl-update-timeout
+[impl-untyped-create-timeout]: ../.github/companions/implementation/implementation-deadlines.md#impl-untyped-create-timeout
+[impl-update-absence]: ../.github/companions/implementation/implementation-update-results.md#impl-update-absence
+[impl-update-changes]: ../.github/companions/implementation/implementation-update.md#impl-update-changes
+[impl-update-completion]: ../.github/companions/implementation/implementation-update-results.md#impl-update-completion
+[impl-update-handoff]: ../.github/companions/implementation/implementation-handoff.md#impl-update-handoff
+[impl-update-inputs]: ../.github/companions/implementation/implementation-update.md#impl-update-inputs
+[impl-update-payload]: ../.github/companions/implementation/implementation-update-results.md#impl-update-payload
+[impl-update-sequence]: ../.github/companions/implementation/implementation-update.md#impl-update-sequence
+[impl-update-support]: ../.github/companions/implementation/implementation-update.md#impl-update-support
+[impl-update-timeout]: ../.github/companions/implementation/implementation-deadlines.md#impl-update-timeout
 [migration-package-move]: ../.github/companions/implementation/migration-guide.md#migration-package-move
 [migration-registration]: ../.github/companions/implementation/migration-guide.md#migration-registration
 [migration-target]: ../.github/companions/implementation/migration-guide.md#migration-target
@@ -836,20 +841,20 @@ This reference is most useful when:
 [perf-dependencies]: ../.github/companions/implementation/performance-optimization.md#perf-dependencies
 [perf-memory]: ../.github/companions/implementation/performance-optimization.md#perf-memory
 [perf-parallelism]: ../.github/companions/implementation/performance-optimization.md#perf-parallelism
-[schema-boundary]: ../.github/companions/implementation/schema-patterns.md#schema-boundary
-[schema-capabilities]: ../.github/companions/implementation/schema-patterns.md#schema-capabilities
-[schema-cardinality]: ../.github/companions/implementation/schema-patterns.md#schema-cardinality
-[schema-collections]: ../.github/companions/implementation/schema-patterns.md#schema-collections
-[schema-consistency]: ../.github/companions/implementation/schema-patterns.md#schema-consistency
-[schema-enums]: ../.github/companions/implementation/schema-patterns.md#schema-enums
-[schema-feature-flags]: ../.github/companions/implementation/schema-patterns.md#schema-feature-flags
-[schema-names]: ../.github/companions/implementation/schema-patterns.md#schema-names
-[schema-none-conversion]: ../.github/companions/implementation/schema-patterns.md#schema-none-conversion
-[schema-optional-computed]: ../.github/companions/implementation/schema-patterns.md#schema-optional-computed
-[schema-portal]: ../.github/companions/implementation/schema-patterns.md#schema-portal
-[schema-sensitive]: ../.github/companions/implementation/schema-patterns.md#schema-sensitive
-[schema-sku]: ../.github/companions/implementation/schema-patterns.md#schema-sku
-[schema-write-only]: ../.github/companions/implementation/schema-patterns.md#schema-write-only
+[schema-boundary]: ../.github/companions/implementation/schema-blocks.md#schema-boundary
+[schema-capabilities]: ../.github/companions/implementation/schema-blocks.md#schema-capabilities
+[schema-cardinality]: ../.github/companions/implementation/schema-collections.md#schema-cardinality
+[schema-collections]: ../.github/companions/implementation/schema-collections.md#schema-collections
+[schema-consistency]: ../.github/companions/implementation/schema-naming.md#schema-consistency
+[schema-enums]: ../.github/companions/implementation/schema-validation.md#schema-enums
+[schema-feature-flags]: ../.github/companions/implementation/schema-transitions.md#schema-feature-flags
+[schema-names]: ../.github/companions/implementation/schema-naming.md#schema-names
+[schema-none-conversion]: ../.github/companions/implementation/schema-defaults.md#schema-none-conversion
+[schema-optional-computed]: ../.github/companions/implementation/schema-tests.md#schema-optional-computed
+[schema-portal]: ../.github/companions/implementation/schema-validation.md#schema-portal
+[schema-sensitive]: ../.github/companions/implementation/schema-secrets.md#schema-sensitive
+[schema-sku]: ../.github/companions/implementation/schema-sku.md#schema-sku
+[schema-write-only]: ../.github/companions/implementation/schema-secrets.md#schema-write-only
 [security-compliance-checks]: ../.github/companions/implementation/security-compliance.md#security-compliance-checks
 [security-encryption]: ../.github/companions/implementation/security-compliance.md#security-encryption
 [security-environment]: ../.github/companions/implementation/security-compliance.md#security-environment
@@ -857,25 +862,26 @@ This reference is most useful when:
 [security-paths]: ../.github/companions/implementation/security-compliance.md#security-paths
 [security-residency]: ../.github/companions/implementation/security-compliance.md#security-residency
 [security-sensitive-data]: ../.github/companions/implementation/security-compliance.md#security-sensitive-data
-[tests-basic]: ../.github/companions/testing/testing-guidelines.md#tests-basic
-[tests-cleanup]: ../.github/companions/testing/testing-guidelines.md#tests-cleanup
-[tests-complete]: ../.github/companions/testing/testing-guidelines.md#tests-complete
-[tests-detach]: ../.github/companions/testing/testing-guidelines.md#tests-detach
-[tests-feature-flags]: ../.github/companions/testing/testing-guidelines.md#tests-feature-flags
-[tests-identity]: ../.github/companions/testing/testing-guidelines.md#tests-identity
-[tests-in-place]: ../.github/companions/testing/testing-guidelines.md#tests-in-place
-[tests-lookup]: ../.github/companions/testing/testing-guidelines.md#tests-lookup
-[tests-migrations]: ../.github/companions/testing/testing-guidelines.md#tests-migrations
-[tests-precheck]: ../.github/companions/testing/testing-guidelines.md#tests-precheck
-[tests-refresh]: ../.github/companions/testing/testing-guidelines.md#tests-refresh
-[tests-replacement]: ../.github/companions/testing/testing-guidelines.md#tests-replacement
-[tests-requires-import]: ../.github/companions/testing/testing-guidelines.md#tests-requires-import
-[tests-rolling]: ../.github/companions/testing/testing-guidelines.md#tests-rolling
-[tests-round-trip]: ../.github/companions/testing/testing-guidelines.md#tests-round-trip
-[tests-runners]: ../.github/companions/testing/testing-guidelines.md#tests-runners
-[tests-scenarios]: ../.github/companions/testing/testing-guidelines.md#tests-scenarios
-[tests-sequential]: ../.github/companions/testing/testing-guidelines.md#tests-sequential
-[tests-specialized]: ../.github/companions/testing/testing-guidelines.md#tests-specialized
-[tests-unit]: ../.github/companions/testing/testing-guidelines.md#tests-unit
-[tests-write-only]: ../.github/companions/testing/testing-guidelines.md#tests-write-only
+[tests-basic]: ../.github/companions/testing/testing-create.md#tests-basic
+[tests-cleanup]: ../.github/companions/testing/testing-cleanup.md#tests-cleanup
+[tests-client-setup]: ../.github/companions/testing/testing-client-setup.md#tests-client-setup
+[tests-complete]: ../.github/companions/testing/testing-create.md#tests-complete
+[tests-detach]: ../.github/companions/testing/testing-detachment.md#tests-detach
+[tests-feature-flags]: ../.github/companions/testing/testing-features.md#tests-feature-flags
+[tests-identity]: ../.github/companions/testing/testing-identity.md#tests-identity
+[tests-in-place]: ../.github/companions/testing/testing-update.md#tests-in-place
+[tests-lookup]: ../.github/companions/testing/testing-lookup.md#tests-lookup
+[tests-migrations]: ../.github/companions/testing/testing-regression.md#tests-migrations
+[tests-precheck]: ../.github/companions/testing/testing-prerequisites.md#tests-precheck
+[tests-refresh]: ../.github/companions/testing/testing-import.md#tests-refresh
+[tests-replacement]: ../.github/companions/testing/testing-plans.md#tests-replacement
+[tests-requires-import]: ../.github/companions/testing/testing-create.md#tests-requires-import
+[tests-rolling]: ../.github/companions/testing/testing-regression.md#tests-rolling
+[tests-round-trip]: ../.github/companions/testing/testing-import.md#tests-round-trip
+[tests-runners]: ../.github/companions/testing/testing-runners.md#tests-runners
+[tests-scenarios]: ../.github/companions/testing/testing-scenarios.md#tests-scenarios
+[tests-sequential]: ../.github/companions/testing/testing-sequential.md#tests-sequential
+[tests-specialized]: ../.github/companions/testing/testing-specialized.md#tests-specialized
+[tests-unit]: ../.github/companions/testing/testing-unit.md#tests-unit
+[tests-write-only]: ../.github/companions/testing/testing-write-only.md#tests-write-only
 [troubleshoot-provider]: ../.github/companions/implementation/troubleshooting-decision-trees.md#troubleshoot-provider

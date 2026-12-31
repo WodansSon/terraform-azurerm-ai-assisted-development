@@ -45,7 +45,7 @@ function Get-RegressionRuleSections {
     $fence = $null
     foreach ($line in $Lines) {
         if (-not $fence) {
-            if ($line -cmatch '^- \[((?:DOCS|IMPL)-[A-Z]+-\d{3}[A-Z]*)\] - ') {
+            if ($line -cmatch '^- \[((?:DOCS|IMPL|TEST)-[A-Z]+-\d{3}[A-Z]*)\] - ') {
                 $sections[$Matches[1]] = $line
                 $rule = $null
             }
@@ -127,7 +127,7 @@ function Get-RegressionGuidanceImpact {
         if ($path -match '^\.github/skills/([^/]+)/SKILL\.md$') {
             $keys = @($Matches[1])
         }
-        elseif ($path -cmatch '^\.github/rules/(?:documentation|implementation)/((?:DOCS|IMPL)-[A-Z]+-\d{3}[A-Z]*)\.md$') {
+        elseif ($path -cmatch '^\.github/rules/(?:documentation|implementation|testing)/((?:DOCS|IMPL|TEST)-[A-Z]+-\d{3}[A-Z]*)\.md$') {
             $keys = @($Matches[1])
         }
         elseif ($path -clike '.github/contracts/*.md' -or $path -cmatch '^\.github/rules/documentation/DOCS-[A-Z]+\.md$') {

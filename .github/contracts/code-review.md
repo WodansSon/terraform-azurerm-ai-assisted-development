@@ -593,12 +593,12 @@ Committed review scope decision table:
 ### REVIEW-SCOPE-005: Go implementation and acceptance-test files defer to scoped guidance
 - Rule: When the review scope includes `internal/**/*.go` or `internal/**/*_test.go`, load and apply the applicable file-scoped instructions and skills.
 - Rule: For SDK conversions and package moves, load the [migration guide][migration-registration] and check registration preservation under [REVIEW-SCOPE-005J].
-- Rule: For SDK updates, client replacements and refactors affecting managed targets under [REVIEW-SCOPE-005G], load the implementation contract, [implementation guide][impl-read-scope] and [migration guide][migration-target] even without a Go diff. Use the SDK selected on each side of the reviewed change. Supporting callers and request builders do not expand the diff or lint scope.
+- Rule: For SDK updates, client replacements and refactors affecting managed targets under [REVIEW-SCOPE-005G], load the implementation contract, [operation client][impl-clients], [managed target][impl-read-scope] and [migration guide][migration-target] even without a Go diff. Use the SDK selected on each side of the reviewed change. Supporting callers and request builders do not expand the diff or lint scope.
 - Rule: For changed error handling, load the [error guide][errors-operation]. Apply [IMPL-ERR-001] and [IMPL-ERR-002] from the failing call to the final diagnostic. Check request versus wait, internal expectations, parser context and any identity checks on the error. Report proven lost failures or violations, not a preference for another wrapper. Apply [IMPL-EVID-003] to runtime claims without requiring live execution.
 - Rule: For changes to provider concurrency or batching, load the [performance guide][perf-parallelism] and apply [IMPL-WF-011] in the affected operation. Trace overlapping work, cancellation while waiting, worker failure and the last batch. Report the demonstrated consequence, not the choice of scheduling primitive or an assumed Azure limit. Check competing acceptance tests separately under [REVIEW-TEST-008].
-- Rule: For `internal/**/*.go` review scope, the minimum implementation guidance set is `.github/contracts/implementation.md`, `.github/companions/implementation/implementation-guide.md`, `.github/companions/implementation/schema-patterns.md`, `.github/companions/implementation/azure-patterns.md`, and `.github/companions/implementation/code-clarity-enforcement.md`.
-- Rule: For provider generation changes under [REVIEW-SCOPE-005J] without a Go diff, load the implementation contract and [implementation guide][impl-generation] for the affected inputs and outputs. This includes changes confined to `.github/labeler-pull-request-triage.yml`, `.github/labeler-issue-triage-generated.yml`, `.teamcity/components/generated/services.kt` or `website/allowed-subcategories`. Supporting Go files do not enter lint scope.
-- Rule: Load `.github/contracts/testing.md` and `.github/companions/testing/testing-guidelines.md` for `internal/**/*_test.go` and whenever assessing the following coverage, even without a test diff:
+- Rule: For `internal/**/*.go` review scope, load `.github/contracts/implementation.md`. For both implementation and testing, read each applicable rule, retain the specific guide reads in this rule and otherwise select examples only for clarification under the owning contract. Apply [REVIEW-EVID-011] to later selections too. This does not narrow the checks or supporting evidence.
+- Rule: For provider generation changes under [REVIEW-SCOPE-005J] without a Go diff, load the implementation contract and [generation guide][impl-generation] for the affected inputs and outputs. This includes changes confined to `.github/labeler-pull-request-triage.yml`, `.github/labeler-issue-triage-generated.yml`, `.teamcity/components/generated/services.kt` or `website/allowed-subcategories`. Supporting Go files do not enter lint scope.
+- Rule: Load `.github/contracts/testing.md` for `internal/**/*_test.go` and whenever assessing the following coverage, even without a test diff:
   - List queries (including retrofits), ephemeral results, Action invocations and provider-defined functions ([REVIEW-SCOPE-005A], [REVIEW-SCOPE-005B], [REVIEW-TEST-004]).
   - New or materially changed data source lookups and promised resets ([REVIEW-TEST-001]), managed scenarios ([REVIEW-TEST-002A]), Resource Identity changes ([REVIEW-SCOPE-005G]), provider feature changes ([REVIEW-SCOPE-005H]) and changed validation ([REVIEW-TEST-004]).
   - Changes to acceptance setup or teardown helpers ([REVIEW-TEST-005]), write-only behavior ([REVIEW-TEST-007]), sequential generation or scheduling ([REVIEW-TEST-008]), state migrations or regression runners ([REVIEW-TEST-009]) and next-major property renames or resource and data source removals ([TEST-PATTERN-014]).
@@ -845,6 +845,7 @@ If the omission itself cannot be verified, disclose the evidence gap under [REVI
 <a name="review-test-005"></a>
 
 ### REVIEW-TEST-005: Check acceptance-test prerequisites and cleanup
+- Rule: Apply [TEST-PATTERN-012] to setup callbacks that start and poll Azure operations, including helper-only changes.
 - Rule: For new or changed acceptance tests and setup helpers, trace the external inputs each case consumes under [TEST-WF-002A] and [TEST-RUN-001]. Check the receiver and its callers before dependent setup. Flag missing or late checks, checks against the wrong input, or skips that exclude independent cases. Inspect the code without reading environment values or running tests.
 - Rule: Apply the receiver pattern to new prerequisite checks, including newly duplicated inline checks. Do not request an unrelated rewrite of equivalent existing checks. Flag duplicated global checks, unsupported credential restrictions or skips that mask global requirements or operational failures.
 - Rule: For changed acceptance tests or their setup or teardown helpers, apply [TEST-PATTERN-016] to the runner, tracked prerequisites and objects created by callbacks. Trace any explicit destroy, verification opt-out or feature override to its purpose and the actual Delete behavior. Inspect failure paths without running the tests ([REVIEW-TEST-000]).
@@ -1073,6 +1074,7 @@ If the omission itself cannot be verified, disclose the evidence gap under [REVI
 [REVIEW-COORD-003A]: ./code-review.md#review-coord-003a
 [REVIEW-COORD-005A]: ./code-review.md#review-coord-005a
 [REVIEW-EVID-001]: ./code-review.md#review-evid-001
+[REVIEW-EVID-011]: ./code-review.md#review-evid-011
 [REVIEW-FILE-005]: ./code-review.md#review-file-005
 [REVIEW-HANDOFF-006A]: ./code-review.md#review-handoff-006a
 [REVIEW-OBS-001]: ./code-review.md#review-obs-001
@@ -1099,34 +1101,35 @@ If the omission itself cannot be verified, disclose the evidence gap under [REVI
 [REVIEW-TEST-007]: ./code-review.md#review-test-007
 [REVIEW-TEST-008]: ./code-review.md#review-test-008
 [REVIEW-TEST-009]: ./code-review.md#review-test-009
-[TEST-EVID-001]: ./testing.md#test-evid-001
-[TEST-PATTERN-001]: ./testing.md#test-pattern-001
-[TEST-PATTERN-002]: ./testing.md#test-pattern-002
-[TEST-PATTERN-003]: ./testing.md#test-pattern-003
-[TEST-PATTERN-004]: ./testing.md#test-pattern-004
-[TEST-PATTERN-005]: ./testing.md#test-pattern-005
-[TEST-PATTERN-006]: ./testing.md#test-pattern-006
-[TEST-PATTERN-007]: ./testing.md#test-pattern-007
-[TEST-PATTERN-009]: ./testing.md#test-pattern-009
-[TEST-PATTERN-010]: ./testing.md#test-pattern-010
-[TEST-PATTERN-011]: ./testing.md#test-pattern-011
-[TEST-PATTERN-013]: ./testing.md#test-pattern-013
-[TEST-PATTERN-014]: ./testing.md#test-pattern-014
-[TEST-PATTERN-015]: ./testing.md#test-pattern-015
-[TEST-PATTERN-016]: ./testing.md#test-pattern-016
-[TEST-PATTERN-017]: ./testing.md#test-pattern-017
-[TEST-PATTERN-018]: ./testing.md#test-pattern-018
-[TEST-PATTERN-019]: ./testing.md#test-pattern-019
-[TEST-RUN-001]: ./testing.md#test-run-001
-[TEST-WF-001]: ./testing.md#test-wf-001
-[TEST-WF-002]: ./testing.md#test-wf-002
-[TEST-WF-002A]: ./testing.md#test-wf-002a
-[TEST-WF-003]: ./testing.md#test-wf-003
-[TEST-WF-004]: ./testing.md#test-wf-004
-[TEST-WF-005]: ./testing.md#test-wf-005
-[TEST-WF-006]: ./testing.md#test-wf-006
-[TEST-WF-007]: ./testing.md#test-wf-007
-[TEST-WF-008]: ./testing.md#test-wf-008
+[TEST-EVID-001]: ../rules/testing/TEST-EVID-001.md#test-evid-001
+[TEST-PATTERN-001]: ../rules/testing/TEST-PATTERN-001.md#test-pattern-001
+[TEST-PATTERN-002]: ../rules/testing/TEST-PATTERN-002.md#test-pattern-002
+[TEST-PATTERN-003]: ../rules/testing/TEST-PATTERN-003.md#test-pattern-003
+[TEST-PATTERN-004]: ../rules/testing/TEST-PATTERN-004.md#test-pattern-004
+[TEST-PATTERN-005]: ../rules/testing/TEST-PATTERN-005.md#test-pattern-005
+[TEST-PATTERN-006]: ../rules/testing/TEST-PATTERN-006.md#test-pattern-006
+[TEST-PATTERN-007]: ../rules/testing/TEST-PATTERN-007.md#test-pattern-007
+[TEST-PATTERN-009]: ../rules/testing/TEST-PATTERN-009.md#test-pattern-009
+[TEST-PATTERN-010]: ../rules/testing/TEST-PATTERN-010.md#test-pattern-010
+[TEST-PATTERN-011]: ../rules/testing/TEST-PATTERN-011.md#test-pattern-011
+[TEST-PATTERN-012]: ../rules/testing/TEST-PATTERN-012.md#test-pattern-012
+[TEST-PATTERN-013]: ../rules/testing/TEST-PATTERN-013.md#test-pattern-013
+[TEST-PATTERN-014]: ../rules/testing/TEST-PATTERN-014.md#test-pattern-014
+[TEST-PATTERN-015]: ../rules/testing/TEST-PATTERN-015.md#test-pattern-015
+[TEST-PATTERN-016]: ../rules/testing/TEST-PATTERN-016.md#test-pattern-016
+[TEST-PATTERN-017]: ../rules/testing/TEST-PATTERN-017.md#test-pattern-017
+[TEST-PATTERN-018]: ../rules/testing/TEST-PATTERN-018.md#test-pattern-018
+[TEST-PATTERN-019]: ../rules/testing/TEST-PATTERN-019.md#test-pattern-019
+[TEST-RUN-001]: ../rules/testing/TEST-RUN-001.md#test-run-001
+[TEST-WF-001]: ../rules/testing/TEST-WF-001.md#test-wf-001
+[TEST-WF-002]: ../rules/testing/TEST-WF-002.md#test-wf-002
+[TEST-WF-002A]: ../rules/testing/TEST-WF-002A.md#test-wf-002a
+[TEST-WF-003]: ../rules/testing/TEST-WF-003.md#test-wf-003
+[TEST-WF-004]: ../rules/testing/TEST-WF-004.md#test-wf-004
+[TEST-WF-005]: ../rules/testing/TEST-WF-005.md#test-wf-005
+[TEST-WF-006]: ../rules/testing/TEST-WF-006.md#test-wf-006
+[TEST-WF-007]: ../rules/testing/TEST-WF-007.md#test-wf-007
+[TEST-WF-008]: ../rules/testing/TEST-WF-008.md#test-wf-008
 
 <!-- Internal Section Anchors -->
 
@@ -1136,7 +1139,7 @@ If the omission itself cannot be verified, disclose the evidence gap under [REVI
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-flatten-example]: ../companions/implementation/azure-patterns.md#azure-flatten-example
+[azure-flatten-example]: ../companions/implementation/azure-flatten.md#azure-flatten-example
 [docs-citations]: ../companions/documentation/shared/evidence-review.md#docs-citations
 [docs-depr-rules]: ./documentation.md#docs-depr-rules
 [docs-functions]: ../companions/documentation/functions.md#docs-functions
@@ -1144,65 +1147,65 @@ If the omission itself cannot be verified, disclose the evidence gap under [REVI
 [docs-resource-example]: ../companions/documentation/resource.md#docs-resource-example
 [errors-operation]: ../companions/implementation/error-patterns.md#errors-operation
 [errors-typed]: ../companions/implementation/error-patterns.md#errors-typed
-[impl-actions]: ../companions/implementation/implementation-guide.md#impl-actions
-[impl-associations]: ../companions/implementation/implementation-guide.md#impl-associations
-[impl-clients]: ../companions/implementation/implementation-guide.md#impl-clients
-[impl-collections]: ../companions/implementation/implementation-guide.md#impl-collections
-[impl-create-handoff]: ../companions/implementation/implementation-guide.md#impl-create-handoff
-[impl-create-inputs]: ../companions/implementation/implementation-guide.md#impl-create-inputs
-[impl-create-presence]: ../companions/implementation/implementation-guide.md#impl-create-presence
-[impl-create-readiness]: ../companions/implementation/implementation-guide.md#impl-create-readiness
-[impl-create-scope]: ../companions/implementation/implementation-guide.md#impl-create-scope
-[impl-create-timeout]: ../companions/implementation/implementation-guide.md#impl-create-timeout
-[impl-data-source-id]: ../companions/implementation/implementation-guide.md#impl-data-source-id
-[impl-data-source-inputs]: ../companions/implementation/implementation-guide.md#impl-data-source-inputs
-[impl-data-source-lookup]: ../companions/implementation/implementation-guide.md#impl-data-source-lookup
-[impl-data-source-scope]: ../companions/implementation/implementation-guide.md#impl-data-source-scope
-[impl-data-source-selection]: ../companions/implementation/implementation-guide.md#impl-data-source-selection
-[impl-data-source-timeout]: ../companions/implementation/implementation-guide.md#impl-data-source-timeout
-[impl-delete]: ../companions/implementation/implementation-guide.md#impl-delete
-[impl-delete-completion]: ../companions/implementation/implementation-guide.md#impl-delete-completion
-[impl-delete-inputs]: ../companions/implementation/implementation-guide.md#impl-delete-inputs
-[impl-delete-protections]: ../companions/implementation/implementation-guide.md#impl-delete-protections
-[impl-delete-timeout]: ../companions/implementation/implementation-guide.md#impl-delete-timeout
-[impl-flatten]: ../companions/implementation/implementation-guide.md#impl-flatten
-[impl-functions]: ../companions/implementation/implementation-guide.md#impl-functions
-[impl-generation]: ../companions/implementation/implementation-guide.md#impl-generation
-[impl-list-binding]: ../companions/implementation/implementation-guide.md#impl-list-binding
-[impl-list-scope]: ../companions/implementation/implementation-guide.md#impl-list-scope
-[impl-list-support]: ../companions/implementation/implementation-guide.md#impl-list-support
-[impl-read-absence]: ../companions/implementation/implementation-guide.md#impl-read-absence
-[impl-read-identity]: ../companions/implementation/implementation-guide.md#impl-read-identity
-[impl-read-ownership]: ../companions/implementation/implementation-guide.md#impl-read-ownership
-[impl-read-scope]: ../companions/implementation/implementation-guide.md#impl-read-scope
-[impl-read-state]: ../companions/implementation/implementation-guide.md#impl-read-state
-[impl-read-timeout]: ../companions/implementation/implementation-guide.md#impl-read-timeout
+[impl-actions]: ../companions/implementation/implementation-actions.md#impl-actions
+[impl-associations]: ../companions/implementation/implementation-associations.md#impl-associations
+[impl-clients]: ../companions/implementation/implementation-clients.md#impl-clients
+[impl-collections]: ../companions/implementation/implementation-mapping.md#impl-collections
+[impl-create-handoff]: ../companions/implementation/implementation-handoff.md#impl-create-handoff
+[impl-create-inputs]: ../companions/implementation/implementation-create.md#impl-create-inputs
+[impl-create-presence]: ../companions/implementation/implementation-create.md#impl-create-presence
+[impl-create-readiness]: ../companions/implementation/implementation-handoff.md#impl-create-readiness
+[impl-create-scope]: ../companions/implementation/implementation-create.md#impl-create-scope
+[impl-create-timeout]: ../companions/implementation/implementation-deadlines.md#impl-create-timeout
+[impl-data-source-id]: ../companions/implementation/implementation-lookup-results.md#impl-data-source-id
+[impl-data-source-inputs]: ../companions/implementation/implementation-lookup.md#impl-data-source-inputs
+[impl-data-source-lookup]: ../companions/implementation/implementation-lookup-results.md#impl-data-source-lookup
+[impl-data-source-scope]: ../companions/implementation/implementation-lookup.md#impl-data-source-scope
+[impl-data-source-selection]: ../companions/implementation/implementation-lookup-results.md#impl-data-source-selection
+[impl-data-source-timeout]: ../companions/implementation/implementation-lookup.md#impl-data-source-timeout
+[impl-delete]: ../companions/implementation/implementation-delete.md#impl-delete
+[impl-delete-completion]: ../companions/implementation/implementation-delete.md#impl-delete-completion
+[impl-delete-inputs]: ../companions/implementation/implementation-delete.md#impl-delete-inputs
+[impl-delete-protections]: ../companions/implementation/implementation-delete.md#impl-delete-protections
+[impl-delete-timeout]: ../companions/implementation/implementation-deadlines.md#impl-delete-timeout
+[impl-flatten]: ../companions/implementation/implementation-mapping.md#impl-flatten
+[impl-functions]: ../companions/implementation/implementation-functions.md#impl-functions
+[impl-generation]: ../companions/implementation/implementation-generation.md#impl-generation
+[impl-list-binding]: ../companions/implementation/implementation-list.md#impl-list-binding
+[impl-list-scope]: ../companions/implementation/implementation-list.md#impl-list-scope
+[impl-list-support]: ../companions/implementation/implementation-list.md#impl-list-support
+[impl-read-absence]: ../companions/implementation/implementation-read.md#impl-read-absence
+[impl-read-identity]: ../companions/implementation/implementation-identity.md#impl-read-identity
+[impl-read-ownership]: ../companions/implementation/implementation-read.md#impl-read-ownership
+[impl-read-scope]: ../companions/implementation/implementation-read.md#impl-read-scope
+[impl-read-state]: ../companions/implementation/implementation-read.md#impl-read-state
+[impl-read-timeout]: ../companions/implementation/implementation-deadlines.md#impl-read-timeout
 [impl-registration]: ../companions/implementation/implementation-guide.md#impl-registration
-[impl-replacement]: ../companions/implementation/implementation-guide.md#impl-replacement
-[impl-state-writes]: ../companions/implementation/implementation-guide.md#impl-state-writes
-[impl-untyped-create-timeout]: ../companions/implementation/implementation-guide.md#impl-untyped-create-timeout
-[impl-update-absence]: ../companions/implementation/implementation-guide.md#impl-update-absence
-[impl-update-changes]: ../companions/implementation/implementation-guide.md#impl-update-changes
-[impl-update-completion]: ../companions/implementation/implementation-guide.md#impl-update-completion
-[impl-update-handoff]: ../companions/implementation/implementation-guide.md#impl-update-handoff
-[impl-update-inputs]: ../companions/implementation/implementation-guide.md#impl-update-inputs
-[impl-update-payload]: ../companions/implementation/implementation-guide.md#impl-update-payload
-[impl-update-sequence]: ../companions/implementation/implementation-guide.md#impl-update-sequence
-[impl-update-support]: ../companions/implementation/implementation-guide.md#impl-update-support
-[impl-update-timeout]: ../companions/implementation/implementation-guide.md#impl-update-timeout
-[impl-update-values]: ../companions/implementation/implementation-guide.md#impl-update-values
+[impl-replacement]: ../companions/implementation/implementation-diff.md#impl-replacement
+[impl-state-writes]: ../companions/implementation/implementation-mapping.md#impl-state-writes
+[impl-untyped-create-timeout]: ../companions/implementation/implementation-deadlines.md#impl-untyped-create-timeout
+[impl-update-absence]: ../companions/implementation/implementation-update-results.md#impl-update-absence
+[impl-update-changes]: ../companions/implementation/implementation-update.md#impl-update-changes
+[impl-update-completion]: ../companions/implementation/implementation-update-results.md#impl-update-completion
+[impl-update-handoff]: ../companions/implementation/implementation-handoff.md#impl-update-handoff
+[impl-update-inputs]: ../companions/implementation/implementation-update.md#impl-update-inputs
+[impl-update-payload]: ../companions/implementation/implementation-update-results.md#impl-update-payload
+[impl-update-sequence]: ../companions/implementation/implementation-update.md#impl-update-sequence
+[impl-update-support]: ../companions/implementation/implementation-update.md#impl-update-support
+[impl-update-timeout]: ../companions/implementation/implementation-deadlines.md#impl-update-timeout
+[impl-update-values]: ../companions/implementation/implementation-update-results.md#impl-update-values
 [migration-registration]: ../companions/implementation/migration-guide.md#migration-registration
 [migration-removal]: ../companions/implementation/migration-guide.md#migration-removal
 [migration-target]: ../companions/implementation/migration-guide.md#migration-target
 [perf-parallelism]: ../companions/implementation/performance-optimization.md#perf-parallelism
-[schema-boundary]: ../companions/implementation/schema-patterns.md#schema-boundary
-[schema-cardinality]: ../companions/implementation/schema-patterns.md#schema-cardinality
-[schema-collections]: ../companions/implementation/schema-patterns.md#schema-collections
-[schema-enums]: ../companions/implementation/schema-patterns.md#schema-enums
-[schema-order]: ../companions/implementation/schema-patterns.md#schema-order
-[schema-portal]: ../companions/implementation/schema-patterns.md#schema-portal
+[schema-boundary]: ../companions/implementation/schema-blocks.md#schema-boundary
+[schema-cardinality]: ../companions/implementation/schema-collections.md#schema-cardinality
+[schema-collections]: ../companions/implementation/schema-collections.md#schema-collections
+[schema-enums]: ../companions/implementation/schema-validation.md#schema-enums
+[schema-order]: ../companions/implementation/schema-naming.md#schema-order
+[schema-portal]: ../companions/implementation/schema-validation.md#schema-portal
 [schema-preview]: ../companions/implementation/schema-patterns.md#schema-preview
-[schema-sku]: ../companions/implementation/schema-patterns.md#schema-sku
-[schema-write-only]: ../companions/implementation/schema-patterns.md#schema-write-only
+[schema-sku]: ../companions/implementation/schema-sku.md#schema-sku
+[schema-write-only]: ../companions/implementation/schema-secrets.md#schema-write-only
 
 <!-- REVIEW-CONTRACT-EOF -->

@@ -165,12 +165,12 @@ Rules:
 - Read any file-scoped instructions or skills that directly govern the changed files.
 - Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it under [REVIEW-FILE-001] to the selected change-set.
 - For `internal/**/*.go`, provider generation changes under [REVIEW-SCOPE-005J] or SDK dependency changes affecting managed targets under [REVIEW-SCOPE-005G] even without a Go diff, read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`. When this index applies, read each applicable rule file to EOF and verify its final marker under the index.
-- For `internal/**/*_test.go` or any testing assessment selected by [REVIEW-SCOPE-005] without a test diff, read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply the exact `TEST-*` rules.
+- For `internal/**/*_test.go` or any testing assessment selected by [REVIEW-SCOPE-005] without a test diff, read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`. When this index applies, read each applicable rule file to EOF and verify its final marker under the index. Apply the exact `TEST-*` rules.
 - For `website/docs/**/*.html.markdown`, function or example changes under [REVIEW-SCOPE-004A], or a possible migration under [REVIEW-SCOPE-004B] even without changed pages, check companions at the reviewed head, not in the working tree. Select guidance under [REVIEW-SCOPE-004A], including both families for mixed work:
   - Read `.github/contracts/documentation-shared.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
   - For schema-backed objects or migrations, read `.github/contracts/documentation.md` to EOF and verify `DOCS-CONTRACT-EOF`.
   - For functions, read `.github/contracts/function-documentation.md` to EOF and verify `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
-- Include all guides required by [REVIEW-SCOPE-004A] and [REVIEW-SCOPE-005]. Read each selected companion to EOF and verify its final marker under [REVIEW-EVID-011].
+- Include all guides required by [REVIEW-SCOPE-004A] and [REVIEW-SCOPE-005]. For later clarification, repeat preflight for newly selected guidance. Read each selected companion to EOF and verify its final marker under [REVIEW-EVID-011].
 - If any required toolkit guidance is incomplete, stop before Step 3A with `Cannot run aztf-code-review-committed-changes: scoped guidance not fully loaded: {{PATH}}.` Substitute the first incomplete file's repository-relative path.
 - If provider contributor guidance exists in the current workspace or is explicitly fetched as evidence, apply it only where relevant.
 - Use the precedence rules from the shared review contract.

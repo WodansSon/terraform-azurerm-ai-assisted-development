@@ -19,7 +19,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-untyped-create-timeout]: ../../companions/implementation/implementation-guide.md#impl-untyped-create-timeout
+[impl-untyped-create-timeout]: ../../companions/implementation/implementation-deadlines.md#impl-untyped-create-timeout
 
 <!-- External Sources and Examples -->
 

@@ -18,6 +18,8 @@ If this guide conflicts with the implementation contract, follow the contract an
 - Use managed identity authentication when possible
 - Always validate resource IDs using the proper parsing utilities
 
+<a name="provider-approaches"></a>
+
 ### Implementation Approach Guidelines
 
 Use [IMPL-WF-001] for new ordinary resources and data sources. For maintenance and migrations, identify the [registered implementation][impl-model] separately from the package layout.
@@ -102,7 +104,9 @@ Under [IMPL-SCHEMA-004], compare the [full enum and supported subset][schema-enu
 ## Related Implementation Guidance (On-Demand)
 
 ### **Schema & Testing**
-- **Schema Patterns**: [schema-patterns.md](./schema-patterns.md) - Azure schema design, validation, and breaking change patterns (includes SixPointOh usage)
+- **Schema Patterns**: [schema-patterns.md](./schema-patterns.md) - Field types and Azure schema helpers
+- **Validation**: [schema-validation.md](./schema-validation.md) - Validators and SDK enums
+- **Breaking changes**: [schema-transitions.md](./schema-transitions.md) - SixPointOh usage
 
 ### **Quality & Evolution**
 - **Code Clarity**: [code-clarity-enforcement.md](./code-clarity-enforcement.md) - Code quality standards
@@ -127,17 +131,17 @@ Under [IMPL-SCHEMA-004], compare the [full enum and supported subset][schema-enu
 
 <!-- Cross-Document Section Anchors -->
 
-[azure-diff-booleans]: ./azure-patterns.md#azure-diff-booleans
-[azure-flatten]: ./azure-patterns.md#azure-flatten
-[azure-flatten-example]: ./azure-patterns.md#azure-flatten-example
-[impl-diff]: ./implementation-guide.md#impl-diff
+[azure-diff-booleans]: ./azure-diff.md#azure-diff-booleans
+[azure-flatten]: ./azure-flatten.md#azure-flatten
+[azure-flatten-example]: ./azure-flatten.md#azure-flatten-example
+[impl-diff]: ./implementation-diff.md#impl-diff
 [impl-model]: ./implementation-guide.md#impl-model
-[impl-replacement]: ./implementation-guide.md#impl-replacement
-[impl-state-writes]: ./implementation-guide.md#impl-state-writes
-[impl-typed-crud]: ./implementation-guide.md#impl-typed-crud
-[impl-untyped-clients]: ./implementation-guide.md#impl-untyped-clients
+[impl-replacement]: ./implementation-diff.md#impl-replacement
+[impl-state-writes]: ./implementation-mapping.md#impl-state-writes
+[impl-typed-crud]: ./implementation-crud.md#impl-typed-crud
+[impl-untyped-clients]: ./implementation-clients.md#impl-untyped-clients
 [impl-untyped-resource]: ./implementation-guide.md#impl-untyped-resource
-[schema-enums]: ./schema-patterns.md#schema-enums
-[tests-diff]: ../testing/testing-guidelines.md#tests-diff
+[schema-enums]: ./schema-validation.md#schema-enums
+[tests-diff]: ../testing/testing-plans.md#tests-diff
 
 <!-- PROVIDER-GUIDELINES-EOF -->

@@ -21,7 +21,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-none-conversion]: ../../companions/implementation/schema-patterns.md#schema-none-conversion
+[schema-none-conversion]: ../../companions/implementation/schema-defaults.md#schema-none-conversion
 
 <!-- External Sources and Examples -->
 

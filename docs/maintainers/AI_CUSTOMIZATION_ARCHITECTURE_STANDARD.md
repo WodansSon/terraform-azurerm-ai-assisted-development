@@ -56,7 +56,16 @@ The current direction is:
 - treat `installer/file-manifest.config` as the source of truth for shipped runtime payload
 - treat validators, drift checks, and the regression harness as first-class parts of the architecture rather than optional maintenance extras
 - keep repo-only maintainer docs aligned with the shipped contracts and skills
-- use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review and migration output in presentation contracts and pirate-themed hard stops in the local review, committed review and managed resource migration entry points.
+- use plain text for AI guidance, headings, navigation, anchors and examples. Reserve emojis for literal review and migration output in presentation contracts and the approved pirate hard stops.
+
+### Pirate hard stops
+
+The local review, committed review, managed resource migration and PR drafting entry points own their exact pirate messages. The applicable contract determines when to stop. Changing the wording does not change the trigger, recovery procedure or footer rules.
+
+- Frame each message with `☠️` at both ends. Write the complete literal in the entry point; never ask the model to improvise.
+- Give new messages distinct openings and nautical imagery tied to the failure. Preserve existing approved lines unless their replacement is explicitly agreed.
+- Keep the diagnosis and next action clear. Preserve exact commands, paths and refs. Humor must not obscure what went wrong or suggest an unsafe action.
+- Keep pirate language out of successful output, including suggested titles, template annotations and verification footers. Test each stop separately from success.
 
 <a name="guidance-selection"></a>
 
@@ -360,9 +369,13 @@ Writers and reviewers read each applicable index in full and select rules under 
 
 ### `.github/rules/implementation/*.md`
 
-The [implementation index](../../.github/contracts/implementation.md) owns one independently selectable file per ID. Use the same descriptive entries, exact links and complete-read checks as documentation. Independent storage does not remove joint requirements, such as identity, List applicability and documentation for a new managed resource. Keep other contract families inline.
+The [implementation index](../../.github/contracts/implementation.md) owns one independently selectable file per ID. Use the same descriptive entries, exact links and complete-read checks as documentation. Independent storage does not remove joint requirements, such as identity, List applicability and documentation for a new managed resource.
 
 File authoring and review preflights select [IMPL-CODE-003] directly. The [file header router](../../.github/instructions/ai-skill-routing-file-headers.instructions.md) covers otherwise unmatched edits, not evidence reads. The check does not require the entire implementation index or invoke a specialist.
+
+### `.github/rules/testing/*.md`
+
+The [testing index](../../.github/contracts/testing.md) also owns one file per ID. Link a family to each section listing its members and each numbered rule directly to its file and anchor. Select by behavior, including omitted coverage and setup-only changes. Preserve conditional dependencies: a pinned migration needs both historical state and regression runner checks, but a rolling comparison alone does not need the migration rule. Keep other contract families inline.
 
 ### Selecting companion examples
 
@@ -465,7 +478,7 @@ Use these validators and benchmarks to check that simplifying skills and compani
 - `.github/contracts/review-skeptic.md`
 - `.github/contracts/testing.md`
 
-These remain the authoritative rule layers for their domains. Include every indexed [documentation](../../.github/rules/documentation/) and [implementation](../../.github/rules/implementation/) rule in the runtime inventory.
+These remain the authoritative rule layers for their domains. Include every indexed [documentation](../../.github/rules/documentation/), [implementation](../../.github/rules/implementation/) and [testing](../../.github/rules/testing/) rule in the runtime inventory.
 
 ### Structured runtime schemas
 
@@ -489,20 +502,13 @@ These should stay short and focused on deterministic routing.
 
 ### Runtime companion guides
 
+- `.github/companions/pr-description/pr-description.md` for clarification within explicit PR drafting only
 - `.github/companions/provider-changelog/provider-changelog.md`
-- `.github/companions/implementation/implementation-guide.md`
-- `.github/companions/implementation/azure-patterns.md`
-- `.github/companions/implementation/code-clarity-enforcement.md`
-- `.github/companions/implementation/error-patterns.md`
-- `.github/companions/implementation/schema-patterns.md`
-- `.github/companions/testing/testing-guidelines.md`
-- `.github/companions/implementation/provider-guidelines.md`
-- `.github/companions/implementation/security-compliance.md`
-- `.github/companions/implementation/api-evolution-patterns.md`
-- `.github/companions/implementation/migration-guide.md`
+- [Implementation topics](../../.github/companions/implementation/) declared in the [implementation index](../../.github/contracts/implementation.md)
+- [Testing topics](../../.github/companions/testing/) declared in the [testing index](../../.github/contracts/testing.md)
 - `.github/companions/resource-migration/resource-migration.md`
-- `.github/companions/implementation/performance-optimization.md`
-- `.github/companions/implementation/troubleshooting-decision-trees.md`
+
+For implementation and testing, explicit requirements such as migration preflight and SDK-change review still apply. Otherwise select examples from the applicable rules only for clarification. Separate topics that can be used independently, but keep a worked sequence and its counterexamples together. Do not recursively load the inventory or use an example instead of checkout evidence.
 
 On-demand documentation examples:
 

@@ -19,7 +19,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-cardinality]: ../../companions/implementation/schema-patterns.md#schema-cardinality
+[schema-cardinality]: ../../companions/implementation/schema-collections.md#schema-cardinality
 
 <!-- External Sources and Examples -->
 

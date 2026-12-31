@@ -113,11 +113,11 @@ If the stored representation needs transforming, follow the [state upgrader regi
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-typed-crud]: ./implementation-guide.md#impl-typed-crud
+[impl-typed-crud]: ./implementation-crud.md#impl-typed-crud
 [migration-communication]: ./migration-guide.md#migration-communication
 [migration-matrix]: ./migration-guide.md#migration-matrix
 [migration-state]: ./migration-guide.md#migration-state
-[schema-feature-flags]: ./schema-patterns.md#schema-feature-flags
+[schema-feature-flags]: ./schema-transitions.md#schema-feature-flags
 
 <!-- External Sources and Examples -->
 

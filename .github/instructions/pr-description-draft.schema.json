@@ -27,6 +27,14 @@
     }
   },
   "$defs": {
+    "commitId": {
+      "type": "string",
+      "not": { "pattern": "[^0-9a-f]" },
+      "oneOf": [
+        { "minLength": 40, "maxLength": 40 },
+        { "minLength": 64, "maxLength": 64 }
+      ]
+    },
     "repository": {
       "type": "object",
       "additionalProperties": false,
@@ -47,20 +55,16 @@
           "minLength": 1
         },
         "head": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40,64}$"
+          "$ref": "#/$defs/commitId"
         },
         "baseReference": {
-          "type": "string",
-          "enum": [
-            "upstream/main",
-            "origin/main",
-            "main"
+          "oneOf": [
+            { "enum": ["upstream/main", "origin/main", "main"] },
+            { "$ref": "#/$defs/commitId" }
           ]
         },
         "mergeBase": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40,64}$"
+          "$ref": "#/$defs/commitId"
         }
       }
     }

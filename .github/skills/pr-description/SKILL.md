@@ -16,6 +16,7 @@ This skill turns one compact local evidence set into one draft. It does not perf
 
 - Read this skill to EOF and verify `PRDESC-SKILL-EOF` as the final marker. Return an incomplete preflight to the entry point on any partial read or incorrect final HTML comment.
 - Read `.github/contracts/pr-description.md` to EOF and verify `PRDESC-CONTRACT-EOF`. Reuse the entry point's verified reads from this invocation.
+- Read each selected companion to EOF and verify its final marker using the entry point's supplied guidance. Return an incomplete preflight if selected guidance is missing or incomplete.
 - Read `.github/instructions/pr-description-draft.schema.json` to EOF.
 - Use only evidence collected by this invocation of [`/aztf-draft-pr-description`](../aztf-draft-pr-description/SKILL.md).
 - Apply relevant `PRDESC-*` rules from the contract.
@@ -25,9 +26,9 @@ This skill turns one compact local evidence set into one draft. It does not perf
 Consume:
 
 - Canonical worktree, direct Git branch, full `HEAD`, selected local base, and merge base.
-- When stale-base recovery ran, the accepted local candidate origin and recovered net scope instead of the inflated named-main scope.
+- When stale-base recovery succeeded, the accepted candidate origin and recovered net scope instead of the inflated named-main scope.
 - Complete changed-path inventory and non-ignored untracked paths.
-- Current branch commit subjects.
+- Commit subjects from the accepted scope and any applicable source-branch file eligibility.
 - The current worktree's pull request template.
 - Compact implementation evidence for every independently user-facing changed surface, including title-subordinate existing surfaces.
 - Matching registration, test, documentation, Resource Identity, List Resource, and security evidence when applicable.
@@ -44,18 +45,8 @@ Do not request exact-path searches or test-function inventories when the entry-p
 - Trust the entry-point skill's accepted recovered scope, including a scope recovered from a mainline integration merge's second parent; do not reintroduce paths excluded as incorporated history.
 - Identify each user-facing Terraform surface and service package.
 - Consume the entry-point skill's lightweight relationship graph and select one coherent primary surface or connected surface set.
-- Treat directly evidenced cross-service consumers, shared provider or framework helpers, common abstractions, and dependent resources as one change intent regardless of package boundaries.
-- Return control to the entry-point skill for a hard stop only when two or more independent user-facing intents remain and no one title plus coherent description can represent them honestly. Never infer unrelated intent from package, path, file, or surface counts alone.
-- Keep registration, tests, documentation, Resource Identity, List Resource, generated, and vendored changes subordinate when they support the primary change.
-- Keep title-subordinate existing Resource, Data Source, Action, and provider changes eligible for body, PR type, and changelog treatment when their implementation evidence proves distinct user-facing behavior.
-- Build one concise material behavior inventory for every independently user-facing surface. Capture management or query scope, meaningful lifecycle semantics, plan/read/import type or ownership guards, computed outputs whose purpose matters, list filters or enumeration scope, state normalization or drift-prevention behavior, and removal or disable transitions that actively clear API-retained values.
-- Represent every material behavior with one or more atomic records containing its owning Terraform surface, exact lifecycle path or paths, behavior kind, and observable outcome. Keep retry, wait, validation, guard, clear, normalization, and other behavior kinds separate unless evidence proves each one for the same owner and path.
-- Do not transfer behavior across related surfaces, shared helpers, or lifecycle paths. Combine surfaces or paths in one sentence only for the intersection of atomic records proven for every named surface and path.
-- Consume compact evidence from changed custom request marshallers, payload builders, workaround clients, or equivalent update helpers when they decide whether configured values are omitted or actively cleared. Record only the observable clear behavior in the inventory.
-- Preserve every independently configured retained-value family proven by the clear path; do not collapse several families into only the one observed by polling.
-- Require changed enabling implementation evidence before classifying compatibility between a new surface and an existing consumer as changed behavior. Do not infer an enhancement from a new object flowing through an unchanged schema, ID, or association path.
-- Classify proven corrections to premature lifecycle success, failed cleanup, valid operations that previously failed or hung, drift, or API-retained residual state as bug fixes on the owning existing surface. Keep polling, serialization, and client refactors subordinate when they do not prove a corrected user-facing failure mode.
-- Exclude ordinary client construction, registration, helper names, SDK shims, generated code, and vendoring mechanics from that inventory unless they are independently user-facing. Do not exclude observable clear behavior merely because a custom marshaller, payload helper, or SDK workaround implements it.
+- Apply [PRDESC-SCOPE-*][prdesc-scope-rules] to the supplied inventory. Return control to the entry point if the coherence check fails.
+- Separate supporting changes from distinct user-facing outcomes. Classify each outcome under [PRDESC-CHANGELOG-002] before choosing the title and applicable PR types.
 
 ### Select the title
 
@@ -67,10 +58,8 @@ Do not request exact-path searches or test-function inventories when the entry-p
 
 - Start with the supplied worktree template and apply only the two edits allowed by [PRDESC-BODY-001]. Keep track of the inserted lines and changed markers for the entry point's in-memory comparison; do not strip existing comments or checkmarks.
 - Put evidence near the field it helps answer, leaving all visible text, including the author's Description and disclosure, untouched.
-- Before finalizing description or changelog wording, expand grouped subjects, lifecycle-path lists, and conjunctions into individual claims. Retain each claim only when one atomic record matches its owner, exact path, behavior kind, and observable outcome.
-- Represent every item in the material behavior inventory once. Combine related behavior into compact prose and do not replace it with supporting plumbing detail.
-- Use [PRDESC-CHANGELOG-001] to annotate a file-based Change Log from the supplied Git inventories, without writing the file or generating entry text. Use [PRDESC-CHANGELOG-003] only when the checkout explicitly requests legacy body entries.
-- Do not grade correctness, surface defects, prescribe fixes, speculate about missing tests, or narrate every schema field and CRUD operation.
+- Apply [PRDESC-BODY-002] to the inventory. Expand grouped subjects, lifecycle paths and conjunctions into individual claims; verify each against its owner, path, behavior and outcome.
+- Use [PRDESC-CHANGELOG-001] for file status from the supplied inventories. Do not generate entry text.
 - Apply [PRDESC-EVID-*][prdesc-evid-rules] and [PRDESC-ISSUE-001] to section-specific comments. Identify known assistance under [PRDESC-BODY-004].
 
 ### Decide checklist states
@@ -82,7 +71,7 @@ Do not request exact-path searches or test-function inventories when the entry-p
 Emit one object conforming to `.github/instructions/pr-description-draft.schema.json`:
 
 - Use `schemaVersion=3.0`.
-- Include `repository`, `title`, and `annotatedTemplate`. Use repo-relative paths in helper comments.
+- Copy the accepted `repository` identity under [PRDESC-OUT-001]. Include `title` and `annotatedTemplate`. Use repo-relative paths in helper comments.
 - Leave final presentation to the entry point.
 
 Return the payload to the entry-point skill for one stability check, in-memory schema conformance check, and presentation. Do not ask the entry-point skill to reconstruct or serialize the payload through a terminal command.
@@ -90,15 +79,18 @@ Return the payload to the entry-point skill for one stability check, in-memory s
 <!-- Contract Rule References -->
 
 [PRDESC-BODY-001]: ../../contracts/pr-description.md#prdesc-body-001
+[PRDESC-BODY-002]: ../../contracts/pr-description.md#prdesc-body-002
 [PRDESC-BODY-004]: ../../contracts/pr-description.md#prdesc-body-004
 [PRDESC-CHANGELOG-001]: ../../contracts/pr-description.md#prdesc-changelog-001
-[PRDESC-CHANGELOG-003]: ../../contracts/pr-description.md#prdesc-changelog-003
+[PRDESC-CHANGELOG-002]: ../../contracts/pr-description.md#prdesc-changelog-002
 [PRDESC-ISSUE-001]: ../../contracts/pr-description.md#prdesc-issue-001
+[PRDESC-OUT-001]: ../../contracts/pr-description.md#prdesc-out-001
 
 <!-- Cross-Document Section Anchors -->
 
 [prdesc-check-rules]: ../../contracts/pr-description.md#prdesc-check-rules
 [prdesc-evid-rules]: ../../contracts/pr-description.md#prdesc-evid-rules
+[prdesc-scope-rules]: ../../contracts/pr-description.md#prdesc-scope-rules
 [prdesc-title-rules]: ../../contracts/pr-description.md#prdesc-title-rules
 
 <!-- PRDESC-SKILL-EOF -->

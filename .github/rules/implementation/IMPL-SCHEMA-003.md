@@ -18,7 +18,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-consistency]: ../../companions/implementation/schema-patterns.md#schema-consistency
+[schema-consistency]: ../../companions/implementation/schema-naming.md#schema-consistency
 
 <!-- External Sources and Examples -->
 

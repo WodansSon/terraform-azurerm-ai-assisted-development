@@ -25,8 +25,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-read-ownership]: ../../companions/implementation/implementation-guide.md#impl-read-ownership
-[impl-read-state]: ../../companions/implementation/implementation-guide.md#impl-read-state
+[impl-read-ownership]: ../../companions/implementation/implementation-read.md#impl-read-ownership
+[impl-read-state]: ../../companions/implementation/implementation-read.md#impl-read-state
 
 <!-- External Sources and Examples -->
 

@@ -399,9 +399,10 @@ The installer sets up a complete AI development environment:
 - `.github/copilot-instructions.md` - Main Copilot configuration
 - `.github/instructions/` - Four scoped routing instructions and six JSON schemas.
 - `.github/contracts/` - Seventeen compliance contracts loaded explicitly by their consumers.
-- `.github/companions/` - Implementation, testing, provider changelog, and resource migration examples. Each workflow selects its required guides.
+- `.github/companions/` - Install all examples. Implementation and testing workflows retain explicitly required guides and otherwise select individual topics for clarification. Provider changelog and resource migration retain their own preflights.
 - `.github/rules/documentation/` - Individual and grouped rules linked from the three documentation indexes. Install every file; writers and reviewers read each selected file once.
 - `.github/rules/implementation/` - Individual rules linked from the implementation contract. Install every file, including the shared file header rule used outside Go workflows.
+- `.github/rules/testing/` - Install every testing rule so authors and reviewers can select applicable checks from the testing contract.
 - `.github/companions/documentation/` - Fifteen Markdown guides, including shared examples under `shared/`. Writers and reviewers load them only for clarification.
 
 ### 🧠 Agent Skills

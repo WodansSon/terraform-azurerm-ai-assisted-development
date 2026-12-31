@@ -18,11 +18,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 <!-- Contract Rule References -->
 
 [IMPL-WF-001D]: ./IMPL-WF-001D.md#impl-wf-001d
-[TEST-WF-005]: ../../contracts/testing.md#test-wf-005
+[TEST-WF-005]: ../testing/TEST-WF-005.md#test-wf-005
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-functions]: ../../companions/implementation/implementation-guide.md#impl-functions
+[impl-functions]: ../../companions/implementation/implementation-functions.md#impl-functions
 
 <!-- External Sources and Examples -->
 

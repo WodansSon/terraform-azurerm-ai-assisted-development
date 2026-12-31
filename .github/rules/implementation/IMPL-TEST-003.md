@@ -13,11 +13,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 [IMPL-WF-002B]: ./IMPL-WF-002B.md#impl-wf-002b
 [IMPL-WF-002C]: ./IMPL-WF-002C.md#impl-wf-002c
-[TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
+[TEST-PATTERN-011]: ../testing/TEST-PATTERN-011.md#test-pattern-011
 
 <!-- Cross-Document Section Anchors -->
 
-[tests-feature-flags]: ../../companions/testing/testing-guidelines.md#tests-feature-flags
+[tests-feature-flags]: ../../companions/testing/testing-features.md#tests-feature-flags
 
 <!-- External Sources and Examples -->
 

@@ -20,7 +20,7 @@ These rules apply to AzureRM revisions that use file-based changelogs. They do n
 ## Canonical sources of truth (precedence)
 
 - The provider revision's contributor guidance establishes which changelog process applies. Its root `.changeloggy.hcl` defines that revision's types, group membership, and body patterns.
-- This contract owns the `CHANGELOG-*` requirements for file-based entries. The review contract owns scope, evidence of absence, and finding classification; the PR drafting contract owns status annotations and legacy template behavior.
+- This contract owns the `CHANGELOG-*` requirements for file-based entries. The review contract owns scope, evidence of absence, and finding classification; the PR drafting contract owns status annotations, not entry generation.
 
 Conflict resolution:
 

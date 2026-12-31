@@ -33,9 +33,9 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[schema-capabilities]: ../../companions/implementation/schema-patterns.md#schema-capabilities
-[schema-sensitive]: ../../companions/implementation/schema-patterns.md#schema-sensitive
-[schema-write-only]: ../../companions/implementation/schema-patterns.md#schema-write-only
+[schema-capabilities]: ../../companions/implementation/schema-blocks.md#schema-capabilities
+[schema-sensitive]: ../../companions/implementation/schema-secrets.md#schema-sensitive
+[schema-write-only]: ../../companions/implementation/schema-secrets.md#schema-write-only
 
 <!-- External Sources and Examples -->
 

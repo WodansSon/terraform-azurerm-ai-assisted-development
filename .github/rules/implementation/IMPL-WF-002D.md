@@ -14,12 +14,12 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 <!-- Contract Rule References -->
 
 [IMPL-WF-002C]: ./IMPL-WF-002C.md#impl-wf-002c
-[TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
+[TEST-PATTERN-019]: ../testing/TEST-PATTERN-019.md#test-pattern-019
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-identity]: ../../companions/implementation/implementation-guide.md#impl-identity
-[tests-identity]: ../../companions/testing/testing-guidelines.md#tests-identity
+[impl-identity]: ../../companions/implementation/implementation-identity.md#impl-identity
+[tests-identity]: ../../companions/testing/testing-identity.md#tests-identity
 
 <!-- External Sources and Examples -->
 

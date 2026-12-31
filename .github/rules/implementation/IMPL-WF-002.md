@@ -18,7 +18,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-list-support]: ../../companions/implementation/implementation-guide.md#impl-list-support
+[impl-list-support]: ../../companions/implementation/implementation-list.md#impl-list-support
 
 <!-- External Sources and Examples -->
 

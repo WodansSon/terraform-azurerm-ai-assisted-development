@@ -111,7 +111,9 @@ For each changed or new contract, confirm it still has:
 - For each applicable index, verify that selection considers every entry, including required dependencies and absent artifacts. Test an uncertain condition that requires reading the rule to decide. Check that a newly discovered caller triggers any additional required reads before work continues, without repeating verified reads.
 - For on-demand guidance, compare the same decision with clear evidence and with a mapping that needs clarification. Only the latter should load the relevant example. Both must gather the required evidence. Record outstanding differences from the target; do not drop existing workflow minimums to pass this check.
 - Before extraction, [check each proposed grouping][rule-grouping] against the owning contract and its consumers. Identify a task that requires the whole family and check whether another task needs only one member. Verify that a navigation link does not broaden the required reads.
-- For each documentation and implementation index, check one descriptive entry per rule pointing to its exact heading and anchor. Keep implementation rules individually selectable. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
+- For each documentation, implementation and testing index, check one descriptive entry per rule pointing to its exact heading and anchor. Keep implementation and testing rules individually selectable. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
+- For testing, compare pinned migration with rolling comparison and polling with non-polling setup callbacks. Verify selection in authoring and both reviews, including helper-only edits and missing tests. Preserve execution safeguards.
+- For implementation and testing, compare direct evidence with a case needing a worked example. Check the rule links to the specific topic, not a broad guide. Verify both Git reviews keep conditional reads for migration, SDK changes, generation, errors and concurrency without requiring every example. A missing or truncated selected guide must stop the workflow, including when selected later.
 - In indexes, rules, companions and consuming skills, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
 - Verify direct file header preflight for specialists, both Git reviews and otherwise unmatched edits. Check test-only work and a non-Go move into scope. Neither evidence-only reads nor an unrelated conversation should start a file check.
 - Verify that missing content selects its required rule. Exercise missing, partial and wrong-marker applicable rules as preflight failures and confirm unrelated rules are not prerequisites. A link, index entry or marker search does not count as a full rule read.
@@ -237,7 +239,7 @@ Typical runtime payload files:
 - `.github/copilot-instructions.md`
 - Manifest-listed routers and schemas under `.github/instructions/`
 - Manifest-listed contracts under `.github/contracts/`
-- Manifest-listed rule files under `.github/rules/documentation/` and `.github/rules/implementation/`
+- Manifest-listed rule files under `.github/rules/documentation/`, `.github/rules/implementation/` and `.github/rules/testing/`
 - Manifest-listed companion guides under `.github/companions/`
 - Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`
@@ -475,7 +477,7 @@ Report mechanical validation, upstream alignment and observed workflow behavior 
 [contract-layout]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#contract-layout
 [guidance-loading]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-loading
 [guidance-selection]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#guidance-selection
-[impl-ids]: ../../.github/companions/implementation/implementation-guide.md#impl-ids
+[impl-ids]: ../../.github/companions/implementation/implementation-ids.md#impl-ids
 [mandatory-completion-gate]: ../../AGENTS.md#mandatory-completion-gate
 [markdown-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#markdown-links
 [preferred-model]: ../../CONTRIBUTING.md#preferred-model

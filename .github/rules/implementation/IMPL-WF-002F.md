@@ -21,8 +21,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-create-handoff]: ../../companions/implementation/implementation-guide.md#impl-create-handoff
-[impl-update-handoff]: ../../companions/implementation/implementation-guide.md#impl-update-handoff
+[impl-create-handoff]: ../../companions/implementation/implementation-handoff.md#impl-create-handoff
+[impl-update-handoff]: ../../companions/implementation/implementation-handoff.md#impl-update-handoff
 
 <!-- External Sources and Examples -->
 

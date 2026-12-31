@@ -32,7 +32,7 @@
   {
     "section": "Enhancements",
     "tag": "Documentation",
-    "body": "`/aztf-draft-pr-description` suggests a title and annotates the PR template with verified branch facts and changelog status. Contributors write the rationale, impact and AI disclosure."
+    "body": "`/aztf-draft-pr-description` suggests a title and annotates the checkout template with branch facts, test evidence, changelog file status and confirmed issue and PR relationships. Contributors write the rationale, impact and AI disclosure. Pirate messages appear only when drafting must stop."
   },
   {
     "section": "Bug Fixes",
@@ -107,7 +107,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Test each state migration path with the historical state it needs. For import-only paths, preserve the imported state for the upgrader and guard the final address against replacement. Exercise a renamed argument in both release modes with one compatibility configuration."
+    "body": "Distinguish migration paths that share a release or final value. Check that the original object survived, even when a new object can reuse its ID. Preserve imported state for import-only paths and guard the final address. Exercise a renamed argument in both release modes with one compatibility configuration."
   },
   {
     "section": "Bug Fixes",
@@ -137,7 +137,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Test a new data source with the minimum lookup inputs even when setup populates optional values. Check the lookup itself for wrong normalized values, missing members and unexpected errors rather than relying on setup, echoed inputs or import checks."
+    "body": "Test a new data source with the minimum lookup inputs even when setup populates optional values. Prefer explicit checks for new properties in `basic` and credit equivalent checks in other scenarios. Check the lookup itself for wrong normalized values, missing members and unexpected errors rather than relying on setup, echoed inputs or import checks."
   },
   {
     "section": "Bug Fixes",
@@ -147,12 +147,12 @@
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Generate and review unit tests for provider behavior rather than SDK helpers or schema declarations, and explain why each new test is needed."
+    "body": "Generate and review unit tests for provider behavior rather than SDK helpers or schema declarations. Explain why each test is needed and distinguish offline checks from Framework configuration tests that can require Azure access."
   },
   {
     "section": "Bug Fixes",
     "tag": "Testing",
-    "body": "Recognize automatic acceptance-test teardown, flag uncertain cleanup for review and distinguish it from proven resource leaks."
+    "body": "Trace cleanup of test-created objects even when adoption fails. Distinguish failures retrieving state, destroying resources and verifying removal without assuming a leak."
   },
   {
     "section": "Bug Fixes",
@@ -262,7 +262,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Generate and review acceptance coverage for write-only creation, rotation and switching in both directions when an ordinary input is available."
+    "body": "Distinguish write-only rotation from a version change alone. When an ordinary input is available, check both switches and verify the trigger clears even when import skips it."
   },
   {
     "section": "Enhancements",
@@ -272,7 +272,7 @@
   {
     "section": "Enhancements",
     "tag": "Testing",
-    "body": "Generate and review rolling release comparisons separately from pinned migration tests. Check which provider created the old state and when a temporary skip is valid."
+    "body": "Keep rolling comparisons separate from pinned migration tests. Check the failing provider and exact configuration path so automatic skips do not hide typos or unrelated errors."
   },
   {
     "section": "Enhancements",
@@ -317,7 +317,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Skill Routing",
-    "body": "Select implementation rules from the contract index by affected behavior, including missing deliverables. Opening Go code as evidence for a documentation change does not start implementation. Reviews and PR drafts retain their required checks."
+    "body": "Select implementation and testing rules by affected behavior, including missing deliverables, uncovered scenarios and changes confined to test helpers. Authors and reviewers can consult individual worked examples without loading unrelated guides. Opening Go code as evidence for a documentation change does not start implementation. Reviews and PR drafts retain their required checks."
   },
   {
     "section": "Enhancements",

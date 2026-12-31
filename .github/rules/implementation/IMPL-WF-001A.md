@@ -7,7 +7,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 - Rule: For ordinary typed implementations, `sdk.DataSource` requires Read; `sdk.Resource` requires Create, Read and Delete, with Update supplied by `sdk.ResourceWithUpdate`. Apply managed-resource import, identity and list obligations only to managed resources.
 - Rule: For a new typed managed implementation that needs [Update support][impl-update-support] under [IMPL-SCHEMA-020], explicitly assert `sdk.ResourceWithUpdate` on the concrete type registered by `Resources()`. This catches a missing method at compile time. The wrapper tests the registered value, not the declaration. Do not retrofit an assertion during maintenance of a working implementation.
 - Rule: Use the checkout's specialized interfaces for list resources (`List`), ephemeral resources (`Open`), Actions (`Actions()` factory and `Invoke`) and provider-defined functions (`Run`), not managed CRUD. A framework list wrapper does not establish the parent's SDK.
-- Rule: Apply [IMPL-WF-001B] before maintenance. Preserve the registered SDK for each supported target. A layout-only move keeps the SDK, including an untyped implementation. For new ordinary surfaces apply [IMPL-WF-001] independently of placement.
+- Rule: Apply [IMPL-WF-001B] before maintenance. Preserve the [registered SDK][provider-approaches] for each supported target. A layout-only move keeps the SDK, including an untyped implementation. For new ordinary surfaces apply [IMPL-WF-001] independently of placement.
 - Rule: When the task is a migration away from `pluginsdk.Retry()`, `pluginsdk.StateChangeConf`, or `WaitForStateContext()`, consult the [`custom-poller-migration`](../../skills/custom-poller-migration/SKILL.md) skill rather than inventing an ad hoc polling model.
 - **Provenance**: Local safeguard.
 - **Evidence**:
@@ -25,7 +25,8 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-update-support]: ../../companions/implementation/implementation-guide.md#impl-update-support
+[impl-update-support]: ../../companions/implementation/implementation-update.md#impl-update-support
+[provider-approaches]: ../../companions/implementation/provider-guidelines.md#provider-approaches
 
 <!-- External Sources and Examples -->
 

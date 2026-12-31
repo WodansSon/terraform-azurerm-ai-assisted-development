@@ -9,6 +9,6 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-mapping]: ../../companions/implementation/implementation-guide.md#impl-mapping
+[impl-mapping]: ../../companions/implementation/implementation-mapping.md#impl-mapping
 
 <!-- IMPL-EVID-001-EOF -->

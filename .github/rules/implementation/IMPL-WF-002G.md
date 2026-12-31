@@ -53,11 +53,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-data-source-lookup]: ../../companions/implementation/implementation-guide.md#impl-data-source-lookup
-[impl-data-source-selection]: ../../companions/implementation/implementation-guide.md#impl-data-source-selection
-[impl-delete]: ../../companions/implementation/implementation-guide.md#impl-delete
-[impl-read-absence]: ../../companions/implementation/implementation-guide.md#impl-read-absence
-[impl-update-absence]: ../../companions/implementation/implementation-guide.md#impl-update-absence
+[impl-data-source-lookup]: ../../companions/implementation/implementation-lookup-results.md#impl-data-source-lookup
+[impl-data-source-selection]: ../../companions/implementation/implementation-lookup-results.md#impl-data-source-selection
+[impl-delete]: ../../companions/implementation/implementation-delete.md#impl-delete
+[impl-read-absence]: ../../companions/implementation/implementation-read.md#impl-read-absence
+[impl-update-absence]: ../../companions/implementation/implementation-update-results.md#impl-update-absence
 
 <!-- External Sources and Examples -->
 

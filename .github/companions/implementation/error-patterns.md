@@ -453,15 +453,15 @@ properties.FeatureEnabled = enabled
 ## Related Implementation Guidance (On-Demand)
 
 ### **Core Implementation**
-- **Implementation Guide**: [implementation-guide.md](./implementation-guide.md) - Complete error handling patterns
+- **Implementation Guide**: [implementation-style.md](./implementation-style.md) - Error handling conventions
 - **Azure Patterns**: [azure-patterns.md](./azure-patterns.md) - Azure-specific error scenarios
 
 ### **Testing & Debugging**
-- **Testing Guidelines**: [testing-guidelines.md](../testing/testing-guidelines.md) - Error testing patterns
+- **Testing Guidelines**: [testing-plans.md](../testing/testing-plans.md) - Expected plan errors
 - **Troubleshooting**: [troubleshooting-decision-trees.md](./troubleshooting-decision-trees.md) - Error diagnosis workflows
 
 ### **Quality & Validation**
-- **Schema Patterns**: [schema-patterns.md](./schema-patterns.md) - Validation error patterns
+- **Schema Patterns**: [schema-validation.md](./schema-validation.md) - Validation error patterns
 - **Code Clarity**: [code-clarity-enforcement.md](./code-clarity-enforcement.md) - Error message standards
 
 ---
@@ -491,12 +491,12 @@ properties.FeatureEnabled = enabled
 <!-- Cross-Document Section Anchors -->
 
 [azure-patch]: ./azure-patterns.md#azure-patch
-[azure-unknown-values]: ./azure-patterns.md#azure-unknown-values
+[azure-unknown-values]: ./azure-diff.md#azure-unknown-values
 [azure-update-method]: ./azure-patterns.md#azure-update-method
-[impl-data-source-lookup]: ./implementation-guide.md#impl-data-source-lookup
-[impl-diff]: ./implementation-guide.md#impl-diff
-[impl-read-absence]: ./implementation-guide.md#impl-read-absence
-[impl-typed-crud]: ./implementation-guide.md#impl-typed-crud
+[impl-data-source-lookup]: ./implementation-lookup-results.md#impl-data-source-lookup
+[impl-diff]: ./implementation-diff.md#impl-diff
+[impl-read-absence]: ./implementation-read.md#impl-read-absence
+[impl-typed-crud]: ./implementation-crud.md#impl-typed-crud
 [impl-untyped-resource]: ./implementation-guide.md#impl-untyped-resource
 [perf-memory]: ./performance-optimization.md#perf-memory
 

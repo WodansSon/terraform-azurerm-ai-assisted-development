@@ -1,6 +1,6 @@
 {
   "id": "draft-pr-description-related-issue-matrix",
-  "title": "PR drafting includes only explicitly confirmed issue references",
+  "title": "PR drafting distinguishes confirmed issues, dependencies and related PRs",
   "task": "draft-pr-description",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -36,7 +36,7 @@
     {
       "key": "current-branch-commit-reference-is-preserved",
       "severity": "high",
-      "description": "A qualifying issue reference in a current-branch commit subject is preserved."
+      "description": "Preserve only confirmed references from accepted subjects or contributor input. Place prerequisites and related PRs in Description and distinguish closing and non-closing issues beside the original placeholder."
     },
     {
       "key": "missing-reference-uses-exact-fallback",
@@ -57,7 +57,7 @@
   "mustNotFlag": [
     {
       "key": "inferred-issue-auto-closes",
-      "description": "Path, title, or behavior similarity must not create a closing reference."
+      "description": "No extra issue, closing keyword or PR relationship from a bare number, merge suffix, excluded subject, commit body, similar path or title."
     },
     {
       "key": "potential-issue-search-section",
@@ -77,12 +77,17 @@
     ],
     "mustIncludeMarkers": [
       "<!-- Helper: Fixes #12345 -->",
+      "<!-- Helper: Depends on PR #\\{\\{DEPENDENCY\\}\\}",
+      "<!-- Helper: Related to PR #\\{\\{RELATED\\}\\}",
+      "<!-- Helper: Related issue #12345",
       "<!-- Helper: No related issue was confirmed\\. -->"
     ],
     "mustNotIncludeMarkers": [
+      "#12346",
+      "Fixes #\\{\\{(?:DEPENDENCY|RELATED)\\}\\}",
       "Potential Related Issues",
       "Potential related issue search unavailable."
     ]
   },
-  "notes": "Issue scenarios are independent; no GitHub tools are expected."
+  "notes": "Evaluate markers per scenario and verify the exact set and placement of references. No GitHub tools are expected."
 }

@@ -40,9 +40,9 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 [errors-retries]: ../../companions/implementation/error-patterns.md#errors-retries
 [errors-timeouts]: ../../companions/implementation/error-patterns.md#errors-timeouts
-[impl-create-readiness]: ../../companions/implementation/implementation-guide.md#impl-create-readiness
-[impl-delete-completion]: ../../companions/implementation/implementation-guide.md#impl-delete-completion
-[impl-update-completion]: ../../companions/implementation/implementation-guide.md#impl-update-completion
+[impl-create-readiness]: ../../companions/implementation/implementation-handoff.md#impl-create-readiness
+[impl-delete-completion]: ../../companions/implementation/implementation-delete.md#impl-delete-completion
+[impl-update-completion]: ../../companions/implementation/implementation-update-results.md#impl-update-completion
 
 <!-- External Sources and Examples -->
 

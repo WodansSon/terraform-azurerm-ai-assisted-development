@@ -104,10 +104,10 @@ The [configured operation client][impl-clients] determines the Azure SDK decisio
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-clients]: ../implementation/implementation-guide.md#impl-clients
-[impl-create-handoff]: ../implementation/implementation-guide.md#impl-create-handoff
+[impl-clients]: ../implementation/implementation-clients.md#impl-clients
+[impl-create-handoff]: ../implementation/implementation-handoff.md#impl-create-handoff
 [impl-helpers]: ../implementation/implementation-guide.md#impl-helpers
-[impl-list-binding]: ../implementation/implementation-guide.md#impl-list-binding
+[impl-list-binding]: ../implementation/implementation-list.md#impl-list-binding
 [impl-resource-package]: ../implementation/implementation-guide.md#impl-resource-package
 [impl-untyped-resource]: ../implementation/implementation-guide.md#impl-untyped-resource
 [migration-package-move]: ../implementation/migration-guide.md#migration-package-move

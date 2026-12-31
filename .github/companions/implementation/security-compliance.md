@@ -169,8 +169,8 @@ For example, reporting that a profile includes `HIPAA` describes a configured se
 [IMPL-WF-002B]: ../../rules/implementation/IMPL-WF-002B.md#impl-wf-002b
 [IMPL-WF-002C]: ../../rules/implementation/IMPL-WF-002C.md#impl-wf-002c
 [IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
-[TEST-RUN-001]: ../../contracts/testing.md#test-run-001
-[TEST-WF-002A]: ../../contracts/testing.md#test-wf-002a
+[TEST-RUN-001]: ../../rules/testing/TEST-RUN-001.md#test-run-001
+[TEST-WF-002A]: ../../rules/testing/TEST-WF-002A.md#test-wf-002a
 
 <!-- Internal Section Anchors -->
 
@@ -179,10 +179,10 @@ For example, reporting that a profile includes `HIPAA` describes a configured se
 <!-- Cross-Document Section Anchors -->
 
 [acceptance-execution]: ../../skills/acceptance-testing/SKILL.md#acceptance-execution
-[impl-typed-crud]: ./implementation-guide.md#impl-typed-crud
-[schema-profile]: ./schema-patterns.md#schema-profile
-[schema-sensitive]: ./schema-patterns.md#schema-sensitive
-[schema-validation]: ./schema-patterns.md#schema-validation
+[impl-typed-crud]: ./implementation-crud.md#impl-typed-crud
+[schema-profile]: ./schema-defaults.md#schema-profile
+[schema-sensitive]: ./schema-secrets.md#schema-sensitive
+[schema-validation]: ./schema-validation.md#schema-validation
 
 <!-- External Sources and Examples -->
 

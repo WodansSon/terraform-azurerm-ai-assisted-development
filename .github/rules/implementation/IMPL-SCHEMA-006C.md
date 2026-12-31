@@ -19,7 +19,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-data-source-id]: ../../companions/implementation/implementation-guide.md#impl-data-source-id
+[impl-data-source-id]: ../../companions/implementation/implementation-lookup-results.md#impl-data-source-id
 
 <!-- External Sources and Examples -->
 

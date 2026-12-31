@@ -17,11 +17,11 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 
 [IMPL-WF-001D]: ./IMPL-WF-001D.md#impl-wf-001d
 [IMPL-WF-006A]: ./IMPL-WF-006A.md#impl-wf-006a
-[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
+[TEST-WF-004]: ../testing/TEST-WF-004.md#test-wf-004
 
 <!-- Cross-Document Section Anchors -->
 
-[impl-ephemeral]: ../../companions/implementation/implementation-guide.md#impl-ephemeral
+[impl-ephemeral]: ../../companions/implementation/implementation-ephemeral.md#impl-ephemeral
 
 <!-- External Sources and Examples -->
 

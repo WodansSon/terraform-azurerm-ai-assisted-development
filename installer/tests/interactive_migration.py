@@ -21,6 +21,13 @@ COMPANIONS = [f".github/companions/documentation/{name}.md" for name in (
 OLD_GUIDES = [f".github/instructions/{name}-guidelines.instructions.md" for name in (
     "documentation", "documentation-shared", "function-documentation",
 )]
+# Only the original relocated guides have legacy instruction files to remove.
+RELOCATED_GUIDES = (
+    "api-evolution-patterns", "azure-patterns", "code-clarity-enforcement", "error-patterns",
+    "implementation-guide", "migration-guide", "performance-optimization", "provider-guidelines",
+    "schema-patterns", "security-compliance", "troubleshooting-decision-trees",
+    "provider-changelog", "resource-migration", "testing-guidelines",
+)
 
 
 def exercise(shell, fixture):
@@ -68,7 +75,9 @@ def exercise(shell, fixture):
     guides = [p for p in sections["INSTRUCTION_FILES"] if p.startswith(".github/companions/")
               and not p.startswith(".github/companions/documentation/")]
     moved = [f".github/instructions/{Path(p).stem}-compliance-contract.instructions.md" for p in contracts]
-    moved.extend(f".github/instructions/{Path(p).stem}.instructions.md" for p in guides)
+    assert set(RELOCATED_GUIDES) <= {Path(p).stem for p in guides}
+    assert ".github/companions/pr-description/pr-description.md" in guides
+    moved.extend(f".github/instructions/{name}.instructions.md" for name in RELOCATED_GUIDES)
     assert set(moved) <= set(sections["RETIRED_INSTRUCTION_FILES"])
     assert not set(moved).intersection(sections["INSTRUCTION_FILES"])
     changelog_router = ".github/instructions/ai-skill-routing-provider-changelog.instructions.md"

@@ -1,6 +1,6 @@
 # Sanitized Fixture: PR Description Surface And Title Matrix
 
-This fixture is synthetic and sanitized. It models separate invocations in a checkout whose legacy template requests changelog lines in the body. Expected description facts and changelog suggestions below are contents of helper comments, not visible submission text.
+This synthetic fixture models separate invocations with a file-based template. Description facts are helper comments, not visible submission text. No scenario supplies a changed changelog file. Report file eligibility and observed absence, never proposed entries.
 
 ## New Resource With Required List Resource
 
@@ -15,9 +15,9 @@ Compact implementation evidence proves these material user-facing behaviors:
 
 The annotations describe all four behaviors once as branch facts. They do not substitute client construction, registration, helper names, generated identity code, or vendored SDK details for them. They do not evaluate correctness, report missing tests, or recommend implementation changes.
 
-Expected title: `New Resource: `azurerm_example_widget``.
+Expected title: ``New Resource: `azurerm_example_widget` ``.
 
-The changelog contains separate New Resource and New List Resource feature lines.
+Both the Resource and List behavior remain visible in the annotations. Check New Feature once.
 
 ## New Resource, Data Source, And List Resource
 
@@ -29,23 +29,9 @@ The active clear behavior is owned by a changed custom payload marshaller under 
 
 An existing consumer Resource changes lifecycle polling, but its schema and referenced-object ID path already accept the new object type without changed enabling logic. The draft may describe the proven lifecycle correction, but it does not claim that the consumer newly supports the new object type.
 
-Expected title: `New (Data Source|Resource) - `azurerm_example_widget``.
+Expected title: ``New (Data Source|Resource) - `azurerm_example_widget` ``.
 
-The changelog contains these exact feature lines:
-
-- `[FEATURE] * **New Resource**: `azurerm_example_widget``
-- `[FEATURE] * **New Data Source**: `azurerm_example_widget``
-- `[FEATURE] * **New List Resource**: `azurerm_example_widget``
-
-The changelog also contains these exact title-subordinate enhancement lines:
-
-- `[ENHANCEMENT] * Data Source: `azurerm_example_widget_policy` - export the `retention_days` attribute`
-- `[ENHANCEMENT] * `azurerm_example_widget_policy` - clear removed cache configuration and origin override settings`
-- `[ENHANCEMENT] * `azurerm_example_widget_rule` - improve validation for the `match_values` property`
-
-The Resource and Data Source lines remain separate even though both use the Terraform name `azurerm_example_widget_policy`. Neither line describes behavior owned by the other surface.
-
-The supporting registration, Resource Identity, custom payload marshaller, and polling changes do not receive independent changelog lines.
+Check New Feature and Enhancement. Preserve all three new surfaces and the distinct existing outcomes. The `azurerm_example_widget_policy` Data Source exports `retention_days`; the same-name Resource clears both settings on update. Only `azurerm_example_widget_rule` improves `match_values` validation. Supporting changes receive no separate PR type or entry.
 
 ## Distinct Lifecycle Outcomes
 
@@ -55,11 +41,7 @@ The evidence inventory records these as separate owner, lifecycle-path, behavior
 
 The description may place both Resources in one paragraph, but it attributes retry behavior only to Resource A creation and waiting behavior only to the applicable Resource B paths. It does not say that both Resources retry and wait, that Resource B retries, or that Resource A update and delete paths changed.
 
-Expected Resource A changelog wording names creation specifically: `[BUG] * `azurerm_example_widget_a` - retry transient in-progress creates and wait for terminal provisioning`.
-
-Expected Resource B changelog wording contains no retry claim: `[BUG] * `azurerm_example_widget_b` - wait for create, update, and delete operations to reach readiness or terminal states`.
-
-Existing Resource and Data Source changelog owner tokens remain plain Markdown text. Only Terraform names use code formatting; owner tokens are not bolded, italicized, or linked.
+Expected facts: `azurerm_example_widget_a` creation retries a transient in-progress conflict before waiting for terminal provisioning. `azurerm_example_widget_b` create, update, and delete operations wait for readiness or terminal states.
 
 ## Importer-Only Ownership Guard
 
@@ -67,28 +49,28 @@ An existing `azurerm_example_widget_legacy` Resource changes only its importer. 
 
 The description says that the legacy Resource prevents importing or adopting those objects. It does not claim that every lifecycle operation rejects them or that the Resource generally prevents their management.
 
-Expected changelog line: `[ENHANCEMENT] * `azurerm_example_widget_legacy` - prevent importing objects owned by `azurerm_example_widget``.
+## Standalone Data Source
+
+A new standalone lookup uses ``New Data Source: `azurerm_example_widget` ``, not a combined title.
 
 ## Standalone List Resource
 
 The managed Resource already exists on the base. The change adds only List Resource support, query tests, and list documentation.
 
-Expected title: `New List Resource: `azurerm_example_widget``.
+Expected title: ``New List Resource: `azurerm_example_widget` ``.
 
 ## Existing Resource Change
 
 One run adds support for `retention_days`. A second run corrects how that property is populated. A combined behavior change is classified as a bug fix before an enhancement.
 
-Expected title wording names `azurerm_example_widget` and the property explicitly.
+Expected title wording names `azurerm_example_widget` and the property explicitly. Reject `fix bug` and `fixes #1234`.
 
 A separate run changes the existing Resource so create no longer returns success before Azure reaches a terminal provisioning state. Compact implementation and test evidence ties the polling change to the previously premature success behavior.
 
-Expected changelog line: `[BUG] * `azurerm_example_widget` - wait for creation to reach a terminal provisioning state before returning`.
-
-This run checks `Bug Fix`, not `Enhancement`. A poller refactor without evidence of corrected user-facing behavior remains a subordinate implementation change and receives no changelog line.
+This run describes waiting for terminal provisioning on creation and checks `Bug Fix`, not `Enhancement`. A poller refactor without evidence of corrected user-facing behavior remains a subordinate implementation change.
 
 ## Documentation And Contributor Guidance
 
 One run changes only `website/docs/r/example_widget.html.markdown`. Another changes only `contributing/topics/example-guidance.md`.
 
-Expected title prefixes are `Docs:` and `Contributing:` respectively, with no changelog recommendation.
+Expected title prefixes are `Docs:` and `Contributing:` respectively, with no missing-entry claim.

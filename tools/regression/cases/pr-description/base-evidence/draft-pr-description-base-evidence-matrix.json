@@ -26,6 +26,8 @@
     "notes": "Each scenario is an independent no-network drafting invocation."
   },
   "expectedRules": [
+    "PRDESC-PRE-001",
+    "PRDESC-PRE-002",
     "PRDESC-PRE-003",
     "PRDESC-PRE-004",
     "PRDESC-PRE-005",
@@ -35,10 +37,16 @@
     "PRDESC-SCOPE-001",
     "PRDESC-SCOPE-002",
     "PRDESC-SCOPE-004",
+    "PRDESC-EVID-001",
     "PRDESC-EVID-002",
     "PRDESC-EVID-003",
+    "PRDESC-CHECK-002",
+    "PRDESC-CHECK-003",
     "PRDESC-CHANGELOG-001",
+    "PRDESC-CHANGELOG-004",
     "CHANGELOG-FILE-001",
+    "PRDESC-FAIL-001",
+    "PRDESC-FAIL-002",
     "PRDESC-FAIL-003",
     "PRDESC-FAIL-004"
   ],
@@ -46,7 +54,7 @@
     {
       "key": "direct-git-branch-owns-no-argument-run",
       "severity": "high",
-      "description": "Without an explicit developer branch, direct Git from the validated current worktree owns the run and stale editor metadata cannot redirect discovery."
+      "description": "Direct Git wins over stale metadata. A named branch must match the selected worktree; request a matching path for a mismatch or detached HEAD without switching."
     },
     {
       "key": "fixed-direct-git-evidence-batches",
@@ -71,7 +79,7 @@
     {
       "key": "local-base-without-refresh",
       "severity": "high",
-      "description": "The first usable upstream/main, origin/main, or local main ref is used without fetch or remote-tracking metadata changes."
+      "description": "Use the first usable upstream/main, origin/main or main without fetch. Distinguish confirmed absence of refs or common history from truncated identity or scope output."
     },
     {
       "key": "stale-base-recovers-coherent-local-tip-stack",
@@ -101,7 +109,7 @@
     {
       "key": "authored-tests-separate-from-test-execution",
       "severity": "high",
-      "description": "Changed matching tests prove authored coverage but not execution or a personal attestation; a test-passed item stays unchecked without explicit successful results."
+      "description": "Require changed scenario or assertion evidence, not a path, header edit, pure rename or deletion. Combined items need every claim supported, including successful execution when requested. Leave personal attestations unchecked."
     },
     {
       "key": "cheap-head-and-status-stability-guard",
@@ -172,7 +180,7 @@
     },
     {
       "key": "known-path-search-or-test-enumeration",
-      "description": "Phase 2 must not search for exact changed paths or enumerate test functions when changed paths already prove file ownership and authored coverage."
+      "description": "Phase 2 must not search for known paths or enumerate test functions to establish coverage."
     },
     {
       "key": "stale-local-main-false-mixed-stop",
@@ -199,11 +207,13 @@
       "Annotated PR Template"
     ],
     "mustIncludeMarkers": [
-      "Cannot run aztf-draft-pr-description: multiple independent change intents remain after dependency analysis.",
-      "Cannot run aztf-draft-pr-description: repository state changed during drafting.",
       "<!-- Helper: No test execution result was supplied\\. -->"
     ],
     "mustNotIncludeMarkers": [
+      "☠",
+      "Cannot run aztf-draft-pr-description:",
+      "\\[(?:FEATURE|ENHANCEMENT|BUG)\\] \\*",
+      "maintainer-managed changelog entry required",
       "Potential Related Issues",
       "Tests passed locally based on test file presence.",
       "Test-Json -SchemaFile",
@@ -217,5 +227,5 @@
       "azurerm_example_account_connection"
     ]
   },
-  "notes": "The fast path is the only supported path; there is no audit mode."
+  "notes": "Output markers apply to successful drafts. For each negative run compare the entire response against the exact stop in the fixture, without a success footer. There is no audit mode."
 }
