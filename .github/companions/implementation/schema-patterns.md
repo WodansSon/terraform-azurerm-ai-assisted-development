@@ -165,6 +165,11 @@ Under [IMPL-SCHEMA-012], suppose the portal marks two new Create inputs with `*`
 
 Omitting `retry_limit` from HCL now supplies `3`. A request sending `3` does not test API omission. Neither does sending a pointer to `0`.
 
+**Shipped optional inputs:** Compare two changes proposed for a minor release:
+
+- **Compatibility break:** Existing configurations omit `retention_days` successfully. The Portal marks it required, but changing it to `Required` would reject those configurations before any request. Keep it `Optional` under [IMPL-SCHEMA-019]. Both local and committed reviews report the proposed change as a blocking Issue.
+- **Unchanged behavior:** Moving `delay_seconds` into a helper preserves `Optional` and `Default: 3`. Omitting it from HCL still sends `3`. The Portal screenshot does not identify the operation or configuration, and no request shows whether the API accepts omission and the resource still works without the property. Under [IMPL-EVID-002], state those limits and preserve the input. Neither review raises a finding or requests a change.
+
 **Conditional alternative:** Suppose only `mode = "Manual"` needs workers. `Automatic` runs normally without them. Replace the `worker_count` declaration above and call `validateWorkers` from either [CustomizeDiff callback][impl-diff]. The lookup result stays `Computed`.
 
 ```hcl
@@ -458,6 +463,34 @@ if model.ShutdownOnIdle == string(azureapi.ShutdownOnIdleModeNone) {
 }
 ```
 
+**When `None` disables an inherited policy.** Suppose omitting `policy` inherits the parent setting, while `None` explicitly disables it. The SDK helper returns exactly the three writable choices: `Automatic`, `Manual` and `None` ([IMPL-SCHEMA-004]). Accept all three without a schema default.
+
+```go
+"policy": {
+    Type:         pluginsdk.TypeString,
+    Optional:     true,
+    ValidateFunc: validation.StringInSlice(azureapi.PossibleValuesForPolicy(), false),
+},
+```
+
+**Create and Update:** Here `Policy` is a `*string` with `omitempty`. For this service, omitting the property on Create inherits the parent setting, and omitting it on a full PUT restores inheritance. Apply this mapping on Create or when `policy` changes. On unrelated updates, keep the retrieved value.
+
+```go
+if model.Policy == "" {
+    properties.Policy = nil
+} else {
+    properties.Policy = pointer.To(model.Policy)
+}
+```
+
+**Read and import:** This API returns an absent property for inheritance and `"None"` for explicit disabling. Preserve that distinction. An API returning only the effective policy would not establish which choice was made.
+
+```go
+model.Policy = pointer.From(props.Policy)
+```
+
+**Shipped default:** If an existing `legacy_mode` argument already defaults to `None`, omission selects `None` rather than inheritance. Preserve the accepted input and default under [IMPL-SCHEMA-019]. Write the decoded value and retain a returned `None` on Read and import. Converting it to `""` would make the next plan propose the default again.
+
 <a name="schema-none-conversion"></a>
 
 ### Enhanced "None" Value Conversion Pattern
@@ -541,9 +574,9 @@ Tri-state nuance (for example `Enabled`/`Disabled`/`None` or `On`/`Off`/`None`):
 
 <a name="schema-capabilities"></a>
 
-### Optional blocks and capability checks
+### Block presence and capability checks
 
-Apply [IMPL-SCHEMA-010] at each level. Here `advanced_security` is optional and both switches may coexist. Supplying `false` counts as a selection; relying on both defaults inside an empty block does not.
+Apply [IMPL-SCHEMA-010] at each level. Here `advanced_security` is optional and both switches may coexist.
 
 ```go
 "advanced_security": {
@@ -568,6 +601,15 @@ Apply [IMPL-SCHEMA-010] at each level. Here `advanced_security` is optional and 
     },
 },
 ```
+
+**Required singleton:** If `advanced_security` is required, replace `Optional: true` with `Required: true` on the parent only. Keep `MaxItems: 1` and the same `AtLeastOneOf` group on both optional switches. The block count cannot tell whether the practitioner configured a switch. An explicit `false` counts; a default does not.
+
+| Configuration | Optional parent | Required parent |
+| --- | --- | --- |
+| Block omitted | Accept | Reject |
+| `advanced_security {}` | Reject | Reject |
+| `advanced_security { assessment_enabled = false }` | Accept | Accept |
+| Both switches configured with compatible values | Accept | Accept |
 
 **Capability checks:** Suppose required `tier` is `Basic` or `Premium`. Only `Premium` supports detection and the conditional `Managed` choice from the [enum example][schema-enums]. In this variant use `validation.StringInSlice(serviceapi.PossibleValuesForMode(), false)` for required `target_mode` because all three values are writable. Assessment and explicit `false` are valid on either tier.
 
@@ -1061,6 +1103,10 @@ func validateAliases(diff *pluginsdk.ResourceDiff) error {
 },
 ```
 
+**Preserve an existing normalized key.** In a `TypeSet` using [set.HashIPv6Address][ipv6-set-key], `2001:db8::1` and `2001:0db8:0000:0000:0000:0000:0000:0001` identify the same address. Add `2001:db8::2` and the set has two members in either input order. The same three strings in `member_ids` above are three distinct IDs.
+
+Check the serialized Create and Update requests as well as final state under [IMPL-WF-001C]. Here the expander normalizes each member, so the request contains `2001:db8::1` and `2001:db8::2` once each. Replacing the set key with exact string matching would send `2001:db8::1` twice. If the service returns those three entries, both managed and data source Read still produce two set members, hiding the duplicate write.
+
 For [existing nested sets][impl-flatten], check the actual membership key before relying on distinct Go objects. A helper extraction or field rename does not justify converting a shipped set to a list.
 
 <a name="schema-sensitive"></a>
@@ -1248,16 +1294,29 @@ if d.HasChange("password_wo_version") {
 
 Increment the version when rotating. Both `1` to `2` and `2` to `1` are changes. With the version fixed, changing only the write-only value does not schedule Update. A simultaneous tags edit can run Update with the new value available in raw configuration, but neither branch above sends it.
 
-**Successful Read.** Follow the [typed version mapping][wo-read]. For the two alternatives above, suppose GET cannot return the password. After mapping the remote fields into a fresh state model, retain only the ordinary input and trigger from Terraform. The model has no `password_wo` field.
+**Successful Read.** For the required choice above, map the GET response into a fresh state model. If GET returns the password, `state.Password` holds that value. Set `passwordWithheld` only when the API is known to withhold the password, not merely because the property is absent. The model has no `password_wo` field.
+
+Follow the [typed version mapping][wo-read]. This schema requires a positive version for the write-only pair. When that pair is active, [clear the ordinary field][wo-returned-read] before encoding, even if GET returned the password.
 
 ```go
 d := metadata.ResourceData
 state.PasswordWOVersion = int64(d.Get("password_wo_version").(int))
-state.Password = d.Get("password").(string)
+if state.PasswordWOVersion > 0 {
+    state.Password = ""
+} else if passwordWithheld {
+    state.Password = d.Get("password").(string)
+}
 return metadata.Encode(&state)
 ```
 
-Switching to the pair clears `password`; switching back stores the ordinary input and clears the trigger. Import without prior values supplies neither secret nor a positive version. Do not infer the selected source from a zero trigger: the SDK can return zero for omission and a [shipped schema][wo-legacy] can also accept explicit zero.
+| Selected source | GET withholds the password | GET returns the password |
+| --- | --- | --- |
+| `password` | Retain the saved ordinary input. | Refresh `password` from GET. |
+| `password_wo` with version `2` | Keep `2` without restoring a stale `password`. | Keep `2` and leave `password` empty. |
+
+On [rotation and both switches][wo-returned-tests], check the final `password` and trigger, not just the null `password_wo`. Both reviews report a proven copy into `password` once as an Issue. Preserve ordinary sensitive state and an [independent sensitive result][schema-sensitive] such as `connection_string`. Their persistence alone is not a finding.
+
+Switching back to the ordinary input clears the trigger. Import without prior values cannot establish which source was used. If GET withholds the password, leave it empty and do not invent a version. Do not infer the selected source from a zero trigger: the SDK can return zero for omission and a [shipped schema][wo-legacy] can also accept explicit zero.
 
 **Removing a singleton.** Here `settings` is optional with `MaxItems: 1`. When present it requires `token_wo` and its version. This endpoint removes settings with an explicit flag and preserves an omitted token. The label can change independently. Removing the block can change the version even though `settings.0.token_wo` no longer exists:
 
@@ -1385,6 +1444,7 @@ Apply [IMPL-SCHEMA-002] in the [implementation contract](../../contracts/impleme
 | ID path or lookup | Declaration order |
 | --- | --- |
 | `resourceGroups/{resource_group_name}/parents/{parent_name}/children/{name}` | `name`, `resource_group_name`, `parent_name` for both the resource and a lookup using those inputs. Computed `location` stays with the outputs. |
+| `locations/{location}/parents/{parent_name}/children/{name}` | `name`, `location`, `parent_name`. The configurable location supplies an ID segment, so declare it only once, before `parent_name`. |
 | `{parent_resource_id}/bindings/{binding_key}` with configurable `location`, required `mode` and `capacity`, optional `tags` and `zone_enabled` | `binding_key`, `parent_resource_id`, `location`, `capacity`, `mode`, `zone_enabled`, `tags`. The parent ID supplies the whole prefix. |
 | A lookup returns a service-generated ID. Its required filters are `name` and `category`. | `category`, `name`. Neither filter supplies an ID segment. |
 
@@ -1449,6 +1509,14 @@ Apply [IMPL-SCHEMA-014] to each public path. The same ID can have different spel
 | New `ResilientVMCreationEnabled` setting beside a shipped `vm` key | `resilient_virtual_machine_creation_enabled`. Leave the SDK member unchanged. |
 | Users configure retention rules in the Portal; the API calls the criteria `taggingCriteria` | Name the new block `retention_rule`. Map it to the API criteria; it does not configure Azure tags. |
 | Suppose the CLI is the primary interface and calls `maxParallel` `--worker-count` | Use `worker_count` for a new argument. Keep `max_parallel` if already shipped. Both map to the unchanged API member. |
+
+**Scoped naming exception:** Suppose `copy.worker_pool_id` already identifies the destination. A documented decision permits `copy.source_pool_id` for the new source in that block only. Compare three proposed paths under [IMPL-EVID-002]:
+
+| New path | Evidence | Authoring and review outcome |
+| --- | --- | --- |
+| `copy.source_pool_id` | The decision explicitly covers this source. | Use `source_pool_id`. No finding. |
+| `schedule.pool_id` | The validator and request both identify a Worker Pool. The `copy` exception does not apply. | Use `schedule.worker_pool_id`. Each review reports the missing `worker` qualifier once as an Issue. |
+| `policy.pool_id` | The validator accepts any resource ID and the request passes it through unchanged. | State that the referenced resource type is unknown. Do not guess a replacement, assume an exception or raise a naming finding. |
 
 Carry each spelling through its schema, model tag, mappings, tests and documentation. Use `resource_group_name` rather than `rg_name`, but keep established terms such as `mtls_required` and `data_storage_size_in_gb`. See [units of measure][schema-consistency].
 
@@ -1843,6 +1911,7 @@ resource "azurerm_resource" "test" {
 [IMPL-SCHEMA-016]: ../../contracts/implementation.md#impl-schema-016
 [IMPL-SCHEMA-017]: ../../contracts/implementation.md#impl-schema-017
 [IMPL-SCHEMA-019]: ../../contracts/implementation.md#impl-schema-019
+[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
 [IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
 [IMPL-WF-009]: ../../contracts/implementation.md#impl-wf-009
 [TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
@@ -1896,6 +1965,7 @@ resource "azurerm_resource" "test" {
 
 [collection-names]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/contributing/topics/reference-naming.md#singular-and-plural-block-property-naming-conventions
 [explicitly-null-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/tf/pluginsdk/explicitly_null_config.go
+[ipv6-set-key]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/tf/set/set.go#L44-L58
 [major-release-flag]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/features/six_point_oh.go
 [pool-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_pool/r_create.go#L42-L53
 [pool-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_pool/r_read.go#L52-L55
@@ -1913,5 +1983,7 @@ resource "azurerm_resource" "test" {
 [wo-mode]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/mysql/resources/mysql_flexible_server/r_create.go#L52-L83
 [wo-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/search/resources/search_service_datasource_blob/r_read.go#L59-L61
 [wo-required]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/search/resources/search_service_datasource_blob/r_schema.go#L44-L57
+[wo-returned-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/r_read.go#L88-L96
+[wo-returned-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L51-L126
 
 <!-- SCHEMA-PATTERNS-EOF -->

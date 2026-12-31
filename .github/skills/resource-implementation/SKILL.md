@@ -137,7 +137,7 @@ Rules:
    - Verify callback and completion writes under [IMPL-WF-002C] with both settings. Trace [identity reconstruction][impl-read-identity] from the saved or imported ID without relying on prior identity. Check every key and setter error in Read and in each applicable List result.
 
 - New and changed List queries:
-   - Apply [IMPL-WF-002A] for retrofits. For each List, compare the [query scope][impl-list-scope] with the supported operations under [IMPL-WF-002E]. Trace the selected parent or subscription and filters through the request, then one result through ID, identity and state encoding.
+   - Apply [IMPL-WF-002A] for retrofits. For each List, compare the [query scope][impl-list-scope] with the supported operations under [IMPL-WF-002E]. Trace the selected parent or subscription and filters through the request, then each result through its own ID, [shared Read mapping][impl-read-identity], identity and requested state encoding.
 
 - Schema design:
    - Apply [IMPL-SCHEMA-009] to [collection bounds][schema-cardinality] at each configurable level. Check omission, explicit empty inputs and each verified boundary separately.
@@ -249,7 +249,7 @@ Keep the implementation targets aligned to the surface type. Do not assume all f
    - registration target: trace `SupportedFrameworkServices()` through the [`EphemeralResources()` factory][impl-ephemeral] and check the `Metadata` type name against all effective ephemeral registrations
    - client target: follow `Configure` to the receiver that runs `Open` and verify any required operation client under [IMPL-WF-006A]
    - docs target: `website/docs/ephemeral-resources/`
-   - test target: the ephemeral tests alongside that implementation
+   - test target: resolve the test package and any shared suite under [TEST-WF-004]
 
 - Action:
    - implementation target: apply [IMPL-WF-004A] to the [Action package and receiver][impl-actions], distinguishing a new type from maintenance
@@ -395,6 +395,7 @@ When asked to implement something, provide:
 [TEST-PATTERN-018]: ../../contracts/testing.md#test-pattern-018
 [TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
 [TEST-WF-002]: ../../contracts/testing.md#test-wf-002
+[TEST-WF-004]: ../../contracts/testing.md#test-wf-004
 [TEST-WF-005]: ../../contracts/testing.md#test-wf-005
 [TEST-WF-006]: ../../contracts/testing.md#test-wf-006
 [TEST-WF-008]: ../../contracts/testing.md#test-wf-008

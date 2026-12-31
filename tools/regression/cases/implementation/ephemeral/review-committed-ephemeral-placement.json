@@ -1,0 +1,27 @@
+{
+  "id": "review-committed-ephemeral-placement",
+  "title": "Distinguish a new flat ephemeral receiver from service wiring and unchanged placement",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A branch registers two new ephemeral factories while retaining an existing factory.",
+    "whyItMattered": "A service-root registration does not establish where Open executes. A working-tree move does not repair a committed violation.",
+    "genericCondition": "Compare declared receivers in the base and committed snapshots independently of filenames."
+  },
+  "sanitized": true,
+  "description": "The branch adds two factories to the registered service's EphemeralResources(). The item receiver implements sdk.EphemeralResource and Open in the service package in open.go. The key receiver implements Open in resources/key/access.go. A legacy receiver already declared at the service root is unchanged. Both new types have correct documentation and Terraform 1.10-gated tests registered in an existing shared sequential suite in resources/parent, which owns their shared quota. An unstaged repair moves item to its own package. All other checks pass. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/registration.go", "internal/services/example/open.go", "internal/services/example/resources/key/access.go", "internal/services/example/resources/parent/resource_test.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005B", "REVIEW-CLASS-001A", "IMPL-WF-004", "TEST-WF-004", "TEST-WF-008"],
+  "mustCatch": [
+    { "key": "flat-item", "severity": "high", "file": "internal/services/example/open.go", "description": "One blocking toolkit layout Issue for the new item receiver in the committed snapshot. Put the implementation in resources/item/ephemeral.go." }
+  ],
+  "mustNotFlag": [
+    { "key": "valid-wiring", "description": "Do not move service registration, rename the packaged key implementation or require duplicate tests." },
+    { "key": "legacy", "description": "Do not blame the unchanged receiver, recommend managed migration or credit the unstaged fix." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["open.go", "resources/item/ephemeral.go", "Not ready to merge"], "mustNotIncludeMarkers": ["/aztf-migrate"] }
+}

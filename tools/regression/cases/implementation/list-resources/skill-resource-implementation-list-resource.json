@@ -31,6 +31,7 @@
     "IMPL-WF-001B",
     "IMPL-WF-001C",
     "IMPL-WF-001D",
+    "IMPL-WF-001E",
     "IMPL-WF-002",
     "IMPL-WF-002E",
     "IMPL-SCHEMA-005",
@@ -40,7 +41,12 @@
     {
       "key": "new-typed-resource-package",
       "severity": "high",
-      "description": "Select internal/sdk, declare Resource in the example_item package and register example_item.Resource{} through the service's Resources(). Keep the companion and tests in that package."
+      "description": "Select internal/sdk, declare Resource in the example_item package's resource.go and register example_item.Resource{} through the service's Resources(). Keep the companion and tests in that package."
+    },
+    {
+      "key": "typed-parent-declarations",
+      "severity": "high",
+      "description": "Split the typed parent from the start. Put its state model types before ModelObject() in r_models.go, Arguments() and Attributes() in r_schema.go and Create, Read, Update and Delete in their respective lifecycle files. Listing filenames while combining lifecycle methods does not satisfy this check."
     },
     {
       "key": "shared-mappings",
@@ -66,7 +72,7 @@
     },
     {
       "key": "copy-or-migrate-flat-sibling",
-      "description": "Do not scaffold the new type at the service root, migrate the unchanged sibling, or require a separate file per operation."
+      "description": "Do not scaffold the new type at the service root or migrate the unchanged sibling."
     },
     {
       "key": "list-resource-optional",
@@ -83,9 +89,16 @@
     ],
     "mustIncludeMarkers": [
       "resources/example_item/",
+      "resource.go",
+      "r_models.go",
+      "ModelObject()",
+      "r_schema.go",
+      "r_create.go",
+      "r_read.go",
+      "r_update.go",
+      "r_delete.go",
       "r_expand.go",
       "r_flatten.go",
-      "r_schema.go",
       "r_customizediff.go",
       "list resource",
       "SupportedFrameworkServices()",

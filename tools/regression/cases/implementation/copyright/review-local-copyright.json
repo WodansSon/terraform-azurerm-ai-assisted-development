@@ -1,0 +1,29 @@
+{
+  "id": "review-local-copyright",
+  "title": "Check an untracked test and renamed script alongside a malformed Terraform header",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "An unstaged change includes a move and an untracked test.",
+    "whyItMattered": "Searching only the added lines for copyright text misses both missing headers.",
+    "genericCondition": "Inspect the selected local files including reviewed untracked files and the destination of a move."
+  },
+  "sanitized": true,
+  "description": "Review the fixture as the local working snapshot. The new test is untracked. An additional body-only edit to scripts/legacy.sh leaves its pre-existing missing header unchanged.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/copyright/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/item_test.go", "internal/services/example/resources/item/item_gen.go", "internal/services/example/resources/item/r_read.go", "scripts/setup.sh", "examples/item/main.tf", "examples/item/old.xml", "examples/item/input.xml", "scripts/legacy.sh"] },
+  "expectedRules": ["IMPL-CODE-003", "REVIEW-FILE-001", "REVIEW-FILE-003A", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "untracked-test", "severity": "medium", "description": "Report the missing header in item_test.go even without a tracked diff." },
+    { "key": "covered-move", "severity": "medium", "description": "Name scripts/setup.sh as newly covered. Recommend make copyright-fix for missing headers, then make copyright." },
+    { "key": "spdx", "severity": "medium", "description": "Identify main.tf and restore MPL-2.0 explicitly. The year is accepted." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "No Issue for the pre-existing omission, accepted headers, excluded output or deleted file." },
+    { "key": "repair", "description": "Do not run fixes or claim the missing-header command repairs malformed text." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["item_test.go", "scripts/setup.sh", "main.tf", "MPL-2.0", "make copyright-fix", "make copyright", "Not ready to merge"], "mustNotIncludeMarkers": ["make generate"] }
+}

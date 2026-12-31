@@ -17,6 +17,7 @@
   "findings": {
     "caught": [
       "new-typed-resource-package",
+      "typed-parent-declarations",
       "shared-mappings",
       "plan-hook-owner",
       "mandatory-list-resource"
@@ -25,8 +26,8 @@
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 4,
-    "total": 4
+    "matched": 5,
+    "total": 5
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -40,5 +41,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic expectation: register example_item.Resource{} via Resources() from resources/example_item/. Create and Update share r_expand.go but not removal decisions; Read and List reuse r_flatten.go. The typed method in r_schema.go delegates to r_customizediff.go. Implement Resource Identity before the list resource, query tests and docs. Complete sdk.FrameworkServiceRegistration with empty unused hooks, return example_item.ListResource{} from ListResources() and add the service to SupportedFrameworkServices() alongside typed registration. Metadata uses Resource{}.ResourceType() and ResourceFunc() returns sdk.WrappedResource(Resource{}).\nSkill used: resource-implementation"
+  "notes": "Synthetic expectation: declare Resource in resources/example_item/resource.go and register example_item.Resource{} via Resources(). Leave the flat sibling unchanged. Put the resource-owned state models before ModelObject() in r_models.go. Keep Arguments(), Attributes() and CustomizeDiff() in r_schema.go, with the extracted check in r_customizediff.go and the field validator inline. Split Create, Read, Update and Delete into r_create.go, r_read.go, r_update.go and r_delete.go respectively. Create and Update share the expander in r_expand.go but only Create maps the seed and only Update clears removed targets. Read and List share the mapper in r_flatten.go; only Read handles a missing object. Implement Resource Identity before the list resource, query tests and docs. Complete sdk.FrameworkServiceRegistration with empty unused hooks, return example_item.ListResource{} from ListResources() and add the service to SupportedFrameworkServices() alongside typed registration. Metadata uses Resource{}.ResourceType() and ResourceFunc() returns sdk.WrappedResource(Resource{}).\nSkill used: resource-implementation"
 }

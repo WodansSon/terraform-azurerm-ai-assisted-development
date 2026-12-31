@@ -124,7 +124,7 @@ Both targets set `TF_ACC=1`. The timeout is an example, not a substitute for sel
 
 - For [specialized coverage][tests-specialized], follow registration to the tested operation:
    - For a new List or retrofit, use the applicability decision from [IMPL-WF-002] or [IMPL-WF-002A]. Trace required scope and supported filters to the queries and result checks under [TEST-WF-003].
-   - Follow `EphemeralResources()` to the implementation and check the result consumer under [TEST-WF-004].
+   - Follow `EphemeralResources()` to the implementation, resolve the test package and check the result consumer under [TEST-WF-004].
    - Follow `Actions()` through the triggering configuration to invocation and its feature-specific gate under [IMPL-WF-004A].
    - Keep provider-defined functions on the framework unit-test path with the in-file rationale under [TEST-WF-005] and [TEST-WF-006].
 

@@ -63,7 +63,19 @@ If a service explicitly reports that the supplied password violates its policy a
 return errors.New("`password` does not meet the service password policy")
 ```
 
-Do not infer that reason from a generic failure. Preserve safe underlying errors with the normal operation context. Check the final message and any structured fields separately, including on failure paths.
+Do not infer that reason from a generic failure. Preserve safe underlying errors with the normal operation context.
+
+If an existing event records this confirmed Update rejection, it can retain these fields without the submitted value:
+
+```json
+{
+  "operation": "update",
+  "field": "password",
+  "reason": "password policy"
+}
+```
+
+Check the returned diagnostic, final log message and serialized fields separately. Masking only the message leaves a password nested in inherited `settings` or echoed in a warning's `detail` exposed. Omit those values or verify that masking removes them from the output. Log filtering does not change the returned diagnostic. This example does not call for a new log entry ([IMPL-CODE-002]).
 
 ## Security Patterns
 

@@ -156,6 +156,31 @@ func validateActive(diff *pluginsdk.ResourceDiff) error {
 
 An unknown boolean can arrive without an error. In contrast, `conditions[0].match_values` can report an invalid path when `conditions` is unknown or empty, just as for a misspelled attribute. Use the [stepwise traversal example][azure-unknown-values] to distinguish those cases without suppressing diagnostics. A list index is not a set position; a map key uses an index step, not an object attribute.
 
+**Diff suppression.** The Plugin SDK passes `*pluginsdk.ResourceData` to `DiffSuppressFunc`, not the `*pluginsdk.ResourceDiff` used in [CustomizeDiff][impl-diff]. Under [IMPL-SCHEMA-013], guard the raw value in either callback.
+
+In this [compatibility exception][edge-zone-suppression], replacing an existing allocation would change its IP range. Only the pre-6.0 schema uses this callback to preserve an existing `edge_zone` when configuration omits it. Both modes retain the normal zone comparison.
+
+```go
+func suppressEdgeZoneDiff(key, old, next string, d *pluginsdk.ResourceData) bool {
+	if old != "" && next == "" && d != nil && edgeZoneOmitted(d.GetRawConfig()) {
+		return true
+	}
+	return edgezones.DiffSuppressFunc(key, old, next, d)
+}
+
+func edgeZoneOmitted(raw cty.Value) bool {
+	if !raw.IsKnown() || raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("edge_zone") {
+		return false
+	}
+	zone := raw.GetAttr("edge_zone")
+	return zone.IsKnown() && zone.IsNull()
+}
+```
+
+An empty diff string alone does not prove omission. Missing configuration, an unknown zone and an explicit `""` do not qualify. An unrelated unknown does not prevent checking the zone.
+
+The [plan checks][edge-zone-plans] distinguish omission with the exception (no change) from omission without it (replacement). Adding a zone or changing to a different zone still requires replacement. Returning `false` leaves the diff to the SDK: an unknown zone stays unknown and the SDK can still mark this `ForceNew` field for replacement.
+
 ### Zero Value Validation Pattern
 
 The [typed and untyped callback example][impl-diff] shows why an explicit `false` can be invalid while omission is valid and an unknown expression cannot yet be judged. This applies to cross-field checks on configured inputs, not to every optional argument or every use of a Go zero value.
@@ -308,6 +333,17 @@ if remote.Sku == nil || remote.Sku.Name == "" {
 state.Sku = remote.Sku.Name
 state.SkuFamily = pointer.From(remote.Sku.Family)
 ```
+
+**One choice writes two fields.** In a different service, a [single `sku` argument][sku-choice-schema] selects `Basic`, `Standard` or `Premium`. The tier follows the name, so it is not a second input. Both [Create][sku-choice-create] and a [planned SKU change][sku-choice-update] use this mapping:
+
+```go
+payload.Sku = &serviceapi.Sku{
+    Name: model.Sku,
+    Tier: model.Sku,
+}
+```
+
+Choosing `Standard` produces the same request fields as the fixed SKU above. Changing to `Premium` must send `{"name":"Premium","tier":"Premium"}` in `sku`. Check both serialized fields: [Read][sku-choice-read] restores `sku` from the returned tier here, so a clean plan can hide a stale name. Unlike the derived tier, a capacity the user can change independently counts as another input even when it has a default.
 
 ### Independently configurable name and capacity
 
@@ -581,6 +617,8 @@ Removing A with B still enabled sends `false, true`. Removing the entire policy 
 
 <!-- External Sources and Examples -->
 
+[edge-zone-plans]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/public_ip_prefix/resource_test.go#L291-L327
+[edge-zone-suppression]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/network/resources/public_ip_prefix/r_schema.go#L86-L107
 [independent-expand]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_expand.go#L249-L321
 [independent-flatten]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_flatten.go#L161-L191
 [independent-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/cdn/resources/cdn_frontdoor_firewall_policy/r_read.go#L78-L80
@@ -590,6 +628,10 @@ Removing A with B still enabled sends `false, true`. Removing the entire policy 
 [log-scrubbing-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_schema.go
 [log-scrubbing-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/cdn/resources/cdn_frontdoor_profile/r_update.go
 [raw-config-wrappers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/sdk/raw_config.go
+[sku-choice-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/containers/resources/container_registry/r_create.go#L80-L85
+[sku-choice-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/containers/resources/container_registry/r_read.go#L51-L63
+[sku-choice-schema]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/containers/resources/container_registry/r_schema.go#L29-L38
+[sku-choice-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/containers/resources/container_registry/r_read.go#L155-L171
 [storage-name-tests]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name_test.go
 [storage-name-validator]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/storage/validate/storage_account_name.go
 

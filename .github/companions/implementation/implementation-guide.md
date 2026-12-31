@@ -170,6 +170,8 @@ func (e *ItemEphemeralResource) Configure(_ context.Context, req ephemeral.Confi
 }
 ```
 
+If a different factory returns a receiver declared at the service root, stop work on that flat target, not on `example_item`. Do not suggest a managed resource migration. In review, compare the receiver's package on both sides: moving it to the service root introduces a violation; editing its existing service registration does not.
+
 The Framework calls the factory to discover the name and stores the factory, not the instance. A second ephemeral factory advertising `azurerm_example_item` would collide even in another service.
 
 For an open request, the Framework calls `Configure` before `Open` and stops on configuration errors. Here `Open` uses `serviceclient.From(e.Client).ItemsClient`. A value receiver on `Configure` would set the client on a copy and leave `Open` without it. Absent provider data during validation is normal.
@@ -198,7 +200,7 @@ func leaseID(raw []byte, diags diag.Diagnostics) (int64, diag.Diagnostics) {
 	}
 	id, err := strconv.ParseInt(string(raw), 10, 64)
 	if err != nil || id <= 0 {
-		diags.AddError("Invalid lease ID", "missing or invalid private lease ID")
+		diags.AddError("internal-error", "missing or invalid private lease ID")
 	}
 	return id, diags
 }
@@ -682,7 +684,11 @@ if err := client.CreateOrUpdateThenPoll(ctx, *id, payload); err != nil {
 return nil
 ```
 
-For `small, true` to `large, false`, the requests send `large, true` then `large, false`. Returning success after resizing would skip the second change. Rebuilding the second PUT from the original GET would restore `small`. Here the updated payload suffices. If the service instead assigns a new value required by the next write, use the completed response or a checked follow-up GET.
+For `small, true` to `large, false`, the requests send `large, true` then `large, false`. Returning success after resizing would skip the second change. Rebuilding the second PUT from the original GET would restore `small`. Here the updated payload suffices.
+
+**When the first write changes a required value.** Suppose importing a definition changes `owner` from `team-a` to `team-b` and leaves `size` at `medium`. The plan still requires `size = large`. After the import completes, use the [separate PUT model][impl-update-payload] to send `team-b, large`. Copying the old owner would undo the import's ownership change. Sending the imported size would skip the planned resize.
+
+If the completed import response supplies the current owner, use it without another GET. Otherwise, retrieve the updated object. Return an error before the PUT if the GET fails, the model or its properties are missing, or `owner` is empty.
 
 **Switching conflicting inputs.** Suppose `primary` and `secondary` have reciprocal `ConflictsWith`. Both are optional strings without defaults. This PUT accepts `""` to clear either one. Switching from `primary` to `secondary` changes both keys, so both assignments run before the common PUT:
 
@@ -2661,6 +2667,17 @@ return readKey(ctx, d, client, id.Key)
 
 An independent [linked ID returned by Azure][impl-ids] keeps its own scope. It does not supply missing segments of the managed ID.
 
+**Supported version change.** In this untyped example, [Create][versioned-create] saves `https://vault.example.invalid/secrets/item/v1`. Changing the value creates version `v2` of the same object. The endpoint and name stay fixed. Assume no intervening writes.
+
+| Operation | Request and resulting state |
+| --- | --- |
+| [Update][versioned-update] | Write by name, then GET the latest version. Parse the returned versioned ID and save `https://vault.example.invalid/secrets/item/v2` with `d.SetId` before calling Read. |
+| [Read][versioned-read] | GET the latest version by name. `version` comes from the response (`v2`), but `resource_id` uses the saved version and must end in `/versions/v2`. Both `versionless_id` and `resource_versionless_id` stay unchanged. |
+| Later metadata update | Parse the saved ID and update the latest version at the same endpoint and name. |
+| [Delete][versioned-delete] | Parse the saved ID and pass the endpoint and name to the [delete request][versioned-delete-request], not the version. |
+
+Without the Update ID write, Read can still report `version = "v2"` while the saved ID and `resource_id` point to `v1`. Both reviews accept the supported transition and report a proven stale ID or redirect once per cause. Other operations may require a specific version; check their request builders.
+
 <a name="impl-read-absence"></a>
 
 ### Distinguishing a missing resource from a failed Read
@@ -2838,18 +2855,42 @@ Apply [IMPL-ERR-001] to [static messages, formatted values and underlying errors
 
 ## Coding Style
 
+<a name="impl-copyright"></a>
+
 ### Copyright Header
 
-For example, if the checkout's `header.license.content` specifies 2026, the header for a new Go file covered by [IMPL-CODE-003] looks like this:
+Under [IMPL-CODE-003], the [example configuration][header-config] gives a new `item.go` or `item_test.go` this header:
 
 ```go
 // Copyright IBM Corp. 2014, 2026
 // SPDX-License-Identifier: MPL-2.0
 ```
 
-In that same checkout, an existing header ending its copyright line with `2025` needs no change if the whole header matches `header.license.pattern`.
+The same content uses `# ` in a [Terraform file][header-tf], HCL, PowerShell, Python or YAML. In a [shell script][header-shell], keep the interpreter line first:
 
-If `header.paths-ignore` includes `**/*_gen.go`, a missing header in `item_gen.go` is outside this check even when `item.go` beside it is covered. On a revision with only `.copywrite.hcl`, inspect that revision's checks and configuration. The 2026 template above is not evidence of a required year there.
+```sh
+#!/bin/bash
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+```
+
+An [existing XML file][header-xml] uses a different comment form. Keep its `2025` header because the full text matches `header.license.pattern`:
+
+```xml
+<!--
+ Copyright IBM Corp. 2014, 2025
+ SPDX-License-Identifier: MPL-2.0
+-->
+```
+
+| Change in this checkout | Authoring and review outcome |
+| --- | --- |
+| A new `item_test.go` and its neighbor `item_gen.go` have no header. | Add the Go header to `item_test.go` only. `**/*_gen.go` excludes the neighbor. In review, name `item_test.go` and recommend `make copyright-fix`, then `make copyright`. |
+| `examples/item/main.tf` changes the SPDX identifier to `MPL-2.X` but keeps a valid 2025 copyright line. | Restore `# SPDX-License-Identifier: MPL-2.0` and verify with `make copyright`. A working-tree repair does not clear a committed violation. |
+| A script moves from an excluded directory to a covered path without changing its contents. | Check the destination and add the missing header below the shebang. In contrast, an unrelated edit to a file already missing a required header does not introduce the omission. |
+| An excluded workflow already has a header. A function example under `documentation/examples/` has none. | Leave the workflow header alone. Keep the function input header-free under [DOCS-FUNC-004], not simply because it is excluded. |
+
+Check the revision first. For example, `.changelog/*.hcl` was covered [before the exclusion][header-before] but not in the configuration above. Before license-eye, [this revision's Go guide][header-legacy] specified `2025` when adding or updating a header, not the [scanner's `2023`][header-scanner] or the later template's `2026`.
 
 ### Code Formatting (gofmt/gofumpt Enforced)
 - **gofmt**: All Go code must be formatted with `gofmt` (automatically handled by most editors)
@@ -3346,7 +3387,7 @@ For import, follow the registered validator or custom importer. Do not retry rej
 - For a new provider feature, follow the setting through `internal/features`, `internal/provider`, `internal/provider/framework` and the target resource. Under [IMPL-TEST-003], compare [configuration and resource coverage][tests-feature-flags] with routine use of an existing feature.
 - For new managed resources, check [List support][impl-list-support] alongside the identity and documentation obligations under [IMPL-WF-002] and [IMPL-WF-003].
 - For an existing parent, apply [IMPL-WF-002A] to the retrofit, including Terraform 1.14 query tests and List docs. Check [query scope][impl-list-scope] separately from registration.
-- For [IMPL-WF-004], follow the [ephemeral factory][impl-ephemeral]. In a resource package, `ephemeral.go` and `ephemeral_test.go` can sit beside `list.go` and `list_test.go`. A flat service can instead use `*_ephemeral.go` and `*_ephemeral_test.go`. Check the ephemeral page under `website/docs/ephemeral-resources/` and the Terraform 1.10 tests under [TEST-WF-004].
+- For [IMPL-WF-004], follow the [ephemeral factory][impl-ephemeral] to the resource package. Check the ephemeral page under `website/docs/ephemeral-resources/` and the [Terraform 1.10 tests][tests-specialized] under [TEST-WF-004].
 - For [IMPL-WF-004A], follow the [Action factory][impl-actions] through `Metadata` and `Configure` to `Invoke`, its invocation tests and the documented Action.
 - For [IMPL-WF-005], follow the [provider factory][impl-functions] from the unqualified name through the signature and result to the Terraform call in tests and documentation.
 
@@ -3459,7 +3500,7 @@ For example, if both variants support `Standard` but only the second supports `P
 
 #### Template Selection Guide
 
-- **New managed resource:** On current AzureRM, use the [typed resource package][impl-resource-package] and [typed operations][impl-typed-crud]. For example, start `Resource` in `resources/service_name/resource.go` and register `service_name.Resource{}` in the service's `Resources()`. Split methods into files as the resource grows.
+- **New managed resource:** On current AzureRM, use the [split typed resource package][impl-resource-package] under [IMPL-WF-001E] from the start, even for a small resource. Declare `Resource` in `resources/service_name/resource.go`, register `service_name.Resource{}` in the service's `Resources()` and implement only the supported [typed operations][impl-typed-crud]. Follow [helper ownership][impl-helpers] under [IMPL-WF-001C].
 - **New data source:** Use the [typed data source layout][impl-data-sources]. In `Read` on the registered `sdk.DataSource`, [declare the timeout][impl-data-source-timeout], [decode the inputs][impl-data-source-inputs], [select the target][impl-data-source-scope] and [handle the lookup result][impl-data-source-lookup].
 - **Packaged maintenance:** Follow the registered receiver in its [existing typed layout][impl-typed-resource] or use the [untyped maintenance example][impl-untyped-resource]. A new argument or operation does not make the resource new.
 - **Reviewing a move:** Use the [migration decision matrix][migration-matrix] and the checkout's layout evidence under [IMPL-WF-001B].
@@ -3581,6 +3622,36 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 | Same value or omission that retains state | No replacement for this key. Check other changes independently. |
 | Unknown new value | Defer this decision, not other validation. An unknown is not `false`. |
 
+**Coupled changes.** In this [paired transition][replacement-pair], a valid change to `service_level` or `pool_name` alone requires replacement, but changing both together supports an in-place move. Check the actual Update operation before applying this pattern to another pair.
+
+```go
+func replaceOnSingleChange(diff *pluginsdk.ResourceDiff) error {
+	const level, pool = "service_level", "pool_name"
+	if diff.Id() == "" || !diff.NewValueKnown(level) || !diff.NewValueKnown(pool) {
+		return nil
+	}
+
+	levelChanged := diff.HasChange(level)
+	poolChanged := diff.HasChange(pool)
+	if levelChanged && !poolChanged {
+		return diff.ForceNew(level)
+	}
+	if poolChanged && !levelChanged {
+		return diff.ForceNew(pool)
+	}
+	return nil
+}
+```
+
+The helper skips only this transition on Create or the second diff without prior state. If either value is unknown, defer the pair under [IMPL-SCHEMA-013]. Continue independent validation and replacement checks even when the helper returns `nil`.
+
+| Known changes on an existing object | Result for this pair |
+| --- | --- |
+| Neither | No action. |
+| `service_level` only | Replace on `service_level`. |
+| `pool_name` only | Replace on `pool_name`. Targeting the unchanged sibling returns `ForceNew: No changes for service_level`. |
+| Both | Unless another change requires replacement, [Update][replacement-pair-update] moves the object to the target pool, waits on the new ID and saves it before Read. The request sends the target pool ID, not two independent field updates. |
+
 ## Specialized Guidance (On-Demand)
 
 ### **Schema & Validation**
@@ -3602,6 +3673,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 <!-- Contract Rule References -->
 
 [DOCS-FUNC-001]: ../../rules/documentation/DOCS-FUNC.md#docs-func-001
+[DOCS-FUNC-004]: ../../rules/documentation/DOCS-FUNC.md#docs-func-004
 [IMPL-CODE-001]: ../../contracts/implementation.md#impl-code-001
 [IMPL-CODE-003]: ../../contracts/implementation.md#impl-code-003
 [IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
@@ -3743,6 +3815,7 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [tests-import-step]: ../testing/testing-guidelines.md#tests-import-step
 [tests-lookup]: ../testing/testing-guidelines.md#tests-lookup
 [tests-sequential]: ../testing/testing-guidelines.md#tests-sequential
+[tests-specialized]: ../testing/testing-guidelines.md#tests-specialized
 
 <!-- External Sources and Examples -->
 
@@ -3750,12 +3823,26 @@ In the typed callback above, call `replaceOnDisable(metadata.ResourceDiff)` afte
 [connector-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/databricks/resources/databricks_access_connector/r_read.go#L57
 [diagnostic-settings-model]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-sdk/resource-manager/insights/2021-05-01-preview/diagnosticsettings/model_diagnosticsettings.go
 [encryption-expander]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/network/resources/virtual_network/r_expand.go
+[header-before]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2abff3524acbf3b0dfd3486bdaf9744ea26403d8/.licenserc.yaml#L19-L43
+[header-config]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/.licenserc.yaml#L9-L45
+[header-legacy]: https://github.com/hashicorp/terraform-provider-azurerm/blob/a70a3295d24365a6548bebcf993d066a445142ca/contributing/topics/best-practices.md#L351-L358
+[header-scanner]: https://github.com/hashicorp/terraform-provider-azurerm/blob/a70a3295d24365a6548bebcf993d066a445142ca/.copywrite.hcl#L1-L16
+[header-shell]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/examples/virtual-machines/virtual_machine/2-vms-loadbalancer-lbrules/deploy.ci.sh#L1-L5
+[header-tf]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/examples/api-management/main.tf#L1-L4
+[header-xml]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/examples/virtual-machines/virtual_machine/provisioners/windows/files/FirstLogonCommands.xml#L1-L4
 [migrated-forwarding-rule]: https://github.com/hashicorp/terraform-provider-azurerm/tree/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/resources/private_dns_resolver_forwarding_rule
 [migrated-registration]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/privatednsresolver/registration.go
 [pointer-helpers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/contributing/topics/best-practices.md#pointer-helpers
+[replacement-pair]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_volume/resource.go#L99-L111
+[replacement-pair-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/netapp/resources/netapp_volume/r_update.go#L162-L186
 [resource-encoder]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_encode.go#L30
 [resource-group-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/resource/resources/resource_group/r_create.go
 [service-plan-list]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/appservice/resources/service_plan/list.go#L75
 [storage-account-id]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go
+[versioned-create]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/r_create.go#L132-L148
+[versioned-delete]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/r_delete.go#L28-L72
+[versioned-delete-request]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/r_read.go#L127-L131
+[versioned-read]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/r_read.go#L63-L113
+[versioned-update]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/internal/services/keyvault/resources/key_vault_secret/r_update.go#L49-L118
 
 <!-- IMPLEMENTATION-GUIDE-EOF -->

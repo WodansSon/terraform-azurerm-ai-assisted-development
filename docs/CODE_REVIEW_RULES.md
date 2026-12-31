@@ -372,6 +372,8 @@ Local and committed reviews check three paths independently:
 
 For an [ephemeral factory][impl-ephemeral], compare the `Metadata` name with other ephemeral registrations, not managed resources or data sources. A valid name does not prove that `Configure` sets the client on the receiver used by `Open`.
 
+Both reviews flag a newly introduced service-root ephemeral implementation or [misplaced test][tests-specialized], even in a test-only change. Check the owning resource package or [shared sequential suite][tests-sequential], not the filename. A misplaced test is not also missing. Service-root registration remains valid. Managed resource migration does not apply to ephemeral resources.
+
 The provider's `Functions()` registers function factories directly. Compare the unqualified `Metadata` name with the intended call and other function names. Check that `Run` honors the ordered arguments and return type in `Definition`, propagates errors and does not depend on a configured provider or external state.
 
 For [new services][impl-new-service], distinguish registration for CI, API onboarding and the subsequent feature PR. An empty registration can enable TeamCity without exposing an operation. Check the generated service mapping even then; a handwritten override is only needed when the defaults do not fit.
@@ -692,7 +694,7 @@ These IDs come from `.github/contracts/implementation.md` and are primarily used
 | `IMPL-PATCH-*` | PATCH and residual state | How Azure PATCH behavior should be handled so omitted fields do not leave stale state behind |
 | `IMPL-ERR-*` | Error handling | How provider-standard error wording and wrapping should be applied |
 | `IMPL-TEST-*` | Testing expectations | When implementation changes should carry test updates or rely on common acceptance-test patterns |
-| `IMPL-CODE-*` | Code clarity and file headers | Comment discipline, self-documenting code, and the provider revision's Go copyright policy |
+| `IMPL-CODE-*` | Code clarity and file headers | Comment discipline, self-documenting code and the [reviewed revision's copyright policy][IMPL-CODE-003]. Report newly missing or malformed headers on covered files, including tests and non-Go files. Preserve accepted years and respect exclusions. |
 
 ## `TEST-*` Rule Areas
 
@@ -743,6 +745,7 @@ This reference is most useful when:
 [DOCS-FUNC-006]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-006
 [DOCS-PRIORITY-001]: ../.github/rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-WORD-005]: ../.github/rules/documentation/DOCS-WORD-005.md#docs-word-005
+[IMPL-CODE-003]: ../.github/contracts/implementation.md#impl-code-003
 [IMPL-EVID-002]: ../.github/contracts/implementation.md#impl-evid-002
 [IMPL-PATCH-002]: ../.github/contracts/implementation.md#impl-patch-002
 [IMPL-SCHEMA-007]: ../.github/contracts/implementation.md#impl-schema-007

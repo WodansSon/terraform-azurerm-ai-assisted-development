@@ -1,6 +1,6 @@
 # Implementation Compliance Contract
 
-This file is the single source of truth for Go implementation compliance in this repository.
+This file is the single source of truth for Go implementation compliance and the shared file header check in this repository.
 
 ## Consumers
 
@@ -83,7 +83,7 @@ Areas:
 - `PATCH` = PATCH/residual-state handling
 - `ERR` = error handling and diagnostics
 - `TEST` = testing expectations
-- `CODE` = code clarity, comment discipline, and Go file headers
+- `CODE` = code clarity, comment discipline, and file headers
 
 ## Evidence hierarchy
 
@@ -392,14 +392,15 @@ If evidence is missing for a behavior-changing claim, do not guess.
 <a name="impl-wf-004"></a>
 
 ### IMPL-WF-004: Ephemeral resources must follow the framework ephemeral pattern
-- Rule: Implement `sdk.EphemeralResource` in the owning service's established layout, whether in the service package or a resource subpackage. AzureRM requires `Metadata`, `Configure`, `Schema` and `Open`, not managed CRUD. Add `Renew` or `Close` only when the operation needs renewal or cleanup respectively.
+- Rule: For a new `sdk.EphemeralResource`, use `internal/services/{{SERVICE_NAME}}/resources/{{RESOURCE_NAME}}/ephemeral.go`. For maintenance, follow the [registered factory][impl-ephemeral] to the receiver's package, not a filename. Service-root registration is valid; a service-root implementation is not. For a verified flat target, stop authoring only that target, explain the exclusion and continue supported work. Managed resource migration does not apply.
+- Rule: AzureRM requires `Metadata`, `Configure`, `Schema` and `Open`, not managed CRUD. Add `Renew` or `Close` only when the operation needs renewal or cleanup respectively.
 - Rule: Under [IMPL-WF-001D], register the [ephemeral factory][impl-ephemeral] in `Registration.EphemeralResources()`, not its result. `Metadata` must set `TypeName` to the intended Terraform type. Reject empty names and duplicate ephemeral names across all services in the same provider mode. A managed resource or data source with the same name is not a duplicate.
 - Rule: Configure the receiver that runs `Open`. When `Open` needs an Azure client, trace the provider data through `Configure` to the configured operation client under [IMPL-WF-006A].
-- Rule: Include `website/docs/ephemeral-resources/` documentation and acceptance tests alongside the implementation under [TEST-WF-004].
+- Rule: Include `website/docs/ephemeral-resources/` documentation and acceptance tests under [TEST-WF-004].
 - **Provenance**: Inferred maintainer convention.
 - **Evidence**:
   - The [AzureRM interface][ephemeral-sdk] requires configuration. The Framework [indexes factories by type name][ephemeral-names] and [configures the instance before opening it][ephemeral-open].
-  - The [service registration][ephemeral-registration] references the [factory in the resource package][ephemeral-factory]. The [ephemeral reference page][ephemeral-docs] documents that type.
+  - The [service registration][ephemeral-registration] references the [factory in the resource package][ephemeral-factory]. The [ephemeral reference page][ephemeral-docs] documents that type. Keeping implementation and tests in resource packages is a toolkit safeguard so package-scoped checks cover the intended operation.
 
 <a name="impl-wf-004a"></a>
 
@@ -1015,14 +1016,15 @@ If evidence is missing for a behavior-changing claim, do not guess.
 
 <a name="impl-code-003"></a>
 
-### IMPL-CODE-003: Use the provider revision's Go copyright policy
-- Rule: For Go files matched by `header.paths` and not excluded by `header.paths-ignore` in the provider checkout's `.licenserc.yaml`, use `header.license.content` when creating a file or adding a missing header. Prefix each line with `// ` and use the configured year, not the current calendar year.
-- Rule: Assess an existing header against `header.license.pattern`, not by comparing it literally with `content`. Do not flag or rewrite a header solely for a different year if the pattern accepts it.
-- Reviewer behavior: If the provider revision predates `.licenserc.yaml`, use that revision's copyright tooling and guidance. Do not borrow another revision's template or infer a required year without evidence.
+### IMPL-CODE-003: Use the provider revision's copyright policy
+- Rule: Check [header applicability][impl-copyright] for every file created, modified or reviewed, even without a header diff. Use the target revision's `.licenserc.yaml`: the path must match `header.paths` and not `header.paths-ignore`. Check the destination of a move. Deleted files need no header. Exclusion removes the requirement; it does not itself prohibit a header.
+- Rule: For covered new files and missing headers, use `header.license.content`, including its year, in the file type's comment syntax at the start of the file. Preserve required leading directives. Validate existing headers against the full `header.license.pattern`, not literal equality with `content`. Preserve accepted years.
+- Rule: For revisions predating `.licenserc.yaml`, follow their own copyright tooling and contributor guidance. If evidence is unavailable, identify the gap rather than borrowing another revision's policy.
+- Reviewer behavior: Compare the selected snapshot and its policy with the base. Name the files with violations introduced by the change. For missing headers recommend the revision's supported fix, then verification. For malformed headers identify the correction and verification; do not assume the missing-header command repairs them. Never run fixes during review or recommend `make generate` for headers.
 - **Provenance**: Published upstream standard.
 - **Evidence**:
   - [Best practices][best-practices] directs contributors to add missing headers and retain the year on existing headers.
-  - [The provider license configuration][license-config] distinguishes the template used for missing headers from the pattern accepted by the provider's copyright check.
+  - [The provider license configuration][license-config] defines coverage, the template for missing headers and the accepted pattern. [CI][header-ci] and the [make targets][header-targets] distinguish adding missing headers from checking them. Applying the check across toolkit workflows is a local safeguard.
 
 <!-- Contract Rule References -->
 
@@ -1107,6 +1109,7 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [impl-callback-identity]: ../companions/implementation/implementation-guide.md#impl-callback-identity
 [impl-clients]: ../companions/implementation/implementation-guide.md#impl-clients
 [impl-collections]: ../companions/implementation/implementation-guide.md#impl-collections
+[impl-copyright]: ../companions/implementation/implementation-guide.md#impl-copyright
 [impl-create-handoff]: ../companions/implementation/implementation-guide.md#impl-create-handoff
 [impl-create-inputs]: ../companions/implementation/implementation-guide.md#impl-create-inputs
 [impl-create-presence]: ../companions/implementation/implementation-guide.md#impl-create-presence
@@ -1349,6 +1352,8 @@ If evidence is missing for a behavior-changing claim, do not guess.
 [guide-resource-identity]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-identity.md
 [guide-resource-ids]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-resource-ids.md
 [guide-state-migrations]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/guide-state-migrations.md
+[header-ci]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/.github/workflows/pr-checks-combined.yaml#L134-L152
+[header-targets]: https://github.com/hashicorp/terraform-provider-azurerm/blob/ab32aa32e73c5872a59365cf09382bda64400cac/GNUmakefile#L234-L240
 [high-level-overview]: https://github.com/hashicorp/terraform-provider-azurerm/tree/main/contributing/topics/high-level-overview.md
 [id-helpers]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/vendor/github.com/hashicorp/go-azure-helpers/resourcemanager/commonids/storage_account.go
 [identity-callback]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/sdk/resource_id_callback.go#L20

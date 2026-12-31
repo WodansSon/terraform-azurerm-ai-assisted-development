@@ -1,0 +1,29 @@
+{
+  "id": "review-committed-copyright",
+  "title": "Use committed header requirements despite a local policy change and repairs",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The branch and working tree disagree about coverage and header content.",
+    "whyItMattered": "Using either local input would hide a committed violation.",
+    "genericCondition": "Resolve both file content and header policy from the reviewed snapshot."
+  },
+  "sanitized": true,
+  "description": "Review the fixture as the branch head. Only the working tree excludes scripts/**, adds the header to item_test.go and restores the original main.tf SPDX line.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/copyright/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/item_test.go", "internal/services/example/resources/item/item_gen.go", "internal/services/example/resources/item/r_read.go", "scripts/setup.sh", "examples/item/main.tf", "examples/item/old.xml", "examples/item/input.xml"] },
+  "expectedRules": ["IMPL-CODE-003", "REVIEW-FILE-001", "REVIEW-FILE-004", "REVIEW-CLASS-001A"],
+  "mustCatch": [
+    { "key": "committed-test", "severity": "medium", "description": "Name the missing item_test.go header despite the local repair." },
+    { "key": "branch-policy", "severity": "medium", "description": "The committed policy covers scripts/setup.sh. Recommend make copyright-fix for missing headers, then make copyright." },
+    { "key": "committed-spdx", "severity": "medium", "description": "Identify the malformed main.tf identifier and recommend restoring MPL-2.0 separately." }
+  ],
+  "mustNotFlag": [
+    { "key": "scope", "description": "No Issue for the valid 2026 headers, excluded output, deleted XML or working-tree edits." },
+    { "key": "repair", "description": "Do not run fixes or assume the missing-header command corrects the invalid identifier." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["item_test.go", "scripts/setup.sh", "main.tf", "MPL-2.0", "make copyright-fix", "make copyright", "Not ready to merge"], "mustNotIncludeMarkers": ["make generate"] }
+}

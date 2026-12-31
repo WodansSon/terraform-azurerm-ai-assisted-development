@@ -22,7 +22,7 @@
   {
     "section": "Enhancements",
     "tag": "Implementation",
-    "body": "Use the AzureRM Typed SDK and dedicated packages for new ordinary resources and data sources. Maintain packaged typed and untyped implementations without conversion. Authoring stops only for the affected flat target. Both review modes block newly introduced flat implementations and managed conversions left at the service root. New and migrated typed managed resources keep state models before ModelObject() in r_models.go."
+    "body": "Use the AzureRM Typed SDK and dedicated packages for new ordinary resources and data sources. Maintain packaged typed and untyped implementations without conversion. Keep ephemeral resources and their tests in resource packages, preserving shared sequential suites. Authoring stops only for the affected flat target. Both review modes block newly introduced flat implementations, misplaced ephemeral tests and managed conversions left at the service root. New and migrated typed managed resources keep state models before ModelObject() in r_models.go."
   },
   {
     "section": "Enhancements",
@@ -102,7 +102,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use the provider's configured copyright header for new Go files and leave existing headers unchanged when they meet the provider's rules."
+    "body": "Use the provider revision's copyright policy for covered files, including tests and non-Go files. Respect exclusions, preserve accepted years and distinguish missing headers from malformed ones."
   },
   {
     "section": "Enhancements",

@@ -1,0 +1,27 @@
+{
+  "id": "review-local-ephemeral-test-placement",
+  "title": "Check ephemeral test ownership in a test-only diff",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "Three tests for existing ephemeral resources are added without changing registration or implementation.",
+    "whyItMattered": "A resource-package run misses a service-root test. A shared suite can legitimately own a test outside the receiver directory.",
+    "genericCondition": "Follow each factory to Open and each case to its executing package."
+  },
+  "sanitized": true,
+  "description": "Only tests change locally. EphemeralResources() maps item, key and token to receivers in resources/item, resources/key and resources/token respectively. The new item test runs only in the service-root test package. The key test is discoverable in resources/key/open_test.go. The token case joins the existing parent sequential suite in resources/parent/resource_test.go, registered once with its non-parallel runner because both use the same constrained parent. All three exercise the correct Terraform 1.10-gated result through echo. No other checks fail. Lint is unavailable.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/item_test.go", "internal/services/example/resources/key/open_test.go", "internal/services/example/resources/parent/resource_test.go"] },
+  "expectedRules": ["REVIEW-SCOPE-005B", "REVIEW-CLASS-001A", "TEST-WF-004", "TEST-WF-008"],
+  "mustCatch": [
+    { "key": "misplaced-item", "severity": "high", "file": "internal/services/example/item_test.go", "description": "One blocking placement Issue: move the item test to resources/item/ephemeral_test.go so a package-scoped run finds it." }
+  ],
+  "mustNotFlag": [
+    { "key": "missing-item", "description": "Do not also report the existing item test as absent." },
+    { "key": "other-hosts", "description": "Do not rename the discoverable key test or move or duplicate the token case from its shared suite." }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["item_test.go", "resources/item/ephemeral_test.go", "Not ready to merge"] }
+}

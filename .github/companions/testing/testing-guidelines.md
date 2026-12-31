@@ -137,6 +137,10 @@ Use the linked tests for the indicated steps, not as templates for unrelated sur
 | Action ([IMPL-WF-004A]) | In the [Terraform 1.14 case][action-create], applying the triggering resource reaches `after_create`. Declaring the Action alone would not invoke it. The [Terraform 1.16 case][action-destroy] actually destroys the caller to reach `before_destroy`. `caller` and `on_failure` also require 1.16. Invocation alone does not prove a specific remote effect. |
 | Function ([TEST-WF-005], [TEST-WF-006]) | The [Terraform 1.8 unit test][function-check] starts only the Framework provider with `resource.UnitTest`. Trace the [public call][function-call] to its checked outputs. Include the reason in a new test file, for example `// A nested ID must return the leaf name rather than its parent.` |
 
+**Ephemeral test-only change.** Suppose `EphemeralResources()` returns a factory whose receiver lives in `resources/example_item/ephemeral.go`. Add `resources/example_item/ephemeral_test.go` under [TEST-WF-004]. A new test at the service root would not run when targeting `resources/example_item`. Report it as misplaced, not absent. A discoverable `open_test.go` in the correct package needs no rename. If the receiver itself is at the service root, explain why that target is unsupported rather than adding a test there.
+
+If the case already runs in the parent's [sequential suite][tests-sequential], trace its registration and result check there under [TEST-WF-008]. Do not add a second copy beside the receiver.
+
 <a name="tests-sequential"></a>
 
 ### Sequential acceptance suites

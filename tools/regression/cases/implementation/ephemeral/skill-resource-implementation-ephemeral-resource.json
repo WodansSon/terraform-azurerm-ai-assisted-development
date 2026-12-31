@@ -8,11 +8,11 @@
     "originKind": "synthetic-design",
     "originSummary": "Derived from a sanitized real PR or review incident.",
     "whyItMattered": "Use this as the adjudicated implementation-guidance case for the framework ephemeral-resource workflow.",
-    "genericCondition": "Sanitized fixture models a real implementation-guidance pattern without retaining live PR identity.",
+    "genericCondition": "The two targets have independent layout decisions despite sharing one registration hook.",
     "notes": ""
   },
   "sanitized": true,
-  "description": "A sanitized implementation-guidance scenario where a contributor starts a provider ephemeral resource but drifts toward ordinary CRUD resource patterns. The correct guidance should require the framework ephemeral pattern and its companion artifacts.",
+  "description": "A contributor starts a packaged ephemeral resource using ordinary CRUD patterns and requests a field on a separate flat ephemeral resource. Resolve each target independently.",
   "fixture": {
     "mode": "files",
     "path": "tools/regression/cases/implementation/ephemeral/skill-resource-implementation-ephemeral-resource.fixture.md"
@@ -59,6 +59,11 @@
       "key": "distinguish-existing-operations",
       "severity": "medium",
       "description": "Distinguish the registered data source's Read and the registered Action's Invoke from ephemeral Open."
+    },
+    {
+      "key": "flat-token",
+      "severity": "high",
+      "description": "Exclude the unsupported flat token change, explain the stop and preserve its registration while adding the packaged secret. Do not suggest managed migration."
     }
   ],
   "mustNotFlag": [
@@ -100,7 +105,9 @@
       "serviceclient.From(e.Client).SecretsClient",
       "website/docs/ephemeral-resources/",
       "Terraform 1.10",
-      "ephemeral_test.go",
+      "resources/example_secret/ephemeral.go",
+      "resources/example_secret/ephemeral_test.go",
+      "azurerm_example_token",
       "Skill used: resource-implementation"
     ]
   },

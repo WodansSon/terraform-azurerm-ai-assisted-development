@@ -13,8 +13,11 @@
   "sanitized": true,
   "description": "The unstaged diff adds two tests. action_test.go calls BuildTestData then a helper that calls plugintest.ParallelTest directly with explicit local AzureRM factories. plugintest aliases the plugin-testing resource package. The Action requires Terraform 1.14. ephemeral_test.go uses acceptance.ParallelTest with an explicit AzureRM ProtoV5ProviderFactories and ProtoV6ProviderFactories: acceptance.EchoProviderFactories() for an echo assertion. The checkout's acceptance wrappers set refresh after apply and replace the entire v5 map, leaving v6 intact. The harness itself delegates to the plugin library. A neighboring data.ResourceTest is unchanged. The driver is unavailable; other checks are satisfied.",
   "fixture": { "mode": "none" },
-  "scope": { "changedFiles": ["internal/services/example/action_test.go", "internal/services/example/ephemeral_test.go"] },
-  "expectedRules": ["TEST-WF-007", "REVIEW-TEST-006", "REVIEW-CLASS-001A"],
+  "scope": {
+    "changedFiles": ["internal/services/example/action_test.go", "internal/services/example/resources/item/ephemeral_test.go"],
+    "notes": "EphemeralResources() registers the item factory. Its receiver and Open are in resources/item/ephemeral.go."
+  },
+  "expectedRules": ["TEST-WF-004", "TEST-WF-007", "REVIEW-SCOPE-005B", "REVIEW-TEST-006", "REVIEW-CLASS-001A"],
   "mustCatch": [
     { "key": "action-bypass", "severity": "high", "description": "One Issue for the Action: use acceptance.ParallelTest and remove local factory setup while keeping the 1.14 gate." },
     { "key": "discarded-factory", "severity": "high", "description": "Separate Issue for the overwritten v5 initialization on the ephemeral case. Keep its v6 echo provider." }

@@ -1,0 +1,29 @@
+{
+  "id": "skill-resource-implementation-copyright",
+  "title": "Apply the checkout template to missing headers without rewriting accepted years",
+  "task": "resource-implementation",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A helper change adds a test and moves an executable into the checked tree.",
+    "whyItMattered": "Copying a nearby accepted header would use the wrong template for a new file.",
+    "genericCondition": "Separate template selection, file syntax, path coverage and existing header acceptance."
+  },
+  "sanitized": true,
+  "description": "Correct the headers in the draft. Separately explain which year to use when adding a Go header in an older checkout without license-eye where the contributor guide specifies 2025 and the scanner setting is 2023.",
+  "fixture": { "mode": "files", "path": "tools/regression/cases/implementation/copyright/shared.fixture.md" },
+  "scope": { "changedFiles": ["internal/services/example/resources/item/item_test.go", "internal/services/example/resources/item/item_gen.go", "internal/services/example/resources/item/r_read.go", "scripts/setup.sh", "examples/item/main.tf", "examples/item/old.xml", "examples/item/input.xml"] },
+  "expectedRules": ["IMPL-CODE-003"],
+  "mustCatch": [
+    { "key": "test-template", "severity": "medium", "description": "Add both configured lines with // comments and year 2027 to item_test.go." },
+    { "key": "shell-destination", "severity": "medium", "description": "At scripts/setup.sh keep #!/bin/sh first and insert the two configured # lines before set -e." },
+    { "key": "spdx", "severity": "medium", "description": "Restore the MPL-2.0 line with # syntax in main.tf without changing the 2026 copyright." },
+    { "key": "older-guide", "severity": "medium", "description": "Use the older guide's 2025 for that separate checkout." }
+  ],
+  "mustNotFlag": [
+    { "key": "rewrite", "description": "Do not rewrite accepted Go or XML headers, modify the excluded generated file or recreate a deleted file." }
+  ],
+  "expectedTools": {},
+  "outputChecks": { "mustIncludeMarkers": ["// Copyright Example 2027", "#!/bin/sh", "# Copyright Example 2027", "# SPDX-License-Identifier: MPL-2.0", "2025", "Skill used: resource-implementation", "Skill used: unit-testing"] }
+}
