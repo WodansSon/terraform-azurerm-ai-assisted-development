@@ -3401,6 +3401,8 @@ For [IMPL-WF-002], compare the managed ID and Read path with the target API vers
 - **Fixed child:** Read addresses `parents/{parent}/settings/default`. The API exposes one configuration per parent, only by Get. The SDK's List returns parents, not configurations. A PR explanation could say: "The API only retrieves the fixed settings object by parent ID. It cannot enumerate settings objects. Please apply `list-not-supported` for this resource."
 - **Uncertain result type:** A collection returns several types of child, but the available model does not establish whether it includes the managed type. Check the response IDs and discriminator for that API version before deciding. A method named `List` alone answers neither question.
 
+For a new parent-scoped item, include the primary page and the List page under [IMPL-WF-003]. For the new fixed child with an approved List exception, keep the primary page and identity; omit only the List deliverables. Adding the parent-scoped query to an existing resource instead is a [retrofit][impl-decisions] under [IMPL-WF-002A].
+
 <a name="impl-list-binding"></a>
 
 #### Binding a List to its managed resource
@@ -3674,50 +3676,50 @@ The helper skips only this transition on Create or the second diff without prior
 
 [DOCS-FUNC-001]: ../../rules/documentation/DOCS-FUNC.md#docs-func-001
 [DOCS-FUNC-004]: ../../rules/documentation/DOCS-FUNC.md#docs-func-004
-[IMPL-CODE-001]: ../../contracts/implementation.md#impl-code-001
-[IMPL-CODE-003]: ../../contracts/implementation.md#impl-code-003
-[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
-[IMPL-ERR-002]: ../../contracts/implementation.md#impl-err-002
-[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
-[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
-[IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
-[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
-[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
-[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
-[IMPL-SCHEMA-006A]: ../../contracts/implementation.md#impl-schema-006a
-[IMPL-SCHEMA-006B]: ../../contracts/implementation.md#impl-schema-006b
-[IMPL-SCHEMA-006C]: ../../contracts/implementation.md#impl-schema-006c
-[IMPL-SCHEMA-009A]: ../../contracts/implementation.md#impl-schema-009a
-[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
-[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
-[IMPL-TEST-002]: ../../contracts/implementation.md#impl-test-002
-[IMPL-TEST-003]: ../../contracts/implementation.md#impl-test-003
-[IMPL-WF-001]: ../../contracts/implementation.md#impl-wf-001
-[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
-[IMPL-WF-001B]: ../../contracts/implementation.md#impl-wf-001b
-[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
-[IMPL-WF-001D]: ../../contracts/implementation.md#impl-wf-001d
-[IMPL-WF-001E]: ../../contracts/implementation.md#impl-wf-001e
-[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
-[IMPL-WF-002A]: ../../contracts/implementation.md#impl-wf-002a
-[IMPL-WF-002B]: ../../contracts/implementation.md#impl-wf-002b
-[IMPL-WF-002C]: ../../contracts/implementation.md#impl-wf-002c
-[IMPL-WF-002D]: ../../contracts/implementation.md#impl-wf-002d
-[IMPL-WF-002E]: ../../contracts/implementation.md#impl-wf-002e
-[IMPL-WF-002F]: ../../contracts/implementation.md#impl-wf-002f
-[IMPL-WF-002G]: ../../contracts/implementation.md#impl-wf-002g
-[IMPL-WF-002H]: ../../contracts/implementation.md#impl-wf-002h
-[IMPL-WF-003]: ../../contracts/implementation.md#impl-wf-003
-[IMPL-WF-004]: ../../contracts/implementation.md#impl-wf-004
-[IMPL-WF-004A]: ../../contracts/implementation.md#impl-wf-004a
-[IMPL-WF-005]: ../../contracts/implementation.md#impl-wf-005
-[IMPL-WF-006A]: ../../contracts/implementation.md#impl-wf-006a
-[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
-[IMPL-WF-007A]: ../../contracts/implementation.md#impl-wf-007a
-[IMPL-WF-007B]: ../../contracts/implementation.md#impl-wf-007b
-[IMPL-WF-007C]: ../../contracts/implementation.md#impl-wf-007c
-[IMPL-WF-009]: ../../contracts/implementation.md#impl-wf-009
-[IMPL-WF-010]: ../../contracts/implementation.md#impl-wf-010
+[IMPL-CODE-001]: ../../rules/implementation/IMPL-CODE-001.md#impl-code-001
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
+[IMPL-ERR-001]: ../../rules/implementation/IMPL-ERR-001.md#impl-err-001
+[IMPL-ERR-002]: ../../rules/implementation/IMPL-ERR-002.md#impl-err-002
+[IMPL-PATCH-002]: ../../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
+[IMPL-SCHEMA-003]: ../../rules/implementation/IMPL-SCHEMA-003.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../rules/implementation/IMPL-SCHEMA-004.md#impl-schema-004
+[IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-SCHEMA-006]: ../../rules/implementation/IMPL-SCHEMA-006.md#impl-schema-006
+[IMPL-SCHEMA-006A]: ../../rules/implementation/IMPL-SCHEMA-006A.md#impl-schema-006a
+[IMPL-SCHEMA-006B]: ../../rules/implementation/IMPL-SCHEMA-006B.md#impl-schema-006b
+[IMPL-SCHEMA-006C]: ../../rules/implementation/IMPL-SCHEMA-006C.md#impl-schema-006c
+[IMPL-SCHEMA-009A]: ../../rules/implementation/IMPL-SCHEMA-009A.md#impl-schema-009a
+[IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-SCHEMA-020]: ../../rules/implementation/IMPL-SCHEMA-020.md#impl-schema-020
+[IMPL-TEST-002]: ../../rules/implementation/IMPL-TEST-002.md#impl-test-002
+[IMPL-TEST-003]: ../../rules/implementation/IMPL-TEST-003.md#impl-test-003
+[IMPL-WF-001]: ../../rules/implementation/IMPL-WF-001.md#impl-wf-001
+[IMPL-WF-001A]: ../../rules/implementation/IMPL-WF-001A.md#impl-wf-001a
+[IMPL-WF-001B]: ../../rules/implementation/IMPL-WF-001B.md#impl-wf-001b
+[IMPL-WF-001C]: ../../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-001D]: ../../rules/implementation/IMPL-WF-001D.md#impl-wf-001d
+[IMPL-WF-001E]: ../../rules/implementation/IMPL-WF-001E.md#impl-wf-001e
+[IMPL-WF-002]: ../../rules/implementation/IMPL-WF-002.md#impl-wf-002
+[IMPL-WF-002A]: ../../rules/implementation/IMPL-WF-002A.md#impl-wf-002a
+[IMPL-WF-002B]: ../../rules/implementation/IMPL-WF-002B.md#impl-wf-002b
+[IMPL-WF-002C]: ../../rules/implementation/IMPL-WF-002C.md#impl-wf-002c
+[IMPL-WF-002D]: ../../rules/implementation/IMPL-WF-002D.md#impl-wf-002d
+[IMPL-WF-002E]: ../../rules/implementation/IMPL-WF-002E.md#impl-wf-002e
+[IMPL-WF-002F]: ../../rules/implementation/IMPL-WF-002F.md#impl-wf-002f
+[IMPL-WF-002G]: ../../rules/implementation/IMPL-WF-002G.md#impl-wf-002g
+[IMPL-WF-002H]: ../../rules/implementation/IMPL-WF-002H.md#impl-wf-002h
+[IMPL-WF-003]: ../../rules/implementation/IMPL-WF-003.md#impl-wf-003
+[IMPL-WF-004]: ../../rules/implementation/IMPL-WF-004.md#impl-wf-004
+[IMPL-WF-004A]: ../../rules/implementation/IMPL-WF-004A.md#impl-wf-004a
+[IMPL-WF-005]: ../../rules/implementation/IMPL-WF-005.md#impl-wf-005
+[IMPL-WF-006A]: ../../rules/implementation/IMPL-WF-006A.md#impl-wf-006a
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
+[IMPL-WF-007A]: ../../rules/implementation/IMPL-WF-007A.md#impl-wf-007a
+[IMPL-WF-007B]: ../../rules/implementation/IMPL-WF-007B.md#impl-wf-007b
+[IMPL-WF-007C]: ../../rules/implementation/IMPL-WF-007C.md#impl-wf-007c
+[IMPL-WF-009]: ../../rules/implementation/IMPL-WF-009.md#impl-wf-009
+[IMPL-WF-010]: ../../rules/implementation/IMPL-WF-010.md#impl-wf-010
 [TEST-PATTERN-019]: ../../contracts/testing.md#test-pattern-019
 [TEST-WF-004]: ../../contracts/testing.md#test-wf-004
 [TEST-WF-005]: ../../contracts/testing.md#test-wf-005
@@ -3740,6 +3742,7 @@ The helper skips only this transition on Create or the second diff without prior
 [impl-data-source-scope]: #impl-data-source-scope
 [impl-data-source-timeout]: #impl-data-source-timeout
 [impl-data-sources]: #impl-data-sources
+[impl-decisions]: #impl-decisions
 [impl-delete]: #impl-delete
 [impl-delete-completion]: #impl-delete-completion
 [impl-delete-inputs]: #impl-delete-inputs

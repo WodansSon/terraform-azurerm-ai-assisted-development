@@ -117,13 +117,13 @@ Under [IMPL-SCHEMA-004], compare the [full enum and supported subset][schema-enu
 
 <!-- Contract Rule References -->
 
-[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
-[IMPL-SCHEMA-011]: ../../contracts/implementation.md#impl-schema-011
-[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
-[IMPL-WF-001]: ../../contracts/implementation.md#impl-wf-001
-[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
-[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
-[IMPL-WF-006A]: ../../contracts/implementation.md#impl-wf-006a
+[IMPL-SCHEMA-004]: ../../rules/implementation/IMPL-SCHEMA-004.md#impl-schema-004
+[IMPL-SCHEMA-011]: ../../rules/implementation/IMPL-SCHEMA-011.md#impl-schema-011
+[IMPL-SCHEMA-020]: ../../rules/implementation/IMPL-SCHEMA-020.md#impl-schema-020
+[IMPL-WF-001]: ../../rules/implementation/IMPL-WF-001.md#impl-wf-001
+[IMPL-WF-001A]: ../../rules/implementation/IMPL-WF-001A.md#impl-wf-001a
+[IMPL-WF-001C]: ../../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-006A]: ../../rules/implementation/IMPL-WF-006A.md#impl-wf-006a
 
 <!-- Cross-Document Section Anchors -->
 

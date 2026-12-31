@@ -105,11 +105,11 @@ If the stored representation needs transforming, follow the [state upgrader regi
 
 <!-- Contract Rule References -->
 
-[IMPL-EVID-001]: ../../contracts/implementation.md#impl-evid-001
-[IMPL-SCHEMA-007]: ../../contracts/implementation.md#impl-schema-007
-[IMPL-SCHEMA-018]: ../../contracts/implementation.md#impl-schema-018
-[IMPL-SCHEMA-019]: ../../contracts/implementation.md#impl-schema-019
-[IMPL-WF-006]: ../../contracts/implementation.md#impl-wf-006
+[IMPL-EVID-001]: ../../rules/implementation/IMPL-EVID-001.md#impl-evid-001
+[IMPL-SCHEMA-007]: ../../rules/implementation/IMPL-SCHEMA-007.md#impl-schema-007
+[IMPL-SCHEMA-018]: ../../rules/implementation/IMPL-SCHEMA-018.md#impl-schema-018
+[IMPL-SCHEMA-019]: ../../rules/implementation/IMPL-SCHEMA-019.md#impl-schema-019
+[IMPL-WF-006]: ../../rules/implementation/IMPL-WF-006.md#impl-wf-006
 
 <!-- Cross-Document Section Anchors -->
 

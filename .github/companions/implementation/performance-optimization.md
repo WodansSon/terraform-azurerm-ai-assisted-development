@@ -249,14 +249,14 @@ Compare heap profiles at the same query scope and result size before changing bu
 
 <!-- Contract Rule References -->
 
-[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
-[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
-[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
-[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
-[IMPL-WF-008]: ../../contracts/implementation.md#impl-wf-008
-[IMPL-WF-009]: ../../contracts/implementation.md#impl-wf-009
-[IMPL-WF-010]: ../../contracts/implementation.md#impl-wf-010
-[IMPL-WF-011]: ../../contracts/implementation.md#impl-wf-011
+[IMPL-CODE-002]: ../../rules/implementation/IMPL-CODE-002.md#impl-code-002
+[IMPL-ERR-001]: ../../rules/implementation/IMPL-ERR-001.md#impl-err-001
+[IMPL-WF-001C]: ../../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
+[IMPL-WF-008]: ../../rules/implementation/IMPL-WF-008.md#impl-wf-008
+[IMPL-WF-009]: ../../rules/implementation/IMPL-WF-009.md#impl-wf-009
+[IMPL-WF-010]: ../../rules/implementation/IMPL-WF-010.md#impl-wf-010
+[IMPL-WF-011]: ../../rules/implementation/IMPL-WF-011.md#impl-wf-011
 [TEST-WF-008]: ../../contracts/testing.md#test-wf-008
 
 <!-- Internal Section Anchors -->

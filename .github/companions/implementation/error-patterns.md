@@ -468,18 +468,18 @@ properties.FeatureEnabled = enabled
 
 <!-- Contract Rule References -->
 
-[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
-[IMPL-ERR-002]: ../../contracts/implementation.md#impl-err-002
-[IMPL-EVID-002]: ../../contracts/implementation.md#impl-evid-002
-[IMPL-PATCH-001]: ../../contracts/implementation.md#impl-patch-001
-[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
-[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
-[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
-[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
-[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
-[IMPL-WF-002B]: ../../contracts/implementation.md#impl-wf-002b
-[IMPL-WF-002G]: ../../contracts/implementation.md#impl-wf-002g
-[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[IMPL-ERR-001]: ../../rules/implementation/IMPL-ERR-001.md#impl-err-001
+[IMPL-ERR-002]: ../../rules/implementation/IMPL-ERR-002.md#impl-err-002
+[IMPL-EVID-002]: ../../rules/implementation/IMPL-EVID-002.md#impl-evid-002
+[IMPL-PATCH-001]: ../../rules/implementation/IMPL-PATCH-001.md#impl-patch-001
+[IMPL-PATCH-002]: ../../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-SCHEMA-006]: ../../rules/implementation/IMPL-SCHEMA-006.md#impl-schema-006
+[IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-WF-001A]: ../../rules/implementation/IMPL-WF-001A.md#impl-wf-001a
+[IMPL-WF-002B]: ../../rules/implementation/IMPL-WF-002B.md#impl-wf-002b
+[IMPL-WF-002G]: ../../rules/implementation/IMPL-WF-002G.md#impl-wf-002g
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
 
 <!-- Internal Section Anchors -->
 

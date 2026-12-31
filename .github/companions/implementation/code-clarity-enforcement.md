@@ -200,12 +200,12 @@ For a single argument, first check whether the schema can express the constraint
 
 <!-- Contract Rule References -->
 
-[IMPL-CODE-001]: ../../contracts/implementation.md#impl-code-001
-[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
-[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
-[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
-[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
-[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
+[IMPL-CODE-001]: ../../rules/implementation/IMPL-CODE-001.md#impl-code-001
+[IMPL-CODE-002]: ../../rules/implementation/IMPL-CODE-002.md#impl-code-002
+[IMPL-PATCH-002]: ../../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
+[IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
 [REVIEW-TEST-005]: ../../contracts/code-review.md#review-test-005
 [TEST-PATTERN-016]: ../../contracts/testing.md#test-pattern-016
 

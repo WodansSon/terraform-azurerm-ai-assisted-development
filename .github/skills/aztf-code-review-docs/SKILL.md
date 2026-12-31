@@ -88,6 +88,7 @@ Rules (mandatory):
 
 ### 0) Load canonical standards
 
+- Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to the active page only.
 - Read `.github/contracts/documentation-shared.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
   - If incomplete, stop with exactly: `Cannot run aztf-code-review-docs: shared docs compliance contract not fully loaded. Load .github/contracts/documentation-shared.md to EOF and run /aztf-code-review-docs again.`
 - Select guidance under the shared contract using the active path and examples. Load both families for mixed content. Skip checks for unselected families throughout the audit. Return to this step if supporting evidence brings another family into scope.
@@ -100,7 +101,7 @@ Rules (mandatory):
     - Output exactly this one line and nothing else:
       - `Cannot run aztf-code-review-docs: docs compliance contract not fully loaded. Load `.github/contracts/documentation.md` to EOF and run /aztf-code-review-docs again.`
 - Select worked examples only for clarification under the shared contract. Read each selected companion to EOF and verify its final marker, including when needed later. Inspect the actual page and implementation regardless of companion use.
-- If the skill or any selected guide is incomplete, hard-stop with exactly: `Cannot run aztf-code-review-docs: skill or documentation guide not fully loaded.`
+- If the skill, a required rule file or any selected guide is incomplete, hard-stop with exactly: `Cannot run aztf-code-review-docs: skill or documentation guide not fully loaded.`
 - Do not narrate preflight. Complete the audit or hard-stop with the applicable exact failure text.
 
 - Read `.github/contracts/docs-review-presentation.md` to EOF and verify `DOCS-REVIEW-PRESENTATION-CONTRACT-EOF`.
@@ -305,6 +306,7 @@ Output rules (keep compact; no snippets):
 [DOCS-SHAPE-006]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-006
 [DOCS-TIMEOUT-001]: ../../rules/documentation/DOCS-TIMEOUT.md#docs-timeout-001
 [DOCS-WORD-005]: ../../rules/documentation/DOCS-WORD-005.md#docs-word-005
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
 [REVIEW-EVID-001]: ../../contracts/code-review.md#review-evid-001
 
 <!-- Cross-Document Section Anchors -->

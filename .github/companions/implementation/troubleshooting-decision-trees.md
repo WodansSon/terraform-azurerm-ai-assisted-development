@@ -212,13 +212,13 @@ If the parser already describes the failure safely, [return its error directly][
 
 <!-- Contract Rule References -->
 
-[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
-[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
-[IMPL-ERR-002]: ../../contracts/implementation.md#impl-err-002
-[IMPL-EVID-003]: ../../contracts/implementation.md#impl-evid-003
-[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
-[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
-[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[IMPL-CODE-002]: ../../rules/implementation/IMPL-CODE-002.md#impl-code-002
+[IMPL-ERR-001]: ../../rules/implementation/IMPL-ERR-001.md#impl-err-001
+[IMPL-ERR-002]: ../../rules/implementation/IMPL-ERR-002.md#impl-err-002
+[IMPL-EVID-003]: ../../rules/implementation/IMPL-EVID-003.md#impl-evid-003
+[IMPL-SCHEMA-006]: ../../rules/implementation/IMPL-SCHEMA-006.md#impl-schema-006
+[IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
 [TEST-WF-007]: ../../contracts/testing.md#test-wf-007
 [TEST-WF-008]: ../../contracts/testing.md#test-wf-008
 

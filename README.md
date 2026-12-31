@@ -466,6 +466,7 @@ Only the four [routing instructions](.github/instructions/) use file patterns to
 | **azure-patterns** | Azure-specific PATCH operations, CustomizeDiff patterns |
 | **testing-guidelines** | Test execution protocols and acceptance testing patterns |
 | [Documentation contracts](.github/contracts/documentation-shared.md) | Writers and reviewers read the applicable contract indexes, follow links to the [required rules](.github/rules/documentation/), and verify provider behavior. They consult [worked examples](.github/companions/documentation/) only for clarification. |
+| [Implementation contract](.github/contracts/implementation.md) | Authors and reviewers use the index to select [individual rules](.github/rules/implementation/), including requirements for missing deliverables. File header checks also apply to edits outside Go workflows. |
 | **schema-patterns** | Schema design patterns and validation standards |
 | **error-patterns** | Error handling patterns and debugging guidelines |
 | **code-clarity-enforcement** | Code quality and comment policy standards |

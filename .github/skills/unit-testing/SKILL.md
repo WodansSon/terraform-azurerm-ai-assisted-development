@@ -10,6 +10,7 @@ description: Decide whether AzureRM unit coverage is warranted, write focused Go
 
 - Read this skill to EOF and verify `UNIT-TESTING-SKILL-EOF` as the final marker.
 - Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.
+- Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - Read each selected companion to EOF and verify its final marker. Use the [unit examples][tests-unit] or [function example][tests-specialized] only for clarification.
 - Reuse complete verified reads from this invocation. Recover any truncated sections. If a required read or marker cannot be verified, stop before editing and report the path.
 
@@ -29,6 +30,7 @@ Skill used: unit-testing
 
 <!-- Contract Rule References -->
 
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
 [TEST-PATTERN-005]: ../../contracts/testing.md#test-pattern-005
 [TEST-PATTERN-011]: ../../contracts/testing.md#test-pattern-011
 [TEST-RUN-001]: ../../contracts/testing.md#test-run-001

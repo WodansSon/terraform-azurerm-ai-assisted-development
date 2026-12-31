@@ -471,11 +471,11 @@ If evidence is missing for a behavior-changing testing claim, do not guess.
 
 <!-- Contract Rule References -->
 
-[IMPL-SCHEMA-001]: ./implementation.md#impl-schema-001
-[IMPL-SCHEMA-005]: ./implementation.md#impl-schema-005
-[IMPL-WF-002]: ./implementation.md#impl-wf-002
-[IMPL-WF-002A]: ./implementation.md#impl-wf-002a
-[IMPL-WF-002B]: ./implementation.md#impl-wf-002b
+[IMPL-SCHEMA-001]: ../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
+[IMPL-SCHEMA-005]: ../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-WF-002]: ../rules/implementation/IMPL-WF-002.md#impl-wf-002
+[IMPL-WF-002A]: ../rules/implementation/IMPL-WF-002A.md#impl-wf-002a
+[IMPL-WF-002B]: ../rules/implementation/IMPL-WF-002B.md#impl-wf-002b
 [REVIEW-SCOPE-005]: ./code-review.md#review-scope-005
 [TEST-PATTERN-001]: ./testing.md#test-pattern-001
 [TEST-PATTERN-002]: ./testing.md#test-pattern-002

@@ -102,7 +102,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Implementation",
-    "body": "Use the provider revision's copyright policy for covered files, including tests and non-Go files. Respect exclusions, preserve accepted years and distinguish missing headers from malformed ones."
+    "body": "Check the provider revision's copyright policy for every edit and reviewed file, including tests and standalone non-Go changes. Respect exclusions, preserve accepted years and distinguish missing headers from malformed ones."
   },
   {
     "section": "Enhancements",
@@ -317,7 +317,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Skill Routing",
-    "body": "Load contracts and guides for the task rather than every file opened as evidence. Checking Go code for a documentation change no longer automatically loads the implementation guides. Reviews and PR drafts retain their required checks."
+    "body": "Select implementation rules from the contract index by affected behavior, including missing deliverables. Opening Go code as evidence for a documentation change does not start implementation. Reviews and PR drafts retain their required checks."
   },
   {
     "section": "Enhancements",

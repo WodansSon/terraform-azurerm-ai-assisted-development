@@ -168,7 +168,7 @@ If evidence is missing for a claim that would change severity or requested actio
 ### REVIEW-EVID-011: Verify required guidance before use
 - Rule: Marker checks apply only to toolkit files. Follow the provider checkout's own instructions, including applicable `AGENTS.md` files, without requiring toolkit markers on them.
 - Rule: Keep the minimum guidance required by [REVIEW-SCOPE-*][review-scope-rules] and select additional guides only as needed. A link alone does not require following every reference.
-- Rule: Read each required toolkit contract, skill, and selected companion to EOF in the current run. Verify the expected HTML comment on the last non-empty line. For non-documentation companions, uppercase the filename without `.md` and append `-EOF`. For on-demand documentation examples, use the marker convention in the shared documentation contract. A search result or marker alone does not establish a complete read.
+- Rule: Read each required toolkit contract, rule file, skill and selected companion to EOF in the current run. Verify the expected HTML comment on the last non-empty line. For rule files and non-documentation companions, uppercase the filename without `.md` and append `-EOF`. For on-demand documentation examples, use the marker convention in the shared documentation contract. A search result or marker alone does not establish a complete read.
 - Rule: Stop before using incomplete guidance or claiming preflight success if any required read or marker cannot be verified. Reuse complete, verified reads within this run.
 
 <a name="review-class-rules"></a>
@@ -462,6 +462,7 @@ If evidence is missing for a claim that would change severity or requested actio
 
 ### REVIEW-FILE-001: Review the full change-set in scope
 - Rule: Every changed file reported by the selected diff scope must be considered.
+- Rule: Apply [IMPL-CODE-003] to each file in the selected snapshot, independently of Go scope or a visible header change. This check alone does not expand implementation or lint scope.
 - Rule: Do not silently skip files.
 
 <a name="review-file-002"></a>
@@ -1001,66 +1002,67 @@ If the omission itself cannot be verified, disclose the evidence gap under [REVI
 [DOCS-SHAPE-006]: ../rules/documentation/DOCS-SHAPE.md#docs-shape-006
 [DOCS-STRUCT-006]: ../rules/documentation/DOCS-STRUCT.md#docs-struct-006
 [DOCS-WORD-005]: ../rules/documentation/DOCS-WORD-005.md#docs-word-005
-[IMPL-CODE-001]: ./implementation.md#impl-code-001
-[IMPL-CODE-002]: ./implementation.md#impl-code-002
-[IMPL-ERR-001]: ./implementation.md#impl-err-001
-[IMPL-ERR-002]: ./implementation.md#impl-err-002
-[IMPL-EVID-002]: ./implementation.md#impl-evid-002
-[IMPL-EVID-003]: ./implementation.md#impl-evid-003
-[IMPL-PATCH-001]: ./implementation.md#impl-patch-001
-[IMPL-PATCH-002]: ./implementation.md#impl-patch-002
-[IMPL-SCHEMA-001]: ./implementation.md#impl-schema-001
-[IMPL-SCHEMA-002]: ./implementation.md#impl-schema-002
-[IMPL-SCHEMA-003]: ./implementation.md#impl-schema-003
-[IMPL-SCHEMA-004]: ./implementation.md#impl-schema-004
-[IMPL-SCHEMA-005]: ./implementation.md#impl-schema-005
-[IMPL-SCHEMA-006]: ./implementation.md#impl-schema-006
-[IMPL-SCHEMA-006A]: ./implementation.md#impl-schema-006a
-[IMPL-SCHEMA-006B]: ./implementation.md#impl-schema-006b
-[IMPL-SCHEMA-006C]: ./implementation.md#impl-schema-006c
-[IMPL-SCHEMA-007]: ./implementation.md#impl-schema-007
-[IMPL-SCHEMA-008]: ./implementation.md#impl-schema-008
-[IMPL-SCHEMA-009]: ./implementation.md#impl-schema-009
-[IMPL-SCHEMA-009A]: ./implementation.md#impl-schema-009a
-[IMPL-SCHEMA-010]: ./implementation.md#impl-schema-010
-[IMPL-SCHEMA-011]: ./implementation.md#impl-schema-011
-[IMPL-SCHEMA-012]: ./implementation.md#impl-schema-012
-[IMPL-SCHEMA-013]: ./implementation.md#impl-schema-013
-[IMPL-SCHEMA-014]: ./implementation.md#impl-schema-014
-[IMPL-SCHEMA-015]: ./implementation.md#impl-schema-015
-[IMPL-SCHEMA-017]: ./implementation.md#impl-schema-017
-[IMPL-SCHEMA-018]: ./implementation.md#impl-schema-018
-[IMPL-SCHEMA-019]: ./implementation.md#impl-schema-019
-[IMPL-SCHEMA-020]: ./implementation.md#impl-schema-020
-[IMPL-TEST-002]: ./implementation.md#impl-test-002
-[IMPL-TEST-003]: ./implementation.md#impl-test-003
-[IMPL-WF-001]: ./implementation.md#impl-wf-001
-[IMPL-WF-001A]: ./implementation.md#impl-wf-001a
-[IMPL-WF-001B]: ./implementation.md#impl-wf-001b
-[IMPL-WF-001C]: ./implementation.md#impl-wf-001c
-[IMPL-WF-001D]: ./implementation.md#impl-wf-001d
-[IMPL-WF-001E]: ./implementation.md#impl-wf-001e
-[IMPL-WF-002]: ./implementation.md#impl-wf-002
-[IMPL-WF-002A]: ./implementation.md#impl-wf-002a
-[IMPL-WF-002B]: ./implementation.md#impl-wf-002b
-[IMPL-WF-002C]: ./implementation.md#impl-wf-002c
-[IMPL-WF-002D]: ./implementation.md#impl-wf-002d
-[IMPL-WF-002E]: ./implementation.md#impl-wf-002e
-[IMPL-WF-002F]: ./implementation.md#impl-wf-002f
-[IMPL-WF-002G]: ./implementation.md#impl-wf-002g
-[IMPL-WF-002H]: ./implementation.md#impl-wf-002h
-[IMPL-WF-004]: ./implementation.md#impl-wf-004
-[IMPL-WF-004A]: ./implementation.md#impl-wf-004a
-[IMPL-WF-005]: ./implementation.md#impl-wf-005
-[IMPL-WF-006A]: ./implementation.md#impl-wf-006a
-[IMPL-WF-007]: ./implementation.md#impl-wf-007
-[IMPL-WF-007A]: ./implementation.md#impl-wf-007a
-[IMPL-WF-007B]: ./implementation.md#impl-wf-007b
-[IMPL-WF-007C]: ./implementation.md#impl-wf-007c
-[IMPL-WF-008]: ./implementation.md#impl-wf-008
-[IMPL-WF-009]: ./implementation.md#impl-wf-009
-[IMPL-WF-010]: ./implementation.md#impl-wf-010
-[IMPL-WF-011]: ./implementation.md#impl-wf-011
+[IMPL-CODE-001]: ../rules/implementation/IMPL-CODE-001.md#impl-code-001
+[IMPL-CODE-002]: ../rules/implementation/IMPL-CODE-002.md#impl-code-002
+[IMPL-CODE-003]: ../rules/implementation/IMPL-CODE-003.md#impl-code-003
+[IMPL-ERR-001]: ../rules/implementation/IMPL-ERR-001.md#impl-err-001
+[IMPL-ERR-002]: ../rules/implementation/IMPL-ERR-002.md#impl-err-002
+[IMPL-EVID-002]: ../rules/implementation/IMPL-EVID-002.md#impl-evid-002
+[IMPL-EVID-003]: ../rules/implementation/IMPL-EVID-003.md#impl-evid-003
+[IMPL-PATCH-001]: ../rules/implementation/IMPL-PATCH-001.md#impl-patch-001
+[IMPL-PATCH-002]: ../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
+[IMPL-SCHEMA-002]: ../rules/implementation/IMPL-SCHEMA-002.md#impl-schema-002
+[IMPL-SCHEMA-003]: ../rules/implementation/IMPL-SCHEMA-003.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../rules/implementation/IMPL-SCHEMA-004.md#impl-schema-004
+[IMPL-SCHEMA-005]: ../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-SCHEMA-006]: ../rules/implementation/IMPL-SCHEMA-006.md#impl-schema-006
+[IMPL-SCHEMA-006A]: ../rules/implementation/IMPL-SCHEMA-006A.md#impl-schema-006a
+[IMPL-SCHEMA-006B]: ../rules/implementation/IMPL-SCHEMA-006B.md#impl-schema-006b
+[IMPL-SCHEMA-006C]: ../rules/implementation/IMPL-SCHEMA-006C.md#impl-schema-006c
+[IMPL-SCHEMA-007]: ../rules/implementation/IMPL-SCHEMA-007.md#impl-schema-007
+[IMPL-SCHEMA-008]: ../rules/implementation/IMPL-SCHEMA-008.md#impl-schema-008
+[IMPL-SCHEMA-009]: ../rules/implementation/IMPL-SCHEMA-009.md#impl-schema-009
+[IMPL-SCHEMA-009A]: ../rules/implementation/IMPL-SCHEMA-009A.md#impl-schema-009a
+[IMPL-SCHEMA-010]: ../rules/implementation/IMPL-SCHEMA-010.md#impl-schema-010
+[IMPL-SCHEMA-011]: ../rules/implementation/IMPL-SCHEMA-011.md#impl-schema-011
+[IMPL-SCHEMA-012]: ../rules/implementation/IMPL-SCHEMA-012.md#impl-schema-012
+[IMPL-SCHEMA-013]: ../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-SCHEMA-014]: ../rules/implementation/IMPL-SCHEMA-014.md#impl-schema-014
+[IMPL-SCHEMA-015]: ../rules/implementation/IMPL-SCHEMA-015.md#impl-schema-015
+[IMPL-SCHEMA-017]: ../rules/implementation/IMPL-SCHEMA-017.md#impl-schema-017
+[IMPL-SCHEMA-018]: ../rules/implementation/IMPL-SCHEMA-018.md#impl-schema-018
+[IMPL-SCHEMA-019]: ../rules/implementation/IMPL-SCHEMA-019.md#impl-schema-019
+[IMPL-SCHEMA-020]: ../rules/implementation/IMPL-SCHEMA-020.md#impl-schema-020
+[IMPL-TEST-002]: ../rules/implementation/IMPL-TEST-002.md#impl-test-002
+[IMPL-TEST-003]: ../rules/implementation/IMPL-TEST-003.md#impl-test-003
+[IMPL-WF-001]: ../rules/implementation/IMPL-WF-001.md#impl-wf-001
+[IMPL-WF-001A]: ../rules/implementation/IMPL-WF-001A.md#impl-wf-001a
+[IMPL-WF-001B]: ../rules/implementation/IMPL-WF-001B.md#impl-wf-001b
+[IMPL-WF-001C]: ../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-001D]: ../rules/implementation/IMPL-WF-001D.md#impl-wf-001d
+[IMPL-WF-001E]: ../rules/implementation/IMPL-WF-001E.md#impl-wf-001e
+[IMPL-WF-002]: ../rules/implementation/IMPL-WF-002.md#impl-wf-002
+[IMPL-WF-002A]: ../rules/implementation/IMPL-WF-002A.md#impl-wf-002a
+[IMPL-WF-002B]: ../rules/implementation/IMPL-WF-002B.md#impl-wf-002b
+[IMPL-WF-002C]: ../rules/implementation/IMPL-WF-002C.md#impl-wf-002c
+[IMPL-WF-002D]: ../rules/implementation/IMPL-WF-002D.md#impl-wf-002d
+[IMPL-WF-002E]: ../rules/implementation/IMPL-WF-002E.md#impl-wf-002e
+[IMPL-WF-002F]: ../rules/implementation/IMPL-WF-002F.md#impl-wf-002f
+[IMPL-WF-002G]: ../rules/implementation/IMPL-WF-002G.md#impl-wf-002g
+[IMPL-WF-002H]: ../rules/implementation/IMPL-WF-002H.md#impl-wf-002h
+[IMPL-WF-004]: ../rules/implementation/IMPL-WF-004.md#impl-wf-004
+[IMPL-WF-004A]: ../rules/implementation/IMPL-WF-004A.md#impl-wf-004a
+[IMPL-WF-005]: ../rules/implementation/IMPL-WF-005.md#impl-wf-005
+[IMPL-WF-006A]: ../rules/implementation/IMPL-WF-006A.md#impl-wf-006a
+[IMPL-WF-007]: ../rules/implementation/IMPL-WF-007.md#impl-wf-007
+[IMPL-WF-007A]: ../rules/implementation/IMPL-WF-007A.md#impl-wf-007a
+[IMPL-WF-007B]: ../rules/implementation/IMPL-WF-007B.md#impl-wf-007b
+[IMPL-WF-007C]: ../rules/implementation/IMPL-WF-007C.md#impl-wf-007c
+[IMPL-WF-008]: ../rules/implementation/IMPL-WF-008.md#impl-wf-008
+[IMPL-WF-009]: ../rules/implementation/IMPL-WF-009.md#impl-wf-009
+[IMPL-WF-010]: ../rules/implementation/IMPL-WF-010.md#impl-wf-010
+[IMPL-WF-011]: ../rules/implementation/IMPL-WF-011.md#impl-wf-011
 [REVIEW-CLASS-001A]: ./code-review.md#review-class-001a
 [REVIEW-CLASS-001C]: ./code-review.md#review-class-001c
 [REVIEW-CLASS-002]: ./code-review.md#review-class-002

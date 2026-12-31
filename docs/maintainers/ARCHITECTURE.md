@@ -123,6 +123,7 @@
 │  ├── .github/contracts/ [17 families]                            │
 │  ├── .github/companions/ [29 guides in five domains]             │
 │  ├── .github/rules/documentation/ [109 rules]                    │
+│  ├── .github/rules/implementation/ [66 rules]                    │
 │  ├── .github/instructions/                                       │
 │  │   ├── docs-review-presentation-input.schema.json              │
 │  │   ├── migration-presentation-input.schema.json                │

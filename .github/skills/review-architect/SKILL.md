@@ -103,8 +103,8 @@ A staff engineer weighing how the change fits the system, focused on direction r
 
 <!-- Contract Rule References -->
 
-[IMPL-SCHEMA-014]: ../../contracts/implementation.md#impl-schema-014
-[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
+[IMPL-SCHEMA-014]: ../../rules/implementation/IMPL-SCHEMA-014.md#impl-schema-014
+[IMPL-WF-001C]: ../../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
 [REVIEW-ARCH-002]: ../../contracts/review-architect.md#review-arch-002
 [REVIEW-ARCH-003]: ../../contracts/review-architect.md#review-arch-003
 [REVIEW-CLASS-002C]: ../../contracts/code-review.md#review-class-002c

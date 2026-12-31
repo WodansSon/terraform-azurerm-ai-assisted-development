@@ -288,7 +288,7 @@ Link to a rule by its ID, not by its title. A title edit should not break naviga
 Use a short reference such as `[IMPL-WF-001B]` or `[package layout][IMPL-WF-001B]` in the prose. Define it once at the end of that file, before its EOF marker if present. For example, in the global Copilot instructions:
 
 ```markdown
-[IMPL-WF-001B]: ./contracts/implementation.md#impl-wf-001b
+[IMPL-WF-001B]: ./rules/implementation/IMPL-WF-001B.md#impl-wf-001b
 ```
 
 Markdown definitions are local to a file. This small amount of repetition keeps links usable offline without a custom resolver. The [contract validator](../../tools/validate-contracts.ps1) checks inline headings and indexed rule files. For an indexed rule, link directly to the file containing the heading, not to the index. If a rule moves, move its anchor with it and update one definition per referring file. Keep literal IDs in copyable examples and output formats unchanged. A link aids navigation; it does not satisfy a required read.
@@ -307,7 +307,7 @@ Scoping those nine headers in the experiment reduced the arithmetic question's i
 
 #### Complete reads of selected guidance
 
-The workflow selects the toolkit guidance it needs. Read every required contract, skill, and selected companion in full and verify its file-specific EOF comment before use. Do not expand a guide's links into a mandatory reading list. Reuse verified reads within the same run, never a search hit, an isolated final line, or an earlier run's summary. Stop if a required file cannot be read or verified.
+The workflow selects the toolkit guidance it needs. Read every required contract, rule file, skill and selected companion in full and verify its file-specific EOF comment before use. Do not expand a guide's links into a mandatory reading list. Reuse verified reads within the same run, never a search hit, an isolated final line, or an earlier run's summary. Stop if a required file cannot be read or verified.
 
 The toolkit's `AGENTS.md` belongs only to this source checkout. Exclude it from every manifest section, including retired files. Installation, upgrades and removal must leave the target repository's own `AGENTS.md` untouched. Follow that checkout's instructions on their own terms; never require toolkit markers on provider-owned files. Routing pointers do not need to load contracts on behalf of the skills they invoke.
 
@@ -356,7 +356,13 @@ Group `ATTR`, `DEPR`, `FUNC`, `IMP`, `SHAPE`, `STRUCT` and `TIMEOUT` by family, 
 
 In documentation indexes, rules and companions, link each numbered ID to its exact rule anchor, even in a grouped file. Only the leading ID in a descriptive index entry declares ownership. For a family such as `DOCS-DEPR-*`, link to the named section of the owning index, never a wildcard path. If the family spans sections, link each one in the same paragraph, as in the [variant example][docs-variants]. Use the same links for documentation checks in consuming skills. These links help select applicable rules; they do not require reading the entire family.
 
-Writers and reviewers read each applicable index in full and select rules under the [shared contract](../../.github/contracts/documentation-shared.md). Check expected content as well as present content. An applicable rule requires a complete read; a related link alone does not make a rule applicable. An unreadable required rule fails the owning contract's preflight. Other domains keep inline rules.
+Writers and reviewers read each applicable index in full and select rules under the [shared contract](../../.github/contracts/documentation-shared.md). Check expected content as well as present content. An applicable rule requires a complete read; a related link alone does not make a rule applicable. An unreadable required rule fails the owning contract's preflight.
+
+### `.github/rules/implementation/*.md`
+
+The [implementation index](../../.github/contracts/implementation.md) owns one independently selectable file per ID. Use the same descriptive entries, exact links and complete-read checks as documentation. Independent storage does not remove joint requirements, such as identity, List applicability and documentation for a new managed resource. Keep other contract families inline.
+
+File authoring and review preflights select [IMPL-CODE-003] directly. The [file header router](../../.github/instructions/ai-skill-routing-file-headers.instructions.md) covers otherwise unmatched edits, not evidence reads. The check does not require the entire implementation index or invoke a specialist.
 
 ### Selecting companion examples
 
@@ -459,7 +465,7 @@ Use these validators and benchmarks to check that simplifying skills and compani
 - `.github/contracts/review-skeptic.md`
 - `.github/contracts/testing.md`
 
-These remain the authoritative rule layers for their domains. Include every [indexed documentation rule](../../.github/rules/documentation/) in the runtime inventory.
+These remain the authoritative rule layers for their domains. Include every indexed [documentation](../../.github/rules/documentation/) and [implementation](../../.github/rules/implementation/) rule in the runtime inventory.
 
 ### Structured runtime schemas
 
@@ -727,6 +733,10 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 - Prefer contract edits over companion-guide edits when the change is normative.
 - Update repo-only architecture and rule-reference docs whenever the contract-first model or payload boundaries materially change.
 - Keep the regression harness and one-shot validator in the loop for any customization-layer change that affects skills, routing, contracts, or maintainer workflow.
+
+<!-- Contract Rule References -->
+
+[IMPL-CODE-003]: ../../.github/rules/implementation/IMPL-CODE-003.md#impl-code-003
 
 <!-- Internal Section Anchors -->
 

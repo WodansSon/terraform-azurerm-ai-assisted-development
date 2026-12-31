@@ -111,8 +111,9 @@ For each changed or new contract, confirm it still has:
 - For each applicable index, verify that selection considers every entry, including required dependencies and absent artifacts. Test an uncertain condition that requires reading the rule to decide. Check that a newly discovered caller triggers any additional required reads before work continues, without repeating verified reads.
 - For on-demand guidance, compare the same decision with clear evidence and with a mapping that needs clarification. Only the latter should load the relevant example. Both must gather the required evidence. Record outstanding differences from the target; do not drop existing workflow minimums to pass this check.
 - Before extraction, [check each proposed grouping][rule-grouping] against the owning contract and its consumers. Identify a task that requires the whole family and check whether another task needs only one member. Verify that a navigation link does not broaden the required reads.
-- For each documentation index, check one descriptive entry per rule pointing to its exact heading and anchor in the individual or grouped rule file. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
-- In documentation indexes, rules and companions, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Check documentation references in consuming skills the same way. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
+- For each documentation and implementation index, check one descriptive entry per rule pointing to its exact heading and anchor. Keep implementation rules individually selectable. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
+- In indexes, rules, companions and consuming skills, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
+- Verify direct file header preflight for specialists, both Git reviews and otherwise unmatched edits. Check test-only work and a non-Go move into scope. Neither evidence-only reads nor an unrelated conversation should start a file check.
 - Verify that missing content selects its required rule. Exercise missing, partial and wrong-marker applicable rules as preflight failures and confirm unrelated rules are not prerequisites. A link, index entry or marker search does not count as a full rule read.
 - Check `applyTo` on every shipped router. Keep contracts and companions outside instruction discovery. [Match explicit reads to the declared consumers][workflow-scope].
 - Trace automatic selection and mandatory reads together. Check that a broad selector or preflight does not pull every implementation path into a single task. Apply the [complete-read standard][guidance-loading] to each selected file and reuse verified reads within the same run. A marker alone does not prove a complete read.
@@ -236,7 +237,7 @@ Typical runtime payload files:
 - `.github/copilot-instructions.md`
 - Manifest-listed routers and schemas under `.github/instructions/`
 - Manifest-listed contracts under `.github/contracts/`
-- Manifest-listed rule files under `.github/rules/documentation/`
+- Manifest-listed rule files under `.github/rules/documentation/` and `.github/rules/implementation/`
 - Manifest-listed companion guides under `.github/companions/`
 - Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`

@@ -130,7 +130,7 @@ Omit unsupported speculation. Do not treat an inferred preference as policy.
 
 <!-- Contract Rule References -->
 
-[IMPL-WF-009]: ./implementation.md#impl-wf-009
+[IMPL-WF-009]: ../rules/implementation/IMPL-WF-009.md#impl-wf-009
 [REVIEW-CLASS-002]: ./code-review.md#review-class-002
 [REVIEW-CLASS-002C]: ./code-review.md#review-class-002c
 [REVIEW-CLASS-004]: ./code-review.md#review-class-004

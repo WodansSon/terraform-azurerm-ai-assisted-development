@@ -107,6 +107,8 @@ The important architectural point is that these contract files are now the norma
 
 Contracts own the rules behind citations such as `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, and `TEST-*`. Documentation reviews read the applicable contract indexes and each selected [rule file](../.github/rules/documentation/) in full once. Cite the individual rule ID even when several rules share a file. The expected content matters even when absent: a missing import section still requires checking the accepted CLI input against the provider. [Worked examples](../.github/companions/documentation/) are for clarification only.
 
+When implementation guidance applies, both Git reviews read the [implementation index](../.github/contracts/implementation.md) and verify each applicable [rule file](../.github/rules/implementation/) in full. Check [IMPL-CODE-003] for every in-scope file, even when no Go files changed. A header check alone does not trigger Go linting.
+
 In practice, that means:
 
 - contract files define the stable rule IDs and the governing requirements
@@ -745,19 +747,19 @@ This reference is most useful when:
 [DOCS-FUNC-006]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-006
 [DOCS-PRIORITY-001]: ../.github/rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-WORD-005]: ../.github/rules/documentation/DOCS-WORD-005.md#docs-word-005
-[IMPL-CODE-003]: ../.github/contracts/implementation.md#impl-code-003
-[IMPL-EVID-002]: ../.github/contracts/implementation.md#impl-evid-002
-[IMPL-PATCH-002]: ../.github/contracts/implementation.md#impl-patch-002
-[IMPL-SCHEMA-007]: ../.github/contracts/implementation.md#impl-schema-007
-[IMPL-SCHEMA-008]: ../.github/contracts/implementation.md#impl-schema-008
-[IMPL-SCHEMA-013]: ../.github/contracts/implementation.md#impl-schema-013
-[IMPL-WF-001C]: ../.github/contracts/implementation.md#impl-wf-001c
-[IMPL-WF-004A]: ../.github/contracts/implementation.md#impl-wf-004a
-[IMPL-WF-005]: ../.github/contracts/implementation.md#impl-wf-005
-[IMPL-WF-007]: ../.github/contracts/implementation.md#impl-wf-007
-[IMPL-WF-007A]: ../.github/contracts/implementation.md#impl-wf-007a
-[IMPL-WF-007B]: ../.github/contracts/implementation.md#impl-wf-007b
-[IMPL-WF-007C]: ../.github/contracts/implementation.md#impl-wf-007c
+[IMPL-CODE-003]: ../.github/rules/implementation/IMPL-CODE-003.md#impl-code-003
+[IMPL-EVID-002]: ../.github/rules/implementation/IMPL-EVID-002.md#impl-evid-002
+[IMPL-PATCH-002]: ../.github/rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-007]: ../.github/rules/implementation/IMPL-SCHEMA-007.md#impl-schema-007
+[IMPL-SCHEMA-008]: ../.github/rules/implementation/IMPL-SCHEMA-008.md#impl-schema-008
+[IMPL-SCHEMA-013]: ../.github/rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-WF-001C]: ../.github/rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-004A]: ../.github/rules/implementation/IMPL-WF-004A.md#impl-wf-004a
+[IMPL-WF-005]: ../.github/rules/implementation/IMPL-WF-005.md#impl-wf-005
+[IMPL-WF-007]: ../.github/rules/implementation/IMPL-WF-007.md#impl-wf-007
+[IMPL-WF-007A]: ../.github/rules/implementation/IMPL-WF-007A.md#impl-wf-007a
+[IMPL-WF-007B]: ../.github/rules/implementation/IMPL-WF-007B.md#impl-wf-007b
+[IMPL-WF-007C]: ../.github/rules/implementation/IMPL-WF-007C.md#impl-wf-007c
 [REVIEW-CLASS-002C]: ../.github/contracts/code-review.md#review-class-002c
 [REVIEW-EVID-001]: ../.github/contracts/code-review.md#review-evid-001
 [REVIEW-PRESENT-004BC]: ../.github/contracts/review-presentation.md#review-present-004bc

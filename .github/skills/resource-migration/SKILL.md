@@ -12,7 +12,8 @@ Accept only the target and scope routed by an explicit [`/aztf-migrate`](../aztf
 
 - Read this skill to EOF and verify `RESOURCE-MIGRATION-SKILL-EOF` as the final marker.
 - Read `.github/contracts/resource-migration.md` to EOF and verify `RESOURCE-MIGRATION-CONTRACT-EOF`.
-- Read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
+- Read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`. Read each applicable rule file to EOF and verify its final marker under the index.
+- Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - Read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`.
 - Read each selected companion to EOF and verify its final marker. Always select:
   - `.github/companions/resource-migration/resource-migration.md` (`RESOURCE-MIGRATION-EOF`)
@@ -50,12 +51,13 @@ Accept only the target and scope routed by an explicit [`/aztf-migrate`](../aztf
 
 <!-- Contract Rule References -->
 
-[IMPL-SCHEMA-006B]: ../../contracts/implementation.md#impl-schema-006b
-[IMPL-TEST-002]: ../../contracts/implementation.md#impl-test-002
-[IMPL-WF-001B]: ../../contracts/implementation.md#impl-wf-001b
-[IMPL-WF-001D]: ../../contracts/implementation.md#impl-wf-001d
-[IMPL-WF-001E]: ../../contracts/implementation.md#impl-wf-001e
-[IMPL-WF-006A]: ../../contracts/implementation.md#impl-wf-006a
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
+[IMPL-SCHEMA-006B]: ../../rules/implementation/IMPL-SCHEMA-006B.md#impl-schema-006b
+[IMPL-TEST-002]: ../../rules/implementation/IMPL-TEST-002.md#impl-test-002
+[IMPL-WF-001B]: ../../rules/implementation/IMPL-WF-001B.md#impl-wf-001b
+[IMPL-WF-001D]: ../../rules/implementation/IMPL-WF-001D.md#impl-wf-001d
+[IMPL-WF-001E]: ../../rules/implementation/IMPL-WF-001E.md#impl-wf-001e
+[IMPL-WF-006A]: ../../rules/implementation/IMPL-WF-006A.md#impl-wf-006a
 [MIG-PRESENT-001]: ../../contracts/migration-presentation.md#mig-present-001
 [MIG-PRESENT-003]: ../../contracts/migration-presentation.md#mig-present-003
 [MIG-PRESENT-004]: ../../contracts/migration-presentation.md#mig-present-004

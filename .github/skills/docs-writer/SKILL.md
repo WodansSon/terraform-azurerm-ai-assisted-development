@@ -20,6 +20,7 @@ Before editing, follow the [documentation router](../../instructions/ai-skill-ro
 
 Checklist:
 - [ ] I have read `.github/contracts/documentation-shared.md` to EOF and verified `DOCUMENTATION-SHARED-CONTRACT-EOF`.
+- [ ] Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - [ ] I have selected guidance for the target and supporting examples under the shared contract. For mixed work, complete both family checks. Repeat selection when new evidence changes the scope.
 - [ ] If resource or upgrade guidance applies, I have read `.github/contracts/documentation.md` to EOF and verified `DOCS-CONTRACT-EOF`.
 - [ ] If function guidance applies, I have read `.github/contracts/function-documentation.md` to EOF and verified `FUNCTION-DOCUMENTATION-CONTRACT-EOF`.
@@ -218,6 +219,7 @@ Validation reporting (no false claims):
 [DOCS-SEC-001]: ../../rules/documentation/DOCS-SEC-001.md#docs-sec-001
 [DOCS-SHAPE-006]: ../../rules/documentation/DOCS-SHAPE.md#docs-shape-006
 [DOCS-WORD-005]: ../../rules/documentation/DOCS-WORD-005.md#docs-word-005
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
 
 <!-- Cross-Document Section Anchors -->
 

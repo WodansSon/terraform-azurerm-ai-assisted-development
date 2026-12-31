@@ -136,7 +136,7 @@ $consumerRuleReferenceRequirements = @{
         }
         foreach ($path in @(
             '.github/skills/resource-implementation/SKILL.md'
-            '.github/contracts/implementation.md'
+            '.github/rules/implementation/IMPL-TEST-001.md'
         )) {
             [PSCustomObject]@{
                 path = $path
@@ -144,8 +144,16 @@ $consumerRuleReferenceRequirements = @{
             }
         }
         [PSCustomObject]@{
-            path = '.github/contracts/implementation.md'
-            ruleIds = @('TEST-PATTERN-011', 'TEST-PATTERN-015', 'TEST-PATTERN-019')
+            path = '.github/rules/implementation/IMPL-TEST-003.md'
+            ruleIds = @('TEST-PATTERN-011')
+        }
+        [PSCustomObject]@{
+            path = '.github/rules/implementation/IMPL-TEST-002.md'
+            ruleIds = @('TEST-PATTERN-015')
+        }
+        [PSCustomObject]@{
+            path = '.github/rules/implementation/IMPL-WF-002D.md'
+            ruleIds = @('TEST-PATTERN-019')
         }
         [PSCustomObject]@{
             path = '.github/skills/review-reviewer/SKILL.md'
@@ -245,6 +253,10 @@ $consumerRuleReferenceRequirements = @{
         }
     )
     '.github/contracts/implementation.md' = @(
+        [PSCustomObject]@{
+            path = '.github/contracts/code-review.md'
+            ruleIds = @('IMPL-CODE-003')
+        }
         [PSCustomObject]@{
             path = '.github/contracts/resource-migration.md'
             ruleIds = @('IMPL-WF-002', 'IMPL-WF-002A', 'IMPL-WF-002D', 'IMPL-WF-002E', 'IMPL-WF-007', 'IMPL-WF-007A', 'IMPL-WF-007B')
@@ -522,7 +534,7 @@ function Get-SuffixedSiblingRuleOrderingErrors {
                 break
             }
 
-            if ($Lines[$i] -match '^###\s+([^:]+):') {
+            if ($Lines[$i] -match '^###\s+([^:]+):' -or $Lines[$i] -cmatch '^- \[(IMPL-[A-Z]+-\d{3}[A-Z]*)\] - ') {
                 $rulesInSection += [PSCustomObject]@{
                     id   = $Matches[1].Trim()
                     line = $i + 1
@@ -953,7 +965,7 @@ function Get-ContractConsumers {
 
     foreach ($file in $Files) {
         $fileRelativePath = Get-NormalizedRelativePath -BasePath $RepoRoot -TargetPath $file.FullName
-        if ($fileRelativePath -eq $RelativeContractPath -or $fileRelativePath -like '.github/rules/documentation/*') {
+        if ($fileRelativePath -eq $RelativeContractPath -or $fileRelativePath -like '.github/rules/*') {
             continue
         }
 
@@ -1091,7 +1103,7 @@ function Get-EofErrors {
         'AGENTS.md' { 'file' }
         'SKILL.md' { 'skill' }
         { $_ -clike 'DOCS-*.md' -and $File.BaseName -cin $groupedDocumentationFamilies } { 'rule file'; break }
-        { $_ -clike 'DOCS-*.md' } { 'rule' }
+        { $_ -clike 'DOCS-*.md' -or $_ -clike 'IMPL-*.md' } { 'rule' }
         default { 'guide' }
     }
     $requirement = 'this {0} to EOF and verify `{1}` as the final marker' -f $subject, $id
@@ -1166,12 +1178,16 @@ function Get-InlineContractRules {
     }
 }
 
-function Get-IndexedDocumentationRules {
+function Get-IndexedContractRules {
     param([string]$RepoRoot, [System.IO.FileInfo]$ContractFile, [string[]]$Lines,
           [Markdig.Syntax.MarkdownDocument]$Document, [hashtable]$RuleOwners,
           [hashtable]$FamilySections, [hashtable]$RuleExamples, [string[]]$CompanionPaths, [Collections.Generic.List[string]]$Errors)
 
     $family = $ContractFile.Name
+    $implementation = $family -ceq 'implementation.md'
+    $domain = if ($implementation) { 'implementation' } else { 'documentation' }
+    $idPrefix = if ($implementation) { 'IMPL' } else { 'DOCS' }
+    $entryPattern = '^- \[(' + $idPrefix + '-[A-Z]+-\d{3}[A-Z]*)\] - (.*)$'
     if ($Lines -cmatch '^### ' -or !($Lines -match 'Read each applicable rule file to EOF and verify its final marker')) {
         $Errors.Add("Expected an index with mandatory rule file reads in $family")
     }
@@ -1187,14 +1203,14 @@ function Get-IndexedDocumentationRules {
         }
         # Only the leading link in a descriptive list entry declares ownership.
         if ($link -isnot [Markdig.Syntax.Inlines.LinkInline] -or !$link.Reference -or
-            $link.Column -ne 2 -or $Lines[$link.Line] -cnotmatch '^- \[(DOCS-[A-Z]+-\d{3}[A-Z]*)\] - (.*)$') { continue }
+            $link.Column -ne 2 -or $Lines[$link.Line] -cnotmatch $entryPattern) { continue }
         $id = $Matches[1]
         $description = $Matches[2]
         $anchor = $id.ToLowerInvariant()
         $prefix = $id -replace '-\d{3}[A-Z]*$', ''
         $name = if ($prefix -cin $groupedDocumentationFamilies) { $prefix } else { $id }
-        $path = ".github/rules/documentation/$name.md"
-        if ($description -cnotmatch '^\S' -or $link.Label -cne $id -or $link.Url -cne "../rules/documentation/$name.md#$anchor") {
+        $path = ".github/rules/$domain/$name.md"
+        if ($description -cnotmatch '^\S' -or $link.Label -cne $id -or $link.Url -cne "../rules/$domain/$name.md#$anchor") {
             $Errors.Add("Expected a descriptive index entry linking $id to $path")
             continue
         }
@@ -1214,7 +1230,7 @@ function Get-IndexedDocumentationRules {
     foreach ($path in $indexedFiles.Keys) {
         $file = Get-Item -LiteralPath (Join-Path $RepoRoot $path) -ErrorAction SilentlyContinue
         if (!$file -or $file.PSIsContainer) {
-            $Errors.Add("Missing documentation rule: $path")
+            $Errors.Add("Missing $domain rule: $path")
             continue
         }
         $body = @(Get-Content -LiteralPath $file.FullName)
@@ -1239,9 +1255,12 @@ function Get-IndexedDocumentationRules {
                 $id = $Matches[1]
             }
             if ($id -and $node -is [Markdig.Syntax.Inlines.LinkInline] -and !$node.IsImage -and $node.Reference -and
-                $node.Url -cmatch '^\.\./\.\./(companions/documentation/[^#]+\.md)#[a-z0-9-]+$') {
+                $node.Url -cmatch '^\.\./\.\./(companions/[^#]+\.md)#[a-z0-9-]+$') {
                 $target = ".github/$($Matches[1])"
-                if ($CompanionPaths -ccontains $target) { $RuleExamples[$id] += $target }
+                if ($CompanionPaths -ccontains $target -or
+                    ($id -clike 'IMPL-TEST-*' -and $target -ceq '.github/companions/testing/testing-guidelines.md')) {
+                    $RuleExamples[$id] += $target
+                }
             }
         }
         foreach ($id in $expected) {
@@ -1287,6 +1306,7 @@ function Get-ContractReport {
     $warnings = New-Object 'System.Collections.Generic.List[string]'
     $companionInstructionPaths = @(Get-CompanionInstructionPaths -CanonicalSourceSection $canonicalSourceSection -DetailedCompanionSection $detailedCompanionSection)
     $isDocumentationContract = $documentationScopes.Contains($ContractFile.BaseName)
+    $isIndexed = $isDocumentationContract -or $ContractFile.BaseName -ceq 'implementation'
     if ($lines -match '^\s*applyTo\s*:') {
         $errors.Add("Explicit contract must not declare applyTo: $relativePath")
     }
@@ -1294,12 +1314,12 @@ function Get-ContractReport {
     # Exclude example headings inside fenced review templates from the rule index.
     $document = (ConvertFrom-Markdown -InputObject ($lines -join "`n")).Tokens
     $ruleExamples = @{}
-    $rules = @(if ($isDocumentationContract) {
-        Get-IndexedDocumentationRules $RepoRoot $ContractFile $lines $document $RuleOwners $FamilySections $ruleExamples $companionInstructionPaths $errors
+    $rules = @(if ($isIndexed) {
+        Get-IndexedContractRules $RepoRoot $ContractFile $lines $document $RuleOwners $FamilySections $ruleExamples $companionInstructionPaths $errors
     } else {
         Get-InlineContractRules $ContractFile $lines $document $RuleOwners $errors $FamilySections
     })
-    if ($isDocumentationContract -and !$rules.Count) { $errors.Add('No indexed documentation rules found') }
+    if ($isIndexed -and !$rules.Count) { $errors.Add("No indexed rules found in $relativePath") }
 
     foreach ($heading in $requiredContractHeadings) {
         if (-not ($lines -contains $heading)) {
@@ -1460,6 +1480,10 @@ function Get-ContractReport {
             }
             if ($companionInstructionPaths.Count -gt 0 -and -not ($consumerLines -match $companionLoadPattern)) {
                 $errors.Add("Consumer must read each selected companion to EOF and verify its final marker: $declaredConsumerPath")
+            }
+            if ($ContractFile.BaseName -ceq 'implementation' -and
+                !($consumerLines -match 'read each applicable rule file to EOF and verify its final marker')) {
+                $errors.Add("Consumer must verify applicable implementation rule reads: $declaredConsumerPath")
             }
         }
     }
@@ -1828,6 +1852,29 @@ $guidanceErrors = @(
             }
         }
     }
+    $headerRouter = '.github/instructions/ai-skill-routing-file-headers.instructions.md'
+    $headerConsumers = @(
+        $headerRouter
+        foreach ($name in 'resource-implementation', 'resource-migration', 'custom-poller-migration',
+            'acceptance-testing', 'unit-testing', 'provider-changelog', 'docs-writer', 'function-docs-writer',
+            'aztf-code-review-docs', 'aztf-code-review-local-changes', 'aztf-code-review-committed-changes') {
+            ".github/skills/$name/SKILL.md"
+        }
+    )
+    foreach ($path in $headerConsumers) {
+        if ($payload -cnotcontains $path) {
+            "Missing file header consumer in manifest: $path"
+            continue
+        }
+        $lines = Get-Content -LiteralPath (Join-Path $resolvedRootPath $path)
+        if ($path -eq $headerRouter -and $lines[0..3] -cnotcontains 'applyTo: "**"') {
+            "Missing fallback scope for file edits: $path"
+        }
+        if (!($lines -cmatch '[Rr]ead \[IMPL-CODE-003\] to EOF and verify `IMPL-CODE-003-EOF`')) {
+            "${path}: Must read and verify the shared file header rule"
+        }
+    }
+
     foreach ($contract in $specialistRoutes.Keys) {
         $route = $specialistRoutes[$contract]
         $targets = @($route.skills | ForEach-Object { ".github/skills/$_/SKILL.md" })

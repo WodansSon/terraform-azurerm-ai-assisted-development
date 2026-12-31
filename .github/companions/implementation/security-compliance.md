@@ -157,18 +157,18 @@ For example, reporting that a profile includes `HIPAA` describes a configured se
 
 <!-- Contract Rule References -->
 
-[IMPL-CODE-002]: ../../contracts/implementation.md#impl-code-002
-[IMPL-ERR-001]: ../../contracts/implementation.md#impl-err-001
-[IMPL-EVID-002]: ../../contracts/implementation.md#impl-evid-002
-[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
-[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
-[IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
-[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
-[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
-[IMPL-SCHEMA-008]: ../../contracts/implementation.md#impl-schema-008
-[IMPL-WF-002B]: ../../contracts/implementation.md#impl-wf-002b
-[IMPL-WF-002C]: ../../contracts/implementation.md#impl-wf-002c
-[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[IMPL-CODE-002]: ../../rules/implementation/IMPL-CODE-002.md#impl-code-002
+[IMPL-ERR-001]: ../../rules/implementation/IMPL-ERR-001.md#impl-err-001
+[IMPL-EVID-002]: ../../rules/implementation/IMPL-EVID-002.md#impl-evid-002
+[IMPL-PATCH-002]: ../../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
+[IMPL-SCHEMA-003]: ../../rules/implementation/IMPL-SCHEMA-003.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../rules/implementation/IMPL-SCHEMA-004.md#impl-schema-004
+[IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-SCHEMA-008]: ../../rules/implementation/IMPL-SCHEMA-008.md#impl-schema-008
+[IMPL-WF-002B]: ../../rules/implementation/IMPL-WF-002B.md#impl-wf-002b
+[IMPL-WF-002C]: ../../rules/implementation/IMPL-WF-002C.md#impl-wf-002c
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
 [TEST-RUN-001]: ../../contracts/testing.md#test-run-001
 [TEST-WF-002A]: ../../contracts/testing.md#test-wf-002a
 

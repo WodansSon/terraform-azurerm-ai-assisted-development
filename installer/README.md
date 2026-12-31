@@ -401,6 +401,7 @@ The installer sets up a complete AI development environment:
 - `.github/contracts/` - Seventeen compliance contracts loaded explicitly by their consumers.
 - `.github/companions/` - Implementation, testing, provider changelog, and resource migration examples. Each workflow selects its required guides.
 - `.github/rules/documentation/` - Individual and grouped rules linked from the three documentation indexes. Install every file; writers and reviewers read each selected file once.
+- `.github/rules/implementation/` - Individual rules linked from the implementation contract. Install every file, including the shared file header rule used outside Go workflows.
 - `.github/companions/documentation/` - Fifteen Markdown guides, including shared examples under `shared/`. Writers and reviewers load them only for clarification.
 
 ### 🧠 Agent Skills

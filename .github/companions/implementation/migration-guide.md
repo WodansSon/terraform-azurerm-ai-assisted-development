@@ -401,20 +401,20 @@ Reverting Go code does not reverse a state upgrade. For manual verification, use
 
 [DOCS-DEPR-001]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-001
 [DOCS-DEPR-002]: ../../rules/documentation/DOCS-DEPR.md#docs-depr-002
-[IMPL-SCHEMA-006]: ../../contracts/implementation.md#impl-schema-006
-[IMPL-SCHEMA-006B]: ../../contracts/implementation.md#impl-schema-006b
-[IMPL-SCHEMA-011]: ../../contracts/implementation.md#impl-schema-011
-[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
-[IMPL-SCHEMA-014]: ../../contracts/implementation.md#impl-schema-014
-[IMPL-SCHEMA-018]: ../../contracts/implementation.md#impl-schema-018
-[IMPL-SCHEMA-019]: ../../contracts/implementation.md#impl-schema-019
-[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
-[IMPL-WF-001A]: ../../contracts/implementation.md#impl-wf-001a
-[IMPL-WF-001B]: ../../contracts/implementation.md#impl-wf-001b
-[IMPL-WF-001C]: ../../contracts/implementation.md#impl-wf-001c
-[IMPL-WF-001D]: ../../contracts/implementation.md#impl-wf-001d
-[IMPL-WF-001E]: ../../contracts/implementation.md#impl-wf-001e
-[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
+[IMPL-SCHEMA-006]: ../../rules/implementation/IMPL-SCHEMA-006.md#impl-schema-006
+[IMPL-SCHEMA-006B]: ../../rules/implementation/IMPL-SCHEMA-006B.md#impl-schema-006b
+[IMPL-SCHEMA-011]: ../../rules/implementation/IMPL-SCHEMA-011.md#impl-schema-011
+[IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-SCHEMA-014]: ../../rules/implementation/IMPL-SCHEMA-014.md#impl-schema-014
+[IMPL-SCHEMA-018]: ../../rules/implementation/IMPL-SCHEMA-018.md#impl-schema-018
+[IMPL-SCHEMA-019]: ../../rules/implementation/IMPL-SCHEMA-019.md#impl-schema-019
+[IMPL-SCHEMA-020]: ../../rules/implementation/IMPL-SCHEMA-020.md#impl-schema-020
+[IMPL-WF-001A]: ../../rules/implementation/IMPL-WF-001A.md#impl-wf-001a
+[IMPL-WF-001B]: ../../rules/implementation/IMPL-WF-001B.md#impl-wf-001b
+[IMPL-WF-001C]: ../../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-001D]: ../../rules/implementation/IMPL-WF-001D.md#impl-wf-001d
+[IMPL-WF-001E]: ../../rules/implementation/IMPL-WF-001E.md#impl-wf-001e
+[IMPL-WF-002]: ../../rules/implementation/IMPL-WF-002.md#impl-wf-002
 [TEST-PATTERN-013]: ../../contracts/testing.md#test-pattern-013
 [TEST-PATTERN-014]: ../../contracts/testing.md#test-pattern-014
 

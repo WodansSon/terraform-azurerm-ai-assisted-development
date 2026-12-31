@@ -123,26 +123,26 @@ Read each selected companion to EOF and verify its final marker before use.
 
 <!-- Contract Rule References -->
 
-[IMPL-SCHEMA-006B]: ./implementation.md#impl-schema-006b
-[IMPL-SCHEMA-013]: ./implementation.md#impl-schema-013
-[IMPL-SCHEMA-018]: ./implementation.md#impl-schema-018
-[IMPL-SCHEMA-020]: ./implementation.md#impl-schema-020
-[IMPL-WF-001]: ./implementation.md#impl-wf-001
-[IMPL-WF-001A]: ./implementation.md#impl-wf-001a
-[IMPL-WF-001B]: ./implementation.md#impl-wf-001b
-[IMPL-WF-001C]: ./implementation.md#impl-wf-001c
-[IMPL-WF-001D]: ./implementation.md#impl-wf-001d
-[IMPL-WF-001E]: ./implementation.md#impl-wf-001e
-[IMPL-WF-002]: ./implementation.md#impl-wf-002
-[IMPL-WF-002A]: ./implementation.md#impl-wf-002a
-[IMPL-WF-002D]: ./implementation.md#impl-wf-002d
-[IMPL-WF-002E]: ./implementation.md#impl-wf-002e
-[IMPL-WF-002F]: ./implementation.md#impl-wf-002f
-[IMPL-WF-006]: ./implementation.md#impl-wf-006
-[IMPL-WF-006A]: ./implementation.md#impl-wf-006a
-[IMPL-WF-007]: ./implementation.md#impl-wf-007
-[IMPL-WF-007A]: ./implementation.md#impl-wf-007a
-[IMPL-WF-007B]: ./implementation.md#impl-wf-007b
+[IMPL-SCHEMA-006B]: ../rules/implementation/IMPL-SCHEMA-006B.md#impl-schema-006b
+[IMPL-SCHEMA-013]: ../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-SCHEMA-018]: ../rules/implementation/IMPL-SCHEMA-018.md#impl-schema-018
+[IMPL-SCHEMA-020]: ../rules/implementation/IMPL-SCHEMA-020.md#impl-schema-020
+[IMPL-WF-001]: ../rules/implementation/IMPL-WF-001.md#impl-wf-001
+[IMPL-WF-001A]: ../rules/implementation/IMPL-WF-001A.md#impl-wf-001a
+[IMPL-WF-001B]: ../rules/implementation/IMPL-WF-001B.md#impl-wf-001b
+[IMPL-WF-001C]: ../rules/implementation/IMPL-WF-001C.md#impl-wf-001c
+[IMPL-WF-001D]: ../rules/implementation/IMPL-WF-001D.md#impl-wf-001d
+[IMPL-WF-001E]: ../rules/implementation/IMPL-WF-001E.md#impl-wf-001e
+[IMPL-WF-002]: ../rules/implementation/IMPL-WF-002.md#impl-wf-002
+[IMPL-WF-002A]: ../rules/implementation/IMPL-WF-002A.md#impl-wf-002a
+[IMPL-WF-002D]: ../rules/implementation/IMPL-WF-002D.md#impl-wf-002d
+[IMPL-WF-002E]: ../rules/implementation/IMPL-WF-002E.md#impl-wf-002e
+[IMPL-WF-002F]: ../rules/implementation/IMPL-WF-002F.md#impl-wf-002f
+[IMPL-WF-006]: ../rules/implementation/IMPL-WF-006.md#impl-wf-006
+[IMPL-WF-006A]: ../rules/implementation/IMPL-WF-006A.md#impl-wf-006a
+[IMPL-WF-007]: ../rules/implementation/IMPL-WF-007.md#impl-wf-007
+[IMPL-WF-007A]: ../rules/implementation/IMPL-WF-007A.md#impl-wf-007a
+[IMPL-WF-007B]: ../rules/implementation/IMPL-WF-007B.md#impl-wf-007b
 [TEST-RUN-001]: ./testing.md#test-run-001
 
 <!-- Internal Section Anchors -->

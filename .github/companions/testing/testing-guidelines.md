@@ -1448,7 +1448,7 @@ Other specialized references:
 
 <!-- Contract Rule References -->
 
-[IMPL-WF-004A]: ../../contracts/implementation.md#impl-wf-004a
+[IMPL-WF-004A]: ../../rules/implementation/IMPL-WF-004A.md#impl-wf-004a
 [TEST-PATTERN-001]: ../../contracts/testing.md#test-pattern-001
 [TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002
 [TEST-PATTERN-003]: ../../contracts/testing.md#test-pattern-003

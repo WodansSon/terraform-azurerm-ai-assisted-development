@@ -163,7 +163,8 @@ Rules:
 - Read `.github/pull_request_template.md` when present.
 - For AzureRM, read `.github/contracts/provider-changelog.md` to EOF and verify `CHANGELOG-CONTRACT-EOF` even when no entry changed. Apply [REVIEW-SCOPE-007] using the reviewed revision's guidance and, for changed entries, its type configuration.
 - Read any file-scoped instructions or skills that directly govern the changed files.
-- For `internal/**/*.go`, provider generation changes under [REVIEW-SCOPE-005J] or SDK dependency changes affecting managed targets under [REVIEW-SCOPE-005G] even without a Go diff, read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`.
+- Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it under [REVIEW-FILE-001] to the selected change-set.
+- For `internal/**/*.go`, provider generation changes under [REVIEW-SCOPE-005J] or SDK dependency changes affecting managed targets under [REVIEW-SCOPE-005G] even without a Go diff, read `.github/contracts/implementation.md` to EOF and verify `IMPLEMENTATION-CONTRACT-EOF`. When this index applies, read each applicable rule file to EOF and verify its final marker under the index.
 - For `internal/**/*_test.go` or any testing assessment selected by [REVIEW-SCOPE-005] without a test diff, read `.github/contracts/testing.md` to EOF and verify `TESTING-CONTRACT-EOF`. Apply the exact `TEST-*` rules.
 - For `website/docs/**/*.html.markdown`, function or example changes under [REVIEW-SCOPE-004A], or a possible migration under [REVIEW-SCOPE-004B] even without changed pages, check companions at the reviewed head, not in the working tree. Select guidance under [REVIEW-SCOPE-004A], including both families for mixed work:
   - Read `.github/contracts/documentation-shared.md` to EOF and verify `DOCUMENTATION-SHARED-CONTRACT-EOF`.
@@ -293,6 +294,7 @@ Rules:
 
 <!-- Contract Rule References -->
 
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
 [REVIEW-COORD-002]: ../../contracts/code-review.md#review-coord-002
 [REVIEW-COORD-003A]: ../../contracts/code-review.md#review-coord-003a
 [REVIEW-COORD-006B]: ../../contracts/code-review.md#review-coord-006b

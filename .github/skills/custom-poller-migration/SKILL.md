@@ -26,7 +26,8 @@ Read this skill to EOF and verify `CUSTOM-POLLER-MIGRATION-SKILL-EOF` as the fin
 
 Before editing polling logic with this skill, complete this checklist:
 
-- [ ] I have read `.github/contracts/implementation.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules.
+- [ ] I have read `.github/contracts/implementation.md` to EOF and verified `IMPLEMENTATION-CONTRACT-EOF` before applying the relevant `IMPL-*` rules. Read each applicable rule file to EOF and verify its final marker under the index.
+- [ ] Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.md`, followed by `-EOF`). Reuse complete reads from this invocation.
 - [ ] I have confirmed the task is a polling migration rather than a normal CRUD/schema change.
 - [ ] I have identified the exact legacy polling behavior that must be preserved.
@@ -161,8 +162,9 @@ When asked to perform a polling migration, provide:
 
 <!-- Contract Rule References -->
 
-[IMPL-WF-002C]: ../../contracts/implementation.md#impl-wf-002c
-[IMPL-WF-007]: ../../contracts/implementation.md#impl-wf-007
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
+[IMPL-WF-002C]: ../../rules/implementation/IMPL-WF-002C.md#impl-wf-002c
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
 
 <!-- Cross-Document Section Anchors -->
 

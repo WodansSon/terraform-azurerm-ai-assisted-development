@@ -25,6 +25,7 @@ Read this skill to EOF and verify `ACCEPTANCE-TESTING-SKILL-EOF` as the final ma
 Before editing tests with this skill, complete this checklist:
 
 - [ ] I have read `.github/contracts/testing.md` to EOF and verified `TESTING-CONTRACT-EOF` before applying the relevant `TEST-*` rules.
+- [ ] Read [IMPL-CODE-003] to EOF and verify `IMPL-CODE-003-EOF` once per run. Apply it to every edit target.
 - [ ] I have identified the closest same-service `_test.go` pattern under `internal/**`.
 - [ ] I have read each selected companion to EOF and verified its final marker (uppercase filename without `.md`, followed by `-EOF`).
 
@@ -182,9 +183,10 @@ Produce focused tests for the requested surface under [TEST-WF-*][test-wf-rules]
 
 <!-- Contract Rule References -->
 
-[IMPL-WF-002]: ../../contracts/implementation.md#impl-wf-002
-[IMPL-WF-002A]: ../../contracts/implementation.md#impl-wf-002a
-[IMPL-WF-004A]: ../../contracts/implementation.md#impl-wf-004a
+[IMPL-CODE-003]: ../../rules/implementation/IMPL-CODE-003.md#impl-code-003
+[IMPL-WF-002]: ../../rules/implementation/IMPL-WF-002.md#impl-wf-002
+[IMPL-WF-002A]: ../../rules/implementation/IMPL-WF-002A.md#impl-wf-002a
+[IMPL-WF-004A]: ../../rules/implementation/IMPL-WF-004A.md#impl-wf-004a
 [TEST-EVID-001]: ../../contracts/testing.md#test-evid-001
 [TEST-PATTERN-001]: ../../contracts/testing.md#test-pattern-001
 [TEST-PATTERN-002]: ../../contracts/testing.md#test-pattern-002

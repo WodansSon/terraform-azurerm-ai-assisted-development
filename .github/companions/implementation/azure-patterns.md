@@ -579,18 +579,18 @@ Removing A with B still enabled sends `false, true`. Removing the entire policy 
 
 <!-- Contract Rule References -->
 
-[IMPL-PATCH-001]: ../../contracts/implementation.md#impl-patch-001
-[IMPL-PATCH-002]: ../../contracts/implementation.md#impl-patch-002
-[IMPL-SCHEMA-001]: ../../contracts/implementation.md#impl-schema-001
-[IMPL-SCHEMA-003]: ../../contracts/implementation.md#impl-schema-003
-[IMPL-SCHEMA-004]: ../../contracts/implementation.md#impl-schema-004
-[IMPL-SCHEMA-005]: ../../contracts/implementation.md#impl-schema-005
-[IMPL-SCHEMA-008]: ../../contracts/implementation.md#impl-schema-008
-[IMPL-SCHEMA-009]: ../../contracts/implementation.md#impl-schema-009
-[IMPL-SCHEMA-011]: ../../contracts/implementation.md#impl-schema-011
-[IMPL-SCHEMA-013]: ../../contracts/implementation.md#impl-schema-013
-[IMPL-SCHEMA-015]: ../../contracts/implementation.md#impl-schema-015
-[IMPL-SCHEMA-020]: ../../contracts/implementation.md#impl-schema-020
+[IMPL-PATCH-001]: ../../rules/implementation/IMPL-PATCH-001.md#impl-patch-001
+[IMPL-PATCH-002]: ../../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
+[IMPL-SCHEMA-001]: ../../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
+[IMPL-SCHEMA-003]: ../../rules/implementation/IMPL-SCHEMA-003.md#impl-schema-003
+[IMPL-SCHEMA-004]: ../../rules/implementation/IMPL-SCHEMA-004.md#impl-schema-004
+[IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
+[IMPL-SCHEMA-008]: ../../rules/implementation/IMPL-SCHEMA-008.md#impl-schema-008
+[IMPL-SCHEMA-009]: ../../rules/implementation/IMPL-SCHEMA-009.md#impl-schema-009
+[IMPL-SCHEMA-011]: ../../rules/implementation/IMPL-SCHEMA-011.md#impl-schema-011
+[IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
+[IMPL-SCHEMA-015]: ../../rules/implementation/IMPL-SCHEMA-015.md#impl-schema-015
+[IMPL-SCHEMA-020]: ../../rules/implementation/IMPL-SCHEMA-020.md#impl-schema-020
 
 <!-- Internal Section Anchors -->
 
