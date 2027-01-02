@@ -34,7 +34,7 @@ The change introduces a shared handoff schema for routed review roles and thread
 ### 🔵 **OBSERVATIONS**
 - Treating optional `roleNotes` as mandatory would be a false positive. `[⚖️ ADVOCATE: the shared schema intentionally keeps roleNotes optional, so missing roleNotes alone does not break the handoff record shape.]`
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

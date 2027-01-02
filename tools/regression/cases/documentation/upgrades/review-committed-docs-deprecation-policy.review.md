@@ -32,7 +32,7 @@ The modeled PR keeps the provider-compatible transitional path while moving lega
 ### 🔵 **OBSERVATIONS**
 - The migration note belongs in `website/docs/guides/example-upgrade-guide.html.markdown`, not in the live resource reference doc.
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

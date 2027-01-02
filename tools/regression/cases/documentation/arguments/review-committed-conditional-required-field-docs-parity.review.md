@@ -43,7 +43,7 @@ The modeled PR changes validator logic and the companion resource docs in the sa
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

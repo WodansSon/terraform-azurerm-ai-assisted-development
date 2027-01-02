@@ -32,7 +32,7 @@ The modeled pull request adds a new group-managed example surface. The benchmark
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

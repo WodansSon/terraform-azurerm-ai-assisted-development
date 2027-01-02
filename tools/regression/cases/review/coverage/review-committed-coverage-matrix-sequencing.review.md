@@ -32,7 +32,7 @@ The modeled pull request needs deterministic routing that does not deadlock. The
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

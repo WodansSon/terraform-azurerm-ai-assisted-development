@@ -8,7 +8,7 @@
 
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 
 > Please investigate each concern and either address it or explain why the current behavior is appropriate. Concerns do not block merging.
 

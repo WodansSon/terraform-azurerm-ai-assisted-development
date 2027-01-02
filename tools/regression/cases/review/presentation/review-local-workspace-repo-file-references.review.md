@@ -40,7 +40,7 @@ The modeled local review concerns presentation-workflow files only. The benchmar
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

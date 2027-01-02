@@ -34,7 +34,7 @@ The modeled PR is vendored-heavy: the actionable review surface is limited to th
 ### 🔵 **OBSERVATIONS**
 - Most of the diff is vendored churn, so the limited number of actionable findings is expected rather than a sign that review coverage was skipped.
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

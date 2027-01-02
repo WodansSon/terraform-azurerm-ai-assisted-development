@@ -32,7 +32,7 @@ The modeled pull request requires the deterministic coverage matrix to distingui
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

@@ -49,7 +49,7 @@ The workflow now expects moderator to attach deterministic presentation hints fo
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

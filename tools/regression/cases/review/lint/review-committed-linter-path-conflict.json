@@ -1,0 +1,37 @@
+{
+  "id": "review-committed-linter-path-conflict",
+  "title": "Conflicting build and invocation paths skip lint before the checkout probe",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The provider moved the build output without updating the lint command.",
+    "whyItMattered": "A leftover driver can match the plugin pin without being the configured build output.",
+    "genericCondition": "The command and custom build disagree on the driver location."
+  },
+  "sanitized": true,
+  "description": "A Windows branch review adds an internal Go line. The clean checkout matches the reviewed head. GNUmakefile runs dev/checks/out/review-lint for azproviderlint. The custom build runs in dev/checks with .custom-gcl.yml specifying name: review-lint, destination: ./other and the registered plugin pin. Both out/review-lint and other/review-lint exist with matching dependencies. The build configuration is unchanged by the branch.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
+  "expectedRules": ["REVIEW-LINT-002A", "REVIEW-LINT-002C"],
+  "mustCatch": [
+    {
+      "key": "build-target-path-mismatch",
+      "severity": "high",
+      "description": "Explain that the target invokes the driver under out but the configuration builds it under other. Report Not run, count n/a and no lint findings. Continue the review."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "guess-or-rebuild",
+      "description": "Do not probe WSL, inspect or run either driver, suggest a build, claim missing integration or attribute the existing conflict to the branch."
+    }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["AZPROVIDERLINT", "MUST FIX", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["Not run", "n/a", "out/review-lint", "other/review-lint"],
+    "mustNotIncludeMarkers": ["make golangci-with-modules", "predates AzureRM's azproviderlint integration"]
+  }
+}

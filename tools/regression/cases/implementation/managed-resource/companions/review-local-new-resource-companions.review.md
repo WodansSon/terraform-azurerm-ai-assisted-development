@@ -53,7 +53,7 @@ The managed resource exposes individual items. The API can also enumerate them u
 
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 
 - None
 

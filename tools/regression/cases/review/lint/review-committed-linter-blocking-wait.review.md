@@ -34,7 +34,7 @@ The modeled pull request combines a bounded provider implementation change with 
 ### 🔵 **OBSERVATIONS**
 - The mixed Go-plus-docs scope is small enough that the final review can remain focused without sacrificing coverage.
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES** (only actual problems)

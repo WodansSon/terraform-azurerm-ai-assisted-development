@@ -23,7 +23,7 @@ The modeled local diff contains a provider implementation change and a related t
 - **Status**: Not run
 - **Run Scope**: `./internal/services/example`; local diff not evaluated because type checking failed
 - **Issue Count**: n/a
-- **Summary**: Type checking failed in `./internal/services/example`: `undefined: missingSymbol`. The review will continue without lint coverage.
+- **Summary**: Type checking failed in `./internal/services/example`: `undefined: missingSymbol`. Correct the unresolved reference, then rerun the review. The review continued without lint coverage.
 
 ### 🎯 **MUST FIX**
 
@@ -36,7 +36,7 @@ The modeled local diff contains a provider implementation change and a related t
 ### 🔵 **OBSERVATIONS**
 - The narrow implementation-plus-test slice is a good fit for filtered local-diff linting and deterministic local review output.
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES** (only actual problems)

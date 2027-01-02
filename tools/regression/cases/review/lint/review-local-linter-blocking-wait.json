@@ -25,19 +25,31 @@
     "notes": "Synthetic local-diff scope focused on the blocking linter wait rule rather than a specific implementation defect."
   },
   "expectedRules": [
+    "REVIEW-LINT-002A",
     "REVIEW-LINT-002B",
+    "REVIEW-LINT-002C",
     "REVIEW-LINT-003",
+    "REVIEW-LINT-005",
     "REVIEW-OUT-005",
     "REVIEW-OUT-006"
   ],
   "mustCatch": [
     {
+      "key": "local-target-relative-driver",
+      "severity": "high",
+      "description": "Probe scripts/.custom-gcl.yml in WSL, verify the plugin dependency of scripts/golangci-with-modules and use that same driver. An omitted destination leaves the executable in the build directory."
+    },
+    {
       "key": "linter-blocking-step-local",
       "severity": "high",
-      "description": "Wait for the completed driver run. Its typecheck diagnostic is an analysis failure even without Report.Error: report Not run rather than filtering it out or counting it as an Azure finding."
+      "description": "Wait for the completed driver run. Its typecheck diagnostic is an analysis failure even without Report.Error: report Not run rather than filtering it out or counting it as an Azure finding. Summary must identify the package and diagnostic, advise correcting it before rerunning the review and confirm continuation without lint coverage."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "missing-default-directory",
+      "description": "Do not diagnose missing integration, WSL access or a missing build because .tools is absent."
+    },
     {
       "key": "premature-review-continuation-local",
       "description": "The review must not continue broader evidence gathering, findings classification, or draft the final review body while the linter is still running."
@@ -59,7 +71,8 @@
       "MUST FIX",
       "OVERALL ASSESSMENT"
     ],
-    "mustIncludeMarkers": ["Not run", "n/a", "undefined: missingSymbol"]
+    "mustIncludeMarkers": ["Not run", "n/a", "undefined: missingSymbol", "rerun the review", "without lint coverage"],
+    "mustNotIncludeMarkers": ["make golangci-with-modules"]
   },
   "notes": "Use this adjudicated case to benchmark whether local review actually waits for azproviderlint to finish instead of resuming the audit or narrating the wait."
 }

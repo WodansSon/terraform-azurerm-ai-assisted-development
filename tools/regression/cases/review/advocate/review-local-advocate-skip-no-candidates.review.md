@@ -33,7 +33,7 @@ The change aligns wording between the dedicated advocate skill and the advocate 
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

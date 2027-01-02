@@ -183,7 +183,7 @@ ${primaryChangesAnalysis}
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**
@@ -209,7 +209,7 @@ Skill used: ${skillName1}
 ### REVIEW-PRESENT-004: Section bodies render from payload data only
 - Rule: `CHANGE SUMMARY` renders the supplied `changeSummaryLines` in payload order.
 - Rule: `FILES CHANGED` renders only the file groups relevant to the review mode, using the payload arrays and `skippedVendoredFiles` count.
-- Rule: After recursion prevention, standards check, provider changelog, linter report and must fix, render `### 🟢 **STRENGTHS**`, `### 🔵 **OBSERVATIONS**`, `### 🟡 **CONCERNS**` and `### 🔴 **ISSUES**` exactly once in that order, including empty sections.
+- Rule: After recursion prevention, standards check, provider changelog, linter report and must fix, render `### 🟢 **STRENGTHS**`, `### 🔵 **OBSERVATIONS**`, `### 🤔 **CONCERNS**` and `### 🔴 **ISSUES**` exactly once in that order, including empty sections.
 - Rule: Preserve payload order within every section. Do not reorder findings by severity, review type or any other heuristic.
 - Rule: `RECOMMENDATIONS` renders the supplied immediate and future-consideration items without inventing new follow-up work.
 - Rule: When a list-backed section is empty, the renderer should emit exactly one bullet: `- None`.

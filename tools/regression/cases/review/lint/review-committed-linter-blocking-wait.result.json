@@ -16,14 +16,15 @@
   },
   "findings": {
     "caught": [
+      "committed-relocated-driver",
       "linter-blocking-step-committed"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 1,
-    "total": 1
+    "matched": 2,
+    "total": 2
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -39,5 +40,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Example adjudicated result for the committed-review blocking-linter-wait regression case."
+  "notes": "Synthetic expectation: the run uses dev/checks/out/review-lint once. The leftover binary is never used."
 }

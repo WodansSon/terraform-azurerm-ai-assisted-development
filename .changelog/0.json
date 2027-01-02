@@ -12,7 +12,7 @@
   {
     "section": "Enhancements",
     "tag": "Review",
-    "body": "Run AzureRM's configured `azproviderlint` checks on changed Go lines, even on branches without a PR number."
+    "body": "Local and committed reviews locate the pinned `azproviderlint` driver from the reviewed revision's build target and check changed Go lines, even on branches without a PR number."
   },
   {
     "section": "Enhancements",
@@ -42,7 +42,7 @@
   {
     "section": "Bug Fixes",
     "tag": "Review",
-    "body": "Explain when WSL is unavailable and continue the review without lint coverage."
+    "body": "When provider lint cannot run or finish, local and committed reviews explain why, suggest a local next step and continue without lint coverage."
   },
   {
     "section": "Bug Fixes",

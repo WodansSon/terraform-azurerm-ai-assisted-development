@@ -44,7 +44,7 @@ The modeled pull request already has authoritative PR scope. The benchmarked req
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

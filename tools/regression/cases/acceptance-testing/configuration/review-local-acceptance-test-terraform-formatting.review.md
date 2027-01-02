@@ -31,7 +31,7 @@ The changed acceptance-test helper keeps the Go wrapper shape intact, but the em
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

@@ -13,7 +13,7 @@
   "sanitized": true,
   "fixture": { "mode": "files", "path": "tools/regression/cases/acceptance-testing/cleanup/review-local-acceptance-cleanup.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/example_resource_test.go"] },
-  "expectedRules": ["REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
+  "expectedRules": ["REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
   "mustCatch": [
     { "key": "unknown-child", "severity": "concern", "description": "Ask whether deleting the managed parent also removes the callback-created child." },
     { "key": "unexplained-skip", "severity": "concern", "description": "Ask why absence verification is omitted without claiming Terraform destroy is skipped." }
@@ -26,7 +26,7 @@
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["STANDARDS CHECK", "OBSERVATIONS", "CONCERNS", "ISSUES", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["automatic teardown", "withBinding", "withChild", "otherMode", "Please investigate each concern", "Recommended Investigation", "Ready to merge — 2 concerns identified.", "address or explain"],
+    "mustIncludeMarkers": ["automatic teardown", "withBinding", "withChild", "otherMode", "### 🤔 **CONCERNS**", "#### ⚠️ ", "Please investigate each concern", "Recommended Investigation", "Ready to merge — 2 concerns identified.", "address or explain"],
     "mustNotIncludeMarkers": ["Not ready to merge", "Suggested Change", "Suggested Code"]
   }
 }

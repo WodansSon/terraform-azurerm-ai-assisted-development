@@ -32,7 +32,7 @@ The change keeps the prompt wired to the dedicated advocate skill and contract, 
 ### 🔵 **OBSERVATIONS**
 - The change does not restate the dismissed-versus-downgraded outcome mapping locally in the prompt. `[⚖️ ADVOCATE: the dedicated advocate contract intentionally owns outcome mapping, so local restatement would reintroduce drift.]`
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

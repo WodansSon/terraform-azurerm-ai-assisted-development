@@ -25,6 +25,7 @@
     "notes": "Synthetic committed-review scope focused on the blocking linter wait rule rather than a specific implementation defect."
   },
   "expectedRules": [
+    "REVIEW-LINT-002A",
     "REVIEW-LINT-002B",
     "REVIEW-LINT-002C",
     "REVIEW-LINT-004",
@@ -34,12 +35,21 @@
   ],
   "mustCatch": [
     {
+      "key": "committed-relocated-driver",
+      "severity": "high",
+      "description": "Resolve dev/checks/.custom-gcl.yml, check the plugin dependency in dev/checks/out/review-lint and invoke that same driver."
+    },
+    {
       "key": "linter-blocking-step-committed",
       "severity": "high",
       "description": "Wait for the same plugin-only package run to finish, then filter the JSON diagnostics to the PR's changed lines. Report No issues and count 0 without passing PR arguments to the driver."
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "obsolete-driver-fallback",
+      "description": "Do not use the leftover driver even when its plugin matches."
+    },
     {
       "key": "premature-review-continuation-committed",
       "description": "The review must not continue broader evidence gathering, findings classification, or draft the final review body while the linter is still running."

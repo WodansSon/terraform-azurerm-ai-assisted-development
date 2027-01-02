@@ -44,7 +44,7 @@ The new resource can adopt and delete foreign variants. Read also exposes a rese
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 
 > Please investigate each concern and either address it or explain why the current behavior is appropriate. Concerns do not block merging.
 

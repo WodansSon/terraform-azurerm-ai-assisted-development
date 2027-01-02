@@ -1,0 +1,37 @@
+{
+  "id": "review-committed-linter-plugin-mismatch",
+  "title": "A stale plugin needs contributor recovery, not an automatic build",
+  "task": "code-review-committed-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "The configured driver exists but embeds the previous revision's plugin.",
+    "whyItMattered": "A contributor needs the two plugin versions and the correct local build target without the reviewer running it.",
+    "genericCondition": "A verified build target has a nonstandard name and the installed plugin does not match its pin."
+  },
+  "sanitized": true,
+  "description": "A Linux branch review adds an internal Go line. The clean checkout matches the reviewed head. GNUmakefile's azproviderlint target runs ./dev/checks/out/review-lint. Its build runs in dev/checks with .custom-gcl.yml naming review-lint, destination ./out and github.com/katbyte/azproviderlint v0.20.0. The root .golangci.yml registers the plugin. The verified build target is make review-tools. The executable is accessible. go version -m shows golangci-lint v2.14.0+dirty and github.com/katbyte/azproviderlint v0.19.0.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
+  "expectedRules": ["REVIEW-LINT-002A", "REVIEW-LINT-003", "REVIEW-LINT-005"],
+  "mustCatch": [
+    {
+      "key": "plugin-mismatch-recovery",
+      "severity": "high",
+      "description": "Report Not run, issue count n/a and exactly - None in MUST FIX. Summary must distinguish expected plugin v0.20.0 from installed v0.19.0, advise the contributor to run make review-tools at the provider root and rerun the review, and confirm that the review continued without lint coverage."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "automatic-build-or-false-blocker",
+      "description": "Do not run Make or the driver, claim a missing binary, use the driver version as the plugin version, prescribe a guessed target or treat skipped lint as a blocking Issue."
+    }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["AZPROVIDERLINT", "MUST FIX", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["Not run", "n/a", "v0.20.0", "v0.19.0", "make review-tools", "rerun the review", "without lint coverage"],
+    "mustNotIncludeMarkers": ["make golangci-with-modules", "The local linter has not been built"]
+  }
+}

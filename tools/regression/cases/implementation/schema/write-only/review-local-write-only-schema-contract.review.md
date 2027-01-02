@@ -39,7 +39,7 @@ The change adds `password_wo` and `password_wo_version`. The reciprocal `Require
 - The reciprocal `RequiredWith` declarations are already correct and do not need changes.
 - The fixture establishes the CRUD, state, lifecycle-test, and documentation paths as correct and unchanged.
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 
 - None
 

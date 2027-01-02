@@ -50,7 +50,7 @@ The modeled pull request adds a new group-managed resource, but the real risk is
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

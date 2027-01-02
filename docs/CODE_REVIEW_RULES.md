@@ -79,7 +79,7 @@ The local and committed review entry-point skills route the final frozen review 
 | --- | --- | --- |
 | 🟢 Strengths | Evidence of a good implementation choice | No action needed. |
 | 🔵 Observations | Optional improvements or preferences | Consider the suggestion. |
-| 🟡 Concerns | A specific risk with a credible failure mechanism and potential consequence, not a proven defect | Follow **Recommended Investigation** and either address the risk or explain why the behavior is appropriate. |
+| 🤔 Concerns | A specific risk with a credible failure mechanism and potential consequence, not a proven defect | Follow **Recommended Investigation** and either address the risk or explain why the behavior is appropriate. |
 | 🔴 Issues | Proven defects, mandatory violations or other explicitly blocking findings | Correct before merging. |
 
 Only Issues block merge readiness. The overall assessment counts distinct visible Concerns after moderation, even alongside Issues. An empty Concerns section says `- None` without an investigation request.
@@ -536,7 +536,8 @@ In practice, the review should:
 These rules come from `.github/contracts/review-linter.md` and explain how `azproviderlint` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
 
 - Whether the selected diff contains eligible Go lines; docs-only reviews do not need WSL
-- Why a Windows review continued without lint coverage: WSL could not access the supported checkout, or WSL worked but the local driver had not been built
+- How the reviewed revision's `azproviderlint` target identifies the configuration and driver, and why conflicting paths or a plugin version mismatch prevent execution
+- For `Not run`, what prevented lint coverage, what to check or correct locally, and confirmation that the review continued. Recovery advice is not a blocking finding. Reviews never build or install the driver.
 - Which packages the provider's pinned plugin analyzed and which changed lines were eligible for reporting
 - Why the linter section is `Issues found`, `No issues`, `Not applicable`, or `Not run`
 - How linter findings were turned into review Issues

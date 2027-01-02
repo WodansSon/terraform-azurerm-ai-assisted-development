@@ -33,7 +33,7 @@ The workflow threads a shared handoff schema through routed review roles and let
 ### 🔵 **OBSERVATIONS**
 - None
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

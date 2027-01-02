@@ -12,7 +12,7 @@
 ## Canonical sources of truth (precedence)
 
 - `.github/contracts/code-review.md` and the active entry-point skill own review scope and hard stops.
-- The reviewed provider checkout's `GNUmakefile` (`azproviderlint` target), `.tools/.custom-gcl.yml`, and `.golangci.yml` own the driver, plugin pin, enabled checks, and exclusions. The plugin is [katbyte/azproviderlint](https://github.com/katbyte/azproviderlint).
+- The reviewed revision's `GNUmakefile` (`azproviderlint` target), custom build configuration and `.golangci.yml` own the driver, plugin pin, enabled checks and exclusions. The plugin is [katbyte/azproviderlint](https://github.com/katbyte/azproviderlint).
 - This contract owns review-time execution, diff filtering, status, and actionable findings. The presentation contract and schema own the rendered layout.
 
 Conflict resolution:
@@ -50,12 +50,16 @@ Conflict resolution:
 
 ### REVIEW-LINT-002A: Use the provider's pinned build
 
-- Check the reviewed revision's build target and plugin configuration **before** checking for a binary. If the revision predates the integration, report `Not run`: `This revision predates AzureRM's azproviderlint integration. No setup action is needed.` Do not suggest a build or borrow tools from another checkout. If the evidence is incomplete, report what is missing instead of assuming the revision's age.
-- Only for eligible Go lines on a supported revision, when starting from Windows, verify WSL can run a command **in the reviewed checkout** before checking for the driver. From PowerShell at the reviewed Git root, run `wsl.exe --cd "$PWD" --exec ls -d .tools/.custom-gcl.yml`. Require exit 0 and the named relative path on stdout; finding `wsl.exe` alone is not sufficient. If already in WSL, use the current shell directly. On native Linux or macOS, use the native Go development shell without probing WSL.
+- For eligible Go lines, resolve the reviewed Git root (`git rev-parse --show-toplevel`) and verify the [selected snapshot][REVIEW-LINT-002E]. Before probing WSL or looking for a binary, read the `azproviderlint` target in that revision's `GNUmakefile`. Follow the driver used by its `run` command through variable definitions, build prerequisites and the custom build's working directory to the actual configuration file. Read these as data; do not run Make, evaluate shell expressions or choose paths by version, search order or existing binaries.
+- Cross-check the driver's path against the configuration's `name` and `destination` relative to the build directory (the build directory itself when `destination` is omitted). Read the `github.com/katbyte/azproviderlint` module pin from that configuration and verify the plugin registration in `.golangci.yml`. Require one consistent configuration and driver path inside the checkout. Use Git-root-relative paths as literal arguments throughout, never as shell code.
+- Only for a revision verified to predate integration, report `Not run`: `This revision predates AzureRM's azproviderlint integration. No setup action is needed.` For missing, ambiguous or contradictory evidence, report `Not run` with the specific reason. In either case, skip the probe and driver without suggesting a build. A missing familiar path does not establish the revision's age.
+- When starting from Windows, verify WSL can run a command **in the reviewed checkout** before checking for the driver. From PowerShell at the reviewed root, pass the resolved configuration path as `$configPath` to `wsl.exe --cd "$PWD" --exec ls -d -- "$configPath"`. Require exit 0 and that relative path on stdout; finding `wsl.exe` alone is not sufficient. If already in WSL, use the current shell directly. On native Linux or macOS, use the native Go development shell without probing WSL.
 - If the launcher is missing, the distribution cannot start, or the probe cannot access the checkout, report `Not run` with the observed reason and continue the review without lint coverage. Do not invoke the driver, prescribe a driver build, or install WSL. This is a lint prerequisite, not a review or installer prerequisite.
-- If the environment is usable but `.tools/bin/golangci-with-modules` is absent, report `Not run` with this summary: The local linter has not been built. On Windows, open PowerShell at the root of this AzureRM provider checkout and run `wsl --cd "$PWD"` to start WSL in that directory. If already in WSL, `cd` to the checkout using its WSL path instead. On Linux or macOS, open your Go development shell at the checkout root. From that shell (WSL on Windows), run `make golangci-with-modules`, then rerun the review. The current review will continue without lint coverage.
-- Otherwise run from the reviewed Git root (`git rev-parse --show-toplevel`) in the checkout's Go development environment with its `.golangci.yml`. Verify the `github.com/katbyte/azproviderlint` dependency in `go version -m .tools/bin/golangci-with-modules` against `.tools/.custom-gcl.yml`; report the **plugin** version, not the golangci-lint driver version. For an incompatible or stale binary, report `Not run` and the actual mismatch, not the missing-build message.
-- A skipped check is neither a pass nor a blocking finding. Continue the review without lint coverage. Do not install tools, build, fetch source, or switch checkouts during a read-only review.
+- If the environment is usable but the resolved driver is absent, inaccessible or not executable, report `Not run` with the path and the observed reason. Do not treat an access failure as a missing build.
+- Otherwise, from the reviewed root in the checkout's Go development environment, run `go version -m` on the resolved driver. Verify its `github.com/katbyte/azproviderlint` dependency against the discovered pin; report the **plugin** version, not the golangci-lint driver version. For an incompatible, unverifiable or stale binary, report `Not run` and the actual failure or mismatch, not the missing-build message.
+- A skipped check is neither a pass nor a blocking finding. Continue the review without lint coverage and supply [recovery guidance][REVIEW-LINT-005]. Do not install tools, build, fetch source, switch checkouts or borrow another binary.
+
+For example, a build in `scripts` using `scripts/.custom-gcl.yml` with `name: golangci-with-modules` and no destination produces `scripts/golangci-with-modules`. If the target instead builds in `.tools` using `.tools/.custom-gcl.yml` with `destination: ./bin`, verify `.tools/bin/golangci-with-modules`, even if the old binary remains. If the target still invokes the old path but builds the new one, report the conflict, not a missing build.
 
 <a name="review-lint-002b"></a>
 
@@ -67,10 +71,10 @@ Conflict resolution:
 
 ### REVIEW-LINT-002C: Use structured output and concrete package arguments
 
-- Use the following command shape. Replace the placeholder with **separate, quoted arguments**, one literal `./`-prefixed package directory per distinct parent of an eligible Go file, in lexical order. Do not interpolate raw diff text into shell code.
+- From the reviewed root with its `.golangci.yml`, use the exact driver verified under [REVIEW-LINT-002A]. Replace `{{DRIVER_PATH}}` with its root-relative path and the example package with **separate, quoted arguments**, one literal `./`-prefixed package directory per distinct parent of an eligible Go file, in lexical order. Do not interpolate raw diff text into shell code.
 
 ```sh
-.tools/bin/golangci-with-modules run --enable-only azproviderlint --output.json.path=stdout --show-stats=false --issues-exit-code=1 ./internal/services/{{SERVICE_NAME}}
+"./{{DRIVER_PATH}}" run --enable-only azproviderlint --output.json.path=stdout --show-stats=false --issues-exit-code=1 "./internal/services/{{SERVICE_NAME}}"
 ```
 
 - Do not pass individual files, a recursive `./...`, a PR number, a standalone rule selector, or `--fix`. Keep stderr available for failure diagnosis but separate from JSON; do not merge it into stdout or scrape human-readable statistics.
@@ -113,10 +117,30 @@ Conflict resolution:
 - Use the rule ID in `Text` when present, preserving the diagnostic wording without duplicating its prefix. Render `CHECKID [basename:line](repo/relative/path#Lline): message`; disambiguate duplicate basenames using the repo-relative path as label. If no rule ID is supplied, use `azproviderlint` rather than guessing one.
 - With no reportable findings, `mustFix` contains exactly `- None`. Do not manufacture metadata from a prior run or persist linter logs during normal review.
 
+For every `Not run`, explain in `Summary` what prevented lint coverage, what the contributor can do locally before rerunning the review, and that the review continued without lint coverage. Give advice only; never perform recovery or retry during the review. Keep setup advice out of `mustFix` and `ISSUES`. If the cause is uncertain, name the next check rather than guessing a fix.
+
+| Observed failure | Local guidance |
+| --- | --- |
+| Revision verified to predate integration | Use the no-setup explanation in [REVIEW-LINT-002A]. No retry is needed. |
+| Missing or conflicting configuration | Identify the missing input or conflicting paths. Ask the contributor to check the target and custom configuration in the reviewed revision. |
+| Windows launcher, distribution or checkout probe failed | Make a working WSL distribution available if it cannot start. For an access failure, check that WSL can read the resolved configuration from this checkout and repeat the probe. |
+| Driver absent or plugin pin mismatch | Name the missing driver or show expected and installed `azproviderlint` versions. Give the verified build target for this revision, not a guessed command. |
+| Driver inaccessible, incompatible or metadata unavailable | Identify the failed check. Check access, platform compatibility or `go version -m` in the checkout's Go shell, as applicable. |
+| Snapshot or line map unverified | Name the mismatched inputs or missing hunks. Use a checkout matching the reviewed commit, ensure staged inputs match the index plus reviewed untracked files, or obtain the complete selected diff, as applicable. |
+| Package, configuration or type-check failure | Identify the affected package or file and the relevant diagnostic. Correct the reported problem before rerunning. |
+| Timeout, invalid output or other execution failure | Describe the observed failure and identify what to inspect, such as the affected package, driver diagnostics or incomplete JSON output. |
+
+Recommend a build only for a missing driver or confirmed plugin mismatch in a usable environment. Use the provider root in WSL on Windows (from PowerShell, `wsl --cd "$PWD"`) or the native Go shell on Linux or macOS. If the build target cannot be verified, direct the contributor to check the revision's build instructions instead.
+
+Example for a verified target: `Expected azproviderlint v0.20.0, but the local driver contains v0.19.0. From the provider root in WSL, run make golangci-with-modules, then rerun the review. The review continued without lint coverage.`
+
 <!-- Contract Rule References -->
 
 [REVIEW-FILE-003A]: ./code-review.md#review-file-003a
 [REVIEW-FILE-004]: ./code-review.md#review-file-004
+[REVIEW-LINT-002A]: ./review-linter.md#review-lint-002a
+[REVIEW-LINT-002E]: ./review-linter.md#review-lint-002e
+[REVIEW-LINT-005]: ./review-linter.md#review-lint-005
 
 <!-- Internal Section Anchors -->
 

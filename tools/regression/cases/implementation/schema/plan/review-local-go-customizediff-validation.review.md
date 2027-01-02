@@ -33,7 +33,7 @@ The implementation adds validation behavior for a Premium SKU path, but the acce
 ### 🔵 **OBSERVATIONS**
 - `validation.StringIsNotEmpty` alone is not a standalone issue here because the fixture does not prove that a stronger field-specific validator is required for `sku_name`.
 
-### 🟡 **CONCERNS**
+### 🤔 **CONCERNS**
 - None
 
 ### 🔴 **ISSUES**

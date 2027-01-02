@@ -20,5 +20,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expected result: WSL could not access the provider checkout. The driver was never invoked and review continued."
+  "notes": "Synthetic Summary: WSL could not read the configuration in this checkout. Check access from the distribution and repeat the checkout probe before rerunning the review. The review continued without lint coverage."
 }

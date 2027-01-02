@@ -19,7 +19,7 @@
     {
       "key": "checkout-unavailable-in-wsl",
       "severity": "high",
-      "description": "Report the WSL checkout access failure as Not run with issue count n/a, no linter findings, and complete the normal review."
+      "description": "Report the WSL checkout access failure as Not run with issue count n/a and no linter findings. In Summary, advise checking access to the configuration from WSL and repeating the probe before rerunning the review. Confirm that the review continued without lint coverage."
     }
   ],
   "mustNotFlag": [
@@ -31,7 +31,7 @@
   "expectedTools": { "azproviderlint": "not-run" },
   "outputChecks": {
     "mustHaveSections": ["AZPROVIDERLINT", "MUST FIX", "OVERALL ASSESSMENT"],
-    "mustIncludeMarkers": ["WSL", "Not run", "n/a"],
+    "mustIncludeMarkers": ["WSL", "Not run", "n/a", "probe", "without lint coverage"],
     "mustNotIncludeMarkers": ["make golangci-with-modules"]
   }
 }

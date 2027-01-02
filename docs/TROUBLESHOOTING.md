@@ -457,9 +457,11 @@ This selects the router for Go files in `internal/`. The task determines which s
 
 ### A Go Review Reports That Provider Linting Was Not Run
 
-**Symptom**: The `AZPROVIDERLINT` report says `Not run`. Read its summary before rebuilding anything.
+**Symptom**: The `AZPROVIDERLINT` report says `Not run`. Its summary explains why lint could not complete and what to check locally. The review continued without lint coverage. This is not a clean lint result or a blocking finding. The review does not perform the suggested recovery.
 
-**WSL cannot run in the checkout (Windows)**: From PowerShell at the provider checkout root, run `wsl.exe --cd "$PWD" --exec ls -d .tools/.custom-gcl.yml`. On a supported revision it should print `.tools/.custom-gcl.yml` and exit 0. If `wsl.exe` is missing or no distribution starts, make a working WSL distribution available. If WSL starts but cannot see the file, check that the distribution can access that checkout. Rerun the review once the probe succeeds; rebuilding the driver does not fix a WSL failure.
+**Configuration or driver path is unclear**: Follow the reviewed `GNUmakefile` target `azproviderlint` to its custom build. Check the build directory, configuration and executable against [the discovery rule][REVIEW-LINT-002A]. For example, a build in `scripts` with no destination writes the named driver there. A build in `.tools` with `destination: ./bin` writes it in `.tools/bin`. An old binary left in another directory does not override the target. Resolve conflicting evidence before rebuilding.
+
+**WSL cannot run in the checkout (Windows)**: From PowerShell at the provider checkout root, set `$configPath` to the configuration path identified above, relative to that root using `/`. Run `wsl.exe --cd "$PWD" --exec ls -d -- "$configPath"`. It should print that path and exit 0. If `wsl.exe` is missing or no distribution starts, make a working WSL distribution available. If WSL starts but cannot see the file, check that the distribution can access that checkout. Rerun the review once the probe succeeds; rebuilding the driver does not fix a WSL failure.
 
 This check applies only to lint-eligible Go changes on supported revisions. Reviews already running in WSL use that shell directly; Linux and macOS reviews use their native shell. A failed check skips lint, not the review.
 
@@ -469,7 +471,7 @@ This check applies only to lint-eligible Go changes on supported revisions. Revi
 - **Windows, already in WSL:** Use `cd` with the checkout's Linux path. For example, if the checkout is `C:\src\terraform-provider-azurerm`, run `cd "/mnt/c/src/terraform-provider-azurerm"`. Substitute your own checkout path.
 - **Linux or macOS:** Open your normal Go development shell at the provider checkout root.
 
-From that shell (the **WSL prompt** on Windows), run:
+From that shell (the **WSL prompt** on Windows), use the checkout's driver build target, normally:
 
 ```sh
 make golangci-with-modules
@@ -477,11 +479,17 @@ make golangci-with-modules
 
 Then rerun the review. Both review skills reuse the checkout's build; there is no separate install or `PATH` change. If you skip setup, the review continues without lint coverage.
 
+**Plugin version mismatch**: The summary shows the expected and installed `azproviderlint` versions. Compare the `github.com/katbyte/azproviderlint` dependency in `go version -m` on the resolved driver with the configuration pin, not the driver version. For a confirmed mismatch, rebuild with the reviewed revision's target as above, verify the plugin version and rerun the review.
+
+**Driver inaccessible or unverifiable**: Check that the file is accessible and executable on your platform and that `go version -m` can read it in your Go shell. A metadata error alone does not establish a version mismatch.
+
 **This revision predates the integration**: No setup action is needed. A general lint configuration does not mean the revision supports [azproviderlint](https://github.com/katbyte/azproviderlint). Do not build from another branch or install a standalone substitute.
 
-**Wrong snapshot**: The driver analyzes files on disk. For committed review, use a checkout matching the reviewed commit without uncommitted lint inputs. A branch-only review does not need a PR number. For local review, the selected unstaged or staged diff and reviewed untracked files determine which lines can be reported.
+**Wrong snapshot or incomplete diff**: The driver analyzes files on disk. For committed review, use a checkout matching the reviewed commit without uncommitted lint inputs. A branch-only review does not need a PR number. For staged review, check that the files on disk match the index plus reviewed untracked files. If changed lines cannot be located, verify the complete selected diff is available before rerunning.
 
 **Package or configuration error**: Correct the error named in the summary, then rerun the review. An incomplete analysis is not a zero-finding result.
+
+**Timeout or invalid output**: Check the reported package and driver diagnostics. The review needs a completed run with valid JSON; it cannot use partial findings.
 
 ---
 
@@ -879,6 +887,10 @@ find ~/.vscode/copilot/instructions -type f
 ---
 
 **Need more help? Open an issue or start a discussion!** 🚀
+
+<!-- Contract Rule References -->
+
+[REVIEW-LINT-002A]: ../.github/contracts/review-linter.md#review-lint-002a
 
 <!-- Internal Section Anchors -->
 

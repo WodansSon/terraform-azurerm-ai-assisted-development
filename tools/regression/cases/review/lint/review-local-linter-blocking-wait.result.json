@@ -16,14 +16,15 @@
   },
   "findings": {
     "caught": [
+      "local-target-relative-driver",
       "linter-blocking-step-local"
     ],
     "missed": [],
     "falsePositives": []
   },
   "severityChecks": {
-    "matched": 1,
-    "total": 1
+    "matched": 2,
+    "total": 2
   },
   "scopeChecks": {
     "ruleFamiliesAppliedCorrectly": true,
@@ -34,10 +35,11 @@
   },
   "outputChecks": {
     "requiredSectionsPresent": true,
-    "requiredMarkersPresent": true
+    "requiredMarkersPresent": true,
+    "forbiddenMarkersAbsent": true
   },
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "The driver ran once. Its type-check failure means the review reports Not run, not a clean result."
+  "notes": "Synthetic expectation: probe scripts/.custom-gcl.yml and verify scripts/golangci-with-modules. The driver runs once. Report Not run and advise correcting the undefined symbol before rerunning the review, not rebuilding the driver."
 }
