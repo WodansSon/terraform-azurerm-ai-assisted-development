@@ -94,6 +94,10 @@ For example, keeping a shared helper in one operation's file in a new split pack
 
 For example, an SDK upgrade can change which subscription an unchanged Read uses. A build and tests that use only one subscription can pass in both versions. The review follows the caller into each version's request builder and compares the resulting requests and state. If the upgrade redirects the lookup, the finding belongs to the upgrade. An unrelated defect discovered along the way is not a regression in this change.
 
+Conversely, if a test correctly uses the [standard cleanup checks][tests-cleanup], a limitation in the unchanged runner alone does not warrant a finding or a custom workaround. Under [IMPL-EVID-002], authoring and both Git reviews distinguish that case from a change that suppresses an error, bypasses a required check or leaves a test-created object without cleanup.
+
+If a workaround departs from the standard pattern, explain the limitation and why the standard approach fails in a comment immediately above the code. Under [IMPL-CODE-001], a missing explanation or a comment that only describes the operation is an Issue. The fix is to explain the workaround, not to remove correct code. A different helper alone does not need justification.
+
 The goal is to give human reviewers enough evidence to judge the change. A review should explain what the code does, distinguish a demonstrated defect from a risk that needs investigation and identify what could not be verified. It should not guess why the developer chose an implementation.
 
 Local, committed and standalone documentation reviews check line citations against numbered text from the cited revision ([REVIEW-EVID-001]). A removed line belongs to the old version. When a line cannot be verified, the review identifies the relevant section or symbol and explains the limitation rather than guessing.
@@ -104,6 +108,8 @@ That routing layer now produces a schema-backed internal coverage matrix via `.g
 The matrix now also carries explicit `emittedRecordIds` and `issueClassToRecordIds` fields, and the coordinator owns a post-review linkage-validation phase so the workflow can hard-stop if a reviewer noticed a concern but failed to serialize it into the shared handoff record set before architect, skeptic, advocate, or moderator begin.
 
 The important architectural point is that these contract files are now the normative rule sources.
+
+Local and committed reviews use the [shared index](../.github/contracts/code-review.md) to select the scope rule for their mode, then check the entire change and its affected callers. For example, both reviews check whether a changelog entry is required even if no entry changed. The [linter index](../.github/contracts/review-linter.md) separates reporting a skipped run from preparing and running the driver. Review roles select rules as their inputs become available. The [renderer](../.github/contracts/review-presentation.md) keeps one template and selects card formats from the frozen report.
 
 Contracts own the rules behind citations such as `REVIEW-*`, `PRDESC-*`, `DOCS-*`, `IMPL-*`, and `TEST-*`. Documentation reviews read the applicable contract indexes and each selected [rule file](../.github/rules/documentation/) in full once. Cite the individual rule ID even when several rules share a file. The expected content matters even when absent: a missing import section still requires checking the accepted CLI input against the provider. [Worked examples](../.github/companions/documentation/) are for clarification only.
 
@@ -536,8 +542,9 @@ In practice, the review should:
 These rules come from `.github/contracts/review-linter.md` and explain how `azproviderlint` should be handled. If you see a `REVIEW-LINT-*` citation, it usually means the review is explaining one of these:
 
 - Whether the selected diff contains eligible Go lines; docs-only reviews do not need WSL
-- How the reviewed revision's `azproviderlint` target identifies the configuration and driver, and why conflicting paths or a plugin version mismatch prevent execution
-- For `Not run`, what prevented lint coverage, what to check or correct locally, and confirmation that the review continued. Recovery advice is not a blocking finding. Reviews never build or install the driver.
+- How the reviewed revision's `azproviderlint` target identifies the configuration and driver, and why conflicting paths prevent execution
+- When a missing driver or plugin mismatch allows a [one-time setup request](../.github/rules/review-linter/REVIEW-LINT-002F.md). Both Git reviews verify the build inputs independently of the change, wait for approval and verify the resulting binary before lint. The approval is separate from the review report.
+- For `Not run`, what prevented lint coverage, what to check or correct locally, and confirmation that the review continued. Declining setup or a failed build is not a blocking finding.
 - Which packages the provider's pinned plugin analyzed and which changed lines were eligible for reporting
 - Why the linter section is `Issues found`, `No issues`, `Not applicable`, or `Not run`
 - How linter findings were turned into review Issues
@@ -752,6 +759,7 @@ This reference is most useful when:
 [DOCS-FUNC-006]: ../.github/rules/documentation/DOCS-FUNC.md#docs-func-006
 [DOCS-PRIORITY-001]: ../.github/rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-WORD-005]: ../.github/rules/documentation/DOCS-WORD-005.md#docs-word-005
+[IMPL-CODE-001]: ../.github/rules/implementation/IMPL-CODE-001.md#impl-code-001
 [IMPL-CODE-003]: ../.github/rules/implementation/IMPL-CODE-003.md#impl-code-003
 [IMPL-EVID-002]: ../.github/rules/implementation/IMPL-EVID-002.md#impl-evid-002
 [IMPL-PATCH-002]: ../.github/rules/implementation/IMPL-PATCH-002.md#impl-patch-002
@@ -765,10 +773,10 @@ This reference is most useful when:
 [IMPL-WF-007A]: ../.github/rules/implementation/IMPL-WF-007A.md#impl-wf-007a
 [IMPL-WF-007B]: ../.github/rules/implementation/IMPL-WF-007B.md#impl-wf-007b
 [IMPL-WF-007C]: ../.github/rules/implementation/IMPL-WF-007C.md#impl-wf-007c
-[REVIEW-CLASS-002C]: ../.github/contracts/code-review.md#review-class-002c
-[REVIEW-EVID-001]: ../.github/contracts/code-review.md#review-evid-001
+[REVIEW-CLASS-002C]: ../.github/rules/code-review/REVIEW-CLASS-GENERAL.md#review-class-002c
+[REVIEW-EVID-001]: ../.github/rules/code-review/REVIEW-EVID-001.md#review-evid-001
 [REVIEW-PRESENT-004BC]: ../.github/contracts/review-presentation.md#review-present-004bc
-[REVIEW-SCOPE-005]: ../.github/contracts/code-review.md#review-scope-005
+[REVIEW-SCOPE-005]: ../.github/rules/code-review/REVIEW-SCOPE-005.md#review-scope-005
 
 <!-- Cross-Document Section Anchors -->
 

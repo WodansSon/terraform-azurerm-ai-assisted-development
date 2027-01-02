@@ -151,7 +151,7 @@ When you give specific commands, I'll act directly:
 
 **Why this matters:** PRs get rejected by HashiCorp for unnecessary comments. This wastes your time in review cycles and delays merging.
 
-Write self-documenting code by default. Follow [IMPL-CODE-001] for the four discretionary cases. Preserve required explanations, including why a new unit test is needed ([TEST-WF-006]) or why a request cannot use PUT ([IMPL-PATCH-002]).
+Write self-documenting code by default. Follow [IMPL-CODE-001] for required workaround explanations and discretionary comments. Preserve required explanations, including why a new unit test is needed ([TEST-WF-006]) or why a request cannot use PUT ([IMPL-PATCH-002]).
 
 <a name="partnership-gotchas"></a>
 

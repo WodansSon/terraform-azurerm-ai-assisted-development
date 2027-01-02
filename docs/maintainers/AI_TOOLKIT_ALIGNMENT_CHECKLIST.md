@@ -111,7 +111,8 @@ For each changed or new contract, confirm it still has:
 - For each applicable index, verify that selection considers every entry, including required dependencies and absent artifacts. Test an uncertain condition that requires reading the rule to decide. Check that a newly discovered caller triggers any additional required reads before work continues, without repeating verified reads.
 - For on-demand guidance, compare the same decision with clear evidence and with a mapping that needs clarification. Only the latter should load the relevant example. Both must gather the required evidence. Record outstanding differences from the target; do not drop existing workflow minimums to pass this check.
 - Before extraction, [check each proposed grouping][rule-grouping] against the owning contract and its consumers. Identify a task that requires the whole family and check whether another task needs only one member. Verify that a navigation link does not broaden the required reads.
-- For each documentation, implementation and testing index, check one descriptive entry per rule pointing to its exact heading and anchor. Keep implementation and testing rules individually selectable. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`). Keep other domains inline.
+- For every index, check one descriptive entry per indexed rule pointing to its exact heading and anchor. Keep implementation and testing rules individually selectable. Verify the requirements, example and applicable evidence separately for every ID. Each file needs one owning contract, one active manifest entry, no `applyTo` and one final marker (filename without `.md` plus `-EOF`).
+- Check both Git review modes, including a non-Go change, a shared helper and missing deliverables. Verify that role inputs select conditional checks before use and that an empty report still uses the inline review template without loading card formats. Check standalone documentation citations without starting Git review. For migration, distinguish classification from execution and preserve reporting on a stop after baseline.
 - For testing, compare pinned migration with rolling comparison and polling with non-polling setup callbacks. Verify selection in authoring and both reviews, including helper-only edits and missing tests. Preserve execution safeguards.
 - For implementation and testing, compare direct evidence with a case needing a worked example. Check the rule links to the specific topic, not a broad guide. Verify both Git reviews keep conditional reads for migration, SDK changes, generation, errors and concurrency without requiring every example. A missing or truncated selected guide must stop the workflow, including when selected later.
 - In indexes, rules, companions and consuming skills, check that numbered IDs link to exact rule anchors and wildcard IDs link to every index section containing that family. Verify that prose links do not declare ownership. Test a same-index family link, a wrong but valid section and a missing link for a split family.
@@ -120,6 +121,7 @@ For each changed or new contract, confirm it still has:
 - Check `applyTo` on every shipped router. Keep contracts and companions outside instruction discovery. [Match explicit reads to the declared consumers][workflow-scope].
 - Trace automatic selection and mandatory reads together. Check that a broad selector or preflight does not pull every implementation path into a single task. Apply the [complete-read standard][guidance-loading] to each selected file and reuse verified reads within the same run. A marker alone does not prove a complete read.
 - Match each skill name to its directory. Shipped `aztf-` commands require `disable-model-invocation: true`. Automatic specialists and workflow stages use unprefixed names and `user-invocable: false`. Repo-only `aztf-maintainer-` commands support both invocation modes.
+- Check the [skill structure and instruction protection standard][skill-structure] with the contract validator. Verify by role that the named inputs cover the actual evidence and that embedded instructions cannot change the authorized procedure, handoff or output. Distinguish inspection from live testing.
 - In the toolkit source root only, every declared maintainer skill must read [AGENTS.md](../../AGENTS.md) to EOF and verify `AGENTS-EOF`. Skills marked for upstream reconciliation must also read [the reconciliation guide](UPSTREAM_RECONCILIATION.md) to EOF and verify `UPSTREAM_RECONCILIATION-EOF` before assessing drift. Keep both documents and all maintainer skills out of every installer section, including retired files. Never impose these checks on a provider checkout.
 - Give each skill, companion, and maintainer guardrail an explicit `Read this skill to EOF and verify` instruction (use `guide` or `file` as appropriate), followed by the marker ID in backticks and `as the final marker`. Put the actual HTML comment only at the end.
 - For new files uppercase the guide filename without `.md`, the skill directory, or the contract family without `.md`. Append `-EOF`, `-SKILL-EOF`, or `-CONTRACT-EOF`, respectively. Preserve the documentation guide prefix and published abbreviations in [the validator](../../tools/validate-contracts.ps1).
@@ -239,7 +241,7 @@ Typical runtime payload files:
 - `.github/copilot-instructions.md`
 - Manifest-listed routers and schemas under `.github/instructions/`
 - Manifest-listed contracts under `.github/contracts/`
-- Manifest-listed rule files under `.github/rules/documentation/`, `.github/rules/implementation/` and `.github/rules/testing/`
+- Manifest-listed individual and grouped rule files under `.github/rules/<domain>/`
 - Manifest-listed companion guides under `.github/companions/`
 - Manifest-listed skills under `.github/skills/`
 - `.vscode/settings.json`
@@ -484,6 +486,7 @@ Report mechanical validation, upstream alignment and observed workflow behavior 
 [rule-grouping]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-grouping
 [rule-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#rule-links
 [section-links]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#section-links
+[skill-structure]: ../../AGENTS.md#skill-structure
 [toolkit-baseline]: ../../AGENTS.md#toolkit-baseline
 [toolkit-direction]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#toolkit-direction
 [upstream-authority]: AI_CUSTOMIZATION_ARCHITECTURE_STANDARD.md#upstream-authority

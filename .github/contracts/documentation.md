@@ -279,7 +279,7 @@ Apply the shared evidence standard in [DOCS-EVID-001] to each claim. Use [DOCS-E
 [DOCS-WORD-003]: ../rules/documentation/DOCS-WORD-003.md#docs-word-003
 [DOCS-WORD-004]: ../rules/documentation/DOCS-WORD-004.md#docs-word-004
 [DOCS-WORD-006]: ../rules/documentation/DOCS-WORD-006.md#docs-word-006
-[REVIEW-SCOPE-004A]: ./code-review.md#review-scope-004a
-[REVIEW-SCOPE-004B]: ./code-review.md#review-scope-004b
+[REVIEW-SCOPE-004A]: ../rules/code-review/REVIEW-SCOPE-004A.md#review-scope-004a
+[REVIEW-SCOPE-004B]: ../rules/code-review/REVIEW-SCOPE-004B.md#review-scope-004b
 
 <!-- DOCS-CONTRACT-EOF -->

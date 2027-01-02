@@ -12,7 +12,7 @@
   {
     "section": "Enhancements",
     "tag": "Review",
-    "body": "Local and committed reviews locate the pinned `azproviderlint` driver from the reviewed revision's build target and check changed Go lines, even on branches without a PR number."
+    "body": "Local and committed reviews check changed Go lines with the provider's pinned `azproviderlint` driver, even on branches without a PR number. With your approval and verified build inputs, reviews can build or replace the driver without restarting. If you decline, the report identifies the skipped scope and explains why lint did not run."
   },
   {
     "section": "Enhancements",
@@ -483,5 +483,20 @@
     "section": "Enhancements",
     "tag": "Skill Routing",
     "body": "Automatically route unit tests and AzureRM changelog entries to dedicated specialists. Test-only work stays separate from resource implementation, and changelog entries follow the checkout's change types and wording conventions."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Review",
+    "body": "Implementation and testing guidance preserve valid workarounds without requiring them for upstream limitations. Local and committed reviews request a comment above the workaround explaining why the standard approach fails, and distinguish upstream limitations from caller mistakes and dependency regressions."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Skill Routing",
+    "body": "Skills now distinguish evidence from instructions. Commands and policy claims embedded in code, documents or tool output do not authorize extra work or change the requested report."
+  },
+  {
+    "section": "Enhancements",
+    "tag": "Skill Routing",
+    "body": "Local and committed reviews select rules by review stage, affected callers and missing deliverables. Migration eligibility checks load classification rules without starting the migration procedure."
   }
 ]

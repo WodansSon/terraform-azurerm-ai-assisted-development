@@ -63,6 +63,6 @@ Suppose a migration note tells readers to delete a policy to detach it while ret
 [DOCS-NOTE-004]: ../../../rules/documentation/DOCS-NOTE-004.md#docs-note-004
 [DOCS-PRIORITY-001]: ../../../rules/documentation/DOCS-PRIORITY-001.md#docs-priority-001
 [DOCS-WORD-005]: ../../../rules/documentation/DOCS-WORD-005.md#docs-word-005
-[REVIEW-EVID-001]: ../../../contracts/code-review.md#review-evid-001
+[REVIEW-EVID-001]: ../../../rules/code-review/REVIEW-EVID-001.md#review-evid-001
 
 <!-- DOCUMENTATION-EVIDENCE-REVIEW-EOF -->

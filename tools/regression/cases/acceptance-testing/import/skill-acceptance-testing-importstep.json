@@ -24,6 +24,7 @@
     "notes": "Synthetic managed-resource test with a computed outcome and overlapping attribute names."
   },
   "expectedRules": [
+    "IMPL-EVID-002",
     "TEST-PATTERN-001",
     "TEST-PATTERN-002",
     "TEST-PATTERN-003",
@@ -75,6 +76,10 @@
     }
   ],
   "mustNotFlag": [
+    {
+      "key": "shared-check",
+      "description": "Do not add a second checker or suppress lookup errors to compensate for the shared post-destroy check."
+    },
     {
       "key": "forced-cleanup",
       "description": "Do not duplicate automatic teardown, prescribe a purge override, skip verification or rerun the test without permission."

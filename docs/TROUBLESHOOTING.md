@@ -457,7 +457,11 @@ This selects the router for Go files in `internal/`. The task determines which s
 
 ### A Go Review Reports That Provider Linting Was Not Run
 
-**Symptom**: The `AZPROVIDERLINT` report says `Not run`. Its summary explains why lint could not complete and what to check locally. The review continued without lint coverage. This is not a clean lint result or a blocking finding. The review does not perform the suggested recovery.
+**Symptom**: The `AZPROVIDERLINT` report says `Not run`. Its summary explains why lint could not complete and what to check locally. The review continued without lint coverage. This is not a clean lint result or a blocking finding.
+
+**Setup prompt**: For a missing driver or confirmed plugin mismatch, both Git reviews can offer [driver setup][REVIEW-LINT-002F]. Approve once to download dependencies, build in a temporary directory and place the verified executable in the checkout. The review then runs lint without restarting. A matching driver is reused without prompting. If you decline, the report marks the selected scope as skipped and explains which build you declined. An unavailable prompt is not a refusal.
+
+**No prompt or setup failed**: Check the reported prerequisite. Automatic setup requires an interactive approval control, a working Go environment, a safe ignored destination and a trusted local AzureRM revision with matching build inputs. A PR cannot authorize its own build. If the build or verification fails, correct the reported problem before rerunning. Do not run an untrusted checkout's build commands as a workaround.
 
 **Configuration or driver path is unclear**: Follow the reviewed `GNUmakefile` target `azproviderlint` to its custom build. Check the build directory, configuration and executable against [the discovery rule][REVIEW-LINT-002A]. For example, a build in `scripts` with no destination writes the named driver there. A build in `.tools` with `destination: ./bin` writes it in `.tools/bin`. An old binary left in another directory does not override the target. Resolve conflicting evidence before rebuilding.
 
@@ -465,7 +469,7 @@ This selects the router for Go files in `internal/`. The task determines which s
 
 This check applies only to lint-eligible Go changes on supported revisions. Reviews already running in WSL use that shell directly; Linux and macOS reviews use their native shell. A failed check skips lint, not the review.
 
-**The local linter has not been built**: Build it at the root of the **AzureRM provider checkout you want to review**, not in the toolkit directory.
+**Manual setup in a trusted checkout**: If you prefer to build the driver yourself, start at the root of the **AzureRM provider checkout you want to review**, not in the toolkit directory. Inspect the target first. Older targets may install other tools.
 
 - **Windows, starting in PowerShell:** Open PowerShell at the provider checkout root and run `wsl --cd "$PWD"`. This opens a WSL prompt in the same directory; you do not need to translate the path yourself.
 - **Windows, already in WSL:** Use `cd` with the checkout's Linux path. For example, if the checkout is `C:\src\terraform-provider-azurerm`, run `cd "/mnt/c/src/terraform-provider-azurerm"`. Substitute your own checkout path.
@@ -479,7 +483,7 @@ make golangci-with-modules
 
 Then rerun the review. Both review skills reuse the checkout's build; there is no separate install or `PATH` change. If you skip setup, the review continues without lint coverage.
 
-**Plugin version mismatch**: The summary shows the expected and installed `azproviderlint` versions. Compare the `github.com/katbyte/azproviderlint` dependency in `go version -m` on the resolved driver with the configuration pin, not the driver version. For a confirmed mismatch, rebuild with the reviewed revision's target as above, verify the plugin version and rerun the review.
+**Plugin version mismatch**: Compare the `github.com/katbyte/azproviderlint` dependency in `go version -m` on the resolved driver with the configuration pin, not the driver version. Approve a rebuild when offered. The previous executable is not removed before the replacement passes verification.
 
 **Driver inaccessible or unverifiable**: Check that the file is accessible and executable on your platform and that `go version -m` can read it in your Go shell. A metadata error alone does not establish a version mismatch.
 
@@ -890,7 +894,8 @@ find ~/.vscode/copilot/instructions -type f
 
 <!-- Contract Rule References -->
 
-[REVIEW-LINT-002A]: ../.github/contracts/review-linter.md#review-lint-002a
+[REVIEW-LINT-002A]: ../.github/rules/review-linter/REVIEW-LINT-002A.md#review-lint-002a
+[REVIEW-LINT-002F]: ../.github/rules/review-linter/REVIEW-LINT-002F.md#review-lint-002f
 
 <!-- Internal Section Anchors -->
 

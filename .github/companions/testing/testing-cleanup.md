@@ -12,6 +12,8 @@ Use [TEST-PATTERN-016] in the [testing contract](../../contracts/testing.md) to 
 
 **Ordinary teardown.** The [basic resource test][tests-round-trip] ends after import. With nonempty state the framework attempts destroy, then `ResourceTest` checks the tested object using its pre-destroy state and `Exists`. No manual Delete call is missing. In the [lookup example][tests-lookup], Terraform destroys the managed setup, not the object merely read by the data source.
 
+**Who handled the lookup error?** Under [IMPL-EVID-002], suppose the test checks the right address and `Exists` returns `nil, err` for a failed lookup. The [apply check][apply-check] propagates the error, but the [shared post-destroy check][destroy-check] can return success. Keep the standard runner. Neither a second checker nor a review finding against this test is warranted. Success here does not prove absence. If the changed `Exists` instead reports the object absent on every lookup error, correct that helper. The shared check does not excuse losing the error in the caller.
+
 **Destruction as a test step.** Suppose `r.original(data)` deliberately retains a recoverable object on deletion. `r.recovered(data)` requests recovery of the same object and restores the normal cleanup settings. The test needs destruction between the two applies, not after the last import:
 
 ```go
@@ -51,6 +53,7 @@ If ownership or cascade behavior is unclear, identify the missing evidence inste
 
 <!-- Contract Rule References -->
 
+[IMPL-EVID-002]: ../../rules/implementation/IMPL-EVID-002.md#impl-evid-002
 [TEST-PATTERN-016]: ../../rules/testing/TEST-PATTERN-016.md#test-pattern-016
 [TEST-RUN-001]: ../../rules/testing/TEST-RUN-001.md#test-run-001
 
@@ -62,6 +65,8 @@ If ownership or cascade behavior is unclear, identify the missing evidence inste
 
 <!-- External Sources and Examples -->
 
+[apply-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/helpers/exists.go#L21-L45
+[destroy-check]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/acceptance/helpers/check_destroyed.go#L17-L42
 [secret-recovery-test]: https://github.com/hashicorp/terraform-provider-azurerm/blob/2f95c241d99c4c2ef8460382edaf89bcfd2fb165/internal/services/keyvault/resources/key_vault_secret/resource_test.go#L253
 
 <!-- TESTING-CLEANUP-EOF -->

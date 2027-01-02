@@ -43,7 +43,7 @@ Part of the [owning contract](../../contracts/implementation.md). Read this rule
 [IMPL-WF-002G]: ./IMPL-WF-002G.md#impl-wf-002g
 [IMPL-WF-002H]: ./IMPL-WF-002H.md#impl-wf-002h
 [IMPL-WF-008]: ./IMPL-WF-008.md#impl-wf-008
-[REVIEW-SCOPE-005]: ../../contracts/code-review.md#review-scope-005
+[REVIEW-SCOPE-005]: ../code-review/REVIEW-SCOPE-005.md#review-scope-005
 
 <!-- Cross-Document Section Anchors -->
 

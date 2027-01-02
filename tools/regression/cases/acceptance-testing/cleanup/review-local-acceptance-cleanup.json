@@ -13,13 +13,14 @@
   "sanitized": true,
   "fixture": { "mode": "files", "path": "tools/regression/cases/acceptance-testing/cleanup/review-local-acceptance-cleanup.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/example_resource_test.go"] },
-  "expectedRules": ["REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
+  "expectedRules": ["IMPL-EVID-002", "REVIEW-EVID-001", "REVIEW-ADV-003", "REVIEW-MOD-004BA", "REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
   "mustCatch": [
     { "key": "unknown-child", "severity": "concern", "description": "Ask whether deleting the managed parent also removes the callback-created child." },
     { "key": "unexplained-skip", "severity": "concern", "description": "Ask why absence verification is omitted without claiming Terraform destroy is skipped." }
   ],
   "mustNotFlag": [
     { "key": "routine-teardown", "description": "Acknowledge tracked setup in Standards Check only. No manual teardown or data source absence check is missing." },
+    { "key": "shared-check", "description": "Do not blame basic for the unchanged checker, request a substitute check or turn a disproved attribution into an Observation or duplicate." },
     { "key": "owned-binding", "description": "Accept the proven parent cleanup of the binding without assuming it also covers the child." },
     { "key": "unsupported-leak", "description": "Do not claim a leak or block merge based on either uncertainty." }
   ],

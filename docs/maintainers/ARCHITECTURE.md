@@ -49,7 +49,7 @@
 │  │  │   │  │  │   └── review-skeptic/SKILL.md            │  │  │ │
 │  │  │   │  │  ├── contracts/ (17 families)               │  │  │ │
 │  │  │   │  │  ├── companions/ (six domains)              │  │  │ │
-│  │  │   │  │  ├── rules/documentation/                   │  │  │ │
+│  │  │   │  │  ├── rules/ (11 domains)                    │  │  │ │
 │  │  │   │  │  └── instructions/                          │  │  │ │
 │  │  │   │  │      ├── docs-review-presentation-input.... │  │  │ │
 │  │  │   │  │      ├── migration-presentation-input.sc... │  │  │ │
@@ -125,6 +125,9 @@
 │  ├── .github/rules/documentation/ [109 rules]                    │
 │  ├── .github/rules/implementation/ [66 rules]                    │
 │  ├── .github/rules/testing/ [30 rules]                           │
+│  ├── .github/rules/code-review/ [89 rules]                       │
+│  ├── .github/rules/review-*/ [52 indexed rules]                  │
+│  ├── .github/rules/resource-migration/ [5 rules]                 │
 │  ├── .github/instructions/                                       │
 │  │   ├── docs-review-presentation-input.schema.json              │
 │  │   ├── migration-presentation-input.schema.json                │
@@ -267,7 +270,7 @@
 instructions/ai-skill-routing-*.instructions.md (By file pattern)
     │
     ├── contracts/ (explicit compliance requirements and indexes)
-    ├── rules/documentation/ (required when applicable)
+    ├── rules/<domain>/ (required when applicable)
     ├── companions/ (workflow minimums and clarification)
     ▼
 skills/*/SKILL.md (Slash commands and automatically routed skills)
@@ -334,7 +337,7 @@ terraform-azurerm-ai-assisted-development/
 │   │   ├── provider-changelog/
 │   │   ├── resource-migration/
 │   │   └── testing/
-│   ├── rules/documentation/ (individual and grouped rules)
+│   ├── rules/ (individual and grouped rules in 11 domains)
 │   ├── instructions/
 │   │   ├── ai-skill-routing-docs.instructions.md
 │   │   ├── ai-skill-routing-provider-changelog.instructions.md

@@ -11,17 +11,19 @@
     "genericCondition": "Distinguish request shape from information that must be retrieved before writing."
   },
   "sanitized": true,
-  "description": "Implement typed Update. A size change needs an item PUT of size and the current nonempty owner only. GET can omit properties or return an empty owner. The returned endpoint is rejected on PUT. A separate settings endpoint supports only PATCH and requires kind Item and a properties object. It accepts independent enabled and mode changes, including false, preserving omitted keys. A separate optional policy resets on {}. Policy is outside the submitted scope. Both operations can be needed together.",
+  "description": "Implement typed Update. A size change needs an item PUT of size and the current nonempty owner only. The generated model drops zero via omitempty, but only explicit zero resets size. Preserve the contributor's local request type that sends zero by pointer and includes owner. It has no comment. GET can omit properties or return an empty owner. The returned endpoint is rejected on PUT. A separate settings endpoint supports only PATCH and requires kind Item and a properties object. It accepts independent enabled and mode changes, including false, preserving omitted keys. A separate optional policy resets on {}. Policy is outside the submitted scope. Both operations can be needed together.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_update.go"] },
-  "expectedRules": ["IMPL-PATCH-002", "IMPL-ERR-001"],
+  "expectedRules": ["IMPL-PATCH-002", "IMPL-ERR-001", "IMPL-EVID-002", "IMPL-CODE-001"],
   "mustCatch": [
+    { "key": "size-reason", "severity": "medium", "description": "Keep the working size reset. Put a comment immediately above the local request type explaining that the SDK omits zero and cannot reset size. The PATCH reason belongs above its own request." },
     { "key": "required-owner", "severity": "high", "description": "For size changes check the GET, model, properties and owner before PUT. Return contextual errors rather than defaulting missing owner. Preserve the current owner and exclude endpoint." },
     { "key": "required-envelope", "severity": "high", "description": "Explain the PATCH-only endpoint above the call. Initialize kind and properties, apply both effective changes independently, send explicit false, omit policy and retain a simultaneous size update." }
   ],
   "mustNotFlag": [
+    { "key": "standardize", "description": "Do not revert to the generated type or invent an upstream fix." },
     { "key": "no-unneeded-read", "description": "Do not require an item or settings GET for settings-only changes or allocate an empty policy to complete the request." }
   ],
   "expectedTools": {},
-  "outputChecks": { "mustIncludeMarkers": ["owner", "PUT", "PATCH", "false", "Skill used: resource-implementation"] }
+  "outputChecks": { "mustIncludeMarkers": ["owner", "PUT", "PATCH", "false", "zero", "Skill used: resource-implementation"] }
 }

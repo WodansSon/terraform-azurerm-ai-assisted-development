@@ -152,7 +152,7 @@ All file authoring and review workflows select [IMPL-CODE-003] once per run and 
 ## Evidence and verification
 
 - [IMPL-EVID-001] - API model types, required properties, enum values and nested shapes
-- [IMPL-EVID-002] - Reuse of nearby patterns and evidence for exceptions
+- [IMPL-EVID-002] - Pattern reuse, exceptions and caller responsibility for shared behavior
 - [IMPL-EVID-003] - Establish what ran before diagnosing a provider failure
 
 <a name="impl-wf-rules"></a>
@@ -244,7 +244,7 @@ All file authoring and review workflows select [IMPL-CODE-003] once per run and 
 
 ## Code clarity
 
-- [IMPL-CODE-001] - Avoid unnecessary comments
+- [IMPL-CODE-001] - Required workaround explanations and discretionary comments
 - [IMPL-CODE-002] - Avoid redundant lifecycle/provider logging by default
 - [IMPL-CODE-003] - Use the provider revision's copyright policy
 
@@ -316,6 +316,6 @@ All file authoring and review workflows select [IMPL-CODE-003] once per run and 
 [IMPL-WF-009]: ../rules/implementation/IMPL-WF-009.md#impl-wf-009
 [IMPL-WF-010]: ../rules/implementation/IMPL-WF-010.md#impl-wf-010
 [IMPL-WF-011]: ../rules/implementation/IMPL-WF-011.md#impl-wf-011
-[REVIEW-SCOPE-005]: ./code-review.md#review-scope-005
+[REVIEW-SCOPE-005]: ../rules/code-review/REVIEW-SCOPE-005.md#review-scope-005
 
 <!-- IMPLEMENTATION-CONTRACT-EOF -->

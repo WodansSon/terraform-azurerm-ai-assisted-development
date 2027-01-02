@@ -72,9 +72,19 @@ If a rendering decision cannot be backed by this authority chain, prefer the nar
 
 # Contract Rules
 
+Read this entire index. Consider every entry for the current phase, including required work not visible in the diff. If unsure, read the rule to decide. Recheck selection as evidence changes. Follow applicable dependencies, not every navigation link. A grouped file is one read; apply each rule under its own conditions.
+
+Read each applicable rule file to EOF and verify its final marker (the filename without `.md` plus `-EOF` in an HTML comment) before use. Reuse verified reads within this run. Recover truncated sections or use the calling workflow's preflight stop if verification fails, including for later selections.
+
 <a name="review-present-rules"></a>
 
 ## Final review presentation rendering
+
+Apply the inline rendering rules on every run. Select card formats from the frozen payload. Empty sections need no card rules.
+
+- [REVIEW-PRESENT-004B] - Nonempty Issues or Observations: render structured finding blocks
+- [REVIEW-PRESENT-004BA] - Structured Strengths: render positive-feedback cards
+- [REVIEW-PRESENT-004C] - Any structured card, including a Concern: map priorities and review types
 
 <a name="review-present-001"></a>
 
@@ -228,79 +238,6 @@ Example:
 - AZR012 [resource.go:88](internal/services/example/resource.go#L88): the already-exists check must honor the overwrite feature flag
 ```
 
-<a name="review-present-004b"></a>
-
-### REVIEW-PRESENT-004B: Structured findings in issues and observations render as heading-based finding blocks
-- Rule: When a finding item in `observations` or `issues` is a structured finding object from `.github/instructions/review-presentation-input.schema.json`, render it in this exact shape instead of the normal plain-bullet form:
-
-```markdown
-#### ${inlinePrefix}${summary}
-- ⚠️ **Impact**: ${impact}
-- 🔍 **Evidence**: ${evidence}
-- 🔧 **Suggested Change**: ${suggestedChange}
-```
-
-- Rule: For structured findings rendered in `ISSUES`, `inlinePrefix` must be the severity-specific priority emoji plus a trailing space, using the exact severity-to-emoji mappings from [REVIEW-PRESENT-004C], for example `🔥 `, `🔴 `, `🟡 `, or `🔵 `.
-- Rule: For structured findings rendered in `OBSERVATIONS`, `inlinePrefix` must be exactly `ℹ️ `.
-- Rule: Render the supplied `summary` text after the inline prefix without adding extra punctuation or changing the summary text casing; title-case normalization remains upstream moderator responsibility even when the title prefix is emoji-only.
-- Rule: Render `Impact`, `Evidence`, and `Suggested Change` as three separate top-level bullet lines immediately below the finding heading, in that exact order.
-- Rule: Those three structured finding lines must use these exact emoji-prefixed labels in `ISSUES` and `OBSERVATIONS`: `⚠️ **Impact**:`, `🔍 **Evidence**:`, and `🔧 **Suggested Change**:`.
-- Rule: Do not inline those fields onto the heading line, do not place them inside a parent bullet item, and do not use hidden HTML or escaped HTML separators between them.
-- Rule: When `Suggested Change` is absent, render only the `Impact` bullet followed by the `Evidence` bullet.
-- Rule: If `suggestedChange` is absent, omit the `Suggested Change` line.
-- Rule: If `currentCode` is present, render a `**Current Code:**` label followed by a fenced code block using `codeLanguage` when supplied.
-- Rule: If `currentCode` and `correctedCode` are both present, render a `**Suggested Code:**` label followed by a fenced code block containing only the replacement snippet, using `codeLanguage` when supplied.
-- Rule: If `correctedCode` is present without `currentCode`, render a fenced code block immediately after the `Suggested Change` line, using `codeLanguage` when supplied.
-- Rule: For non-empty `observations` and `issues`, structured finding objects are mandatory. Plain-string fallback is forbidden for those sections except the explicit empty-state payload `- None`.
-- Rule: If the payload for one of those non-empty sections is not presentation-complete under the schema and this contract, the normal successful review body is invalid and the entry-point skill must hard-stop instead of rendering a fallback shape.
-
-<a name="review-present-004ba"></a>
-
-### REVIEW-PRESENT-004BA: Structured strengths preserve the expanded positive-feedback card format
-- Rule: When a finding item in `strengths` is a structured finding object from `.github/instructions/review-presentation-input.schema.json`, render it in this exact shape instead of the normal plain-bullet form:
-
-```markdown
-#### ${reviewTypeEmoji} ${reviewTypeLabel}: ${summary}
-* **Priority**: ${priorityEmoji}
-* **File**: ${file}
-* **Evidence**: ${evidence}
-* **Impact**: ${impact}
-```
-
-- Rule: Structured strengths must not render `Suggested Change`, `Current Code`, or `Suggested Code` blocks.
-- Rule: Plain-string strengths remain allowed when the payload intentionally uses simple strength bullets.
-
-Example:
-
-````markdown
-### 🔴 **ISSUES**
-#### ${priorityEmoji} ${summary}
-- ⚠️ **Impact**: ${impact}
-- 🔍 **Evidence**: ${evidence}
-- 🔧 **Suggested Change**: ${suggestedChange}
-
-**Current Code:**
-
-```text
-${currentCode}
-```
-
-**Suggested Code:**
-
-```text
-${correctedCode}
-```
-````
-
-Observation example:
-
-```markdown
-### 🔵 **OBSERVATIONS**
-#### ℹ️ ${summary}
-- ⚠️ **Impact**: ${impact}
-- 🔍 **Evidence**: ${evidence}
-```
-
 <a name="review-present-004bb"></a>
 
 ### REVIEW-PRESENT-004BB: Recommendations are plain follow-up bullets
@@ -321,40 +258,6 @@ Observation example:
 ```
 
 - Rule: Do not substitute `Suggested Change`, add code or use a plain bullet fallback. Missing or blank investigation text invalidates the payload. Preserve the supplied assessment under [REVIEW-PRESENT-007]; do not generate counts or verdicts in the renderer.
-
-<a name="review-present-004c"></a>
-
-### REVIEW-PRESENT-004C: Presentation priority and review-type mappings remain active
-- Rule: Structured finding `priority` is a presentation-layer display value. It should stay aligned with workflow severity language when the finding came from routed review roles.
-- Rule: For structured findings rendered in `ISSUES` and `IMMEDIATE`, `priority` should be one of `critical`, `high`, `medium`, or `low`.
-- Rule: For structured findings rendered in `OBSERVATIONS` or `FUTURE CONSIDERATIONS`, the aligned workflow-derived value is `observation`.
-- Rule: `CONCERNS` uses `priority=concern` and `reviewType=thought-or-concern`. The review type alone never selects a section.
-- Rule: `notable` is reserved for stronger positive-feedback rendering, for example when a developer made a non-obvious but correct design or implementation choice that aligns with contributor guidance, provider patterns, or service constraints.
-- Rule: `good` is reserved for ordinary positive-feedback rendering in `STRENGTHS`, for example when a developer followed contributor guidance or provider patterns correctly and delivered the expected baseline implementation without any unusual workaround or extra validation machinery.
-- Rule: `notable` and `good` must not be used for `ISSUES`.
-- Rule: Structured finding `priority` values map as follows:
-  - `critical` -> `🔥`
-  - `high` -> `🔴`
-  - `medium` -> `🟡`
-  - `low` -> `🔵`
-  - `concern` -> `⚠️`
-  - `observation` -> `ℹ️ Observation`
-  - `notable` -> `⭐ Notable`
-  - `good` -> `✅ Good`
-- Rule: Structured finding `reviewType` values map as follows:
-  - `change-request` -> `🔧 Change request`
-  - `nitpick` -> `⛏️ Nitpick`
-  - `refactor-suggestion` -> `♻️ Refactor suggestion`
-  - `thought-or-concern` -> `🤔 Thought or concern`
-  - `positive-feedback` -> `🚀 Positive feedback`
-  - `future-consideration` -> `📌 Future consideration`
-- Rule: Review-type intent remains stable even in the multi-skill workflow:
-  - `change-request`: a concrete problem or required correction.
-  - `nitpick`: the code is acceptable and not expected to break behavior, but there is a small better way to express it.
-  - `refactor-suggestion`: the behavior is acceptable, but the code could be made cleaner, smaller, or easier to understand through a more substantial simplification than a nitpick.
-  - `thought-or-concern`: the code appears to follow the documented rules, but there is still a reviewer concern that may warrant closer inspection by the developer.
-  - `positive-feedback`: an explicit positive callout. Pair with `good` for baseline standards-compliant work and `notable` for above-and-beyond or non-obvious correct implementation work.
-  - `future-consideration`: non-blocking follow-up work or a worthwhile future improvement that should not be treated as a present defect.
 
 <a name="review-present-004d"></a>
 
@@ -426,7 +329,9 @@ Observation example:
 
 <!-- Contract Rule References -->
 
-[REVIEW-PRESENT-004C]: ./review-presentation.md#review-present-004c
+[REVIEW-PRESENT-004B]: ../rules/review-presentation/REVIEW-PRESENT-004B.md#review-present-004b
+[REVIEW-PRESENT-004BA]: ../rules/review-presentation/REVIEW-PRESENT-004BA.md#review-present-004ba
+[REVIEW-PRESENT-004C]: ../rules/review-presentation/REVIEW-PRESENT-004C.md#review-present-004c
 [REVIEW-PRESENT-007]: ./review-presentation.md#review-present-007
 
 <!-- Internal Section Anchors -->

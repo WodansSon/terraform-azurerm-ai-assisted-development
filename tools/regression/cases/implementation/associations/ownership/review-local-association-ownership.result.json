@@ -1,7 +1,7 @@
 {
   "caseId": "review-local-association-ownership",
-  "runId": "sample-local-association-ownership-001",
-  "timestampUtc": "2026-12-22T07:56:00Z",
+  "runId": "sample-local-association-ownership-002",
+  "timestampUtc": "2027-01-02T08:50:22Z",
   "task": "code-review-local-changes",
   "model": "sample",
   "pass": true,
@@ -13,5 +13,5 @@
   "toolExecution": { "azproviderlint": "run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: one blocking Issue on the changed parent helper. The standalone link detached blue. The description PUT restores blue from stale computed state despite the locked GET returning only red. Preserve the GET membership instead. Not ready to merge."
+  "notes": "Synthetic expectation. ISSUES: High: the standalone link detached blue. The parent description PUT restores blue from stale computed state despite the locked GET returning only red. Preserve the GET membership instead. OVERALL ASSESSMENT: Not ready to merge.\nPreflight complete: yes\nSkill used: review-coordinator\nSkill used: review-reviewer\nSkill used: review-architect\nSkill used: review-skeptic\nSkill used: review-advocate\nSkill used: review-moderator"
 }

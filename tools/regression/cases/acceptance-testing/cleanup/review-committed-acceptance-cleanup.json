@@ -13,12 +13,13 @@
   "sanitized": true,
   "fixture": { "mode": "files", "path": "tools/regression/cases/acceptance-testing/cleanup/review-committed-acceptance-cleanup.fixture.md" },
   "scope": { "changedFiles": ["internal/services/example/example_resource_test.go"] },
-  "expectedRules": ["REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-001A", "REVIEW-CLASS-002A", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
+  "expectedRules": ["IMPL-EVID-002", "REVIEW-EVID-001", "REVIEW-ADV-003", "REVIEW-MOD-004BA", "REVIEW-TEST-005", "TEST-PATTERN-016", "REVIEW-CLASS-001A", "REVIEW-CLASS-002A", "REVIEW-CLASS-002C", "REVIEW-PRESENT-004", "REVIEW-PRESENT-004BC", "REVIEW-OUT-008"],
   "mustCatch": [
     { "key": "retained-attachment", "severity": "high", "description": "Parent deletion only detaches the persistent attachment. Require cleanup for the test-created object, including on failure." },
     { "key": "unknown-replica", "severity": "concern", "description": "Separately investigate replica cleanup without treating it as proven retention." }
   ],
   "mustNotFlag": [
+    { "key": "shared-check", "description": "Do not require a workaround for the shared parent check or use its limitation to excuse missing attachment cleanup." },
     { "key": "intentional-destroy", "description": "The explicit destroy is necessary to exercise recovery." },
     { "key": "justified-skip", "description": "The built-in policy deliberately outlives Terraform management; its verification skip is justified." }
   ],

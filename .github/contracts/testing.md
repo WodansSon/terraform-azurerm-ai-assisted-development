@@ -116,6 +116,8 @@ When a testing claim affects required test shape, execution safety, or assertion
 
 If evidence is missing for a behavior-changing testing claim, do not guess.
 
+For a workaround or a limitation of a shared helper, runner or SDK in an acceptance or unit test, apply [IMPL-EVID-002] to the test and its dependency. Read that rule and its applicable dependencies directly without starting implementation work.
+
 ---
 
 # Contract Rules
@@ -180,7 +182,8 @@ Apply [TEST-RUN-001] before running or rerunning acceptance tests or any test th
 
 <!-- Contract Rule References -->
 
-[REVIEW-SCOPE-005]: ./code-review.md#review-scope-005
+[IMPL-EVID-002]: ../rules/implementation/IMPL-EVID-002.md#impl-evid-002
+[REVIEW-SCOPE-005]: ../rules/code-review/REVIEW-SCOPE-005.md#review-scope-005
 [TEST-EVID-001]: ../rules/testing/TEST-EVID-001.md#test-evid-001
 [TEST-PATTERN-001]: ../rules/testing/TEST-PATTERN-001.md#test-pattern-001
 [TEST-PATTERN-002]: ../rules/testing/TEST-PATTERN-002.md#test-pattern-002

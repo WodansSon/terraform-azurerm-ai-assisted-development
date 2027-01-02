@@ -69,77 +69,41 @@ If a proposed finding cannot be backed by this evidence, it is not a valid workf
 
 # Contract Rules
 
+Read this entire index. Consider every entry for the current phase, including required work not visible in the diff. If unsure, read the rule to decide. Recheck selection as evidence changes. Follow applicable dependencies, not every navigation link. A grouped file is one read; apply each rule under its own conditions.
+
+Read each applicable rule file to EOF and verify its final marker (the filename without `.md` plus `-EOF` in an HTML comment) before use. Reuse verified reads within this run. Recover truncated sections or use the calling workflow's preflight stop if verification fails, including for later selections.
+
+Check the attack surface, role limits and output even without primary findings. For new proposals include evidence, failure scenarios, duplicate checks and classification. Strengthening evidence alone does not reopen classification.
+
 <a name="review-skep-rules"></a>
 
 ## Skeptic adversarial-pass evaluation
 
-<a name="review-skep-001"></a>
-
-### REVIEW-SKEP-001: Skeptic pass augments, never replaces, the primary audit
-- Rule: The skeptic pass adds new findings to the primary review pass; it does not restate, replace, or re-run the primary audit.
-- Rule: The skeptic pass is governed workflow machinery, not an independent review stage with its own frozen output behavior.
-- Rule: The skeptic pass runs before the review output is frozen, never after.
-- Rule: If the change-set is empty or out of scope under the shared contract, the skeptic pass does not run and changes nothing.
-
-<a name="review-skep-002"></a>
-
-### REVIEW-SKEP-002: Skeptic proposes findings only from evidence
-- Rule: Every skeptic-proposed issue must cite concrete evidence such as a `file:line` reference, a quoted line of code, tool output, or a cross-referenced pattern elsewhere in the codebase.
-- Rule: Use [REVIEW-HANDOFF-002] with `visible=true` unless later merged as a duplicate. Omit speculation under [REVIEW-EVID-001].
-- Rule: Mark derived assumptions explicitly rather than stating inference as fact.
-
-<a name="review-skep-003"></a>
-
-### REVIEW-SKEP-003: Adversarial attack surface is explicit
-- Rule: The skeptic must consider, at minimum, these attack classes against the change-set: correctness and logic errors, error handling and nil or zero-value handling, concurrency and ordering, input validation and trust boundaries, resource lifecycle and residual state, security exposure, and test-coverage gaps for behavior-changing branches.
-- Rule: For provider Go changes under `internal/**`, apply the workspace-scoped guidance loaded per [REVIEW-SCOPE-005] rather than restating Azure semantics; treat PATCH residual state, "None"-style default handling, `CustomizeDiff` placement, and cross-implementation consistency as known attack vectors.
-- Rule: The skeptic must not invent policy that no contributor document, instruction file, skill, or contract supports, per [REVIEW-EVID-003].
-
-<a name="review-skep-004"></a>
-
-### REVIEW-SKEP-004: Issues must name a concrete failure scenario
-- Rule: Each skeptic-proposed issue must describe the specific way the change breaks, not a vague worry.
-- Rule: A skeptic issue must connect its evidence to an observable failure, regression, policy violation, or missing requirement.
-- Rule: Without a proven defect or violation, apply [REVIEW-CLASS-002C] to specific risks and [REVIEW-CLASS-002] to optional suggestions.
-
-<a name="review-skep-005"></a>
-
-### REVIEW-SKEP-005: Skeptic does not finalize outcomes
-- Rule: The skeptic does not freeze visibility or wording. Every skeptic finding is subject to moderation.
-- Rule: The skeptic must not mark its own findings as immune from moderation.
-
-<a name="review-skep-006"></a>
-
-### REVIEW-SKEP-006: No duplicate or redundant candidates
-- Rule: The skeptic must not restate an issue already raised by the primary audit; it may strengthen an existing finding with additional evidence instead.
-- Rule: The skeptic adds only net-new findings or net-new evidence, never duplicates that inflate the finding count.
-
-<a name="review-skep-007"></a>
-
-### REVIEW-SKEP-007: One concern, one classification
-- Rule: A skeptic finding must appear in only one classification under [REVIEW-CLASS-004].
-- Rule: If severity is uncertain, the skeptic chooses the lower justified classification and lets workflow adjudication resolve it.
+- [REVIEW-SKEP-001] - Skeptic pass augments, never replaces, the primary audit
+- [REVIEW-SKEP-002] - Skeptic proposes findings only from evidence
+- [REVIEW-SKEP-003] - Adversarial attack surface is explicit
+- [REVIEW-SKEP-004] - Issues must name a concrete failure scenario
+- [REVIEW-SKEP-005] - Skeptic does not finalize outcomes
+- [REVIEW-SKEP-006] - No duplicate or redundant candidates
+- [REVIEW-SKEP-007] - One concern, one classification
 
 <a name="review-skep-output"></a>
 
 ## Output integration
 
-<a name="review-skep-008"></a>
-
-### REVIEW-SKEP-008: The skeptic pass produces no separate output section
-- Rule: The skeptic pass is invisible machinery; it must not emit its own heading or section in the review body.
-- Rule: Surviving findings appear in their moderated sections without skeptic-specific labeling.
-- Rule: The skeptic pass must not narrate its attack process in the review output.
+- [REVIEW-SKEP-008] - The skeptic pass produces no separate output section
 
 <!-- Contract Rule References -->
 
-[REVIEW-CLASS-002]: ./code-review.md#review-class-002
-[REVIEW-CLASS-002C]: ./code-review.md#review-class-002c
-[REVIEW-CLASS-004]: ./code-review.md#review-class-004
-[REVIEW-EVID-001]: ./code-review.md#review-evid-001
-[REVIEW-EVID-003]: ./code-review.md#review-evid-003
-[REVIEW-HANDOFF-002]: ./code-review.md#review-handoff-002
-[REVIEW-SCOPE-005]: ./code-review.md#review-scope-005
+[REVIEW-CLASS-004]: ../rules/code-review/REVIEW-CLASS-GENERAL.md#review-class-004
+[REVIEW-SKEP-001]: ../rules/review-skeptic/REVIEW-SKEP-001.md#review-skep-001
+[REVIEW-SKEP-002]: ../rules/review-skeptic/REVIEW-SKEP-002.md#review-skep-002
+[REVIEW-SKEP-003]: ../rules/review-skeptic/REVIEW-SKEP-003.md#review-skep-003
+[REVIEW-SKEP-004]: ../rules/review-skeptic/REVIEW-SKEP-004.md#review-skep-004
+[REVIEW-SKEP-005]: ../rules/review-skeptic/REVIEW-SKEP-005.md#review-skep-005
+[REVIEW-SKEP-006]: ../rules/review-skeptic/REVIEW-SKEP-006.md#review-skep-006
+[REVIEW-SKEP-007]: ../rules/review-skeptic/REVIEW-SKEP-007.md#review-skep-007
+[REVIEW-SKEP-008]: ../rules/review-skeptic/REVIEW-SKEP-008.md#review-skep-008
 
 <!-- Cross-Document Section Anchors -->
 

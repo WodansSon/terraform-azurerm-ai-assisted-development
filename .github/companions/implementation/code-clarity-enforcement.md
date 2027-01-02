@@ -25,6 +25,17 @@ This guide stays focused on review heuristics, worked examples, and quick decisi
 
 Apply [IMPL-CODE-001] before removing a comment. Preserve required explanations: the [PATCH justification][IMPL-PATCH-002] above the request, the [unit-test rationale][tests-unit] and the `// NOTE: O+C` explanation between `Optional` and `Computed` in the [rename example][api-boolean-rename].
 
+Suppose a generated request uses an `int` with `omitempty`. The service accepts `size: 0` as a reset and leaves size unchanged on omission. The contributor uses this local request type instead:
+
+```go
+// The SDK omits zero, so it cannot send an explicit size reset.
+type sizeChange struct {
+	Size *int `json:"size,omitempty"`
+}
+```
+
+Under [IMPL-EVID-002], keep the workaround when a pointer to zero sends `{"size":0}` and `nil` sends `{}`. If the reason is missing or says only `// Use a pointer`, both Git reviews request the explanation as an Issue, not a return to the SDK type. If the caller passes `nil` for a planned reset, the lost reset is a separate defect even with the comment. Moving the standard SDK call into a helper without changing behavior needs no workaround comment.
+
 For discretionary comments, first try a clearer name or extract the operation. Compare `// Set the default` with the reasons below. Keep a reason only when the implementation needs it and the evidence supports it.
 
 | Case | Context the code alone does not convey |
@@ -203,11 +214,12 @@ For a single argument, first check whether the schema can express the constraint
 
 [IMPL-CODE-001]: ../../rules/implementation/IMPL-CODE-001.md#impl-code-001
 [IMPL-CODE-002]: ../../rules/implementation/IMPL-CODE-002.md#impl-code-002
+[IMPL-EVID-002]: ../../rules/implementation/IMPL-EVID-002.md#impl-evid-002
 [IMPL-PATCH-002]: ../../rules/implementation/IMPL-PATCH-002.md#impl-patch-002
 [IMPL-SCHEMA-001]: ../../rules/implementation/IMPL-SCHEMA-001.md#impl-schema-001
 [IMPL-SCHEMA-005]: ../../rules/implementation/IMPL-SCHEMA-005.md#impl-schema-005
 [IMPL-SCHEMA-013]: ../../rules/implementation/IMPL-SCHEMA-013.md#impl-schema-013
-[REVIEW-TEST-005]: ../../contracts/code-review.md#review-test-005
+[REVIEW-TEST-005]: ../../rules/code-review/REVIEW-TEST-005.md#review-test-005
 [TEST-PATTERN-016]: ../../rules/testing/TEST-PATTERN-016.md#test-pattern-016
 
 <!-- Internal Section Anchors -->

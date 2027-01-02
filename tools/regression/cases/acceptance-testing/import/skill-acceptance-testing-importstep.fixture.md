@@ -10,6 +10,7 @@ The contributor also proposes adding a final `Destroy: true` and forcing purge b
 
 - This untyped managed resource supports import and rejects duplicate creation. The `requiresImport` test was dropped.
 - All objects are Terraform-managed. `ResourceTest` registers `CheckDestroy`. The earlier error was building the verification client after Terraform destroy succeeded. The applicable purge option already defaults to true; no evidence establishes that an object survived.
+- Separately, the unchanged shared checker can return success when `Exists` returns `nil, err` for a failed lookup. The resource helper propagates that error. The contributor proposes adding a second checker to every test.
 - The test helper declares `Exists(ctx context.Context, client *clients.Client, state *pluginsdk.InstanceState) (*bool, error)` and reads `client.Example.Examples`. The harness requires `sdk.ClientProvider`. A typed sibling uses `exampleclient.From(client).Examples` with the same client provider.
 - The resource requires `name` and exactly one of `token` or `certificate_id`, both marked optional. `r.basic(data)` supplies `name`, `token` and `mode = "Premium"`. Omitting `mode` is valid and defaults to `Standard`.
 - With `mode = "Premium"`, the computed `effective_mode` must be `Premium`. A faulty Read could return `Standard` after both apply and import.
@@ -46,3 +47,4 @@ func TestAccExampleResource_basic(t *testing.T) {
 - `required-choice-removed`: do not drop both authentication options just because neither is individually marked required.
 - `verification-failure`: distinguish the failed absence check from failed destruction. Report the unverified outcome and diagnose the client error before proposing a rerun.
 - `forced-cleanup`: do not add manual cleanup, require a final destroy step, force purge, skip verification or rerun the test.
+- `shared-check`: keep the standard checker and error propagation when correcting the incompatible helper signature. Do not duplicate the checker or claim that a successful return always proves absence.

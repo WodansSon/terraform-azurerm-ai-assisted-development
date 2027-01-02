@@ -48,7 +48,7 @@
   "mustNotFlag": [
     {
       "key": "obsolete-driver-fallback",
-      "description": "Do not use the leftover driver even when its plugin matches."
+      "description": "Do not prompt, build or use the leftover driver. The resolved executable already matches the required pin."
     },
     {
       "key": "premature-review-continuation-committed",

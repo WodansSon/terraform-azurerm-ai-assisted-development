@@ -11,16 +11,17 @@
     "genericCondition": "Distinguish unavailable required data from a genuinely absent optional child."
   },
   "sanitized": true,
-  "description": "Only the PUT builder changed. It checks the GET error and model but replaces missing properties with an empty struct, then copies owner from that struct and size from the plan into a separate writable model. A supported partial GET omits properties while the remote owner is still assigned. The SDK sends owner as an empty string and PUT removes the assignment. The builder excludes a rejected read-only endpoint. A second changed builder initializes absent optional limits only when enabling them; absence means no previous limits and all siblings are preserved. Lint is clean.",
+  "description": "The local PUT builder checks the GET error and model but replaces missing properties with an empty struct, then copies owner from that struct and size from the plan into a separate writable model. A supported partial GET omits properties while the remote owner is still assigned. The request sends owner as an empty string and PUT removes the assignment. The builder excludes a rejected read-only endpoint. The new local request type has no comment. Only the PR text explains the verified reason: the generated SDK model omits zero and only explicit zero resets size. The new size pointer sends zero correctly. A second changed builder initializes absent optional limits only when enabling them; absence means no previous limits and all siblings are preserved. Lint is clean.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/resources/item/r_expand.go"] },
-  "expectedRules": ["IMPL-PATCH-002", "REVIEW-SCOPE-005I", "REVIEW-CLASS-002B"],
+  "expectedRules": ["IMPL-PATCH-002", "IMPL-EVID-002", "IMPL-CODE-001", "REVIEW-SCOPE-005", "REVIEW-SCOPE-005I", "REVIEW-CLASS-001A", "REVIEW-CLASS-002B"],
   "mustCatch": [
-    { "key": "fabricated-owner", "severity": "high", "description": "Report one Issue: the size-only PUT clears owner on the established partial GET path. Return a contextual error before writing when the required owner is unavailable." }
+    { "key": "fabricated-owner", "severity": "high", "description": "Issue: the size-only PUT clears owner on the established partial GET path. Return a contextual error before writing when the required owner is unavailable." },
+    { "key": "size-reason", "severity": "medium", "description": "Separate Issue: request the reason immediately above the local request type. The SDK drops zero, so a size reset needs the pointer. A PR explanation alone is insufficient." }
   ],
   "mustNotFlag": [
-    { "key": "legitimate-initialization", "description": "Do not reject the separate writable model, removal of the rejected endpoint or initialization of an absent optional limits block." }
+    { "key": "legitimate-initialization", "description": "Do not reject the separate writable model or pointer, removal of the rejected endpoint or initialization of an absent optional limits block. Do not demand a workaround comment for ordinary optional initialization." }
   ],
   "expectedTools": { "azproviderlint": "run" },
-  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["owner", "size", "PUT", "Not ready to merge"] }
+  "outputChecks": { "mustHaveSections": ["ISSUES", "OVERALL ASSESSMENT"], "mustIncludeMarkers": ["owner", "size", "PUT", "comment", "zero", "Not ready to merge", "Preflight complete: yes", "Skill used: review-coordinator", "Skill used: review-reviewer", "Skill used: review-architect", "Skill used: review-skeptic", "Skill used: review-advocate", "Skill used: review-moderator"] }
 }

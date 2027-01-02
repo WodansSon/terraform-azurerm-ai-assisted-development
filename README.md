@@ -330,7 +330,7 @@ If Copilot does not already have PR context for your branch, pass the PR number 
 > [!NOTE]
 > WSL is required on Windows **only for provider linting**, not to install the toolkit or run a code review. For eligible Go changes on a supported revision, both review skills check that WSL can access the provider checkout. If it cannot, the review explains why lint was skipped and continues.
 >
-> Both review skills locate [azproviderlint](https://github.com/katbyte/azproviderlint) through the reviewed revision's `GNUmakefile`. If the driver is missing, run the checkout's build target (normally `make golangci-with-modules`) at the provider root in WSL on Windows or your normal Go development shell on Linux or macOS. Older revisions without the integration need no setup. See [troubleshooting][troubleshoot-lint] for `Not run` reasons.
+> Both Git reviews reuse the checkout's verified [azproviderlint](https://github.com/katbyte/azproviderlint) driver. If it is missing or has the wrong plugin version, the review can ask once to download dependencies, build the pinned driver and place it where the provider expects it. Setup uses WSL on Windows or your native Go shell on Linux or macOS. The same review continues without a restart. If you decline or setup cannot run safely, the review continues without lint coverage. See [troubleshooting][troubleshoot-lint].
 
 If you want to reduce approval prompts for the harmless repo-root lookup used by the review skills, you can allow just that command in your VS Code user settings:
 
@@ -467,6 +467,8 @@ Only the four [routing instructions](.github/instructions/) use file patterns to
 | [Documentation contracts](.github/contracts/documentation-shared.md) | Writers and reviewers read the applicable contract indexes, follow links to the [required rules](.github/rules/documentation/), and verify provider behavior. They consult [worked examples](.github/companions/documentation/) only for clarification. |
 | [Implementation contract](.github/contracts/implementation.md) | Authors and reviewers use the index to select [individual rules](.github/rules/implementation/), including requirements for missing deliverables. File header checks also apply to edits outside Go workflows. |
 | [Testing contract](.github/contracts/testing.md) | Authors and reviewers select [individual rules](.github/rules/testing/) by the behavior under test, including missing coverage and changes to shared helpers. |
+| [Code review contract](.github/contracts/code-review.md) | Local and committed reviews select [checks](.github/rules/code-review/) for the full change, including affected callers and missing files. Each review stage selects its own rules before using them. |
+| [Resource migration contract](.github/contracts/resource-migration.md) | An eligibility check stops after classification. Only an authorized migration continues to the [execution and reporting rules](.github/rules/resource-migration/). |
 | **error-patterns** | Error handling patterns and debugging guidelines |
 | **code-clarity-enforcement** | Code quality and comment policy standards |
 | **provider-guidelines** | Azure Resource Manager integration best practices |

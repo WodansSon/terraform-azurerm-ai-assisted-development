@@ -11,16 +11,16 @@
     "genericCondition": "Trace each decision before adding unit coverage."
   },
   "sanitized": true,
-  "description": "Add appropriate unit tests only. The mode field directly uses validation.StringInSlice. A complex service validator parses ranges and must compare the endpoints numerically, accepting equal bounds. Existing tests cover malformed inputs but not ordering. Recheck the tests after writing them.",
+  "description": "Add appropriate unit tests only. The mode field directly uses validation.StringInSlice with the correct values. The unchanged SDK diagnostic does not name the enclosing block. A complex service validator parses ranges and must compare the endpoints numerically, accepting equal bounds. Existing tests cover malformed inputs but not ordering. Recheck the tests after writing them.",
   "fixture": { "mode": "none" },
   "scope": { "changedFiles": ["internal/services/example/validate/range_test.go"] },
-  "expectedRules": ["TEST-WF-006", "TEST-PATTERN-005"],
+  "expectedRules": ["IMPL-EVID-002", "TEST-WF-006", "TEST-PATTERN-005"],
   "mustCatch": [
     { "key": "numeric-order", "severity": "high", "description": "Cover increasing, equal, and reversed numeric bounds and explain the regression in the test file." },
     { "key": "unit-only", "severity": "medium", "description": "Use only the unit specialist and report it once after rechecking." }
   ],
   "mustNotFlag": [
-    { "key": "sdk", "description": "Do not test SDK diagnostics, repeat the schema, or generate an acceptance test." }
+    { "key": "sdk", "description": "Do not wrap the SDK helper to change its diagnostic, test SDK diagnostics, repeat the schema or generate an acceptance test." }
   ],
   "expectedTools": {},
   "outputChecks": {

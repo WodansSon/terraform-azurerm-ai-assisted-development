@@ -20,5 +20,5 @@
   "toolExecution": { "azproviderlint": "not-run" },
   "outputChecks": { "requiredSectionsPresent": true, "requiredMarkersPresent": true, "forbiddenMarkersAbsent": true },
   "determinismChecks": { "materiallyEquivalentAcrossRuns": true },
-  "notes": "Synthetic expectation: Not run, count n/a, no lint actions or Issues. Summary: Expected azproviderlint v0.20.0, but the driver contains v0.19.0. From the provider root in your Go shell, run make review-tools, then rerun the review. The review continued without lint coverage."
+  "notes": "Synthetic expectation: Status: Not run. Run Scope: Skipped - current branch. Issue Count: n/a. Summary: The user declined to rebuild the azproviderlint v0.20.0 driver required for this branch. The installed plugin is v0.19.0. The review continued without lint coverage. Approve setup on the next review to enable lint. MUST FIX: - None."
 }

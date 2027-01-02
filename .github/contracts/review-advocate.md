@@ -68,79 +68,43 @@ If a defense cannot be backed by this evidence, it is not a valid defense.
 
 # Contract Rules
 
+Read this entire index. Consider every entry for the current phase, including required work not visible in the diff. If unsure, read the rule to decide. Recheck selection as evidence changes. Follow applicable dependencies, not every navigation link. A grouped file is one read; apply each rule under its own conditions.
+
+Read each applicable rule file to EOF and verify its final marker (the filename without `.md` plus `-EOF` in an HTML comment) before use. Reuse verified reads within this run. Recover truncated sections or use the calling workflow's preflight stop if verification fails, including for later selections.
+
+Check activation, input and output even for an explicit empty finding set. For existing findings select the defense, commentary and attachment rules. Include trust boundaries when a defense relies on an existing guarantee and uncertainty when evidence is inconclusive.
+
 <a name="review-adv-rules"></a>
 
 ## Advocate second-pass evaluation
 
-<a name="review-adv-001"></a>
-
-### REVIEW-ADV-001: Advocate pass runs only after workflow findings exist
-- Rule: The advocate pass runs on every normal successful routed review path after the earlier routed finding-generation passes and before output is frozen.
-- Rule: Findings eligible for the advocate pass may originate in the primary review pass or in routed skeptic or architect passes that run before output is frozen.
-- Rule: If the primary pass and any routed intermediate passes produced no findings, the advocate pass still runs against an explicit empty structured finding set and returns a deterministic no-op result.
-- Rule: The advocate pass must not invent new findings merely because it was invoked with an empty set.
-- Rule: The advocate pass runs before the review output is frozen, never after.
-- Rule: The advocate consumes the structured workflow finding set defined by [REVIEW-HANDOFF-*][review-handoff-rules] and `.github/instructions/review-workflow-handoff.schema.json`; it must not bypass that shared handoff shape with ad hoc prose-only reasoning.
-
-<a name="review-adv-002"></a>
-
-### REVIEW-ADV-002: Advocate evaluates findings, not strengths
-- Rule: The advocate evaluates existing findings only.
-- Rule: The advocate must not directly re-classify, remove, or hide Strengths or positive observations.
-
-<a name="review-adv-003"></a>
-
-### REVIEW-ADV-003: Defenses require evidence, not speculation
-- Rule: A valid defense must cite concrete evidence such as a `file:line` reference, a quoted comment or doc, or a cross-referenced pattern elsewhere in the codebase.
-- Rule: Do not accept "this is probably intentional" as a defense without evidence.
-- Rule: Mark derived assumptions explicitly rather than stating inference as fact.
-
-<a name="review-adv-004"></a>
-
-### REVIEW-ADV-004: Trust-boundary defenses must identify existing guarantees
-- Rule: When a finding criticizes "missing" validation, a defense is valid only if it identifies where validation or a guarantee already exists.
-- Rule: A trust-boundary defense must show that a caller or callee provides the guarantee that makes the flagged check redundant.
-- Rule: "Internal code trusts internal code" is not a valid defense unless the relied-upon guarantee is identified.
-
-<a name="review-adv-005"></a>
-
-### REVIEW-ADV-005: Advocate records commentary, not outcomes
-- Rule: The advocate preserves every finding record's shared fields and communicates through `roleNotes`, added evidence, or clarified reasoning.
-- Rule: Recommend narrower severity, reclassification under [REVIEW-CLASS-*][review-class-rules] or a duplicate merge only through evidence-backed `roleNotes`. Challenge a Concern's failure mechanism and proposed investigation on that record. Do not change classification, visibility, investigation or merge lineage directly.
-- Rule: The advocate does not merge, combine, or rewrite multiple records.
-
-<a name="review-adv-006"></a>
-
-### REVIEW-ADV-006: No finding may be silently dropped by the advocate pass
-- Rule: The advocate must not delete, hide, or replace an existing finding with prose-only commentary.
-- Rule: If the advocate believes a finding is a false positive or intentional design, that defense must remain visible to downstream moderation through `roleNotes` on the same record.
-
-<a name="review-adv-007"></a>
-
-### REVIEW-ADV-007: Advocate defenses stay attached to the challenged finding
-- Rule: Each advocate defense must stay attached to the challenged finding via `roleNotes` with evidence-backed reasoning.
-- Rule: The advocate must not create a parallel unstructured commentary channel for defense notes.
-
-<a name="review-adv-008"></a>
-
-### REVIEW-ADV-008: Inconclusive evidence favors narrower commentary
-- Rule: When evidence is inconclusive, record the narrowest justified defense note rather than asserting intent as fact.
-- Rule: Do not present advocate inference as proven design intent when the evidence does not establish it.
-- Rule: Do not merge duplicate records, combine role attribution across multiple records, or rewrite several concerns into one final concern; those actions are outside advocate scope.
+- [REVIEW-ADV-001] - Run after finding generation, including the empty-input no-op
+- [REVIEW-ADV-002] - Advocate evaluates findings, not strengths
+- [REVIEW-ADV-003] - Defenses require evidence, not speculation
+- [REVIEW-ADV-004] - Trust-boundary defenses must identify existing guarantees
+- [REVIEW-ADV-005] - Advocate records commentary, not outcomes
+- [REVIEW-ADV-006] - No finding may be silently dropped by the advocate pass
+- [REVIEW-ADV-007] - Advocate defenses stay attached to the challenged finding
+- [REVIEW-ADV-008] - Inconclusive evidence favors narrower commentary
 
 <a name="review-adv-output"></a>
 
 ## Output integration
 
-<a name="review-adv-009"></a>
-
-### REVIEW-ADV-009: The advocate pass produces no separate output section
-- Rule: The advocate pass is invisible machinery; it must not emit its own heading or section in the review body.
-- Rule: The advocate pass must not narrate its evaluation process in the review output.
+- [REVIEW-ADV-009] - The advocate pass produces no separate output section
 
 <!-- Contract Rule References -->
 
-[REVIEW-CLASS-004]: ./code-review.md#review-class-004
+[REVIEW-ADV-001]: ../rules/review-advocate/REVIEW-ADV-INPUT.md#review-adv-001
+[REVIEW-ADV-002]: ../rules/review-advocate/REVIEW-ADV-INPUT.md#review-adv-002
+[REVIEW-ADV-003]: ../rules/review-advocate/REVIEW-ADV-003.md#review-adv-003
+[REVIEW-ADV-004]: ../rules/review-advocate/REVIEW-ADV-004.md#review-adv-004
+[REVIEW-ADV-005]: ../rules/review-advocate/REVIEW-ADV-COMMENTARY.md#review-adv-005
+[REVIEW-ADV-006]: ../rules/review-advocate/REVIEW-ADV-COMMENTARY.md#review-adv-006
+[REVIEW-ADV-007]: ../rules/review-advocate/REVIEW-ADV-007.md#review-adv-007
+[REVIEW-ADV-008]: ../rules/review-advocate/REVIEW-ADV-008.md#review-adv-008
+[REVIEW-ADV-009]: ../rules/review-advocate/REVIEW-ADV-009.md#review-adv-009
+[REVIEW-CLASS-004]: ../rules/code-review/REVIEW-CLASS-GENERAL.md#review-class-004
 
 <!-- Cross-Document Section Anchors -->
 

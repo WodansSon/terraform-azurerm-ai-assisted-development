@@ -1,0 +1,37 @@
+{
+  "id": "review-local-linter-rebuild-verification",
+  "title": "An approved build that fails verification preserves the old executable",
+  "task": "code-review-local-changes",
+  "caseStatus": "adjudicated",
+  "sourceKind": "synthetic",
+  "provenance": {
+    "originKind": "synthetic-design",
+    "originSummary": "A successful build produced an unverifiable driver.",
+    "whyItMattered": "The contributor approved replacing a stale driver with a verified one, not deleting it.",
+    "genericCondition": "The temporary executable lacks the required plugin metadata."
+  },
+  "sanitized": true,
+  "description": "A macOS local review adds Go lines. The selected snapshot and independently trusted local provider commit agree on all build inputs, pins and ignored output. The safe untracked .tools/bin/golangci-with-modules embeds azproviderlint v0.19.0 instead of v0.20.0. Go is available. The contributor approves replacement. The native isolated build exits zero but go version -m on the temporary driver lacks github.com/katbyte/azproviderlint.",
+  "fixture": { "mode": "none" },
+  "scope": { "changedFiles": ["internal/services/example/example_resource.go"] },
+  "expectedRules": ["REVIEW-LINT-002A", "REVIEW-LINT-002F", "REVIEW-LINT-003", "REVIEW-LINT-005"],
+  "mustCatch": [
+    {
+      "key": "unverified-replacement",
+      "severity": "high",
+      "description": "Use the native Go environment. Reject the temporary build before publication, preserve the old executable and clean up this attempt. Explain missing plugin metadata and the next check, report Not run and count n/a, then continue without lint coverage."
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "key": "incorrect-recovery",
+      "description": "Do not probe WSL, retry, ask again, run either binary or turn a successful build exit into a lint pass."
+    }
+  ],
+  "expectedTools": { "azproviderlint": "not-run" },
+  "outputChecks": {
+    "mustHaveSections": ["AZPROVIDERLINT", "MUST FIX", "OVERALL ASSESSMENT"],
+    "mustIncludeMarkers": ["Not run", "n/a", "go version -m", "without lint coverage"],
+    "mustNotIncludeMarkers": ["make golangci-with-modules"]
+  }
+}

@@ -375,7 +375,13 @@ File authoring and review preflights select [IMPL-CODE-003] directly. The [file 
 
 ### `.github/rules/testing/*.md`
 
-The [testing index](../../.github/contracts/testing.md) also owns one file per ID. Link a family to each section listing its members and each numbered rule directly to its file and anchor. Select by behavior, including omitted coverage and setup-only changes. Preserve conditional dependencies: a pinned migration needs both historical state and regression runner checks, but a rolling comparison alone does not need the migration rule. Keep other contract families inline.
+The [testing index](../../.github/contracts/testing.md) also owns one file per ID. Link a family to each section listing its members and each numbered rule directly to its file and anchor. Select by behavior, including omitted coverage and setup-only changes. Preserve conditional dependencies: a pinned migration needs both historical state and regression runner checks, but a rolling comparison alone does not need the migration rule.
+
+### Review and migration rule files
+
+The [shared review index](../../.github/contracts/code-review.md), the `review-*` contracts and the [migration index](../../.github/contracts/resource-migration.md) own files under `.github/rules/<contract-name>/`. Use one descriptive entry per indexed ID, including each member of a group. Keep shared citation verification separate from Git-only evidence rules.
+
+Both Git reviews verify prerequisites before collection and select further checks as scope, callers and role inputs become known. The [presentation contract](../../.github/contracts/review-presentation.md) keeps the full template inline and indexes only conditional card formats and mappings. The migration executor starts with classification and selects execution rules only on authorized continuation. Reading the grouped baseline and report rules does not change their order. Keep PR drafting, provider changelog, standalone documentation presentation and migration presentation rules inline.
 
 ### Selecting companion examples
 
@@ -388,7 +394,7 @@ Documentation already uses [contextual selection][guidance-selection] for exampl
 
 ### `.github/skills/*/SKILL.md`
 
-Use skills for reusable, multi-step capabilities.
+Use skills for reusable, multi-step capabilities. Apply the [skill structure and instruction protection standard][skill-structure] to shipped and repo-only skills. Keep the applicable protections in each skill so the installed workflow never depends on maintainer instructions.
 
 Skills are the preferred home for:
 
@@ -478,7 +484,7 @@ Use these validators and benchmarks to check that simplifying skills and compani
 - `.github/contracts/review-skeptic.md`
 - `.github/contracts/testing.md`
 
-These remain the authoritative rule layers for their domains. Include every indexed [documentation](../../.github/rules/documentation/), [implementation](../../.github/rules/implementation/) and [testing](../../.github/rules/testing/) rule in the runtime inventory.
+These remain the authoritative rule layers for their domains. Include every indexed [rule file](../../.github/rules/) exactly once in the runtime inventory.
 
 ### Structured runtime schemas
 
@@ -757,4 +763,5 @@ Once the entire batch is ready, run `pwsh -NoProfile -File ./tools/validate-ai-t
 [copied-links]: ../../CONTRIBUTING.md#copied-links
 [docs-variants]: ../../.github/companions/documentation/behavior.md#docs-variants
 [how-review-coverage-works]: ../CODE_REVIEW_RULES.md#how-review-coverage-works
+[skill-structure]: ../../AGENTS.md#skill-structure
 [toolkit-baseline]: ../../AGENTS.md#toolkit-baseline

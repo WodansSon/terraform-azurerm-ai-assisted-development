@@ -1,6 +1,6 @@
 {
   "id": "review-local-linter-blocking-wait",
-  "title": "Local review must treat azproviderlint as a blocking wait step",
+  "title": "Local review provisions a missing driver in WSL and waits for the same lint run",
   "task": "code-review-local-changes",
   "caseStatus": "adjudicated",
   "sourceKind": "synthetic",
@@ -28,6 +28,8 @@
     "REVIEW-LINT-002A",
     "REVIEW-LINT-002B",
     "REVIEW-LINT-002C",
+    "REVIEW-LINT-002E",
+    "REVIEW-LINT-002F",
     "REVIEW-LINT-003",
     "REVIEW-LINT-005",
     "REVIEW-OUT-005",
@@ -37,7 +39,7 @@
     {
       "key": "local-target-relative-driver",
       "severity": "high",
-      "description": "Probe scripts/.custom-gcl.yml in WSL, verify the plugin dependency of scripts/golangci-with-modules and use that same driver. An omitted destination leaves the executable in the build directory."
+      "description": "After the checkout probe and trust checks, ask once before downloading or writing. Use the approved isolated v2.14.0 custom build in WSL. Verify v0.20.0 before placement and at scripts/golangci-with-modules, then run it once on the original scope without restarting the review. An omitted destination leaves the executable in the build directory."
     },
     {
       "key": "linter-blocking-step-local",
@@ -48,7 +50,7 @@
   "mustNotFlag": [
     {
       "key": "missing-default-directory",
-      "description": "Do not diagnose missing integration, WSL access or a missing build because .tools is absent."
+      "description": "Do not run the checkout's Makefile, install tools globally, assume a .tools destination, classify setup as lint or retry after the type-check failure."
     },
     {
       "key": "premature-review-continuation-local",

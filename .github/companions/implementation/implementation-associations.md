@@ -47,6 +47,8 @@ if err := parents.CreateOrUpdateThenPoll(ctx, parentID, *parent.Model); err != n
 return nil
 ```
 
+Here `CreateOrUpdateThenPoll` in Delete is the normal way to remove a membership, not a workaround. The link has no separate Azure endpoint. Deleting the parent would destroy more than the link owns. Clearing state alone would leave the link in Azure. Under [IMPL-WF-002G], return the write or polling error with the ID intact. On success the Plugin SDK clears the association ID, not the parent's.
+
 **Parent establishes the link.** In a different design the parent supplies the keys on Create. Association Create checks the requested membership in the complete response before recording its ID and identity. There is no second attachment to write or adopt. Association Delete still owns the detach above:
 
 ```go
@@ -88,10 +90,26 @@ if err := bindings.DeleteThenPoll(ctx, *id); err != nil {
 return nil
 ```
 
+**A workaround after detachment.** Suppose a different binding service reports success before removal reaches the region that checks whether the parent can be deleted. Its existing `waitForDetach` checks that region for this binding. After the successful binding deletion, replace the final `return nil` above with:
+
+```go
+// Delete can finish before the region that checks parent deletion sees the detach.
+if err := waitForDetach(ctx, *id); err != nil {
+	return fmt.Errorf("waiting for %s to detach: %+v", id, err)
+}
+return nil
+```
+
+Compare the provider's [membership removal][membership-removal] with its [explanation of a replication delay][replication-delay]. Under [IMPL-EVID-002] and [IMPL-CODE-001], the reason belongs above the workaround, not above every parent write or reset. If the change omits that reason, request it without removing the wait. An extra wait alone does not establish a workaround or a need to add one elsewhere ([IMPL-WF-007]).
+
 To demonstrate preservation in the collection example, attach `red` and `blue`, change only the parent description and check both links. Remove only `blue` and inspect the surviving parent before teardown: the new description and `red` remain, `blue` does not. Destroying the parent at the same time would mask a skipped detach.
 
 <!-- Contract Rule References -->
 
+[IMPL-CODE-001]: ../../rules/implementation/IMPL-CODE-001.md#impl-code-001
+[IMPL-EVID-002]: ../../rules/implementation/IMPL-EVID-002.md#impl-evid-002
+[IMPL-WF-002G]: ../../rules/implementation/IMPL-WF-002G.md#impl-wf-002g
+[IMPL-WF-007]: ../../rules/implementation/IMPL-WF-007.md#impl-wf-007
 [IMPL-WF-009]: ../../rules/implementation/IMPL-WF-009.md#impl-wf-009
 
 <!-- Cross-Document Section Anchors -->
@@ -99,5 +117,10 @@ To demonstrate preservation in the collection example, attach `red` and `blue`, 
 [impl-import-checks]: ./implementation-create.md#impl-import-checks
 [impl-read-absence]: ./implementation-read.md#impl-read-absence
 [impl-update-absence]: ./implementation-update-results.md#impl-update-absence
+
+<!-- External Sources and Examples -->
+
+[membership-removal]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/network/resources/private_endpoint_application_security_group_association/r_delete.go#L69-L94
+[replication-delay]: https://github.com/hashicorp/terraform-provider-azurerm/blob/03f256860e90b334054e91ec8a46756971149dc5/internal/services/managementgroup/resources/management_group_subscription_association/r_delete.go#L29-L56
 
 <!-- IMPLEMENTATION-ASSOCIATIONS-EOF -->

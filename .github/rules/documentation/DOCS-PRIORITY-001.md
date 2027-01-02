@@ -18,7 +18,7 @@ Part of the [owning contract](../../contracts/documentation-shared.md). Read thi
 
 [DOCS-EVID-001]: ./DOCS-EVID-001.md#docs-evid-001
 [DOCS-NOTE-001]: ./DOCS-NOTE-001.md#docs-note-001
-[REVIEW-MOD-004A]: ../../contracts/review-moderator.md#review-mod-004a
+[REVIEW-MOD-004A]: ../review-moderator/REVIEW-MOD-004A.md#review-mod-004a
 
 <!-- Cross-Document Section Anchors -->
 

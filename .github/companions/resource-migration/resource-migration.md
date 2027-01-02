@@ -4,6 +4,8 @@ This companion illustrates the [resource migration contract](../../contracts/res
 
 Read this guide to EOF and verify `RESOURCE-MIGRATION-EOF` as the final marker. Stop on an incomplete read or marker mismatch.
 
+<a name="migration-classify"></a>
+
 ## Classify or migrate
 
 For `/aztf-migrate azurerm_example check eligibility only`, [classification][MIG-WF-001] ends with the evidence and selected mode or stop reason. No files change and no tests run. An explicit request for a supported migration proceeds to the [baseline][MIG-WF-002] subject to the checkout's approvals.
@@ -31,6 +33,8 @@ Keep untyped service membership. Rebind the existing List's schema and result co
 
 Suppose `/aztf-migrate azurerm_example` resolves to `example.RegisterResource()` in `resources/example/`. `SupportedDataSources()` also contains `azurerm_example`, but only in the current major. Convert the managed factory in place. The [registration example][migration-registration] replaces only the managed entry with `example.Resource{}` in `Resources()`, keeping `ResourceType()` equal to `azurerm_example`. The gated lookup still needs untyped service membership even when the next-major maps are empty. An existing List now binds to the [typed parent][impl-list-binding]. Its name alone would not prove that it stopped calling the old factory.
 
+<a name="migration-callback"></a>
+
 ### From the original callback to a verification plan
 
 Suppose the old Create checks for an existing object, writes it, records its ID, waits for readiness and returns the result of Read. The [typed implementation][impl-resource-package] changes who calls Read, not which object needs refreshing. A [baseline][MIG-WF-002] and [mapping][MIG-WF-003] for this path might look like this:
@@ -43,6 +47,8 @@ Suppose the old Create checks for an existing object, writes it, records its ID,
 | Read fails after success | Failure reaches Terraform | Follow the wrapper's return value. A successful write alone does not establish success. |
 
 A second lifecycle Read inside a helper is a regression. The initial GET and the separate readiness check are not duplicate refreshes. If the original callback selected the Update timeout for Create, identical defaults could mask a difference. Compare distinct overrides and seek a decision if the old behavior conflicts with the required mapping.
+
+<a name="migration-typed-move"></a>
 
 ## Flat typed to packaged typed
 
@@ -68,6 +74,8 @@ Suppose the [inventory][MIG-WF-002] shows that the old resource factory supplies
 | A validator may be registered by a generator whose inputs could not be verified. | Keep it and report the unresolved registration rather than guessing. |
 | A different helper was already unused before the move. | Leave it untouched. |
 
+<a name="migration-list-report"></a>
+
 ## List and Resource Identity
 
 The [frozen report][MIG-WF-005] for any mode could contain any of these results. No example adds a new feature.
@@ -80,6 +88,8 @@ The [frozen report][MIG-WF-005] for any mode could contain any of these results.
 | Same enumeration, but no identity. | **Observation**. Establish identity support first as part of a separate retrofit. |
 | Only parents can be listed. The fixed child can only be retrieved individually at this API version. | **Observation**. Explain the verified limitation, not a request to add a List. |
 | Results may include several child types and the discriminator is undocumented. | **Concern**. Verify how to identify this type before recommending a retrofit. |
+
+<a name="migration-client-map"></a>
 
 ## Azure client decisions across migration modes
 
@@ -96,11 +106,11 @@ The [configured operation client][impl-clients] determines the Azure SDK decisio
 
 <!-- Contract Rule References -->
 
-[MIG-WF-001]: ../../contracts/resource-migration.md#mig-wf-001
-[MIG-WF-002]: ../../contracts/resource-migration.md#mig-wf-002
-[MIG-WF-003]: ../../contracts/resource-migration.md#mig-wf-003
-[MIG-WF-004]: ../../contracts/resource-migration.md#mig-wf-004
-[MIG-WF-005]: ../../contracts/resource-migration.md#mig-wf-005
+[MIG-WF-001]: ../../rules/resource-migration/MIG-WF-001.md#mig-wf-001
+[MIG-WF-002]: ../../rules/resource-migration/MIG-WF-EVIDENCE.md#mig-wf-002
+[MIG-WF-003]: ../../rules/resource-migration/MIG-WF-003.md#mig-wf-003
+[MIG-WF-004]: ../../rules/resource-migration/MIG-WF-004.md#mig-wf-004
+[MIG-WF-005]: ../../rules/resource-migration/MIG-WF-EVIDENCE.md#mig-wf-005
 
 <!-- Cross-Document Section Anchors -->
 

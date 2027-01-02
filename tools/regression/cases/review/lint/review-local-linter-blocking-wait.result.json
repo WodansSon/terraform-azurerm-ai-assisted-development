@@ -41,5 +41,5 @@
   "determinismChecks": {
     "materiallyEquivalentAcrossRuns": true
   },
-  "notes": "Synthetic expectation: probe scripts/.custom-gcl.yml and verify scripts/golangci-with-modules. The driver runs once. Report Not run and advise correcting the undefined symbol before rerunning the review, not rebuilding the driver."
+  "notes": "Synthetic expectation: one approved isolated WSL build, verify the plugin before and after placing scripts/golangci-with-modules, then wait for one lint run. Report Not run and advise correcting the undefined symbol before rerunning the review, not rebuilding the driver."
 }
